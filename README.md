@@ -5,16 +5,16 @@ Projeto de Engenharia de Software do curso de Eng. de Computação da UEFS. Tuto
 
 ## Branches
 - `main` deve estar sempre estável e protegida — não commita direto nela.
-- Crie um branch da `main` com base na tarefa, por exemplo: `feature/nome-da-tarefa` ou `fix/nome-do-bug`.
+- Crie um branch da `main` com base no que vai fazer, por exemplo: `feature/nome-da-tarefa` ou `fix/nome-do-bug`.
 
 ## Commits
-Convenção simples: `tipo: descrição curta`.
+Convenção simples: `tipo: descrição`.
 Caso tenha feito muitas mudanças, favor fazer commits individuais
 para elas. Ou seja, nada de mudar 300 arquivos e dar `git add .` no final.
 
 Exemplos:
 - `feat: adiciona cadastro de usuário`
-- `fix: corrige cálculo de desconto`
+- `fix: gerar código da sala`
 - `test: adiciona teste do UsuarioService`
 - `docs: atualiza README`
 
@@ -22,10 +22,10 @@ Exemplos:
 1. Confirme que os testes básicos passam localmente antes de abrir o PR.
 2. Abra o PR para `main`.
 3. Descreva o que mudou.
-4. Espere pelo menos 1 aprovação e o CI verde antes de fazer o merge.
+4. Espere pelo menos 1 aprovação (se quiserem eu tiro isso) e o CI verde antes de fazer o merge.
 
 ## Testes
 - Ao abrir o PR, inclua alguns testes básicos da funcionalidade que você implementou (não precisa cobrir todos os casos).
-- Esses testes rodam automaticamente no CI a cada push — é ele quem confirma que continuam passando.
+- Esses testes rodam automaticamente no CI a cada push (as Actions).
 - Eu vou revisar os testes do PR (se deixou passar algum caso ou coisa do tipo), e escrever testes de integração/end-to-end que envolvem mais de uma parte do sistema. (Ex: back com bd)
 - Se não tiver com tempo para escrever o teste básico, avisa no PR. Vou tentar entender o código/mudanças e fazer alguns.
