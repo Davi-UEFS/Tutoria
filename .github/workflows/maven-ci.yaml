@@ -45,6 +45,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-dependency-path: backend/pom.xml
 
-      - name: Build e testes
-        run: mvn clean verify
+      - name: Compilar
+        run: mvn -B compile
+
+      - name: Rodar testes unitários
+        run: mvn -B test
+
+      - name: Empacotar e rodar testes de integração
+        run: mvn -B verify
