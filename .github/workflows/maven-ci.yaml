@@ -1,16 +1,17 @@
 name: SpringBoot/Java CI
+
 on:
   push:
-    branches: 
+    branches:
       - main
     paths:
       - 'backend/**'
 
   pull_request:
-      branches: 
+    branches:
       - main
-      paths:
-      - 'backend/tutoria**'
+    paths:
+      - 'backend/tutoria/**'
 
 jobs:
   build:
@@ -18,7 +19,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: backend
+        working-directory: backend/tutoria
 
     steps:
       - uses: actions/checkout@v4
@@ -32,4 +33,3 @@ jobs:
 
       - name: Build e testes
         run: mvn clean verify
-        
