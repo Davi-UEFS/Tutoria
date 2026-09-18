@@ -45,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: backend/tutoria/pom.xml
 
       - name: Compilar
         run: mvn -B compile
