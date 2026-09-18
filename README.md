@@ -1,31 +1,14 @@
-# Tutoria
+#      <img src="https://github.com/user-attachments/assets/9171cc63-9363-4c2d-84d5-afb7ae490e70" width="400" align="center" />
+
 Projeto de Engenharia de Software do curso de Eng. de Computação da UEFS. Tutoria é um web-app para auxiliar tutores no processo de avaliação de sessões Problem Based Learning (PBL).
 
-# Boas práticas
+## Estrutura do repositório
 
-## Branches
-- `main` deve estar sempre estável e protegida — não commita direto nela.
-- Crie um branch da `main` com base no que vai fazer, por exemplo: `feature/nome-da-tarefa` ou `fix/nome-do-bug`.
+- [`backend/`](backend/README.md) — API do Tutoria (Java 21, Spring Boot, Maven).
+- [`frontend/`](frontend/README.md) — interface do Tutoria (React + Vite, Node).
 
-## Commits
-Convenção simples: `tipo: descrição`.
-Caso tenha feito muitas mudanças, favor fazer commits individuais
-para elas. Ou seja, nada de mudar 300 arquivos e dar `git add .` no final.
+Cada pasta tem seu próprio README com instruções de como rodar localmente, buildar e rodar os testes.
 
-Exemplos:
-- `feat: adiciona cadastro de usuário`
-- `fix: gerar código da sala`
-- `test: adiciona teste do UsuarioService`
-- `docs: atualiza README`
+## Como contribuir
 
-## Pull Requests
-1. Confirme que os testes básicos passam localmente antes de abrir o PR.
-2. Abra o PR para `main`.
-3. Descreva o que mudou.
-4. Espere pelo menos 1 aprovação (se quiserem eu tiro isso) e o CI verde antes de fazer o merge.
-
-## Testes
-- Ao abrir o PR, inclua alguns testes básicos da funcionalidade que você implementou (não precisa cobrir todos os casos).
-- Esses testes rodam automaticamente no CI a cada push (as Actions).
-- Eu vou revisar os testes do PR (se deixou passar algum caso ou coisa do tipo), e escrever testes de integração/end-to-end que envolvem mais de uma parte do sistema. (Ex: back com bd)
-- Se não tiver com tempo para escrever o teste básico, avisa no PR. Vou tentar entender o código/mudanças e fazer alguns.
+Convenções de branch, commit, Pull Request, Drafts, testes e como funciona o CI estão descritas em [`CONTRIBUTING.md`](CONTRIBUTING.md).
