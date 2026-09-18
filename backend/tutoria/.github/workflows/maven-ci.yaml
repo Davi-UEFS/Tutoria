@@ -34,7 +34,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: backend
+        working-directory: backend/tutoria
 
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +45,15 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+
+      - name: Verificar arquivos
+        run: |
+          pwd
+          ls -la
+          echo "---- application test ----"
+          cat src/test/resources/application.properties
+          echo "---- migrations ----"
+          ls -la src/main/resources/db/migration
 
       - name: Build e testes
         run: mvn clean verify
