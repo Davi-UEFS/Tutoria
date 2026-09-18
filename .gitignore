@@ -137,6 +137,8 @@ postgres-data/
 postgresql-data/
 
 # PostgreSQL dumps
-*.sql
 *.dump
 *.backup
+
+# Migrations
+!src/main/resources/db/migration/*.sql
