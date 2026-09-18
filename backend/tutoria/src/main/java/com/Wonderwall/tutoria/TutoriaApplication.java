@@ -1,4 +1,4 @@
-package com.wonderwall.tutoria;
+package com.Wonderwall.tutoria;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -7,10 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class TutoriaApplication {
 
 	public static void main(String[] args) {
-
 		SpringApplication.run(TutoriaApplication.class, args);
 	}
-
-	
 
 }

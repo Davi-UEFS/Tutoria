@@ -1,4 +1,4 @@
-package com.wonderwall.tutoria;
+package com.Wonderwall.tutoria;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
