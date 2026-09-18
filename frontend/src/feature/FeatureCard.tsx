@@ -1,5 +1,5 @@
 import { Box, Card, Typography } from '@mui/material';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 interface FeatureCardProps {
 	icon: ReactNode;
@@ -43,9 +43,11 @@ export default function FeatureCard({
 
 			<Box>
 				<Typography
-					fontWeight={700}
-					color={`${color}.main`}
-					fontSize="0.85rem"
+					sx={{
+						fontWeight: 700,
+						color: `${color}.main`,
+						fontSize: '0.85rem',
+					}}
 				>
 					{title}
 				</Typography>
