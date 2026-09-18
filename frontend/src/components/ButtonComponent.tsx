@@ -1,12 +1,18 @@
+import type { ReactNode } from 'react';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SaveIcon from '@mui/icons-material/Save';
 import { Button, ButtonGroup, IconButton, Stack } from '@mui/material';
 
-export default function ButtonComponent() {
+interface ButtonComponentProps {
+	children?: ReactNode;
+	onClick?: () => void;
+}
+
+export default function ButtonComponent({ children, onClick }: ButtonComponentProps) {
 	return (
-		<Stack direction="row" spacing={2} alignItems="center">
-			<Button variant="contained" color="primary">
-				Salvar
+		<Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+			<Button variant="contained" color="primary" onClick={onClick}>
+				{children ?? 'Salvar'}
 			</Button>
 
 			<Button variant="outlined" color="secondary">
