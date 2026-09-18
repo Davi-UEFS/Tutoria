@@ -1,32 +1,42 @@
-# React + TypeScript + Vite
+# Frontend — Tutoria
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Esta pasta contém o código do frontend do Tutoria. Utiliza React + Vite, com Node 19.2.8.
 
-Currently, two official plugins are available:
+## Pré-requisitos
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node 19.2.8 ou superior
 
-## React Compiler
+As dependências do projeto já estão declaradas no `package.json`, junto com o `package-lock.json`, que trava as versões exatas.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Como instalar as dependências
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm install` lê o `package.json`, baixa todas as bibliotecas que o projeto usa e coloca numa pasta `node_modules` (ela não fica no repositório). 
+
+> [!IMPORTANT]
+> Rode este comando após clonar o repositório para conseguir usar qualquer outro comando abaixo.
+
+## Como rodar localmente
+
+```bash
+npm run dev
+```
+
+## Como buildar
+
+```bash
+npm run build
+```
+
+## Como rodar os testes
+
+```bash
+npm test
+```
+
+## Configuração / variáveis de ambiente
+
+_A ser preenchido assim que a URL da API hospedada (Render) e o deploy (Vercel) estiverem configurados._
