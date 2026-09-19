@@ -1,6 +1,6 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.AlunoDTO;
+import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRespository;
@@ -17,7 +17,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
 
     // recebe os dados de um aluno e cadastra ele no app
-    public void cadastroAluno(AlunoDTO dadosAluno) {
+    public void cadastroAluno(AlunoRequestDTO dadosAluno) {
 
         var novoAluno = usuarioMapper.toEntity(dadosAluno);
 
@@ -31,6 +31,7 @@ public class AuthService {
         if (userRepository.existsByEmail(dadosAluno.email())) {
             throw new RuntimeException("E-mail já cadastrado");
         }
+
         userRepository.save(novoAluno);
     }
 
