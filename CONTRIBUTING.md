@@ -15,17 +15,6 @@ Exemplos:
 - `test: adiciona teste do UsuarioService`
 - `docs: atualiza README`
 
-## Como funciona o CI
-
-Toda vez que você dá push numa branch com PR aberto pra `main` (ou faz merge na `main`), dois workflows rodam automaticamente:
-
-- **Backend CI:** só dispara se algo mudou em `backend/**`. Instala o JDK 21, roda `mvn clean verify` (compila + roda os testes).
-- **Frontend CI:** só dispara se algo mudou em `frontend/**`. Instala o Node, roda `npm ci`, `npm run build` e os testes.
-
-Você vê o resultado na aba **Actions** do repositório, ou direto embaixo do seu Pull Request (aparece ✅ ou ❌).
-
-Se der ❌: clique pra abrir o log, veja qual passo falhou (geralmente um teste quebrado) e corrija antes de pedir revisão. Não faça o merge com o CI falhando.
-
 ## Pull Requests
 1. Confirme que os testes básicos passam localmente antes de abrir o PR.
 2. Abra o PR para `main`.
@@ -39,6 +28,46 @@ merge enquanto ele estiver como draft. Quando terminar, clique em "Ready for rev
 aguarde os requisitos normais (aprovação + CI verde) para o merge.
 
 <img width="1024" height="512" alt="gif" src="https://github.com/user-attachments/assets/941da6da-3bc5-473c-aa17-4b50522b05ad" />
+
+## CI/CD: o que é
+
+CI/CD é a prática de automatizar a integração do código e o deploy (colocar no ar).
+
+### Actions
+
+Actions são ferramentas do Github para automação. Elas leem um workflow (yaml) e realizam os passos numa máquina em nuvem.
+É quase um agente rodando comandos em terminal. Temos 3000 minutos por mês para utilizar as ações.
+
+### CI: Integração Contínua (Continuous Integration)
+
+Consiste em integrar o código de todo mundo com frequência, em mudanças pequenas, e verificar automaticamente se ainda funciona.
+
+A cada push/PR, uma Action:
+
+1. Baixa o código.
+2. Instala as dependências.
+3. Compila o projeto (build).
+4. Roda os testes.
+5. Devolve um resultado: ✅ passou ou ❌ falhou.
+
+Os testes não ficam no arquivo do CI. Eles se encontram na pasta de testes do backend/frontend. O workflow apenas roda o comando de testes
+e o Maven/Vitest se encarrega de procurar esses arquivos.
+
+### CD: Entrega/Implantação Contínua (Continuous Delivery / Deployment)
+
+Depois que o código passa no CI e é mergeado, o processo de publicá-lo também é automático.
+
+Uma Action:
+
+1. Segue o workflow do CI
+2. Acessa as variáveis de ambiente para autenticação.
+3. Dispara o deploy
+
+**No nosso projeto:**
+
+- Frontend: publicado no Vercel.
+- Backend: publicado no Render.
+
 
 ## Testes
 - Ao abrir o PR, inclua alguns testes básicos da funcionalidade que você implementou (não precisa cobrir todos os casos).
