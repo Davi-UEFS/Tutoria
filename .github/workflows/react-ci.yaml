@@ -1,6 +1,8 @@
 name: React/Vite CI
 
 on:
+  # push mantém o paths: o ruleset só cobra check em PR,
+  # e assim o CD continua sem disparar em mudanças só de docs
   push:
     branches:
       - main
@@ -8,15 +10,35 @@ on:
       - 'frontend/**'
       - '.github/workflows/**'
 
+  # pull_request SEM paths: o workflow sempre roda e o filtro
+  # passa a ser feito dentro do job "changes-frontend"
   pull_request:
     branches:
       - main
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/**'
+
+permissions:
+  contents: read
+  pull-requests: read   # necessário para o paths-filter em PRs
 
 jobs:
-  build:
+  changes-frontend:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/**'
+
+  build-frontend:
+    needs: changes-frontend
+    if: needs.changes-frontend.outputs.frontend == 'true'
     runs-on: ubuntu-latest
 
     defaults:
