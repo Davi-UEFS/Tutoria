@@ -12,3 +12,11 @@ Cada pasta tem seu próprio README com instruções de como rodar localmente, bu
 ## Como contribuir
 
 Convenções de branch, commit, Pull Request, Drafts, testes e como funciona o CI estão descritas em [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Deploys
+
+- Fronted: https://wonderwalltutoria.vercel.app/
+- API: https://tutoria-xmp2.onrender.com
+- Swagger: https://tutoria-xmp2.onrender.com/swagger-ui/index.html
+> [!NOTE]
+> O primeiro acesso pode demorar um pouco, pois o serviço precisa "acordar". 
