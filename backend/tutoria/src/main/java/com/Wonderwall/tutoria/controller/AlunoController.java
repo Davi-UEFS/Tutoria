@@ -67,6 +67,7 @@ public class AlunoController {
     }
 
 
+    // DELETE /api/alunos/{id}
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAluno(@PathVariable Long id) {
         alunoService.deleteAluno(id);
@@ -80,6 +81,8 @@ public class AlunoController {
         return ResponseEntity.noContent().build();
     }
 
+
+    // DELETE /api/alunos/me - Desativa o próprio usuário autenticado
     @DeleteMapping("/me")
     public ResponseEntity<Void> deleteMe() {
         String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
