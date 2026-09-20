@@ -2,6 +2,7 @@ package com.Wonderwall.tutoria.mapper;
 
 
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
 import com.Wonderwall.tutoria.entity.Usuario;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -18,4 +19,6 @@ public interface UsuarioMapper {
     @Mapping(target = "criadoEm", ignore = true)
     @Mapping(target = "fotoPerfilUrl", ignore = true)
     Usuario toEntity(AlunoRequestDTO dto);
+
+    AlunoResponseDTO toResponse(Usuario usuario);
 }
