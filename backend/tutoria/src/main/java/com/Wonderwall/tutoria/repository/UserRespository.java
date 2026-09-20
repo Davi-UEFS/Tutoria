@@ -5,6 +5,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import com.Wonderwall.tutoria.entity.Role;
@@ -22,10 +23,15 @@ public interface UserRespository extends JpaRepository<Usuario, Long> { //Mudei 
     //Busca usuário pelo email
     Usuario findByEmail(String email);
 
+
+    //Esses 2 métodos trazem todos os registros ativos e inativos, será utilizado pelo ADM para controle
     //Busca paginada filtrando por nome e também pelo Tipo (Para garantir que só liste Alunos)
     Page<Usuario> findByNomeContainingIgnoreCaseAndTipo(String nome, Role tipo, Pageable pageable);
-
     //Busca paginada apenas de alunos - para quando não passar nome na busca
     Page<Usuario> findByTipo(Role tipo, Pageable pageable);
 
+    //Usuário comum não visualiza inativos: Filtram automaticamente apenas os alunos com ativo = true
+    Optional<Usuario> findByIdAndAtivoTrue(Long id);
+    Page<Usuario> findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(String nome, Role Tipo, Pageable pageable);
+    Page<Usuario> findByTipoAndAtivoTrue(Role tipo, Pageable pageable);
 }

@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.AtualizacaoAlunoDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
 import com.Wonderwall.tutoria.service.AlunoService;
 import com.Wonderwall.tutoria.service.AuthService;
@@ -36,20 +37,23 @@ public class AlunoController {
     // GET /api/alunos (Com paginação)
     @GetMapping
     public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
-            @RequestParam(required = false) String nome, Pageable pageable) {
+            @RequestParam(required = false) String nome,
+            @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
+            Pageable pageable) {
 
-        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, pageable);
+        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
         return ResponseEntity.ok(alunos);
     }
 
 
-    // GET /api/alunos/{id}
     @GetMapping("/{id}")
-    public ResponseEntity<AlunoResponseDTO> getAlunoById(@PathVariable Long id) {
-        AlunoResponseDTO aluno = alunoService.buscarPorId(id);
+    public ResponseEntity<AlunoResponseDTO> buscarAlunoPorId(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "false") boolean incluirInativos) { // Nova flag
+
+        AlunoResponseDTO aluno = alunoService.buscarPorId(id, incluirInativos);
         return ResponseEntity.ok(aluno);
     }
-
 
     // POST /api/alunos
     @PostMapping
@@ -81,6 +85,16 @@ public class AlunoController {
         String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
         alunoService.deleteAlunoPorEmail(emailAutenticado);
         return ResponseEntity.noContent().build();
+    }
+
+    // PUT /api/alunos/{id}
+    @PutMapping("/{id}")
+    public ResponseEntity<AlunoResponseDTO> atualizarAluno(
+            @PathVariable Long id,
+            @RequestBody AtualizacaoAlunoDTO dados) {
+
+        AlunoResponseDTO alunoAtualizado = alunoService.atualizarAluno(id, dados);
+        return ResponseEntity.ok(alunoAtualizado);
     }
 }
 
