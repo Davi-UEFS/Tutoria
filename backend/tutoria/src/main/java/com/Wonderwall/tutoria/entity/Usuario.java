@@ -19,6 +19,9 @@ public class Usuario {
     @Column(nullable = false) // nao pode ser nulo
     private String nome;
 
+    @Column(nullable = false)
+    private boolean ativo = true; // Todo usuário nasce ativo por padrão
+
     @Column(nullable = false, unique = true) // email unico
     private String email;
 

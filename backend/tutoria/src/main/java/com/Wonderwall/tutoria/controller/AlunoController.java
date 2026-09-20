@@ -4,6 +4,7 @@ import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
 import com.Wonderwall.tutoria.service.AlunoService;
 import com.Wonderwall.tutoria.service.AuthService;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,20 +18,9 @@ import org.springframework.web.bind.annotation.*;
 @AllArgsConstructor
 public class AlunoController {
 
-    private final AuthService authService;
-    private final AlunoService alunoService; // novo serviço para aluno
+    private final AlunoService alunoService;
 
 
-    // Endopoint de cadastro de aluno
-    @PostMapping
-    public ResponseEntity<String> createUser(@RequestBody AlunoRequestDTO dadosAluno) {
-        // manda pro service cadastrar (NAO COLOQUEM LOGICA NO CONTROLLER)
-        authService.cadastroAluno(dadosAluno);
-        // se der erro o controller captura automaticamente
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body("Aluno criado com sucesso");
-    }
 
     // GET /api/alunos/me
     @GetMapping("/me")
@@ -42,6 +32,7 @@ public class AlunoController {
         return ResponseEntity.ok(perfil);
     }
 
+
     // GET /api/alunos (Com paginação)
     @GetMapping
     public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
@@ -51,6 +42,7 @@ public class AlunoController {
         return ResponseEntity.ok(alunos);
     }
 
+
     // GET /api/alunos/{id}
     @GetMapping("/{id}")
     public ResponseEntity<AlunoResponseDTO> getAlunoById(@PathVariable Long id) {
@@ -58,5 +50,37 @@ public class AlunoController {
         return ResponseEntity.ok(aluno);
     }
 
+
+    // POST /api/alunos
+    @PostMapping
+    public ResponseEntity<AlunoResponseDTO> createUser(@Valid @RequestBody AlunoRequestDTO dadosAluno) {
+        // manda pro service cadastrar (NAO COLOQUEM LOGICA NO CONTROLLER)
+        AlunoResponseDTO alunoCriado = alunoService.cadastroAluno(dadosAluno);
+        // se der erro o controller captura automaticamente
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(alunoCriado);
+    }
+
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteAluno(@PathVariable Long id) {
+        alunoService.deleteAluno(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // SO ADMIN PODE FAZER HARD DELETE, AJUSTAR SEGURANÇA DEPOIS
+    @DeleteMapping("/hard-delete/{id}")
+    public ResponseEntity<Void> hardDeleteAluno(@PathVariable Long id) {
+        alunoService.hardDeleteAluno(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteMe() {
+        String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
+        alunoService.deleteAlunoPorEmail(emailAutenticado);
+        return ResponseEntity.noContent().build();
+    }
 }
 

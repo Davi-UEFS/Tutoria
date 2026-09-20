@@ -5,6 +5,7 @@ public record AlunoResponseDTO(
         String nome,
         String email,
         String matricula,
-        String fotoPerfilUrl
+        String fotoPerfilUrl,
+        boolean ativo
 ) {
 }

@@ -17,7 +17,6 @@ public interface UsuarioMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "tipo", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
-    @Mapping(target = "fotoPerfilUrl", ignore = true)
     Usuario toEntity(AlunoRequestDTO dto);
 
     AlunoResponseDTO toResponse(Usuario usuario);

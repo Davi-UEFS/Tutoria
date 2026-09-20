@@ -13,7 +13,11 @@ import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface UserRespository extends JpaRepository<Usuario, Long> { //Mudei para o tipo Long, pois estava dando erro no bloco AlunoService. Pode ser mudado posteriormente é apenas para testes
+    // Verifica se existe usuário com o email informado
     boolean existsByEmail(String email);
+
+    //
+    boolean existsByMatricula(String matricula);
 
     //Busca usuário pelo email
     Usuario findByEmail(String email);

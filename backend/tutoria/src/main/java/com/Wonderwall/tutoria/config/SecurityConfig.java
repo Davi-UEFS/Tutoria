@@ -41,7 +41,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Exige autenticação para o restante
-                        .anyRequest().authenticated() //utilizar .anyRequest().permitAll() para conseguir acessar a api sem o token de login por enquanto
+                        .anyRequest().permitAll() // authenticated() //utilizar .anyRequest().permitAll() para conseguir acessar a api sem o token de login por enquanto
                 )
                 .build();
     }
