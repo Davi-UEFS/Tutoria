@@ -118,6 +118,17 @@
 			<artifactId>spring-boot-docker-compose</artifactId>
 			<scope>runtime</scope>
 		</dependency>
+
+
+		<!-- Foto Bucket AWS -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>2.25.10</version>
+		</dependency>
+
+
+
 	</dependencies>
 
 	<build>
