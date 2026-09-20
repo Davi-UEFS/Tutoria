@@ -15,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @AllArgsConstructor
@@ -22,11 +23,13 @@ public class AlunoService {
     private final UsuarioMapper usuarioMapper;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final FotoService fotoService;
 
 
     // Recebe os dados de um aluno e cadastra ele no app
+// Recebe os dados do aluno e o arquivo de foto, cadastra no R2 e no banco
     @Transactional
-    public AlunoResponseDTO cadastroAluno(AlunoRequestDTO dadosAluno) {
+    public AlunoResponseDTO cadastroAluno(AlunoRequestDTO dadosAluno, MultipartFile foto) {
 
         // 1. Validações de duplicidade em primeiro lugar (evita processamento desnecessário)
         if (userRepository.existsByEmail(dadosAluno.email())) {
@@ -37,18 +40,23 @@ public class AlunoService {
             throw new RegraDeNegocioException("Matrícula já cadastrada");
         }
 
-        // 2. Mapeamento para Entidade
+        // 2. Upload da foto para o Cloudflare R2
+        String chaveArquivoR2 = fotoService.uploadFoto(foto);
+
+        // 3. Mapeamento para Entidade
         var novoAluno = usuarioMapper.toEntity(dadosAluno);
 
-        // 3. Criptografia de senha e definição de Role
+        // 4. Criptografia de senha, foto de perfil (chave R2) e definição de Role
         novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
+        novoAluno.setFotoPerfilUrl(chaveArquivoR2);
         novoAluno.setTipo(Role.ALUNO);
+        novoAluno.setAtivo(true);
 
-        // 4. Persistência no banco
+        // 5. Persistência no banco
         var alunoSalvo = userRepository.save(novoAluno);
 
-        // 5. Retorno do DTO de resposta (usando o objeto persistido com o ID gerado)
-        return usuarioMapper.toResponse(alunoSalvo);
+        // 6. Retorno do DTO de resposta (o MapStruct usa o fotoService para gerar a URL pré-assinada)
+        return usuarioMapper.toResponse(alunoSalvo, fotoService);
     }
 
     //Lógica do GET /api/alunos/me
@@ -57,7 +65,7 @@ public class AlunoService {
         if (usuario == null) {
             throw new RuntimeException("Usuário não encontrado");
         }
-        return usuarioMapper.toResponse(usuario);
+        return usuarioMapper.toResponse(usuario, fotoService);
     }
 
     // Lógica do GET /api/alunos (Paginado e com filtro opcional)
@@ -78,7 +86,7 @@ public class AlunoService {
             }
         }
 
-        return paginaUsuarios.map(usuarioMapper::toResponse);
+        return paginaUsuarios.map(usuario -> usuarioMapper.toResponse(usuario, fotoService));
     }
 
     // Lógica do GET /api/alunos/{id}
@@ -93,7 +101,7 @@ public class AlunoService {
                     .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
         }
 
-        return usuarioMapper.toResponse(usuario);
+        return usuarioMapper.toResponse(usuario, fotoService);
     }
 
     // Lógica do DELETE /api/alunos/{id} - desativa o aluno em vez de deletar
@@ -166,6 +174,6 @@ public class AlunoService {
 
         //  Salva e retorna a resposta
         Usuario alunoAtualizado = userRepository.save(aluno);
-        return usuarioMapper.toResponse(alunoAtualizado);
+        return usuarioMapper.toResponse(alunoAtualizado, fotoService);
     }
 }
