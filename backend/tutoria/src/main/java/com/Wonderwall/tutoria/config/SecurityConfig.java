@@ -37,6 +37,11 @@ public class SecurityConfig {
                         // Libera POST em /api/alunos E em /api/alunos/*
                         .requestMatchers(HttpMethod.POST, "/api/alunos", "/api/alunos/**", "/login", "/api/auth/**").permitAll()
 
+                        // Exige autentincação de ADMIN para o endpoint
+                        //.requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        .requestMatchers("/api/admin/**").permitAll() // libera para testes
+
                         // Libera requisições OPTIONS (pré-flight CORS)
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
