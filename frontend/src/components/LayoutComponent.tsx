@@ -1,28 +1,37 @@
-import { AppBar, Toolbar, Typography, IconButton, Box, Container } from '@mui/material';
+import { AppBar, Toolbar, IconButton, Box, Container } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import { Outlet } from 'react-router-dom';
+import logoSvg from '../assets/vertical_logo.svg';
 
 export default function LayoutComponent() {
     return (
         <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
             {/* Cabeçalho */}
-            <AppBar position="sticky" color="primary">
+            <AppBar
+                position="sticky"
+                elevation={0}
+                sx={{
+                    bgcolor: 'background.default',
+                    borderBottom: 1,
+                    borderColor: 'divider'
+                }}
+            >
                 <Toolbar>
-                    {/* Logo com flexGrow para empurrar o ícone para a direita */}
-                    <Typography
-                        variant="h6"
-                        component="span"
-                        sx={{ flexGrow: 1 }}
-                    >
-                        tutoria
-                    </Typography>
+                    <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
+                        <Box
+                            component="img"
+                            src={logoSvg}
+                            alt="Logo Tutoria"
+                            sx={{ height: 36, width: 'auto' }}
+                        />
+                    </Box>
 
                     {/* Botão do menu */}
                     <IconButton
-                        color="inherit"
                         aria-label="menu de navegação"
+                        edge={"end"}
                     >
-                        <MenuIcon />
+                        <MenuIcon sx={{ color: 'text.primary' }} />
                     </IconButton>
                 </Toolbar>
             </AppBar>
