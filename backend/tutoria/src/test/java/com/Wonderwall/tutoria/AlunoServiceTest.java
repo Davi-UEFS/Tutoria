@@ -11,6 +11,7 @@ import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.AlunoService;
+import com.Wonderwall.tutoria.service.FotoService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -20,7 +21,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,10 +36,10 @@ public class AlunoServiceTest {
 
     // Mocka (simula) as dependencias. Por si só não fazem nada.
     // Precisam do when para simular as dependências.
-    @Mock
-    UserRepository userRepository;
+    @Mock UserRepository userRepository;
     @Mock UsuarioMapper usuarioMapper;
-    @Mock  PasswordEncoder passwordEncoder;
+    @Mock PasswordEncoder passwordEncoder;
+    @Mock FotoService fotoService;
 
     // Injeta os mocks anteriores. É equivalente a um 'new AlunoService(userRepository, usuarioMapper...)'
     @InjectMocks AlunoService alunoService;
@@ -47,9 +50,10 @@ public class AlunoServiceTest {
     ////////////////////////////////////////////////////////////////////////////
 
     @Test
-    void deveCadastrarAlunoComSenhaCriptografadaERoleAluno(){
+    void deveCadastrarAlunoComSenhaCriptografadaERoleAlunoEFotoURL(){
 
         var dto = new AlunoRequestDTO("Davi", "davi@email.com","password","24111999", "tutoria-imagens/user1");
+        var foto = new MockMultipartFile("foto", "f.png", "image/png", new byte[]{1});
         var entity = new Usuario();
         var saved = new Usuario();
         var responseDTO = mock(AlunoResponseDTO.class);
@@ -61,9 +65,11 @@ public class AlunoServiceTest {
         // Simula o metodo save. Apenas retorna um usuario vazio tambem.
         when(userRepository.save(any(Usuario.class))).thenReturn(saved);
         // Simula a conversao de volta para DTO.
-        when(usuarioMapper.toResponse(saved)).thenReturn(responseDTO);
+        when(usuarioMapper.toResponse(saved, fotoService)).thenReturn(responseDTO);
+        // Simula o upload da foto com a URL retornada
+        when(fotoService.uploadFoto(foto)).thenReturn("link/foto");
 
-        var result = alunoService.cadastroAluno(dto);
+        var result = alunoService.cadastroAluno(dto, foto);
 
         // ArgumentCaptor irá capturar o argumento passado para o metodo save() de userRepository
         var captor  = ArgumentCaptor.forClass(Usuario.class);
@@ -71,6 +77,8 @@ public class AlunoServiceTest {
 
         // Verifica se o service fez setTipo() corretamente
         assertEquals(Role.ALUNO, captor.getValue().getTipo());
+        // Verifica se gerou a URL corretamente
+        assertEquals("link/foto", captor.getValue().getFotoPerfilUrl());
         // Verifica se chamou o encode do PasswordEnconder injetado e a senha mudou
         assertEquals("hash-cryptdb", captor.getValue().getSenhaHash());
         assertNotEquals("password", captor.getValue().getSenhaHash());
@@ -81,13 +89,46 @@ public class AlunoServiceTest {
 
     }
 
+    // Esse teste é necessário para garantir que o upload não foi feito quando uma regra de negócio falhar
     @Test
-    void naoDeveCadastrarComEmailExistente(){
-        var dto = new AlunoRequestDTO("Antonio", "davi@email.com","password2","24111888", "tutoria-imagens/user2");
+    void naoDeveFazerUploadQuandoEmailJaExiste() {
+        var dto = new AlunoRequestDTO("Davi", "teste@email.com", "senha123", "24111999", null);
+        when(userRepository.existsByEmail("teste@email.com")).thenReturn(true);
 
+        assertThrows(RegraDeNegocioException.class, () -> alunoService.cadastroAluno(dto, mock(MultipartFile.class)));
+
+        verifyNoInteractions(fotoService, usuarioMapper, passwordEncoder); // sem upload do fotoService
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveFazerUploadQuandoMatriculaJaExiste() {
+        var dto = new AlunoRequestDTO("Davi", "ana@x.com", "senha123", "24111999", null);
+        when(userRepository.existsByMatricula("24111999")).thenReturn(true);
+
+        assertThrows(RegraDeNegocioException.class, () -> alunoService.cadastroAluno(dto, mock(MultipartFile.class)));
+
+        verifyNoInteractions(fotoService);
+    }
+
+    @Test
+    void naoDeveSalvarQuandoUploadDaFotoFalha() {
+        var dto = new AlunoRequestDTO("Davi", "teste@email.com", "senha123", "24111999", null);
+        var foto = new MockMultipartFile("foto", "f.png", "image/png", new byte[]{1});
+        when(fotoService.uploadFoto(foto)).thenThrow(new RegraDeNegocioException("Formato inválido"));
+
+        assertThrows(RegraDeNegocioException.class, () -> alunoService.cadastroAluno(dto, foto));
+
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void deveLancarExcecaoQuandoEmailExistente(){
+        var dto = new AlunoRequestDTO("Antonio", "davi@email.com","password2","24111888", "tutoria-imagens/user2");
+        var foto = new MockMultipartFile("foto", "f.png", "image/png", new byte[]{1});
         when(userRepository.existsByEmail("davi@email.com")).thenReturn(true);
 
-        var exception  = assertThrows(RegraDeNegocioException.class, ()-> alunoService.cadastroAluno(dto));
+        var exception  = assertThrows(RegraDeNegocioException.class, ()-> alunoService.cadastroAluno(dto, foto));
 
         // Mensagem HARDCODED no momento
         assertEquals("E-mail já cadastrado", exception.getMessage());
@@ -98,12 +139,12 @@ public class AlunoServiceTest {
     }
 
     @Test
-    void naoDeveCadastrarComMatriculaExistente(){
+    void deveLancarExceptionQuandoMatriculaExistente(){
         var dto = new AlunoRequestDTO("Antonio", "davi@email.com","password2","24111888", "tutoria-imagens/user2");
-
+        var foto = new MockMultipartFile("foto", "f.png", "image/png", new byte[]{1});
         when(userRepository.existsByMatricula("24111888")).thenReturn(true);
 
-        var exception = assertThrows(RegraDeNegocioException.class, () -> alunoService.cadastroAluno(dto));
+        var exception = assertThrows(RegraDeNegocioException.class, () -> alunoService.cadastroAluno(dto, foto));
 
         assertEquals("Matrícula já cadastrada", exception.getMessage());
         verify(userRepository, never()).save(any());
@@ -123,7 +164,7 @@ public class AlunoServiceTest {
         var responseDTO = mock(AlunoResponseDTO.class);
 
         when(userRepository.findByEmail(email)).thenReturn(usuario);
-        when(usuarioMapper.toResponse(usuario)).thenReturn(responseDTO);
+        when(usuarioMapper.toResponse(usuario, fotoService)).thenReturn(responseDTO);
 
         var result = alunoService.buscarMeuPerfil(email);
 
@@ -257,7 +298,7 @@ public class AlunoServiceTest {
         var responseDTO = mock(AlunoResponseDTO.class);
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(usuario));
-        when(usuarioMapper.toResponse(usuario)).thenReturn(responseDTO);
+        when(usuarioMapper.toResponse(usuario, fotoService)).thenReturn(responseDTO);
 
         var result = alunoService.buscarPorId(1L, true);
 
@@ -274,7 +315,7 @@ public class AlunoServiceTest {
         var responseDTO = mock(AlunoResponseDTO.class);
 
         when(userRepository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(usuario));
-        when(usuarioMapper.toResponse(usuario)).thenReturn(responseDTO);
+        when(usuarioMapper.toResponse(usuario, fotoService)).thenReturn(responseDTO);
 
         var result = alunoService.buscarPorId(1L, false);
 
@@ -374,7 +415,7 @@ public class AlunoServiceTest {
     }
 
     @Test
-    void deveLancarExcecaoQuandoHardDeletarIDInexistente(){
+    void deveLancarExceptionQuandoHardDeletarIDInexistente(){
 
         var id = 1L;
 
@@ -431,7 +472,7 @@ public class AlunoServiceTest {
 
         when(userRepository.findByIdAndAtivoTrue(id)).thenReturn(Optional.of(aluno));
         when(userRepository.save(any(Usuario.class))).thenReturn(aluno);
-        when(usuarioMapper.toResponse(any(Usuario.class))).thenReturn(mock(AlunoResponseDTO.class));
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class))).thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
 
@@ -474,7 +515,7 @@ public class AlunoServiceTest {
         when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
-        when(usuarioMapper.toResponse(any(Usuario.class)))
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class)))
                 .thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
@@ -486,7 +527,7 @@ public class AlunoServiceTest {
     }
 
     @Test
-    void naoDeveAlterarEmailDuplicado() {
+    void deveLancarExceptionQuandoAlterarEmailDuplicado() {
 
         Usuario aluno = new Usuario();
         aluno.setNome("Davi");
@@ -552,7 +593,7 @@ public class AlunoServiceTest {
         when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
-        when(usuarioMapper.toResponse(any(Usuario.class)))
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class)))
                 .thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
@@ -592,7 +633,7 @@ public class AlunoServiceTest {
         when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
-        when(usuarioMapper.toResponse(any(Usuario.class)))
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class)))
                 .thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
@@ -604,7 +645,7 @@ public class AlunoServiceTest {
     }
 
     @Test
-    void naoDeveAlterarMatriculaDuplicada() {
+    void deveLancarExceptionQuandoAlterarMatriculaDuplicada() {
 
         Usuario aluno = new Usuario();
         aluno.setNome("Davi");
@@ -668,7 +709,7 @@ public class AlunoServiceTest {
         when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
-        when(usuarioMapper.toResponse(any(Usuario.class)))
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class)))
                 .thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
@@ -711,7 +752,7 @@ public class AlunoServiceTest {
         when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
-        when(usuarioMapper.toResponse(any(Usuario.class)))
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class)))
                 .thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
@@ -751,7 +792,7 @@ public class AlunoServiceTest {
         when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
-        when(usuarioMapper.toResponse(any(Usuario.class)))
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class)))
                 .thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
@@ -808,7 +849,7 @@ public class AlunoServiceTest {
         when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
-        when(usuarioMapper.toResponse(any(Usuario.class)))
+        when(usuarioMapper.toResponse(any(Usuario.class), any(FotoService.class)))
                 .thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
