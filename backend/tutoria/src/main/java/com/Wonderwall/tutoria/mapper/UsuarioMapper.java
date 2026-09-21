@@ -4,8 +4,11 @@ package com.Wonderwall.tutoria.mapper;
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.service.FotoService;
+import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,5 +22,17 @@ public interface UsuarioMapper {
     @Mapping(target = "criadoEm", ignore = true)
     Usuario toEntity(AlunoRequestDTO dto);
 
-    AlunoResponseDTO toResponse(Usuario usuario);
+
+    // Mapeia o atributo fotoPerfilUrl para fotoUrl gerando a URL assinada temporária
+    @Mapping(target = "fotoPerfilUrl", source = "fotoPerfilUrl", qualifiedByName = "paraUrlAssinada")
+    AlunoResponseDTO toResponse(Usuario usuario, @Context FotoService fotoService);
+
+    @Named("paraUrlAssinada")
+    default String paraUrlAssinada(String chaveArquivo, @Context FotoService fotoService) {
+        if (chaveArquivo == null || chaveArquivo.isBlank()) {
+            return null;
+        }
+        // Validade de 1 hora (3600 segundos) para a URL pré-assinada do R2
+        return fotoService.gerarUrlAssinada(chaveArquivo, 3600);
+    }
 }

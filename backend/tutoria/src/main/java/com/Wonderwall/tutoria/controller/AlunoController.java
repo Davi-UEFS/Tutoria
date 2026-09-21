@@ -10,9 +10,11 @@ import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/alunos")
@@ -52,19 +54,22 @@ public class AlunoController {
         AlunoResponseDTO aluno = alunoService.buscarPorId(id, incluirInativos);
         return ResponseEntity.ok(aluno);
     }
+    // POST /api/alunos (consumindo multipart/form-data para upload de foto)
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<AlunoResponseDTO> createUser(
+            @Valid @ModelAttribute AlunoRequestDTO dadosAluno,
+            @RequestPart("foto") MultipartFile foto) {
 
-    // POST /api/alunos
-    @PostMapping
-    public ResponseEntity<AlunoResponseDTO> createUser(@Valid @RequestBody AlunoRequestDTO dadosAluno) {
-        // manda pro service cadastrar (NAO COLOQUEM LOGICA NO CONTROLLER)
-        AlunoResponseDTO alunoCriado = alunoService.cadastroAluno(dadosAluno);
-        // se der erro o controller captura automaticamente
+        // Manda pro service cadastrar (mantendo regras de negocio isoladas no Service)
+        AlunoResponseDTO alunoCriado = alunoService.cadastroAluno(dadosAluno, foto);
+
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(alunoCriado);
     }
 
 
+    // DELETE /api/alunos/{id}
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAluno(@PathVariable Long id) {
         alunoService.deleteAluno(id);
@@ -78,6 +83,8 @@ public class AlunoController {
         return ResponseEntity.noContent().build();
     }
 
+
+    // DELETE /api/alunos/me - Desativa o próprio usuário autenticado
     @DeleteMapping("/me")
     public ResponseEntity<Void> deleteMe() {
         String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
