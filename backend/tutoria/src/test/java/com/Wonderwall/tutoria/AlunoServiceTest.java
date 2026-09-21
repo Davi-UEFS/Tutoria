@@ -34,7 +34,7 @@ public class AlunoServiceTest {
     // Mocka (simula) as dependencias. Por si só não fazem nada.
     // Precisam do when para simular as dependências.
     @Mock
-    UserRepository userRespository;
+    UserRepository userRepository;
     @Mock UsuarioMapper usuarioMapper;
     @Mock  PasswordEncoder passwordEncoder;
 
@@ -59,7 +59,7 @@ public class AlunoServiceTest {
         // Simula o metodo encode. Obviamente o retorno seria um hash e não texto puro.
         when(passwordEncoder.encode("password")).thenReturn("hash-cryptdb");
         // Simula o metodo save. Apenas retorna um usuario vazio tambem.
-        when(userRespository.save(any(Usuario.class))).thenReturn(saved);
+        when(userRepository.save(any(Usuario.class))).thenReturn(saved);
         // Simula a conversao de volta para DTO.
         when(usuarioMapper.toResponse(saved)).thenReturn(responseDTO);
 
@@ -67,7 +67,7 @@ public class AlunoServiceTest {
 
         // ArgumentCaptor irá capturar o argumento passado para o metodo save() de userRepository
         var captor  = ArgumentCaptor.forClass(Usuario.class);
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
 
         // Verifica se o service fez setTipo() corretamente
         assertEquals(Role.ALUNO, captor.getValue().getTipo());
@@ -85,14 +85,14 @@ public class AlunoServiceTest {
     void naoDeveCadastrarComEmailExistente(){
         var dto = new AlunoRequestDTO("Antonio", "davi@email.com","password2","24111888", "tutoria-imagens/user2");
 
-        when(userRespository.existsByEmail("davi@email.com")).thenReturn(true);
+        when(userRepository.existsByEmail("davi@email.com")).thenReturn(true);
 
         var exception  = assertThrows(RegraDeNegocioException.class, ()-> alunoService.cadastroAluno(dto));
 
         // Mensagem HARDCODED no momento
         assertEquals("E-mail já cadastrado", exception.getMessage());
         // Verifica se o metodo save() foi chamado n vezes, neste caso, nunca (0).
-        verify(userRespository, never()).save(any());
+        verify(userRepository, never()).save(any());
         // Verifica se os mocks chamaram algum metodo que não foram verificados com verify().
         verifyNoMoreInteractions(usuarioMapper, passwordEncoder);
     }
@@ -101,12 +101,12 @@ public class AlunoServiceTest {
     void naoDeveCadastrarComMatriculaExistente(){
         var dto = new AlunoRequestDTO("Antonio", "davi@email.com","password2","24111888", "tutoria-imagens/user2");
 
-        when(userRespository.existsByMatricula("24111888")).thenReturn(true);
+        when(userRepository.existsByMatricula("24111888")).thenReturn(true);
 
         var exception = assertThrows(RegraDeNegocioException.class, () -> alunoService.cadastroAluno(dto));
 
         assertEquals("Matrícula já cadastrada", exception.getMessage());
-        verify(userRespository, never()).save(any());
+        verify(userRepository, never()).save(any());
         verifyNoMoreInteractions(usuarioMapper, passwordEncoder);
 
     }
@@ -122,13 +122,13 @@ public class AlunoServiceTest {
         var usuario = new Usuario();
         var responseDTO = mock(AlunoResponseDTO.class);
 
-        when(userRespository.findByEmail(email)).thenReturn(usuario);
+        when(userRepository.findByEmail(email)).thenReturn(usuario);
         when(usuarioMapper.toResponse(usuario)).thenReturn(responseDTO);
 
         var result = alunoService.buscarMeuPerfil(email);
 
         assertSame(responseDTO, result);
-        verify(userRespository).findByEmail(email);
+        verify(userRepository).findByEmail(email);
 
     }
 
@@ -136,7 +136,7 @@ public class AlunoServiceTest {
     void deveLancarExceptionQuandoPerfilNaoExiste(){
         var email = "test@email.com";
 
-        when(userRespository.findByEmail(email)).thenReturn(null);
+        when(userRepository.findByEmail(email)).thenReturn(null);
         var exception = assertThrows(RuntimeException.class, ()->alunoService.buscarMeuPerfil(email));
 
         // Mensagem HARDCODED no momento
@@ -158,7 +158,7 @@ public class AlunoServiceTest {
 
         // Mock do método de buscar por nome e todos.
         when(
-                userRespository.findByNomeContainingIgnoreCaseAndTipo(
+                userRepository.findByNomeContainingIgnoreCaseAndTipo(
                         "Davi", Role.ALUNO, pageable
                 )
         ).thenReturn(page);
@@ -167,9 +167,9 @@ public class AlunoServiceTest {
         alunoService.listarAlunos("Davi", true, pageable);
 
         // Verifica se chamou o método correto do repositório
-        verify(userRespository).findByNomeContainingIgnoreCaseAndTipo("Davi", Role.ALUNO, pageable);
+        verify(userRepository).findByNomeContainingIgnoreCaseAndTipo("Davi", Role.ALUNO, pageable);
         // Verifica se não buscou por tipo. Esperado: não.
-        verify(userRespository, never()).findByTipo(any(), any());
+        verify(userRepository, never()).findByTipo(any(), any());
 
     }
 
@@ -182,7 +182,7 @@ public class AlunoServiceTest {
 
         // Mock do método de buscar por nome e somente ativos.
         when(
-            userRespository.findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+            userRepository.findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
             "Davi", Role.ALUNO, pageable
                 )
         ).thenReturn(page);
@@ -191,9 +191,9 @@ public class AlunoServiceTest {
         alunoService.listarAlunos("Davi", false, pageable);
 
         // Verifica se chamou o método correto do repositório
-        verify(userRespository).findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue("Davi", Role.ALUNO, pageable);
+        verify(userRepository).findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue("Davi", Role.ALUNO, pageable);
         // Verifica se não buscou por tipo. Esperado: não.
-        verify(userRespository, never()).findByTipo(any(), any());
+        verify(userRepository, never()).findByTipo(any(), any());
 
     }
 
@@ -206,7 +206,7 @@ public class AlunoServiceTest {
 
         // Mock do método de buscar por nome e somente ativos.
         when(
-                userRespository.findByTipo(
+                userRepository.findByTipo(
                         Role.ALUNO, pageable
                 )
         ).thenReturn(page);
@@ -215,9 +215,9 @@ public class AlunoServiceTest {
         alunoService.listarAlunos("", true, pageable);
 
         // Verifica se chamou o método correto do repositório
-        verify(userRespository).findByTipo(Role.ALUNO, pageable);
+        verify(userRepository).findByTipo(Role.ALUNO, pageable);
         // Verifica se não buscou por nome. Esperado: não.
-        verify(userRespository, never()).findByNomeContainingIgnoreCaseAndTipo(anyString(), any(), any());
+        verify(userRepository, never()).findByNomeContainingIgnoreCaseAndTipo(anyString(), any(), any());
 
     }
 
@@ -230,7 +230,7 @@ public class AlunoServiceTest {
 
         // Mock do método de buscar por nome e somente ativos.
         when(
-                userRespository.findByTipoAndAtivoTrue(
+                userRepository.findByTipoAndAtivoTrue(
                         Role.ALUNO, pageable
                 )
         ).thenReturn(page);
@@ -239,9 +239,9 @@ public class AlunoServiceTest {
         alunoService.listarAlunos("", false, pageable);
 
         // Verifica se chamou o método correto do repositório
-        verify(userRespository).findByTipoAndAtivoTrue(Role.ALUNO, pageable);
+        verify(userRepository).findByTipoAndAtivoTrue(Role.ALUNO, pageable);
         // Verifica se não buscou por nome. Esperado: não.
-        verify(userRespository, never()).findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(anyString(), any(), any());
+        verify(userRepository, never()).findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(anyString(), any(), any());
 
     }
 
@@ -256,14 +256,14 @@ public class AlunoServiceTest {
         Usuario usuario = new Usuario();
         var responseDTO = mock(AlunoResponseDTO.class);
 
-        when(userRespository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(usuario));
         when(usuarioMapper.toResponse(usuario)).thenReturn(responseDTO);
 
         var result = alunoService.buscarPorId(1L, true);
 
         assertSame(responseDTO, result);
 
-        verify(userRespository).findById(1L);
+        verify(userRepository).findById(1L);
 
     }
 
@@ -273,14 +273,14 @@ public class AlunoServiceTest {
         Usuario usuario = new Usuario();
         var responseDTO = mock(AlunoResponseDTO.class);
 
-        when(userRespository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(usuario));
+        when(userRepository.findByIdAndAtivoTrue(1L)).thenReturn(Optional.of(usuario));
         when(usuarioMapper.toResponse(usuario)).thenReturn(responseDTO);
 
         var result = alunoService.buscarPorId(1L, false);
 
         assertSame(responseDTO, result);
 
-        verify(userRespository).findByIdAndAtivoTrue(1L);
+        verify(userRepository).findByIdAndAtivoTrue(1L);
 
     }
 
@@ -288,20 +288,20 @@ public class AlunoServiceTest {
     void deveLancarExceptionQuandoIDNaoEncontrado(){
         Long id = 1L;
 
-        when(userRespository.findById(id)).thenReturn(Optional.empty());
+        when(userRepository.findById(id)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class, ()-> alunoService.buscarPorId(id, true));
 
         // Mensagem HARDCODED no momento.
         assertEquals("Aluno não encontrado com o ID: " + id, exception.getMessage());
-        verify(userRespository).findById(id);
+        verify(userRepository).findById(id);
         verifyNoInteractions(usuarioMapper);
 
 
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    ///////////////////////// delete/hardDeleteAluno() /////////////////////////
+    /////////////////////////////// deleteAluno() //////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
 
     @Test
@@ -310,27 +310,67 @@ public class AlunoServiceTest {
         Usuario aluno = new Usuario();
         Usuario saved = new Usuario();
         var id = 1L;
-        when(userRespository.findById(id)).thenReturn(Optional.of(aluno));
-        when(userRespository.save(aluno)).thenReturn(saved);
+        when(userRepository.findById(id)).thenReturn(Optional.of(aluno));
+        when(userRepository.save(aluno)).thenReturn(saved);
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
         alunoService.deleteAluno(id);
 
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
+        assertFalse(captor.getValue().isAtivo());
+
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    /////////////////////////// deleteAlunoPorEmail() //////////////////////////
+    ////////////////////////////////////////////////////////////////////////////
+    @Test
+    void deveDesativarAlunoQuandoDeletarPorEmail(){
+
+        Usuario aluno = new Usuario();
+        Usuario saved = new Usuario();
+        var email = "test@email.com";
+        when(userRepository.findByEmail(email)).thenReturn(aluno);
+        when(userRepository.save(aluno)).thenReturn(saved);
+
+        var captor = ArgumentCaptor.forClass(Usuario.class);
+        alunoService.deleteAlunoPorEmail(email);
+
+        verify(userRepository).save(captor.capture());
         assertFalse(captor.getValue().isAtivo());
 
     }
 
     @Test
+    void deveLancarExceptionQuandoEmailNaoEncontrado(){
+
+        var email = "test@email.com";
+        when(userRepository.findByEmail(email)).thenReturn(null);
+
+        var exception = assertThrows(ResourceNotFoundException.class,
+                ()->alunoService.deleteAlunoPorEmail(email));
+
+        verify(userRepository, never()).save(any(Usuario.class));
+        assertEquals("Usuário não encontrado com o email: " + email,
+                    exception.getMessage()
+        );
+
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    //////////////////////////// hardDeleteAluno() /////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Test
     void deveDeletarAlunoQuandoHardDeletar(){
         Usuario aluno = new Usuario();
 
-        when(userRespository.findById(1L)).thenReturn(Optional.of(aluno));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(aluno));
 
         // Não precisamos mockar com when por que userRepository.delete() é void
         alunoService.hardDeleteAluno(1L);
 
-        verify(userRespository).delete(aluno);
+        verify(userRepository).delete(aluno);
     }
 
     @Test
@@ -338,13 +378,13 @@ public class AlunoServiceTest {
 
         var id = 1L;
 
-        when(userRespository.findById(id)).thenReturn(Optional.empty());
+        when(userRepository.findById(id)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class, ()->alunoService.hardDeleteAluno(id));
 
         assertEquals("Aluno não encontrado com o ID: " + id, exception.getMessage());
         // delete não deve ser chamado em caso de exceção
-        verify(userRespository, never()).delete(any());
+        verify(userRepository, never()).delete(any());
 
     }
 
@@ -358,14 +398,14 @@ public class AlunoServiceTest {
         var id = 1L;
         var updateDTO = mock(AtualizacaoAlunoDTO.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndAtivoTrue(id)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class, ()-> alunoService.atualizarAluno(id, updateDTO));
 
         // Mensagem HARDCODED no momento
         assertEquals("Aluno não encontrado ou inativo", exception.getMessage());
         // save não deve ser chamado em caso de exceção
-        verify(userRespository, never()).save(any());
+        verify(userRepository, never()).save(any());
 
     }
 
@@ -389,13 +429,13 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id)).thenReturn(Optional.of(aluno));
-        when(userRespository.save(any(Usuario.class))).thenReturn(aluno);
+        when(userRepository.findByIdAndAtivoTrue(id)).thenReturn(Optional.of(aluno));
+        when(userRepository.save(any(Usuario.class))).thenReturn(aluno);
         when(usuarioMapper.toResponse(any(Usuario.class))).thenReturn(mock(AlunoResponseDTO.class));
 
         alunoService.atualizarAluno(id, updateDTO);
 
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
 
         Usuario saved = captor.getValue();
 
@@ -425,13 +465,13 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.existsByEmail("novo@email.com"))
+        when(userRepository.existsByEmail("novo@email.com"))
                 .thenReturn(false);
 
-        when(userRespository.save(any(Usuario.class)))
+        when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
         when(usuarioMapper.toResponse(any(Usuario.class)))
@@ -439,8 +479,8 @@ public class AlunoServiceTest {
 
         alunoService.atualizarAluno(id, updateDTO);
 
-        verify(userRespository).existsByEmail("novo@email.com");
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).existsByEmail("novo@email.com");
+        verify(userRepository).save(captor.capture());
 
         assertEquals("novo@email.com", captor.getValue().getEmail());
     }
@@ -463,10 +503,10 @@ public class AlunoServiceTest {
                 null
         );
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.existsByEmail("existente@email.com"))
+        when(userRepository.existsByEmail("existente@email.com"))
                 .thenReturn(true);
 
         var exception = assertThrows(
@@ -480,8 +520,8 @@ public class AlunoServiceTest {
                 exception.getMessage()
         );
 
-        verify(userRespository).existsByEmail("existente@email.com");
-        verify(userRespository, never()).save(any());
+        verify(userRepository).existsByEmail("existente@email.com");
+        verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -506,10 +546,10 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.save(any(Usuario.class)))
+        when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
         when(usuarioMapper.toResponse(any(Usuario.class)))
@@ -517,8 +557,8 @@ public class AlunoServiceTest {
 
         alunoService.atualizarAluno(id, updateDTO);
 
-        verify(userRespository, never()).existsByEmail(any());
-        verify(userRespository).save(captor.capture());
+        verify(userRepository, never()).existsByEmail(any());
+        verify(userRepository).save(captor.capture());
 
         assertEquals("davi@email.com", captor.getValue().getEmail());
     }
@@ -543,13 +583,13 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.existsByMatricula("12345678"))
+        when(userRepository.existsByMatricula("12345678"))
                 .thenReturn(false);
 
-        when(userRespository.save(any(Usuario.class)))
+        when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
         when(usuarioMapper.toResponse(any(Usuario.class)))
@@ -557,8 +597,8 @@ public class AlunoServiceTest {
 
         alunoService.atualizarAluno(id, updateDTO);
 
-        verify(userRespository).existsByMatricula("12345678");
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).existsByMatricula("12345678");
+        verify(userRepository).save(captor.capture());
 
         assertEquals("12345678", captor.getValue().getMatricula());
     }
@@ -581,10 +621,10 @@ public class AlunoServiceTest {
                 "12345678"
         );
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.existsByMatricula("12345678"))
+        when(userRepository.existsByMatricula("12345678"))
                 .thenReturn(true);
 
         var exception = assertThrows(
@@ -597,8 +637,8 @@ public class AlunoServiceTest {
                 exception.getMessage()
         );
 
-        verify(userRespository).existsByMatricula("12345678");
-        verify(userRespository, never()).save(any());
+        verify(userRepository).existsByMatricula("12345678");
+        verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -622,10 +662,10 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.save(any(Usuario.class)))
+        when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
         when(usuarioMapper.toResponse(any(Usuario.class)))
@@ -633,7 +673,7 @@ public class AlunoServiceTest {
 
         alunoService.atualizarAluno(id, updateDTO);
 
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
 
         assertEquals(
                 "foto-nova.jpg",
@@ -662,13 +702,13 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
         when(passwordEncoder.encode("novaSenha"))
                 .thenReturn("hash-novo");
 
-        when(userRespository.save(any(Usuario.class)))
+        when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
         when(usuarioMapper.toResponse(any(Usuario.class)))
@@ -677,7 +717,7 @@ public class AlunoServiceTest {
         alunoService.atualizarAluno(id, updateDTO);
 
         verify(passwordEncoder).encode("novaSenha");
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
 
         assertEquals("hash-novo", captor.getValue().getSenhaHash());
         assertNotEquals("novaSenha", captor.getValue().getSenhaHash());
@@ -705,10 +745,10 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.save(any(Usuario.class)))
+        when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
         when(usuarioMapper.toResponse(any(Usuario.class)))
@@ -717,10 +757,10 @@ public class AlunoServiceTest {
         alunoService.atualizarAluno(id, updateDTO);
 
         verify(passwordEncoder, never()).encode(any());
-        verify(userRespository, never()).existsByEmail(any());
-        verify(userRespository, never()).existsByMatricula(any());
+        verify(userRepository, never()).existsByEmail(any());
+        verify(userRepository, never()).existsByMatricula(any());
 
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
 
         Usuario alunoSalvo = captor.getValue();
 
@@ -753,19 +793,19 @@ public class AlunoServiceTest {
 
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRespository.findByIdAndAtivoTrue(id))
+        when(userRepository.findByIdAndAtivoTrue(id))
                 .thenReturn(Optional.of(aluno));
 
-        when(userRespository.existsByEmail("novo@email.com"))
+        when(userRepository.existsByEmail("novo@email.com"))
                 .thenReturn(false);
 
-        when(userRespository.existsByMatricula("12345678"))
+        when(userRepository.existsByMatricula("12345678"))
                 .thenReturn(false);
 
         when(passwordEncoder.encode("novaSenha"))
                 .thenReturn("novo-hash");
 
-        when(userRespository.save(any(Usuario.class)))
+        when(userRepository.save(any(Usuario.class)))
                 .thenReturn(aluno);
 
         when(usuarioMapper.toResponse(any(Usuario.class)))
@@ -773,11 +813,11 @@ public class AlunoServiceTest {
 
         alunoService.atualizarAluno(id, updateDTO);
 
-        verify(userRespository).existsByEmail("novo@email.com");
-        verify(userRespository).existsByMatricula("12345678");
+        verify(userRepository).existsByEmail("novo@email.com");
+        verify(userRepository).existsByMatricula("12345678");
         verify(passwordEncoder).encode("novaSenha");
 
-        verify(userRespository).save(captor.capture());
+        verify(userRepository).save(captor.capture());
 
         Usuario alunoSalvo = captor.getValue();
 
