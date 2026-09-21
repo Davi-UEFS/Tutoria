@@ -8,7 +8,7 @@ import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
-import com.Wonderwall.tutoria.repository.UserRespository;
+import com.Wonderwall.tutoria.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,9 +19,8 @@ import org.springframework.stereotype.Service;
 @Service
 @AllArgsConstructor
 public class AlunoService {
-    private final UserRespository userRespository;
     private final UsuarioMapper usuarioMapper;
-    private final UserRespository userRepository;
+    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
 
@@ -54,7 +53,7 @@ public class AlunoService {
 
     //Lógica do GET /api/alunos/me
     public AlunoResponseDTO buscarMeuPerfil(String emailLogado) {
-        Usuario usuario = userRespository.findByEmail(emailLogado);
+        Usuario usuario = userRepository.findByEmail(emailLogado);
         if (usuario == null) {
             throw new RuntimeException("Usuário não encontrado");
         }

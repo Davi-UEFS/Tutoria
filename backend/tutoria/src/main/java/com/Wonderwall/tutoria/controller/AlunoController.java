@@ -21,8 +21,6 @@ public class AlunoController {
 
     private final AlunoService alunoService;
 
-
-
     // GET /api/alunos/me
     @GetMapping("/me")
     public ResponseEntity<AlunoResponseDTO> getMe(){
