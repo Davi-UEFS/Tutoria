@@ -1,5 +1,11 @@
 import Page from './pages/page';
+import { Routes, Route} from "react-router-dom";
+
 
 export default function App() {
-	return <Page />;
+	return(
+		<Routes>
+			<Route path={"/"} element={<Page />} />
+		</Routes>
+	);
 }
