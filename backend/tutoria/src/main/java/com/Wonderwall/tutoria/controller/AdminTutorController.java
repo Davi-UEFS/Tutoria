@@ -19,7 +19,7 @@ public class AdminTutorController {
 
     // POST /api/admin/tutores
     @PostMapping
-    public ResponseEntity<?> cadastroTutor(
+    public ResponseEntity<?> cadastrarTutor(
             @RequestBody TutorRequestDTO dto
     ){
 
@@ -38,4 +38,22 @@ public class AdminTutorController {
 
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deletarTutor(@PathVariable Long id){
+
+        adminTutorService.removerTutor(id);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping()
+    public ResponseEntity<?> deletarTutor(@RequestParam String email){
+
+        adminTutorService.removerTutor(email);
+
+        return ResponseEntity.noContent().build();
+    }
+
+
 }

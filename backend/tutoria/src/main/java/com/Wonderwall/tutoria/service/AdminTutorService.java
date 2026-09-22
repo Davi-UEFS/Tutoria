@@ -9,6 +9,8 @@ import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.TutorMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +32,10 @@ public class AdminTutorService {
 
         }
 
+        if (userRepository.existsByMatricula(dadosTutor.matricula())) {
+            throw new RegraDeNegocioException("Matrícula já cadastrada");
+        }
+
         Usuario novoTutor = tutorMapper.toEntity(dadosTutor); // mapeia o DTO para entidade do bc
 
         // seta senha criptografada, tipo tutor para o usuario
@@ -48,6 +54,21 @@ public class AdminTutorService {
                 .orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado com ID: " + id));
 
         return tutorMapper.toResponse(tutor);
+    }
+
+    public Page<TutorResponseDTO> listarTutor(Pageable pageable){
+
+        Page<Usuario> paginaTutores = userRepository.findByTipo(Role.TUTOR,pageable);
+
+        return paginaTutores.map( usuario -> tutorMapper.toResponse(usuario));
+    }
+
+    public Page<TutorResponseDTO> listarTutor(String nome, Pageable pageable){
+
+        Page<Usuario> paginaTutores = userRepository.
+                findByNomeContainingIgnoreCaseAndTipo(nome,Role.TUTOR,pageable);
+
+        return paginaTutores.map( usuario -> tutorMapper.toResponse(usuario));
     }
 
     // remove tutor pelo id

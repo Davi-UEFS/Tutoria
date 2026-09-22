@@ -5,6 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 
 public record TutorRequestDTO (
 
+    @NotBlank(message = "A matrícula não pode ser vazio")
+    String matricula,
+
     @NotBlank(message = "O nome não pode ser vazio")
     String nome,
 
@@ -13,7 +16,7 @@ public record TutorRequestDTO (
     String email,
 
     @NotBlank(message = "A senha não pode ser vazio")
-    String senha
+    String senha // Gerar senha temporária
 ){
 
 }
