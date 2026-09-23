@@ -21,7 +21,7 @@ public class AdminTutorController {
 
     private final AdminTutorService adminTutorService;
 
-    // POST /api/admin/tutores
+    // POST cadastro de tutor
     @PostMapping
     public ResponseEntity<?> cadastrarTutor(
             @Valid @RequestBody TutorRequestDTO dto
@@ -34,6 +34,7 @@ public class AdminTutorController {
 
     }
 
+    // GET listagem de tutores com filtros de nome e ativos e paginação
     @GetMapping
     public ResponseEntity<?> listarTutor(
             @RequestParam(required = false) String nome,
@@ -44,11 +45,11 @@ public class AdminTutorController {
 
         Page<TutorResponseDTO> tutores = adminTutorService.listarTutor(nome, incluirInativos,pageable);
 
-        return ResponseEntity.status(HttpStatus.OK).
-                body(tutores);
+        return ResponseEntity.ok(tutores);
     }
 
 
+    // Get /id busca tutor pelo id
     @GetMapping("/{id}")
     public ResponseEntity<?> buscarTutor(
             @PathVariable Long id
@@ -57,10 +58,10 @@ public class AdminTutorController {
         TutorResponseDTO response = adminTutorService.
                 buscarTutor(id);
 
-        return ResponseEntity.status(HttpStatus.OK).
-                body(response);
+        return ResponseEntity.ok(response);
     }
 
+    // DELETE marca tutor como inativo por id
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deletarTutor(@PathVariable Long id){
 
@@ -69,6 +70,7 @@ public class AdminTutorController {
         return ResponseEntity.noContent().build();
     }
 
+    // DELETE marca tutor como inativo por email
     @DeleteMapping()
     public ResponseEntity<?> deletarTutor(@RequestParam String email){
 

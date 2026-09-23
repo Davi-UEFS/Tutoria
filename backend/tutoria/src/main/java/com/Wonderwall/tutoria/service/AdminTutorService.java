@@ -48,29 +48,34 @@ public class AdminTutorService {
         return tutorMapper.toResponse(tutorSalvo); // retorno do DTO de resposta
     }
 
+    // busca tutor pelo id
     public TutorResponseDTO buscarTutor(long id){
 
-        Usuario tutor = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado com ID: " + id));
+        Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                                "Tutor não encontrado com ID: " + id
+                        )); // busca um tutor com o id
 
         return tutorMapper.toResponse(tutor);
     }
 
+    // Lista tutores
+    // Filtra com base em ativo e nome
     public Page<TutorResponseDTO> listarTutor(String nome, boolean incluirInativos, Pageable pageable){
 
-        Page<Usuario> paginaTutores;
+        Page<Usuario> paginaTutores; // paginação
 
-        if(nome != null && !nome.isBlank()){
-            if(incluirInativos) {
+        if(nome != null && !nome.isBlank()){ // verifica se nome não é vazio ou branco
+            if(incluirInativos) { // verifica se precisa incluir os inativos
                 paginaTutores = userRepository.
                         findByNomeContainingIgnoreCaseAndTipo(nome, Role.TUTOR, pageable);
             }
-            else {
+            else { // busca sem inativos
                 paginaTutores = userRepository.
                         findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(nome, Role.TUTOR, pageable);
             }
         }
-        else {
+        else { // busca sem filtro de nome
             if(incluirInativos) {
                 paginaTutores = userRepository.findByTipo(Role.TUTOR, pageable);
             }
@@ -86,8 +91,10 @@ public class AdminTutorService {
     public void removerTutor(Long id){
 
         // verifica se existe tutor com o id
-        Usuario tutor = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado com ID: " + id));
+        Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                                "Tutor não encontrado com ID: " + id
+                        ));
 
         tutor.setAtivo(false); // marca tutor como inativo
         userRepository.save(tutor);
@@ -97,11 +104,11 @@ public class AdminTutorService {
     public void removerTutor(String email){
 
         // verifica se existe tutor com o email
-        if(!userRepository.existsByEmail(email)){
-            throw new ResourceNotFoundException("Tutor não encontrado com email: " + email);
-        }
+        Usuario tutor = userRepository.findByEmailAndTipo(email, Role.TUTOR)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Tutor não encontrado com Email: " + email
+                ));
 
-        Usuario tutor = userRepository.findByEmail(email);
         tutor.setAtivo(false); // marca tutor como inativo
         userRepository.save(tutor);
     }
