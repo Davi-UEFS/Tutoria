@@ -1,9 +1,8 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.TutorAtualizacaoDTO;
 import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
-import com.Wonderwall.tutoria.service.AdminTutorService;
+import com.Wonderwall.tutoria.service.AdminService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -14,13 +13,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 @RestController
-@RequestMapping("/api/admin/tutores")
+@RequestMapping("/api/usuarios/tutores")
 @AllArgsConstructor
 // controler do admin para operacoes com tutores
-public class AdminTutorController {
+public class AdminController {
 
-    private final AdminTutorService adminTutorService;
+    private final AdminService adminService;
 
     // POST cadastro de tutor
     @PostMapping
@@ -28,7 +29,7 @@ public class AdminTutorController {
             @Valid @RequestBody TutorCadastroDTO dto
     ){
 
-        TutorResponseDTO response = adminTutorService.cadastroTutor(dto); // chama service para cadastro
+        TutorResponseDTO response = adminService.cadastroTutor(dto); // chama service para cadastro
 
         return ResponseEntity.status(HttpStatus.CREATED).
                 body(response);
@@ -44,7 +45,7 @@ public class AdminTutorController {
             Pageable pageable
     ){
 
-        Page<TutorResponseDTO> tutores = adminTutorService.listarTutor(nome, incluirInativos,pageable);
+        Page<TutorResponseDTO> tutores = adminService.listarTutor(nome, incluirInativos,pageable);
 
         return ResponseEntity.ok(tutores);
     }
@@ -52,10 +53,10 @@ public class AdminTutorController {
     // Get /id busca tutor pelo id
     @GetMapping("/{id}")
     public ResponseEntity<?> buscarTutor(
-            @PathVariable Long id
+            @PathVariable UUID id
     ){
 
-        TutorResponseDTO response = adminTutorService.
+        TutorResponseDTO response = adminService.
                 buscarTutor(id);
 
         return ResponseEntity.ok(response);
@@ -63,9 +64,9 @@ public class AdminTutorController {
 
     // DELETE marca tutor como inativo por id
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deletarTutor(@PathVariable Long id){
+    public ResponseEntity<?> deletarTutor(@PathVariable UUID id){
 
-        adminTutorService.removerTutor(id);
+        adminService.removerTutor(id);
 
         return ResponseEntity.noContent().build();
     }
@@ -74,21 +75,9 @@ public class AdminTutorController {
     @DeleteMapping()
     public ResponseEntity<?> deletarTutor(@RequestParam String email){
 
-        adminTutorService.removerTutor(email);
+        adminService.removerTutor(email);
 
         return ResponseEntity.noContent().build();
     }
-
-    /**
-    @PutMapping
-    public ResponseEntity<?> atualizarTutor(
-            @RequestParam Long id,
-            @RequestBody TutorAtualizacaoDTO dto
-        ){
-
-
-    }
-            **/
-
 
 }
