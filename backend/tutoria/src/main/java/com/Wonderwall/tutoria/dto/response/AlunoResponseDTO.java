@@ -1,7 +1,9 @@
 package com.Wonderwall.tutoria.dto.response;
 
+import java.util.UUID;
+
 public record AlunoResponseDTO(
-        Long id,
+        UUID id,
         String nome,
         String email,
         String matricula,

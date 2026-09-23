@@ -17,10 +17,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.UUID;
+
 @Service
 @AllArgsConstructor
 public class AlunoService {
-    private final AlunoMapper usuarioMapper;
+    private final AlunoMapper alunoMapper;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final FotoService fotoService;
@@ -48,7 +50,7 @@ public class AlunoService {
         String chaveArquivoR2 = fotoService.uploadFoto(foto);
 
         // 3. Mapeamento para Entidade
-        var novoAluno = usuarioMapper.toEntity(dadosAluno);
+        var novoAluno = alunoMapper.toEntity(dadosAluno);
 
         // 4. Criptografia de senha, foto de perfil (chave R2) e definição de Role
         novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
@@ -60,7 +62,7 @@ public class AlunoService {
         var alunoSalvo = userRepository.save(novoAluno);
 
         // 6. Retorno do DTO de resposta (o MapStruct usa o fotoService para gerar a URL pré-assinada)
-        return usuarioMapper.toResponse(alunoSalvo, fotoService);
+        return alunoMapper.toResponse(alunoSalvo, fotoService);
     }
 
     //Lógica do GET /api/alunos/me
@@ -69,7 +71,7 @@ public class AlunoService {
         if (usuario == null) {
             throw new RuntimeException("Usuário não encontrado");
         }
-        return usuarioMapper.toResponse(usuario, fotoService);
+        return alunoMapper.toResponse(usuario, fotoService);
     }
 
     // Lógica do GET /api/alunos (Paginado e com filtro opcional)
@@ -90,11 +92,11 @@ public class AlunoService {
             }
         }
 
-        return paginaUsuarios.map(usuario -> usuarioMapper.toResponse(usuario, fotoService));
+        return paginaUsuarios.map(usuario -> alunoMapper.toResponse(usuario, fotoService));
     }
 
     // Lógica do GET /api/alunos/{id}
-    public AlunoResponseDTO buscarPorId(Long id, boolean incluirInativos) {
+    public AlunoResponseDTO buscarPorId(UUID id, boolean incluirInativos) {
         Usuario usuario;
 
         if (incluirInativos) {
@@ -105,12 +107,12 @@ public class AlunoService {
                     .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
         }
 
-        return usuarioMapper.toResponse(usuario, fotoService);
+        return alunoMapper.toResponse(usuario, fotoService);
     }
 
     // Lógica do DELETE /api/alunos/{id} - desativa o aluno em vez de deletar
     @Transactional
-    public void deleteAluno(Long id) {
+    public void deleteAluno(UUID id) {
         Usuario aluno = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
 
@@ -119,7 +121,7 @@ public class AlunoService {
         userRepository.save(aluno);
     }
 
-    public void hardDeleteAluno(Long id) {
+    public void hardDeleteAluno(UUID id) {
         Usuario aluno = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
 
@@ -140,7 +142,7 @@ public class AlunoService {
 
     //UPDATE dos dados dos alunos
     @Transactional
-    public AlunoResponseDTO atualizarAluno(Long id, AtualizacaoAlunoDTO dados) {
+    public AlunoResponseDTO atualizarAluno(UUID id, AtualizacaoAlunoDTO dados) {
         //  Busca apenas alunos ativos no banco
         Usuario aluno = userRepository.findByIdAndAtivoTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
@@ -184,6 +186,6 @@ public class AlunoService {
 
         //  Salva e retorna a resposta
         Usuario alunoAtualizado = userRepository.save(aluno);
-        return usuarioMapper.toResponse(alunoAtualizado, fotoService);
+        return alunoMapper.toResponse(alunoAtualizado, fotoService);
     }
 }

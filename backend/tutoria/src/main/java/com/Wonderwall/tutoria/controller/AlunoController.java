@@ -16,6 +16,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/alunos")
 @AllArgsConstructor
@@ -50,7 +52,7 @@ public class AlunoController {
 
     @GetMapping("/{id}")
     public ResponseEntity<AlunoResponseDTO> buscarAlunoPorId(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @RequestParam(defaultValue = "false") boolean incluirInativos) { // Nova flag
 
         AlunoResponseDTO aluno = alunoService.buscarPorId(id, incluirInativos);
@@ -73,14 +75,14 @@ public class AlunoController {
 
     // DELETE /api/alunos/{id}
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAluno(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteAluno(@PathVariable UUID id) {
         alunoService.deleteAluno(id);
         return ResponseEntity.noContent().build();
     }
 
     // SO ADMIN PODE FAZER HARD DELETE, AJUSTAR SEGURANÇA DEPOIS
     @DeleteMapping("/hard-delete/{id}")
-    public ResponseEntity<Void> hardDeleteAluno(@PathVariable Long id) {
+    public ResponseEntity<Void> hardDeleteAluno(@PathVariable UUID id) {
         alunoService.hardDeleteAluno(id);
         return ResponseEntity.noContent().build();
     }
@@ -97,7 +99,7 @@ public class AlunoController {
     // PUT /api/alunos/{id}
     @PutMapping("/{id}")
     public ResponseEntity<AlunoResponseDTO> atualizarAluno(
-            @PathVariable Long id,
+            @PathVariable UUID id,
             @RequestBody AtualizacaoAlunoDTO dados) {
 
         AlunoResponseDTO alunoAtualizado = alunoService.atualizarAluno(id, dados);
