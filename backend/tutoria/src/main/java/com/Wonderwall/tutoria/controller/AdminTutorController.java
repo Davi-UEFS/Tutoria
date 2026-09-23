@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.TutorRequestDTO;
+import com.Wonderwall.tutoria.dto.request.TutorAtualizacaoDTO;
+import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.service.AdminTutorService;
 import jakarta.validation.Valid;
@@ -24,7 +25,7 @@ public class AdminTutorController {
     // POST cadastro de tutor
     @PostMapping
     public ResponseEntity<?> cadastrarTutor(
-            @Valid @RequestBody TutorRequestDTO dto
+            @Valid @RequestBody TutorCadastroDTO dto
     ){
 
         TutorResponseDTO response = adminTutorService.cadastroTutor(dto); // chama service para cadastro
@@ -47,7 +48,6 @@ public class AdminTutorController {
 
         return ResponseEntity.ok(tutores);
     }
-
 
     // Get /id busca tutor pelo id
     @GetMapping("/{id}")
@@ -78,6 +78,17 @@ public class AdminTutorController {
 
         return ResponseEntity.noContent().build();
     }
+
+    /**
+    @PutMapping
+    public ResponseEntity<?> atualizarTutor(
+            @RequestParam Long id,
+            @RequestBody TutorAtualizacaoDTO dto
+        ){
+
+
+    }
+            **/
 
 
 }

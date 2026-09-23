@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.TutorRequestDTO;
+import com.Wonderwall.tutoria.dto.request.TutorAtualizacaoDTO;
+import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 // Responsavel pela gesta gestao de tutores pelo admin
 @Service
@@ -23,8 +25,9 @@ public class AdminTutorService {
     private final TutorMapper tutorMapper;
     private final PasswordEncoder passwordEncoder;
 
-    // Recebo dados de um tutor e o cadastra
-    public TutorResponseDTO cadastroTutor(TutorRequestDTO dadosTutor){
+    // Recebe dados de um tutor e o cadastra
+    @Transactional
+    public TutorResponseDTO cadastroTutor(TutorCadastroDTO dadosTutor){
 
         // validação de duplicidade de email
         if(userRepository.existsByEmail(dadosTutor.email())){
@@ -49,7 +52,7 @@ public class AdminTutorService {
     }
 
     // busca tutor pelo id
-    public TutorResponseDTO buscarTutor(long id){
+    public TutorResponseDTO buscarTutor(Long id){
 
         Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -88,6 +91,7 @@ public class AdminTutorService {
     }
 
     // remove tutor pelo id
+    @Transactional
     public void removerTutor(Long id){
 
         // verifica se existe tutor com o id
@@ -101,6 +105,7 @@ public class AdminTutorService {
 
     }
 
+    @Transactional
     public void removerTutor(String email){
 
         // verifica se existe tutor com o email
