@@ -2,6 +2,8 @@ import React from 'react';
 import { type TextFieldProps, TextField, InputAdornment, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import ViewIconOn from '@mui/icons-material/Visibility';
+import ViewIconOff from '@mui/icons-material/VisibilityOff';
 
 export type InputVariant = 'email' | 'password' | 'name' | 'text';
 
@@ -60,78 +62,105 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   sx,
   ...restProps
 }) => {
-    const config = inputVariantConfigs[variantType];
+  const [showPassword, setShowPassword] = React.useState(false);
 
-    return (
-      <section style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-        boxSizing: 'border-box',
-        width: 'calc(100% - 20px)',
-        margin: '0 10px',
-        maxWidth: '340px',}}>
-        <Typography
-          component="p"
-          sx={{
+  const config = inputVariantConfigs[variantType];
+  const handleTogglePasswordVisibility = () => {
+    setShowPassword((prev) => !prev);
+  }
+
+  const computeInputType = () => {
+    if (type) return type; // Explicit prop override wins
+    if (variantType === 'password') {
+      return showPassword ? 'text' : 'password';
+    }
+    return config.type;
+  };
+
+  return (
+    <section style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      boxSizing: 'border-box',
+      width: 'calc(100% - 20px)',
+      margin: '0 10px',
+      maxWidth: '340px',}}>
+      <Typography
+        component="p"
+        sx={{
+          fontFamily: "'Poppins', sans-serif",
+          fontWeight: 500, // Medium
+          fontSize: '16px',
+          lineHeight: '145%',
+          color: '#000000', // Explicit black
+          margin: 0,
+        }}
+      >
+        {config.question ?? ''}
+      </Typography>
+      <TextField
+        fullWidth={true}
+        variant="outlined"
+        type={computeInputType()}
+        slotProps={{
+            input: {
+                startAdornment: (
+                    <InputAdornment position="start" sx={{ mr: 1.5 }}>
+                        {icon ?? config.icon}
+                    </InputAdornment>
+                ),
+
+                endAdornment: variantType === 'password' ? (
+                    <InputAdornment position="end" sx={{ mr: 1.5 }}>
+                        {showPassword ? (
+                            <ViewIconOn onClick={handleTogglePasswordVisibility}
+                                onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
+                                onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
+                        ) : (
+                            <ViewIconOff onClick={handleTogglePasswordVisibility}
+                                onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
+                                onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
+                        )}
+                    </InputAdornment>
+                ) : null,
+                ...slotProps?.input,
+            },
+        }}
+        placeholder={placeholder ?? config.placeholder}
+        sx={{
+        maxWidth: '340px',
+        '& .MuiOutlinedInput-root': {
+            height: '56px',
+            backgroundColor: '#FFFFFF',
+            borderRadius: '15px',
+            '& fieldset': {
+            borderColor: '#DFDFDF',
+            borderWidth: '2px',
+            },
+            '&:hover fieldset': {
+            borderColor: '#DFDFDF',
+            },
+            '&.Mui-focused fieldset': {
+            borderColor: '#7E7E7E',
+            borderWidth: '2px',
+            },
+            '& input': {
             fontFamily: "'Poppins', sans-serif",
-            fontWeight: 500, // Medium
             fontSize: '16px',
-            lineHeight: '145%',
-            color: '#000000', // Explicit black
-            margin: 0,
-          }}
-        >
-          {config.question ?? ''}
-        </Typography>
-        <TextField
-          fullWidth
-          variant="outlined"
-          type={type ?? config.type}
-          slotProps={{
-              input: {
-                  startAdornment: (
-                      <InputAdornment position="start" sx={{ mr: 1.5 }}>
-                          {icon ?? config.icon}
-                      </InputAdornment>
-                  ),
-                  ...slotProps?.input,
-              },
-          }}
-          placeholder={placeholder ?? config.placeholder}
-          sx={{
-          maxWidth: '340px',
-          '& .MuiOutlinedInput-root': {
-              height: '56px',
-              backgroundColor: '#FFFFFF',
-              borderRadius: '15px',
-              '& fieldset': {
-              borderColor: '#DFDFDF',
-              borderWidth: '2px',
-              },
-              '&:hover fieldset': {
-              borderColor: '#DFDFDF',
-              },
-              '&.Mui-focused fieldset': {
-              borderColor: '#7E7E7E',
-              borderWidth: '2px',
-              },
-              '& input': {
-              fontFamily: "'Poppins', sans-serif",
-              fontSize: '16px',
-              color: '#333333',
-              '&::placeholder': {
-                  color: '#7E7E7E',
-                  opacity: 1,
-              },
-              },
-          },
-          ...sx,
-          }}
-          {...restProps}
-      />
-    </section>
-    );
-    };
+            color: '#333333',
+            '&::placeholder': {
+                color: '#7E7E7E',
+                opacity: 1,
+            },
+            },
+        },
+        ...sx,
+        }}
+        {...restProps}
+    />
+  </section>
+  );
+};
 
-    export default CustomInput;
+export default CustomInput;
