@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { type TextFieldProps, TextField, InputAdornment, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
@@ -91,7 +91,8 @@ export const CustomInput: React.FC<CustomInputProps> = ({
       boxSizing: 'border-box',
       width: 'calc(100% - 20px)',
       margin: '0 10px',
-      maxWidth: '340px',}}>
+      maxWidth: '340px',
+    }}>
       <Typography
         component="p"
         sx={{
@@ -110,62 +111,62 @@ export const CustomInput: React.FC<CustomInputProps> = ({
         variant="outlined"
         type={computeInputType()}
         slotProps={{
-            input: {
-                startAdornment: (
-                    <InputAdornment position="start" sx={{ mr: 1.5 }}>
-                        {icon ?? config.icon}
-                    </InputAdornment>
-                ),
+          input: {
+            startAdornment: (
+              <InputAdornment position="start" sx={{ mr: 1.5 }}>
+                {icon ?? config.icon}
+              </InputAdornment>
+            ),
 
-                endAdornment: variantType === 'password' || isHideable ? (
-                    <InputAdornment position="end" sx={{ mr: 1.5 }}>
-                        {showPassword ? (
-                            <ViewIconOn onClick={handleTogglePasswordVisibility}
-                                onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
-                                onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
-                        ) : (
-                            <ViewIconOff onClick={handleTogglePasswordVisibility}
-                                onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
-                                onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
-                        )}
-                    </InputAdornment>
-                ) : null,
-                ...slotProps?.input,
-            },
+            endAdornment: variantType === 'password' || isHideable ? (
+              <InputAdornment position="end" sx={{ mr: 1.5 }}>
+                {showPassword ? (
+                  <ViewIconOn onClick={handleTogglePasswordVisibility}
+                    onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
+                ) : (
+                  <ViewIconOff onClick={handleTogglePasswordVisibility}
+                    onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
+                )}
+              </InputAdornment>
+            ) : null,
+            ...slotProps?.input,
+          },
         }}
         placeholder={placeholder ?? config.placeholder}
         sx={{
-        maxWidth: '340px',
-        '& .MuiOutlinedInput-root': {
+          maxWidth: '340px',
+          '& .MuiOutlinedInput-root': {
             height: '56px',
             backgroundColor: '#FFFFFF',
             borderRadius: '15px',
             '& fieldset': {
-            borderColor: '#DFDFDF',
-            borderWidth: '2px',
+              borderColor: '#DFDFDF',
+              borderWidth: '2px',
             },
             '&:hover fieldset': {
-            borderColor: '#DFDFDF',
+              borderColor: '#DFDFDF',
             },
             '&.Mui-focused fieldset': {
-            borderColor: '#7E7E7E',
-            borderWidth: '2px',
+              borderColor: '#7E7E7E',
+              borderWidth: '2px',
             },
             '& input': {
-            fontFamily: "'Poppins', sans-serif",
-            fontSize: '16px',
-            color: '#333333',
-            '&::placeholder': {
+              fontFamily: "'Poppins', sans-serif",
+              fontSize: '16px',
+              color: '#333333',
+              '&::placeholder': {
                 color: '#7E7E7E',
                 opacity: 1,
+              },
             },
-            },
-        },
-        ...sx,
+          },
+          ...sx,
         }}
         {...restProps}
-    />
-  </section>
+      />
+    </section>
   );
 };
 
