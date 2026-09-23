@@ -43,6 +43,9 @@ const inputVariantConfigs: Record<InputVariant, InputVariantConfig> = {
 export interface CustomInputProps extends Omit<TextFieldProps, 'variant'> {
   variantType?: InputVariant;
   icon?: React.ReactNode;
+  question?: string;
+  placeholder?: string;
+  isHideable?: boolean;
 }
 
 export const CustomInput: React.FC<CustomInputProps> = ({
@@ -58,7 +61,9 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   placeholder,
   type,
   icon,
+  question,
   slotProps,
+  isHideable = false,
   sx,
   ...restProps
 }) => {
@@ -78,6 +83,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   };
 
   return (
+
     <section style={{
       display: 'flex',
       flexDirection: 'column',
@@ -97,7 +103,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
           margin: 0,
         }}
       >
-        {config.question ?? ''}
+        {question ?? config.question ?? ''}
       </Typography>
       <TextField
         fullWidth={true}
@@ -111,7 +117,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
                     </InputAdornment>
                 ),
 
-                endAdornment: variantType === 'password' ? (
+                endAdornment: variantType === 'password' || isHideable ? (
                     <InputAdornment position="end" sx={{ mr: 1.5 }}>
                         {showPassword ? (
                             <ViewIconOn onClick={handleTogglePasswordVisibility}
