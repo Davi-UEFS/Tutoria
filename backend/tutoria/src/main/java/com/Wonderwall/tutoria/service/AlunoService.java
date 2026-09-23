@@ -7,7 +7,7 @@ import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
-import com.Wonderwall.tutoria.mapper.AlunoMapper;
+import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -22,7 +22,7 @@ import java.util.UUID;
 @Service
 @AllArgsConstructor
 public class AlunoService {
-    private final AlunoMapper alunoMapper;
+    private final UsuarioMapper usuarioMapper;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final FotoService fotoService;
@@ -42,6 +42,7 @@ public class AlunoService {
             throw new RegraDeNegocioException("Matrícula já cadastrada");
         }
 
+
         if (dadosAluno.senha().length() < 6) {
             throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
         }
@@ -51,7 +52,7 @@ public class AlunoService {
 
         try {
             // 3. Mapeamento e preparação da entidade
-            var novoAluno = alunoMapper.toEntity(dadosAluno);
+            var novoAluno = usuarioMapper.toEntity(dadosAluno);
             novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
             novoAluno.setFotoPerfilUrl(chaveArquivoR2);
             novoAluno.setTipo(Role.ALUNO);
@@ -60,8 +61,10 @@ public class AlunoService {
             // 4. Persistência no banco
             var alunoSalvo = userRepository.save(novoAluno);
 
+
+
             // 5. Retorno do DTO de resposta
-            return alunoMapper.toResponse(alunoSalvo, fotoService);
+            return usuarioMapper.toResponse(alunoSalvo, fotoService);
 
         } catch (Exception ex) {
             // Se algo der errado no salvamento, deleta a foto enviada para o R2
@@ -73,13 +76,12 @@ public class AlunoService {
 
     }
 
-    //Lógica do GET /api/alunos/me
+    //Lógica do GET /api/alunos/me ***
     public AlunoResponseDTO buscarMeuPerfil(String emailLogado) {
-        Usuario usuario = userRepository.findByEmail(emailLogado);
-        if (usuario == null) {
-            throw new ResourceNotFoundException("Usuário não encontrado");
-        }
-        return alunoMapper.toResponse(usuario, fotoService);
+        Usuario usuario = userRepository.findByEmail(emailLogado).
+                orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
+
+        return usuarioMapper.toResponse(usuario, fotoService);
     }
 
     // Lógica do GET /api/alunos (Paginado e com filtro opcional)
@@ -100,7 +102,7 @@ public class AlunoService {
             }
         }
 
-        return paginaUsuarios.map(usuario -> alunoMapper.toResponse(usuario, fotoService));
+        return paginaUsuarios.map(usuario -> usuarioMapper.toResponse(usuario, fotoService));
     }
 
     // Lógica do GET /api/alunos/{id}
@@ -115,12 +117,12 @@ public class AlunoService {
                     .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
         }
 
-        return alunoMapper.toResponse(usuario, fotoService);
+        return usuarioMapper.toResponse(usuario, fotoService);
     }
 
-    // Lógica do DELETE /api/alunos/{id} - desativa o aluno em vez de deletar
+    // Lógica do DELETE /api/alunos/{id} - desativa o aluno em vez de deletar /**
     @Transactional
-    public void deleteAluno(UUID id) {
+    public void deleteAluno(UUID id) { // ***
         Usuario aluno = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
 
@@ -129,7 +131,7 @@ public class AlunoService {
         userRepository.save(aluno);
     }
 
-    public void hardDeleteAluno(UUID id) {
+    public void hardDeleteAluno(UUID id) { // ***
         Usuario aluno = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
 
@@ -138,11 +140,9 @@ public class AlunoService {
     }
 
 
-    public void deleteAlunoPorEmail(String emailAutenticado) {
-        Usuario aluno = userRepository.findByEmail(emailAutenticado);
-        if (aluno == null) {
-            throw new ResourceNotFoundException("Usuário não encontrado com o email: " + emailAutenticado);
-        }
+    public void deleteAlunoPorEmail(String emailAutenticado) { // **
+        Usuario aluno = userRepository.findByEmail(emailAutenticado).
+                orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado com o email: " + emailAutenticado));
         // Em vez de remover do banco, desativa o usuário
         aluno.setAtivo(false);
         userRepository.save(aluno);
@@ -150,7 +150,7 @@ public class AlunoService {
 
     //UPDATE dos dados dos alunos
     @Transactional
-    public AlunoResponseDTO atualizarAluno(UUID id, AtualizacaoAlunoDTO dados, MultipartFile foto) {
+    public AlunoResponseDTO atualizarAluno(UUID id, AtualizacaoAlunoDTO dados, MultipartFile foto) { // **
         //  Busca apenas alunos ativos no banco
         Usuario aluno = userRepository.findByIdAndAtivoTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
@@ -198,6 +198,6 @@ public class AlunoService {
 
         //  Salva e retorna a resposta
         Usuario alunoAtualizado = userRepository.save(aluno);
-        return alunoMapper.toResponse(alunoAtualizado, fotoService);
+        return usuarioMapper.toResponse(alunoAtualizado, fotoService);
     }
 }

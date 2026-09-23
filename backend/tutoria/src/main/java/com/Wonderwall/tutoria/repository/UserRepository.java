@@ -20,7 +20,11 @@ public interface UserRepository extends JpaRepository<Usuario, UUID> { //Mudei p
     boolean existsByMatricula(String matricula);
 
     //Busca usuário pelo email
-    Usuario findByEmail(String email);
+    Optional<Usuario> findByEmail(String email);
+
+    // Busca usuário pelo id e tipo
+    Optional<Usuario> findByIdAndTipo(UUID id, Role tipo);
+    Optional<Usuario> findByEmailAndTipo(String email, Role tipo);
 
 
     //Esses 2 métodos trazem todos os registros ativos e inativos, será utilizado pelo ADM para controle
@@ -28,6 +32,11 @@ public interface UserRepository extends JpaRepository<Usuario, UUID> { //Mudei p
     Page<Usuario> findByNomeContainingIgnoreCaseAndTipo(String nome, Role tipo, Pageable pageable);
     //Busca paginada apenas de alunos - para quando não passar nome na busca
     Page<Usuario> findByTipo(Role tipo, Pageable pageable);
+
+    // Busca paginada para nome
+    Page<Usuario> findByNomeContainingIgnoreCase(String nome, Pageable pageable);
+    Page<Usuario> findByNomeContainingIgnoreCaseAndAtivoTrue(String nome, Pageable pageable);
+    Page<Usuario> findByAtivoTrue(Pageable pageable);
 
     //Usuário comum não visualiza inativos: Filtram automaticamente apenas os alunos com ativo = true
     Optional<Usuario> findByIdAndAtivoTrue(UUID id);

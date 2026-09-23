@@ -19,13 +19,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/alunos")
+@RequestMapping("/api/usuarios/alunos")
 @AllArgsConstructor
 public class AlunoController {
 
     private final AlunoService alunoService;
-
-
 
     // GET /api/alunos/me
     @GetMapping("/me")
@@ -107,4 +105,3 @@ public class AlunoController {
         return ResponseEntity.ok(alunoAtualizado);
     }
 }
-
