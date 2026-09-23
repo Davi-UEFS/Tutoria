@@ -100,9 +100,10 @@ public class AlunoController {
     @PutMapping("/{id}")
     public ResponseEntity<AlunoResponseDTO> atualizarAluno(
             @PathVariable UUID id,
-            @RequestBody AtualizacaoAlunoDTO dados) {
+            @RequestBody AtualizacaoAlunoDTO dados,
+            @RequestPart("foto") MultipartFile foto) {
 
-        AlunoResponseDTO alunoAtualizado = alunoService.atualizarAluno(id, dados);
+        AlunoResponseDTO alunoAtualizado = alunoService.atualizarAluno(id, dados, foto);
         return ResponseEntity.ok(alunoAtualizado);
     }
 }

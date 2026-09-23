@@ -49,27 +49,35 @@ public class AlunoService {
         // 2. Upload da foto para o Cloudflare R2
         String chaveArquivoR2 = fotoService.uploadFoto(foto);
 
-        // 3. Mapeamento para Entidade
-        var novoAluno = alunoMapper.toEntity(dadosAluno);
+        try {
+            // 3. Mapeamento e preparação da entidade
+            var novoAluno = alunoMapper.toEntity(dadosAluno);
+            novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
+            novoAluno.setFotoPerfilUrl(chaveArquivoR2);
+            novoAluno.setTipo(Role.ALUNO);
+            novoAluno.setAtivo(true);
 
-        // 4. Criptografia de senha, foto de perfil (chave R2) e definição de Role
-        novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
-        novoAluno.setFotoPerfilUrl(chaveArquivoR2);
-        novoAluno.setTipo(Role.ALUNO);
-        novoAluno.setAtivo(true);
+            // 4. Persistência no banco
+            var alunoSalvo = userRepository.save(novoAluno);
 
-        // 5. Persistência no banco
-        var alunoSalvo = userRepository.save(novoAluno);
+            // 5. Retorno do DTO de resposta
+            return alunoMapper.toResponse(alunoSalvo, fotoService);
 
-        // 6. Retorno do DTO de resposta (o MapStruct usa o fotoService para gerar a URL pré-assinada)
-        return alunoMapper.toResponse(alunoSalvo, fotoService);
+        } catch (Exception ex) {
+            // Se algo der errado no salvamento, deleta a foto enviada para o R2
+            fotoService.deletarFoto(chaveArquivoR2);
+
+            // Re-lança a exceção original para acionar o @Transactional rollback do banco
+            throw ex;
+        }
+
     }
 
     //Lógica do GET /api/alunos/me
     public AlunoResponseDTO buscarMeuPerfil(String emailLogado) {
         Usuario usuario = userRepository.findByEmail(emailLogado);
         if (usuario == null) {
-            throw new RuntimeException("Usuário não encontrado");
+            throw new ResourceNotFoundException("Usuário não encontrado");
         }
         return alunoMapper.toResponse(usuario, fotoService);
     }
@@ -142,7 +150,7 @@ public class AlunoService {
 
     //UPDATE dos dados dos alunos
     @Transactional
-    public AlunoResponseDTO atualizarAluno(UUID id, AtualizacaoAlunoDTO dados) {
+    public AlunoResponseDTO atualizarAluno(UUID id, AtualizacaoAlunoDTO dados, MultipartFile foto) {
         //  Busca apenas alunos ativos no banco
         Usuario aluno = userRepository.findByIdAndAtivoTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
@@ -173,11 +181,15 @@ public class AlunoService {
             throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
         }
 
-        //  Atualiza a foto se foi enviada
-        if (dados.fotoPerfilUrl() != null && !dados.fotoPerfilUrl().isBlank()) {
-            aluno.setFotoPerfilUrl(dados.fotoPerfilUrl());
-        }
+        // Atualiza a foto se foi enviada
+        if (foto != null && !foto.isEmpty()) {
+            // Deleta a foto antiga do R2
+            fotoService.deletarFoto(aluno.getFotoPerfilUrl());
 
+            // Faz o upload da nova foto e atualiza a URL no banco
+            String novaChaveArquivoR2 = fotoService.uploadFoto(foto);
+            aluno.setFotoPerfilUrl(novaChaveArquivoR2);
+        }
 
         //  Atualiza a senha (com criptografia) se foi enviada
         if (dados.senha() != null && !dados.senha().isBlank()) {
