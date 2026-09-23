@@ -19,7 +19,11 @@ public interface UserRepository extends JpaRepository<Usuario, Long> { //Mudei p
     boolean existsByMatricula(String matricula);
 
     //Busca usuário pelo email
-    Usuario findByEmail(String email);
+    Optional<Usuario> findByEmail(String email);
+
+    // Busca usuário pelo id e tipo
+    Optional<Usuario> findByIdAndTipo(Long id, Role tipo);
+    Optional<Usuario> findByEmailAndTipo(String email, Role tipo);
 
 
     //Esses 2 métodos trazem todos os registros ativos e inativos, será utilizado pelo ADM para controle

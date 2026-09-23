@@ -4,6 +4,7 @@ public record TutorResponseDTO(
 
         Long id,
         String nome,
+        String matricula,
         String email,
         boolean ativo
 ) {}

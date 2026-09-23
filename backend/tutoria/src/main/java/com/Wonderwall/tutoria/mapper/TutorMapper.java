@@ -1,7 +1,6 @@
 package com.Wonderwall.tutoria.mapper;
 
-import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
-import com.Wonderwall.tutoria.dto.request.TutorRequestDTO;
+import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.entity.Usuario;
 import org.mapstruct.Mapper;
@@ -16,7 +15,7 @@ public interface TutorMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "tipo", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
-    Usuario toEntity(TutorRequestDTO dto);
+    Usuario toEntity(TutorCadastroDTO dto);
 
     TutorResponseDTO toResponse(Usuario usuario);
 }

@@ -61,10 +61,8 @@ public class AlunoService {
 
     //Lógica do GET /api/alunos/me
     public AlunoResponseDTO buscarMeuPerfil(String emailLogado) {
-        Usuario usuario = userRepository.findByEmail(emailLogado);
-        if (usuario == null) {
-            throw new RuntimeException("Usuário não encontrado");
-        }
+        Usuario usuario = userRepository.findByEmail(emailLogado).
+                orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
         return usuarioMapper.toResponse(usuario, fotoService);
     }
 
@@ -125,10 +123,8 @@ public class AlunoService {
 
 
     public void deleteAlunoPorEmail(String emailAutenticado) {
-        Usuario aluno = userRepository.findByEmail(emailAutenticado);
-        if (aluno == null) {
-            throw new ResourceNotFoundException("Usuário não encontrado com o email: " + emailAutenticado);
-        }
+        Usuario aluno = userRepository.findByEmail(emailAutenticado).
+                orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
         // Em vez de remover do banco, desativa o usuário
         aluno.setAtivo(false);
         userRepository.save(aluno);

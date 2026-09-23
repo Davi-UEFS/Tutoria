@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.TutorRequestDTO;
+import com.Wonderwall.tutoria.dto.request.TutorAtualizacaoDTO;
+import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
@@ -9,8 +10,11 @@ import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.TutorMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 // Responsavel pela gesta gestao de tutores pelo admin
 @Service
@@ -21,13 +25,18 @@ public class AdminTutorService {
     private final TutorMapper tutorMapper;
     private final PasswordEncoder passwordEncoder;
 
-    // Recebo dados de um tutor e o cadastra
-    public TutorResponseDTO cadastroTutor(TutorRequestDTO dadosTutor){
+    // Recebe dados de um tutor e o cadastra
+    @Transactional
+    public TutorResponseDTO cadastroTutor(TutorCadastroDTO dadosTutor){
 
         // validação de duplicidade de email
         if(userRepository.existsByEmail(dadosTutor.email())){
             throw new RegraDeNegocioException("Email já cadastrado");
 
+        }
+
+        if (userRepository.existsByMatricula(dadosTutor.matricula())) {
+            throw new RegraDeNegocioException("Matrícula já cadastrada");
         }
 
         Usuario novoTutor = tutorMapper.toEntity(dadosTutor); // mapeia o DTO para entidade do bc
@@ -42,34 +51,71 @@ public class AdminTutorService {
         return tutorMapper.toResponse(tutorSalvo); // retorno do DTO de resposta
     }
 
-    public TutorResponseDTO buscarTutor(long id){
+    // busca tutor pelo id
+    public TutorResponseDTO buscarTutor(Long id){
 
-        Usuario tutor = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado com ID: " + id));
+        Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                                "Tutor não encontrado com ID: " + id
+                        )); // busca um tutor com o id
 
         return tutorMapper.toResponse(tutor);
     }
 
+    // Lista tutores
+    // Filtra com base em ativo e nome
+    public Page<TutorResponseDTO> listarTutor(String nome, boolean incluirInativos, Pageable pageable){
+
+        Page<Usuario> paginaTutores; // paginação
+
+        if(nome != null && !nome.isBlank()){ // verifica se nome não é vazio ou branco
+            if(incluirInativos) { // verifica se precisa incluir os inativos
+                paginaTutores = userRepository.
+                        findByNomeContainingIgnoreCaseAndTipo(nome, Role.TUTOR, pageable);
+            }
+            else { // busca sem inativos
+                paginaTutores = userRepository.
+                        findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(nome, Role.TUTOR, pageable);
+            }
+        }
+        else { // busca sem filtro de nome
+            if(incluirInativos) {
+                paginaTutores = userRepository.findByTipo(Role.TUTOR, pageable);
+            }
+            else {
+                paginaTutores = userRepository.findByTipoAndAtivoTrue(Role.TUTOR, pageable);
+            }
+        }
+
+        return paginaTutores.map( usuario -> tutorMapper.toResponse(usuario));
+    }
+
     // remove tutor pelo id
+    @Transactional
     public void removerTutor(Long id){
 
         // verifica se existe tutor com o id
-        Usuario tutor = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado com ID: " + id));
+        Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                                "Tutor não encontrado com ID: " + id
+                        ));
 
         tutor.setAtivo(false); // marca tutor como inativo
+        userRepository.save(tutor);
 
     }
 
+    @Transactional
     public void removerTutor(String email){
 
         // verifica se existe tutor com o email
-        if(!userRepository.existsByEmail(email)){
-            throw new ResourceNotFoundException("Tutor não encontrado com email: " + email);
-        }
+        Usuario tutor = userRepository.findByEmailAndTipo(email, Role.TUTOR)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Tutor não encontrado com Email: " + email
+                ));
 
-        Usuario tutor = userRepository.findByEmail(email);
         tutor.setAtivo(false); // marca tutor como inativo
+        userRepository.save(tutor);
     }
 
 }
