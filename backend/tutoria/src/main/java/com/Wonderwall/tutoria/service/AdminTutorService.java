@@ -56,17 +56,28 @@ public class AdminTutorService {
         return tutorMapper.toResponse(tutor);
     }
 
-    public Page<TutorResponseDTO> listarTutor(Pageable pageable){
+    public Page<TutorResponseDTO> listarTutor(String nome, boolean incluirInativos, Pageable pageable){
 
-        Page<Usuario> paginaTutores = userRepository.findByTipo(Role.TUTOR,pageable);
+        Page<Usuario> paginaTutores;
 
-        return paginaTutores.map( usuario -> tutorMapper.toResponse(usuario));
-    }
-
-    public Page<TutorResponseDTO> listarTutor(String nome, Pageable pageable){
-
-        Page<Usuario> paginaTutores = userRepository.
-                findByNomeContainingIgnoreCaseAndTipo(nome,Role.TUTOR,pageable);
+        if(nome != null && !nome.isBlank()){
+            if(incluirInativos) {
+                paginaTutores = userRepository.
+                        findByNomeContainingIgnoreCaseAndTipo(nome, Role.TUTOR, pageable);
+            }
+            else {
+                paginaTutores = userRepository.
+                        findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(nome, Role.TUTOR, pageable);
+            }
+        }
+        else {
+            if(incluirInativos) {
+                paginaTutores = userRepository.findByTipo(Role.TUTOR, pageable);
+            }
+            else {
+                paginaTutores = userRepository.findByTipoAndAtivoTrue(Role.TUTOR, pageable);
+            }
+        }
 
         return paginaTutores.map( usuario -> tutorMapper.toResponse(usuario));
     }
@@ -79,6 +90,7 @@ public class AdminTutorService {
                 .orElseThrow(() -> new ResourceNotFoundException("Tutor não encontrado com ID: " + id));
 
         tutor.setAtivo(false); // marca tutor como inativo
+        userRepository.save(tutor);
 
     }
 
@@ -91,6 +103,7 @@ public class AdminTutorService {
 
         Usuario tutor = userRepository.findByEmail(email);
         tutor.setAtivo(false); // marca tutor como inativo
+        userRepository.save(tutor);
     }
 
 }
