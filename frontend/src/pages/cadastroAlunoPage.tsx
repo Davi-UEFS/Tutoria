@@ -5,9 +5,9 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useNavigate } from 'react-router-dom';
 
 // Importação dos seus componentes customizados
-import AppTextField from '../components/common/AppTextField';
 import AppPhotoUpload from '../components/common/AppPhotoUpload';
 import AppScreenHeader from '../components/common/AppScreenHeader';
+import CustomInput from '../components/CustomInput';
 
 export default function CadastroAlunoPage() {
   const navigate = useNavigate();
@@ -86,54 +86,60 @@ export default function CadastroAlunoPage() {
           />
 
           {/* Campo: Nome Completo */}
-          <AppTextField
-            label="Nome completo"
+          <CustomInput
+            type="text"
             placeholder="Ex: Rafael Silva Santos"
             name="nome"
+            icon={null}
+            question="Nome completo:"
             value={formData.nome}
             onChange={handleChange}
             required
           />
 
           {/* Campo: Número de Matrícula */}
-          <AppTextField
-            label="Número de Matrícula"
+          <CustomInput
+            type="text"
             placeholder="24159805"
             name="matricula"
+            icon={null}
+            question="Número de Matrícula:"
             value={formData.matricula}
             onChange={handleChange}
             required
           />
 
           {/* Campo: E-mail acadêmico */}
-          <AppTextField
-            label="E-mail acadêmico"
-            placeholder="nome@uefs.br"
+          <CustomInput
             type="email"
+            placeholder="nome@uefs.br"
             name="email"
+            icon={null}
+            question="E-mail acadêmico:"
             value={formData.email}
             onChange={handleChange}
             required
           />
 
           {/* Grid de Senhas (Lado a Lado) */}
-          <Grid container spacing={1.5}>
+          <Grid container spacing={0.5}>
             <Grid size={{ xs: 6 }}>
-              <AppTextField
-                label="Senha"
-                placeholder="Mínimo 8 caracteres"
+              <CustomInput
                 type="password"
+                placeholder="Mínimo 6 caracteres"
                 name="senha"
+                icon={null}
+                question="Senha:"
                 value={formData.senha}
                 onChange={handleChange}
                 required
               />
             </Grid>
             <Grid size={{ xs: 6 }}>
-              <AppTextField
-                label="Confirmar senha"
+              <CustomInput
                 placeholder="Repetir senha"
                 type="password"
+                question="Confirmar senha:"
                 name="confirmarSenha"
                 value={formData.confirmarSenha}
                 onChange={handleChange}
@@ -143,24 +149,22 @@ export default function CadastroAlunoPage() {
           </Grid>
 
           {/* Botão Principal de Conclusão do Cadastro */}
+          {/* Botão Principal de Conclusão do Cadastro */}
           <Button
             type="submit"
-            fullWidth
             variant="contained"
-            size="large"
+            color="primary"
             endIcon={<ArrowForwardIcon />}
+            onClick={handleSubmit}
             sx={{
-              mt: 1,
-              py: 1.5,
-              borderRadius: 3,
-              backgroundColor: '#0066B3',
-              textTransform: 'none',
-              fontSize: '1rem',
-              fontWeight: 700,
-              fontFamily: '"Poppins", sans-serif',
-              '&:hover': {
-                backgroundColor: '#004C87',
-              },
+              width: "100%", // Preenche os mesmos 100% do container
+              fontFamily: "'Poppins', sans-serif",
+              fontWeight: 600,
+              fontSize: "18px",
+              textTransform: "none",
+              height: "56px",
+              borderRadius: "15px",
+              mt: 1
             }}
           >
             Concluir o meu cadastro

@@ -1,8 +1,9 @@
-import AppTextField from "../components/common/AppTextField";
+
 import Button from "../components/ButtonComponent";
 import FeatureCard from "../feature/FeatureCard";
 import AppPhotoUpload from "../components/common/AppPhotoUpload";
 import { useState } from "react";
+import AppScreenHeader from "../components/common/AppScreenHeader";
 
 export default function Page() {
 	const [foto, setFoto] = useState<File | null>(null);
@@ -33,10 +34,7 @@ export default function Page() {
 					color="secondary"
 				/>
 
-				<AppTextField
-					label="Nome Completo"
-					placeholder="Ex: Rafael Silva Santos"
-				/>
+				<AppScreenHeader title="Título da Tela"/>
 				<AppPhotoUpload
 					value={foto}
 					onChange={(file) => setFoto(file)}
