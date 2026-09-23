@@ -1,7 +1,12 @@
+import AppTextField from "../components/common/AppTextField";
 import Button from "../components/ButtonComponent";
 import FeatureCard from "../feature/FeatureCard";
+import AppPhotoUpload from "../components/common/AppPhotoUpload";
+import { useState } from "react";
 
 export default function Page() {
+	const [foto, setFoto] = useState<File | null>(null);
+
 	return (
 		<main
 			style={{
@@ -26,6 +31,16 @@ export default function Page() {
 					title="Funcionalidade Quente"
 					description="Descrição da funcionalidade."
 					color="secondary"
+				/>
+
+				<AppTextField
+					label="Nome Completo"
+					placeholder="Ex: Rafael Silva Santos"
+				/>
+				<AppPhotoUpload
+					value={foto}
+					onChange={(file) => setFoto(file)}
+					required
 				/>
 			</section>
 		</main>
