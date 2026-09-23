@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { type TextFieldProps, TextField, InputAdornment, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
