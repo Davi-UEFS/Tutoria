@@ -1,5 +1,4 @@
 import { Card, CardContent, Typography, Avatar, Stack, Button, Divider } from '@mui/material';
-import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 
 interface TutorCardComponentProps {
@@ -8,7 +7,6 @@ interface TutorCardComponentProps {
         nome: string;
         email: string;
     };
-    onEdit: (id: number) => void;
     onDelete: (id: number) => void;
 }
 
@@ -19,7 +17,7 @@ function getInitials(nome: string): string {
     return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 }
 
-export default function TutorCardComponent({ tutor, onEdit, onDelete }: TutorCardComponentProps) {
+export default function TutorCardComponent({ tutor, onDelete }: TutorCardComponentProps) {
     return (
         <Card variant="outlined" >
             <CardContent>
@@ -40,7 +38,7 @@ export default function TutorCardComponent({ tutor, onEdit, onDelete }: TutorCar
                             <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
                                 {tutor.nome}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography variant="body2" color="textSecondary">
                                 {tutor.email}
                             </Typography>
                         </Stack>
@@ -49,7 +47,7 @@ export default function TutorCardComponent({ tutor, onEdit, onDelete }: TutorCar
                     {/* Divisória Fina */}
                     <Divider />
 
-                    {/* Linha Inferior: Botões alinhados à direita (Excluir e Editar) */}
+                    {/* Linha Inferior: Botão de Excluir alinhado à direita */}
                     <Stack
                         direction="row"
                         spacing={1}
@@ -64,16 +62,6 @@ export default function TutorCardComponent({ tutor, onEdit, onDelete }: TutorCar
                             onClick={() => onDelete(tutor.id)}
                         >
                             Excluir
-                        </Button>
-                        <Button
-                            size="small"
-                            variant="contained"
-                            color="primary"
-                            startIcon={<EditIcon />}
-                            aria-label={`Editar ${tutor.nome}`}
-                            onClick={() => onEdit(tutor.id)}
-                        >
-                            Editar
                         </Button>
                     </Stack>
                 </Stack>
