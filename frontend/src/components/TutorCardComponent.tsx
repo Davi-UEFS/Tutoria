@@ -38,7 +38,7 @@ export default function TutorCardComponent({ tutor, onDelete }: TutorCardCompone
                             <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
                                 {tutor.nome}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography variant="body2" color="textSecondary">
                                 {tutor.email}
                             </Typography>
                         </Stack>
