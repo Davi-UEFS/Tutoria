@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Mapper(componentModel = "spring")
-public interface UsuarioMapper {
+public interface AlunoMapper {
 
     // Faz o MAP ignorar a senha e outros atributos
     @Mapping(target = "senhaHash", ignore = true)

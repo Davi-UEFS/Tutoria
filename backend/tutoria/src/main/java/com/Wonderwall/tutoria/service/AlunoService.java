@@ -7,7 +7,7 @@ import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
-import com.Wonderwall.tutoria.mapper.UsuarioMapper;
+import com.Wonderwall.tutoria.mapper.AlunoMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -20,7 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 @AllArgsConstructor
 public class AlunoService {
-    private final UsuarioMapper usuarioMapper;
+    private final AlunoMapper usuarioMapper;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final FotoService fotoService;
@@ -38,6 +38,10 @@ public class AlunoService {
 
         if (userRepository.existsByMatricula(dadosAluno.matricula())) {
             throw new RegraDeNegocioException("Matrícula já cadastrada");
+        }
+
+        if (dadosAluno.senha().length() < 6) {
+            throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
         }
 
         // 2. Upload da foto para o Cloudflare R2
@@ -162,10 +166,16 @@ public class AlunoService {
             aluno.setMatricula(dados.matricula());
         }
 
+        // Valida a senha se foi enviada
+        if (dados.senha() != null && !dados.senha().isBlank() && dados.senha().length() < 6) {
+            throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
+        }
+
         //  Atualiza a foto se foi enviada
         if (dados.fotoPerfilUrl() != null && !dados.fotoPerfilUrl().isBlank()) {
             aluno.setFotoPerfilUrl(dados.fotoPerfilUrl());
         }
+
 
         //  Atualiza a senha (com criptografia) se foi enviada
         if (dados.senha() != null && !dados.senha().isBlank()) {

@@ -16,8 +16,6 @@ public record AlunoRequestDTO(
         String senha,
 
         @NotBlank(message = "A matrícula não pode ser vazio")
-        String matricula,
-
-        String fotoPerfilUrl
+        String matricula
 ) {
 }
