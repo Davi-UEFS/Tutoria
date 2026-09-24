@@ -1,8 +1,11 @@
 package com.Wonderwall.tutoria.dto.request;
 
-public record UsuarioRequestDTO(
+import jakarta.validation.constraints.Email;
+
+public record AtualizacaoUsuarioDTO(
 
         String nome,
+        @Email(message = "O email deve ser válido")
         String email,
         String senha,
         String fotoPerfilUrl,

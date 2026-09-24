@@ -1,11 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.AtualizacaoAlunoDTO;
-import com.Wonderwall.tutoria.dto.request.UsuarioRequestDTO;
-import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
-import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
+import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
-import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
@@ -37,64 +33,42 @@ public class UsuarioService {
         return usuarioMapper.toResponseUser(usuario, fotoService);
     }
 
+    public UsuarioResponseDTO buscarMeuPerfil(UUID id, boolean incluirInativos) {
+        Usuario usuario;
+
+        if (incluirInativos) {
+            usuario = userRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Usuario não encontrado com o ID: " + id));
+        } else {
+            usuario = userRepository.findByIdAndAtivoTrue(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Usuario não encontrado ou inativo"));
+        }
+
+        return usuarioMapper.toResponseUser(usuario, fotoService);
+    }
+
+
     @Transactional
-    public UsuarioResponseDTO atualizarUsuario(String email, UsuarioRequestDTO dados, MultipartFile foto) {
-        //  Busca apenas alunos ativos no banco
+    public UsuarioResponseDTO atualizarUsuario(String email, AtualizacaoUsuarioDTO dados, MultipartFile foto) {
+        //  Busca apenas usuarios ativos no banco
         Usuario usuario = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario não encontrado ou inativo"));
 
-        //  Atualiza o nome se foi enviado
-        if (dados.nome() != null && !dados.nome().isBlank()) {
-            usuario.setNome(dados.nome());
-        }
-
-        //  Atualiza e valida o e-mail
-        if (dados.email() != null && !dados.email().isBlank()) {
-            if (!usuario.getEmail().equalsIgnoreCase(dados.email()) && userRepository.existsByEmail(dados.email())) {
-                throw new RegraDeNegocioException("O e-mail informado já está em uso por outra conta");
-            }
-            usuario.setEmail(dados.email());
-        }
-
-        //  Atualiza e valida a matrícula
-        if (dados.matricula() != null && !dados.matricula().isBlank()) {
-            if (!usuario.getMatricula().equalsIgnoreCase(dados.matricula()) && userRepository.existsByMatricula(dados.matricula())) {
-                throw new RegraDeNegocioException("A matrícula informada já está em uso por outra conta");
-            }
-            usuario.setMatricula(dados.matricula());
-        }
-
-        // Valida a senha se foi enviada
-        if (dados.senha() != null && !dados.senha().isBlank() && dados.senha().length() < 6) {
-            throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
-        }
-
-        // Atualiza a foto se foi enviada
-        if (foto != null && !foto.isEmpty()) {
-            // Deleta a foto antiga do R2
-            fotoService.deletarFoto(usuario.getFotoPerfilUrl());
-
-            // Faz o upload da nova foto e atualiza a URL no banco
-            String novaChaveArquivoR2 = fotoService.uploadFoto(foto);
-            usuario.setFotoPerfilUrl(novaChaveArquivoR2);
-        }
-
-        //  Atualiza a senha (com criptografia) se foi enviada
-        if (dados.senha() != null && !dados.senha().isBlank()) {
-            usuario.setSenhaHash(passwordEncoder.encode(dados.senha()));
-        }
-
-        //  Salva e retorna a resposta
-        Usuario usuarioAtualizado = userRepository.save(usuario);
-        return usuarioMapper.toResponseUser(usuarioAtualizado, fotoService);
+        return atualizarDadosUsuario(usuario, dados, foto);
     }
 
     @Transactional
-    public UsuarioResponseDTO atualizarUsuario(UUID id, UsuarioRequestDTO dados, MultipartFile foto) {
-        //  Busca apenas alunos ativos no banco
+    public UsuarioResponseDTO atualizarUsuario(UUID id, AtualizacaoUsuarioDTO dados, MultipartFile foto) {
+        //  Busca apenas usuarios ativos no banco
         Usuario usuario = userRepository.findByIdAndAtivoTrue(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario não encontrado ou inativo"));
 
+        return atualizarDadosUsuario(usuario, dados, foto);
+    }
+
+
+    // Lógica de atualização de dados do usuário
+    private UsuarioResponseDTO atualizarDadosUsuario(Usuario usuario, AtualizacaoUsuarioDTO dados, MultipartFile foto) {
         //  Atualiza o nome se foi enviado
         if (dados.nome() != null && !dados.nome().isBlank()) {
             usuario.setNome(dados.nome());
