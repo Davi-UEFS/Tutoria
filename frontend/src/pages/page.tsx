@@ -1,7 +1,13 @@
+
 import Button from "../components/ButtonComponent";
 import FeatureCard from "../feature/FeatureCard";
+import AppPhotoUpload from "../components/common/AppPhotoUpload";
+import { useState } from "react";
+import AppScreenHeader from "../components/common/AppScreenHeader";
 
 export default function Page() {
+	const [foto, setFoto] = useState<File | null>(null);
+
 	return (
 		<main
 			style={{
@@ -26,6 +32,13 @@ export default function Page() {
 					title="Funcionalidade Quente"
 					description="Descrição da funcionalidade."
 					color="secondary"
+				/>
+
+				<AppScreenHeader title="Título da Tela"/>
+				<AppPhotoUpload
+					value={foto}
+					onChange={(file) => setFoto(file)}
+					required
 				/>
 			</section>
 		</main>

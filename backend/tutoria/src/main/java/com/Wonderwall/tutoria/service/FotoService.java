@@ -81,4 +81,16 @@ public class FotoService {
 
         return s3Presigner.presignGetObject(presignRequest).url().toString();
     }
+
+    public void deletarFoto(String chaveArquivoR2) {
+        if (chaveArquivoR2 == null || chaveArquivoR2.isBlank()) {
+            return; // Nada a deletar
+        }
+
+        try {
+            s3Client.deleteObject(builder -> builder.bucket(bucketName).key(chaveArquivoR2));
+        } catch (Exception e) {
+            throw new RegraDeNegocioException("Erro ao deletar a foto do Cloudflare R2.");
+        }
+    }
 }

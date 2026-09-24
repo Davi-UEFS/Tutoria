@@ -4,7 +4,7 @@ Esta pasta contém o código do frontend do Tutoria. Utiliza React + Vite, com N
 
 ## Pré-requisitos
 
-- Node 19.2.8 ou superior
+- Node 19.2.8 ou superior.
 
 As dependências do projeto já estão declaradas no `package.json`, junto com o `package-lock.json`, que trava as versões exatas.
 

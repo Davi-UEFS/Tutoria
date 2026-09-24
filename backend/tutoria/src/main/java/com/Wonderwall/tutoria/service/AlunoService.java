@@ -17,6 +17,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.UUID;
+
 @Service
 @AllArgsConstructor
 public class AlunoService {
@@ -40,31 +42,45 @@ public class AlunoService {
             throw new RegraDeNegocioException("Matrícula já cadastrada");
         }
 
+
+        if (dadosAluno.senha().length() < 6) {
+            throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
+        }
+
         // 2. Upload da foto para o Cloudflare R2
         String chaveArquivoR2 = fotoService.uploadFoto(foto);
 
-        // 3. Mapeamento para Entidade
-        var novoAluno = usuarioMapper.toEntity(dadosAluno);
+        try {
+            // 3. Mapeamento e preparação da entidade
+            var novoAluno = usuarioMapper.toEntity(dadosAluno);
+            novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
+            novoAluno.setFotoPerfilUrl(chaveArquivoR2);
+            novoAluno.setTipo(Role.ALUNO);
+            novoAluno.setAtivo(true);
 
-        // 4. Criptografia de senha, foto de perfil (chave R2) e definição de Role
-        novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
-        novoAluno.setFotoPerfilUrl(chaveArquivoR2);
-        novoAluno.setTipo(Role.ALUNO);
-        novoAluno.setAtivo(true);
+            // 4. Persistência no banco
+            var alunoSalvo = userRepository.save(novoAluno);
 
-        // 5. Persistência no banco
-        var alunoSalvo = userRepository.save(novoAluno);
 
-        // 6. Retorno do DTO de resposta (o MapStruct usa o fotoService para gerar a URL pré-assinada)
-        return usuarioMapper.toResponse(alunoSalvo, fotoService);
+
+            // 5. Retorno do DTO de resposta
+            return usuarioMapper.toResponse(alunoSalvo, fotoService);
+
+        } catch (Exception ex) {
+            // Se algo der errado no salvamento, deleta a foto enviada para o R2
+            fotoService.deletarFoto(chaveArquivoR2);
+
+            // Re-lança a exceção original para acionar o @Transactional rollback do banco
+            throw ex;
+        }
+
     }
 
-    //Lógica do GET /api/alunos/me
+    //Lógica do GET /api/alunos/me ***
     public AlunoResponseDTO buscarMeuPerfil(String emailLogado) {
-        Usuario usuario = userRepository.findByEmail(emailLogado);
-        if (usuario == null) {
-            throw new RuntimeException("Usuário não encontrado");
-        }
+        Usuario usuario = userRepository.findByEmail(emailLogado).
+                orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
+
         return usuarioMapper.toResponse(usuario, fotoService);
     }
 
@@ -90,7 +106,7 @@ public class AlunoService {
     }
 
     // Lógica do GET /api/alunos/{id}
-    public AlunoResponseDTO buscarPorId(Long id, boolean incluirInativos) {
+    public AlunoResponseDTO buscarPorId(UUID id, boolean incluirInativos) {
         Usuario usuario;
 
         if (incluirInativos) {
@@ -104,9 +120,9 @@ public class AlunoService {
         return usuarioMapper.toResponse(usuario, fotoService);
     }
 
-    // Lógica do DELETE /api/alunos/{id} - desativa o aluno em vez de deletar
+    // Lógica do DELETE /api/alunos/{id} - desativa o aluno em vez de deletar /**
     @Transactional
-    public void deleteAluno(Long id) {
+    public void deleteAluno(UUID id) { // ***
         Usuario aluno = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
 
@@ -115,7 +131,7 @@ public class AlunoService {
         userRepository.save(aluno);
     }
 
-    public void hardDeleteAluno(Long id) {
+    public void hardDeleteAluno(UUID id) { // ***
         Usuario aluno = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
 
@@ -124,11 +140,9 @@ public class AlunoService {
     }
 
 
-    public void deleteAlunoPorEmail(String emailAutenticado) {
-        Usuario aluno = userRepository.findByEmail(emailAutenticado);
-        if (aluno == null) {
-            throw new ResourceNotFoundException("Usuário não encontrado com o email: " + emailAutenticado);
-        }
+    public void deleteAlunoPorEmail(String emailAutenticado) { // **
+        Usuario aluno = userRepository.findByEmail(emailAutenticado).
+                orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado com o email: " + emailAutenticado));
         // Em vez de remover do banco, desativa o usuário
         aluno.setAtivo(false);
         userRepository.save(aluno);
@@ -136,7 +150,7 @@ public class AlunoService {
 
     //UPDATE dos dados dos alunos
     @Transactional
-    public AlunoResponseDTO atualizarAluno(Long id, AtualizacaoAlunoDTO dados) {
+    public AlunoResponseDTO atualizarAluno(UUID id, AtualizacaoAlunoDTO dados, MultipartFile foto) { // **
         //  Busca apenas alunos ativos no banco
         Usuario aluno = userRepository.findByIdAndAtivoTrue(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
@@ -162,9 +176,19 @@ public class AlunoService {
             aluno.setMatricula(dados.matricula());
         }
 
-        //  Atualiza a foto se foi enviada
-        if (dados.fotoPerfilUrl() != null && !dados.fotoPerfilUrl().isBlank()) {
-            aluno.setFotoPerfilUrl(dados.fotoPerfilUrl());
+        // Valida a senha se foi enviada
+        if (dados.senha() != null && !dados.senha().isBlank() && dados.senha().length() < 6) {
+            throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
+        }
+
+        // Atualiza a foto se foi enviada
+        if (foto != null && !foto.isEmpty()) {
+            // Deleta a foto antiga do R2
+            fotoService.deletarFoto(aluno.getFotoPerfilUrl());
+
+            // Faz o upload da nova foto e atualiza a URL no banco
+            String novaChaveArquivoR2 = fotoService.uploadFoto(foto);
+            aluno.setFotoPerfilUrl(novaChaveArquivoR2);
         }
 
         //  Atualiza a senha (com criptografia) se foi enviada
