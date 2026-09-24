@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 @AllArgsConstructor
 public class AuthService {
 
+
+    private final EmailService emailService;
     private final UsuarioMapper usuarioMapper;
     private final UserRespository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -66,8 +68,10 @@ public class AuthService {
                 recuperacao
         );
 
-        // futuramente:
-        // guardar o código
-        // enviar o código por e-mail
+
+        emailService.enviarCodigo(
+                dados.email(),
+                String.valueOf(numeroAleatorio)
+        );
     }
 }
