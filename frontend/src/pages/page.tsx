@@ -1,5 +1,7 @@
 import Button from "../components/ButtonComponent";
 import FeatureCard from "../feature/FeatureCard";
+import VerticalLogo from "../components/VerticalLogo";
+import { CustomInput } from "../components/CustomInput";
 
 export default function Page() {
 	return (
@@ -12,8 +14,13 @@ export default function Page() {
 				fontFamily: "Arial, sans-serif",
 			}}
 		>
-			<section style={{ textAlign: "center" }}>
+			<section style={{ textAlign: "center" , display: "flex", flexDirection: "column", alignItems: "center", gap: "10px"}}>
 				<h1>Teste de componentes</h1>
+				<VerticalLogo className="logo" height={53} width={247} />
+				<CustomInput variantType="email" />
+				<CustomInput variantType="password" />
+				<CustomInput variantType="name" />
+				<CustomInput/>
 				<Button onClick={() => alert("Botão clicado!")}>Testar botão</Button>
 				<FeatureCard
 					icon={<span role="img" aria-label="Feature">🚀</span>}
