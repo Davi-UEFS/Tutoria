@@ -5,15 +5,15 @@ import {useNavigate} from 'react-router-dom';
 import TutorCardComponent from '../components/TutorCardComponent';
 
 const MOCK_TUTORES = [
-    { id: 1, nome: "Julia Silva Santos", email: "julia@uefs.br" },
-    { id: 2, nome: "Jorge Duarte", email: "jorge@uefs.br" },
-    { id: 3, nome: "Antônio Coutinho", email: "antonio@uefs.br" },
+    { id: "1", nome: "Julia Silva Santos", email: "julia@uefs.br" },
+    { id: "2", nome: "Jorge Duarte", email: "jorge@uefs.br" },
+    { id: "3", nome: "Antônio Coutinho", email: "antonio@uefs.br" },
 ];
 
 export default function TutorListPage() {
     const navigate = useNavigate();
 
-    const handleDelete = (id: number) => {
+    const handleDelete = (id: string) => {
         console.log(`Solicitada exclusão do tutor com ID: ${id}`);
     };
 

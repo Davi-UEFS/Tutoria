@@ -3,11 +3,11 @@ import DeleteIcon from '@mui/icons-material/Delete';
 
 interface TutorCardComponentProps {
     tutor: {
-        id: number;
+        id: string;
         nome: string;
         email: string;
     };
-    onDelete: (id: number) => void;
+    onDelete: (id: string) => void;
 }
 
 function getInitials(nome: string): string {
