@@ -31,7 +31,7 @@ public class AlunoController {
 //        // Pega o e-mail do usuário que está autenticado no momento via Spring Security
 //        String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
 //
-//        AlunoResponseDTO perfil = alunoService.buscarMeuPerfil(emailAutenticado);
+//        AlunoResponseDTO perfil = alunoService.buscarUsuario(emailAutenticado);
 //        return ResponseEntity.ok(perfil);
 //    }
 

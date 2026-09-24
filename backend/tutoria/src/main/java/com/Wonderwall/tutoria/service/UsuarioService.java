@@ -27,13 +27,13 @@ public class UsuarioService {
     private final UsuarioMapper usuarioMapper;
     private final FotoService fotoService;
 
-    public UsuarioResponseDTO buscarMeuPerfil(String emailLogado) {
+    public UsuarioResponseDTO buscarUsuario(String emailLogado) {
         Usuario usuario = userRepository.findByEmail(emailLogado).
                 orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
         return usuarioMapper.toResponseUser(usuario, fotoService);
     }
 
-    public UsuarioResponseDTO buscarMeuPerfil(UUID id, boolean incluirInativos) {
+    public UsuarioResponseDTO buscarUsuario(UUID id, boolean incluirInativos) {
         Usuario usuario;
 
         if (incluirInativos) {

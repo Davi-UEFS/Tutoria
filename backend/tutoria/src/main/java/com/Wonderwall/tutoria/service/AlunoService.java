@@ -77,7 +77,7 @@ public class AlunoService {
     }
 
 //    //Lógica do GET /api/alunos/me ***
-//    public AlunoResponseDTO buscarMeuPerfil(String emailLogado) {
+//    public AlunoResponseDTO buscarUsuario(String emailLogado) {
 //        Usuario usuario = userRepository.findByEmail(emailLogado).
 //                orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
 //

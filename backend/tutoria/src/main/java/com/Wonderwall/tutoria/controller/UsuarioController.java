@@ -1,7 +1,6 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
-import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
 import com.Wonderwall.tutoria.service.UsuarioService;
 import lombok.AllArgsConstructor;
@@ -26,11 +25,11 @@ class UsuarioController {
 
     // GET /api/user/{id} - Retorna os dados do usuário pelo ID, com opção de incluir inativos
     @GetMapping("/{id}")
-    public ResponseEntity<UsuarioResponseDTO> buscarAlunoPorId(
+    public ResponseEntity<UsuarioResponseDTO> buscarUsuarioPorId(
             @PathVariable UUID id,
             @RequestParam(defaultValue = "false") boolean incluirInativos) { // Nova flag
 
-        UsuarioResponseDTO aluno = usuarioService.buscarMeuPerfil(id, incluirInativos);
+        UsuarioResponseDTO aluno = usuarioService.buscarUsuario(id, incluirInativos);
         return ResponseEntity.ok(aluno);
     }
 
@@ -40,7 +39,7 @@ class UsuarioController {
         // Pega o e-mail do usuário que está autenticado no momento via Spring Security
         String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        UsuarioResponseDTO perfil = usuarioService.buscarMeuPerfil(emailAutenticado);
+        UsuarioResponseDTO perfil = usuarioService.buscarUsuario(emailAutenticado);
         return ResponseEntity.ok(perfil);
     }
 

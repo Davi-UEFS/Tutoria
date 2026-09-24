@@ -8,6 +8,5 @@ public record TutorResponseDTO(
         String nome,
         String matricula,
         String email,
-        String senha, // para testes
         boolean ativo
 ) {}
