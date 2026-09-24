@@ -83,7 +83,7 @@ public class AlunoService {
 //
 //        return usuarioMapper.toResponse(usuario, fotoService);
 //    }
-
+//
 //    // Lógica do GET /api/alunos (Paginado e com filtro opcional)
 //    public Page<AlunoResponseDTO> listarAlunos(String nome, boolean incluirInativos, Pageable pageable) {
 //        Page<Usuario> paginaUsuarios;

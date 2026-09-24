@@ -4,11 +4,13 @@ import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
 import com.Wonderwall.tutoria.service.UsuarioService;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -58,31 +60,45 @@ class UsuarioController {
         return ResponseEntity.ok(usuarios);
     }
 
-    // PUT /api/user/me - Atualiza os dados do usuário autenticado ALUNO ou TUTOR
-    @PutMapping("/me")
+    // =========================================================================
+    //ATUALIZAÇÃO DO PUT
+    // =========================================================================
+
+    // PUT /api/usuarios/me - Atualiza os dados do usuário autenticado
+    @PutMapping(
+            value = "/me",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE // Define que a rota aceita formulários multipart (essencial para envio de arquivos)
+    )
     public ResponseEntity<?> putMe(
-            @RequestBody AtualizacaoUsuarioDTO dados,
-            @RequestPart("foto") MultipartFile foto
+            @Valid @ModelAttribute AtualizacaoUsuarioDTO dados, // @ModelAttribute substitui o @RequestBody para conseguir ler os campos de texto vindos do multipart form
+            @RequestPart(value = "foto", required = false) MultipartFile foto // Permite receber o arquivo da foto de perfil como opcional (required = false)
     ){
+        // Pega o e-mail do usuário autenticado no contexto de segurança
         String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        UsuarioResponseDTO usuarioAtualizado = usuarioService.
-                atualizarUsuario(emailAutenticado, dados, foto);
+        // Passa os dados e a foto para o service processar a atualização
+        UsuarioResponseDTO usuarioAtualizado = usuarioService.atualizarUsuario(emailAutenticado, dados, foto);
 
         return ResponseEntity.ok(usuarioAtualizado);
     }
 
-    // PUT /api/user/{id} - Atualiza os dados do usuário autenticado ALUNO ou TUTOR
-    @PutMapping("/{id}")
+    // PUT /api/usuarios/{id} - Atualiza os dados do usuário pelo ID
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE // Garante que o Spring aceite dados em formato multipart/form-data nesta rota
+    )
     public ResponseEntity<?> atualizarUsuario(
             @PathVariable UUID id,
-            @RequestBody AtualizacaoUsuarioDTO dados,
-            @RequestPart("foto") MultipartFile foto) {
-
+            @Valid @ModelAttribute AtualizacaoUsuarioDTO dados, // Mapeia os campos de texto do formulário para o DTO de atualização
+            @RequestPart(value = "foto", required = false) MultipartFile foto // Recebe opcionalmente uma nova foto de perfil
+    ) {
+        // Envia o ID, os dados textuais e a foto opcional para o service atualizar o usuário correspondente
         UsuarioResponseDTO usuarioAtualizado = usuarioService.atualizarUsuario(id, dados, foto);
+
         return ResponseEntity.ok(usuarioAtualizado);
     }
 
+    // =========================================================================
 
     // DELETE /api/user/me - Deleta o usuário autenticado ALUNO ou TUTOR
     @DeleteMapping("/me")

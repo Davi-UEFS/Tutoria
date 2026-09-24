@@ -9,7 +9,7 @@ public record AlunoRequestDTO(
         String nome,
 
         @NotBlank(message = "O email não pode ser vazio")
-        @Email(message = "O email deve ser válido")
+       // @Email(message = "O email deve ser válido")
         String email,
 
         @NotBlank(message = "A senha não pode ser vazio")
