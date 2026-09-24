@@ -21,7 +21,7 @@ import java.util.UUID;
 // Responsavel pela gesta gestao de tutores pelo admin
 @Service
 @AllArgsConstructor
-public class AdminService {
+public class TutorService {
 
     private final UserRepository userRepository;
     private final UsuarioMapper usuarioMapper;
@@ -92,7 +92,7 @@ public class AdminService {
             }
         }
 
-        return paginaTutores.map( usuario -> usuarioMapper.toResponse(usuario));
+        return paginaTutores.map(usuarioMapper::toResponse);
     }
 
     // remove tutor pelo id

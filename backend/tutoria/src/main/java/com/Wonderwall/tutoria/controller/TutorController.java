@@ -2,7 +2,7 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
-import com.Wonderwall.tutoria.service.AdminService;
+import com.Wonderwall.tutoria.service.TutorService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,9 +19,9 @@ import java.util.UUID;
 @RequestMapping("/api/usuarios/tutores")
 @AllArgsConstructor
 // controler do admin para operacoes com tutores
-public class AdminController {
+public class TutorController {
 
-    private final AdminService adminService;
+    private final TutorService tutorService;
 
     // POST cadastro de tutor
     @PostMapping
@@ -29,7 +29,7 @@ public class AdminController {
             @Valid @RequestBody TutorCadastroDTO dto
     ){
 
-        TutorResponseDTO response = adminService.cadastroTutor(dto); // chama service para cadastro
+        TutorResponseDTO response = tutorService.cadastroTutor(dto); // chama service para cadastro
 
         return ResponseEntity.status(HttpStatus.CREATED).
                 body(response);
@@ -45,7 +45,7 @@ public class AdminController {
             Pageable pageable
     ){
 
-        Page<TutorResponseDTO> tutores = adminService.listarTutor(nome, incluirInativos,pageable);
+        Page<TutorResponseDTO> tutores = tutorService.listarTutor(nome, incluirInativos,pageable);
 
         return ResponseEntity.ok(tutores);
     }
@@ -56,7 +56,7 @@ public class AdminController {
             @PathVariable UUID id
     ){
 
-        TutorResponseDTO response = adminService.
+        TutorResponseDTO response = tutorService.
                 buscarTutor(id);
 
         return ResponseEntity.ok(response);
@@ -66,7 +66,7 @@ public class AdminController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deletarTutor(@PathVariable UUID id){
 
-        adminService.removerTutor(id);
+        tutorService.removerTutor(id);
 
         return ResponseEntity.noContent().build();
     }
@@ -75,7 +75,7 @@ public class AdminController {
     @DeleteMapping()
     public ResponseEntity<?> deletarTutor(@RequestParam String email){
 
-        adminService.removerTutor(email);
+        tutorService.removerTutor(email);
 
         return ResponseEntity.noContent().build();
     }

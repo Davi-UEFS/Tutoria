@@ -3,7 +3,7 @@ package com.Wonderwall.tutoria.mapper;
 
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
-import com.Wonderwall.tutoria.dto.request.UsuarioRequestDTO;
+import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
@@ -26,7 +26,7 @@ public interface UsuarioMapper {
     @Mapping(target = "criadoEm", ignore = true)
     Usuario toEntity(AlunoRequestDTO dto);
     Usuario toEntity(TutorCadastroDTO dto);
-    Usuario toEntity(UsuarioRequestDTO dto);
+    Usuario toEntity(AtualizacaoUsuarioDTO dto);
 
 
     // Mapeia o atributo fotoPerfilUrl para fotoUrl gerando a URL assinada temporária
