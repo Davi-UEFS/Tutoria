@@ -47,8 +47,8 @@ class TutorServiceTest {
     ///////////////////////////////// helpers //////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
 
-    private TutorCadastroDTO tutorDto(String email, String matricula) {
-        return new TutorCadastroDTO(matricula, "Bianca", email);
+    private TutorCadastroDTO tutorDto() {
+        return new TutorCadastroDTO("24111999", "Bianca", TEST_TUTOR_EMAIL);
     }
 
     // Tutor ativo, para o assertFalse(isAtivo()) dos testes de remoção ser significativo.
@@ -72,7 +72,7 @@ class TutorServiceTest {
 
     @Test
     void naoDeveCadastrarQuandoEmailJaExiste() {
-        var dto = tutorDto(TEST_TUTOR_EMAIL, "24111999");
+        var dto = tutorDto();
         when(userRepository.existsByEmail(TEST_TUTOR_EMAIL)).thenReturn(true);
 
         var exception = assertThrows(RegraDeNegocioException.class,
@@ -86,7 +86,7 @@ class TutorServiceTest {
 
     @Test
     void naoDeveCadastrarQuandoMatriculaJaExiste() {
-        var dto = tutorDto(TEST_TUTOR_EMAIL, "24111999");
+        var dto = tutorDto();
         when(userRepository.existsByMatricula("24111999")).thenReturn(true);
 
         var exception = assertThrows(RegraDeNegocioException.class,
@@ -99,7 +99,7 @@ class TutorServiceTest {
 
     @Test
     void deveCadastrarTutorComSucesso() {
-        var dto = tutorDto(TEST_TUTOR_EMAIL, "24111999");
+        var dto = tutorDto();
         var entidade = new Usuario();
         var responseDTO = mock(TutorResponseDTO.class);
 
@@ -119,7 +119,7 @@ class TutorServiceTest {
     // A senha é gerada aleatoriamente dentro do service, então capturamos o que foi enviado ao encoder.
     @Test
     void deveCriptografarSenhaTemporariaGerada() {
-        var dto = tutorDto(TEST_TUTOR_EMAIL, "24111999");
+        var dto = tutorDto();
         var entidade = new Usuario();
         ArgumentCaptor<CharSequence> senhaCaptor = ArgumentCaptor.forClass(CharSequence.class);
 
