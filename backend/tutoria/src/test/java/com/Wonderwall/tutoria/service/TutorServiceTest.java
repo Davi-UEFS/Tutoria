@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria;
+package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
@@ -8,7 +8,6 @@ import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
-import com.Wonderwall.tutoria.service.TutorService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

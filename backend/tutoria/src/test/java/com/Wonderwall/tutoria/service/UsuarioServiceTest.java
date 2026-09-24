@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria;
+package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
@@ -7,8 +7,6 @@ import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
-import com.Wonderwall.tutoria.service.FotoService;
-import com.Wonderwall.tutoria.service.UsuarioService;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

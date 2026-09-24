@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria;
+package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
@@ -7,8 +7,6 @@ import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
-import com.Wonderwall.tutoria.service.AlunoService;
-import com.Wonderwall.tutoria.service.FotoService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
