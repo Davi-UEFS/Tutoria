@@ -61,12 +61,7 @@ export default function TutorForm({onSubmit}: TutorFormProps){
         if (!form.matricula.trim()) {
             newErrors.matricula = 'A matrícula é obrigatória.';
             isValid = false;
-        } else if (!form.email.endsWith('@uefs.br')){
-            newErrors.email = 'O e-mail deve ser institucional (@uefs.br).';
-            isValid = false;
         }
-
-
 
         // Validação do Nome
         if (!form.nome.trim()) {
@@ -80,6 +75,9 @@ export default function TutorForm({onSubmit}: TutorFormProps){
             isValid = false;
         } else if (!form.email.includes('@')) {
             newErrors.email = 'Insira um e-mail válido.';
+            isValid = false;
+        } else if (!form.email.endsWith('@uefs.br')) {
+            newErrors.email = 'O e-mail deve ser institucional (@uefs.br).';
             isValid = false;
         }
 
