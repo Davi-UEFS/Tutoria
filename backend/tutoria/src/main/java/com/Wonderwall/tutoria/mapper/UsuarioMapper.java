@@ -2,7 +2,11 @@ package com.Wonderwall.tutoria.mapper;
 
 
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
+import com.Wonderwall.tutoria.dto.request.UsuarioRequestDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
+import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.service.FotoService;
 import org.mapstruct.Context;
@@ -21,11 +25,18 @@ public interface UsuarioMapper {
     @Mapping(target = "tipo", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
     Usuario toEntity(AlunoRequestDTO dto);
+    Usuario toEntity(TutorCadastroDTO dto);
+    Usuario toEntity(UsuarioRequestDTO dto);
 
 
     // Mapeia o atributo fotoPerfilUrl para fotoUrl gerando a URL assinada temporária
     @Mapping(target = "fotoPerfilUrl", source = "fotoPerfilUrl", qualifiedByName = "paraUrlAssinada")
     AlunoResponseDTO toResponse(Usuario usuario, @Context FotoService fotoService);
+
+    TutorResponseDTO toResponse(Usuario usuario);
+
+    @Mapping(target = "fotoPerfilUrl", source = "fotoPerfilUrl", qualifiedByName = "paraUrlAssinada")
+    UsuarioResponseDTO toResponseUser(Usuario usuario, @Context FotoService fotoService);
 
     @Named("paraUrlAssinada")
     default String paraUrlAssinada(String chaveArquivo, @Context FotoService fotoService) {

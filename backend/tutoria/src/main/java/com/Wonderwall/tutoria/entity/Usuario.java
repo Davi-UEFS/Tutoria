@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 
 @Entity
@@ -14,7 +15,7 @@ public class Usuario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // id gerado aleatoriamente
-    private Long id;
+    private UUID id;
 
     @Column(nullable = false) // nao pode ser nulo
     private String nome;

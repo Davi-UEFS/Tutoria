@@ -1,14 +1,14 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.TutorAtualizacaoDTO;
 import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
-import com.Wonderwall.tutoria.mapper.TutorMapper;
+import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.util.SenhaGerador;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,13 +16,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 // Responsavel pela gesta gestao de tutores pelo admin
 @Service
 @AllArgsConstructor
-public class AdminTutorService {
+public class AdminService {
 
     private final UserRepository userRepository;
-    private final TutorMapper tutorMapper;
+    private final UsuarioMapper usuarioMapper;
     private final PasswordEncoder passwordEncoder;
 
     // Recebe dados de um tutor e o cadastra
@@ -39,27 +41,30 @@ public class AdminTutorService {
             throw new RegraDeNegocioException("Matrícula já cadastrada");
         }
 
-        Usuario novoTutor = tutorMapper.toEntity(dadosTutor); // mapeia o DTO para entidade do bc
+        Usuario novoTutor = usuarioMapper.toEntity(dadosTutor); // mapeia o DTO para entidade do bc
+
+        // gera senha aleatória
+        String senhaTemporaria = SenhaGerador.gerarSenhaTemporaria(8);
 
         // seta senha criptografada, tipo tutor para o usuario
-        novoTutor.setSenhaHash(passwordEncoder.encode(dadosTutor.senha()));
+        novoTutor.setSenhaHash(passwordEncoder.encode(senhaTemporaria));
         novoTutor.setTipo(Role.TUTOR);
         novoTutor.setAtivo(true);
 
-        Usuario tutorSalvo = userRepository.save(novoTutor); // salva no bc
+        Usuario tutorSalvo = userRepository.save(novoTutor);// salva no bc
 
-        return tutorMapper.toResponse(tutorSalvo); // retorno do DTO de resposta
+        return usuarioMapper.toResponse(tutorSalvo); // retorno do DTO de resposta
     }
 
     // busca tutor pelo id
-    public TutorResponseDTO buscarTutor(Long id){
+    public TutorResponseDTO buscarTutor(UUID id){
 
         Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
                 .orElseThrow(() -> new ResourceNotFoundException(
                                 "Tutor não encontrado com ID: " + id
                         )); // busca um tutor com o id
 
-        return tutorMapper.toResponse(tutor);
+        return usuarioMapper.toResponse(tutor);
     }
 
     // Lista tutores
@@ -87,12 +92,12 @@ public class AdminTutorService {
             }
         }
 
-        return paginaTutores.map( usuario -> tutorMapper.toResponse(usuario));
+        return paginaTutores.map( usuario -> usuarioMapper.toResponse(usuario));
     }
 
     // remove tutor pelo id
     @Transactional
-    public void removerTutor(Long id){
+    public void removerTutor(UUID id){
 
         // verifica se existe tutor com o id
         Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
