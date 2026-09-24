@@ -2,6 +2,7 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
+import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
@@ -150,29 +151,75 @@ public class UsuarioService {
         userRepository.delete(usuario);
     }
 
-    public Page<UsuarioResponseDTO> listarUsuario(String nome, boolean incluirInativos, Pageable pageable){
+    public Page<UsuarioResponseDTO> listarUsuario(
+            String nome,
+            Role tipo,
+            boolean incluirInativos,
+            Pageable pageable
+    ) {
 
-        Page<Usuario> paginaUsuarios; // paginação
+        Page<Usuario> paginaUsuarios;
 
-        if(nome != null && !nome.isBlank()){ // verifica se nome não é vazio ou branco
-            if(incluirInativos) { // verifica se precisa incluir os inativos
-                paginaUsuarios = userRepository.
-                        findByNomeContainingIgnoreCase(nome, pageable);
+        // Tem filtro por nome
+        if (nome != null && !nome.isBlank()) {
+
+            // Tem filtro por tipo
+            if (tipo != null) {
+
+                if (incluirInativos) {
+                    paginaUsuarios = userRepository
+                            .findByNomeContainingIgnoreCaseAndTipo(
+                                    nome, tipo, pageable
+                            );
+                } else {
+                    paginaUsuarios = userRepository
+                            .findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+                                    nome, tipo, pageable
+                            );
+                }
+
+                // Tem nome, mas não tem tipo
+            } else {
+
+                if (incluirInativos) {
+                    paginaUsuarios = userRepository
+                            .findByNomeContainingIgnoreCase(nome, pageable);
+                } else {
+                    paginaUsuarios = userRepository
+                            .findByNomeContainingIgnoreCaseAndAtivoTrue(
+                                    nome, pageable
+                            );
+                }
             }
-            else { // busca sem inativos
-                paginaUsuarios = userRepository.
-                        findByNomeContainingIgnoreCaseAndAtivoTrue(nome, pageable);
+
+            // Não tem filtro por nome
+        } else {
+
+            // Tem filtro por tipo
+            if (tipo != null) {
+
+                if (incluirInativos) {
+                    paginaUsuarios = userRepository
+                            .findByTipo(tipo, pageable);
+                } else {
+                    paginaUsuarios = userRepository
+                            .findByTipoAndAtivoTrue(tipo, pageable);
+                }
+
+                // Não tem nome nem tipo
+            } else {
+
+                if (incluirInativos) {
+                    paginaUsuarios = userRepository.findAll(pageable);
+                } else {
+                    paginaUsuarios = userRepository.findByAtivoTrue(pageable);
+                }
             }
         }
-        else { // busca sem filtro de nome
-            if(incluirInativos) {
-                paginaUsuarios = userRepository.findAll(pageable);
-            }
-            else {
-                paginaUsuarios = userRepository.findByAtivoTrue(pageable);
-            }
-        }
 
-        return paginaUsuarios.map( usuario -> usuarioMapper.toResponseUser(usuario, fotoService));
+        return paginaUsuarios.map(
+                usuario -> usuarioMapper.toResponseUser(usuario, fotoService)
+        );
     }
+
 }

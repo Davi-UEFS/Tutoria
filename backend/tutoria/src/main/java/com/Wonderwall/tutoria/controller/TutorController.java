@@ -2,7 +2,10 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
+import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
+import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.service.TutorService;
+import com.Wonderwall.tutoria.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -22,6 +25,7 @@ import java.util.UUID;
 public class TutorController {
 
     private final TutorService tutorService;
+    private final UsuarioService usuarioService;
 
     // POST cadastro de tutor
     @PostMapping
@@ -45,11 +49,12 @@ public class TutorController {
             Pageable pageable
     ){
 
-        Page<TutorResponseDTO> tutores = tutorService.listarTutor(nome, incluirInativos,pageable);
+        Page<UsuarioResponseDTO> tutores = usuarioService.listarUsuario(nome, Role.TUTOR,incluirInativos,pageable);
 
         return ResponseEntity.ok(tutores);
     }
 
+    /**
     // Get /id busca tutor pelo id
     @GetMapping("/{id}")
     public ResponseEntity<?> buscarTutor(
@@ -79,5 +84,6 @@ public class TutorController {
 
         return ResponseEntity.noContent().build();
     }
+    **/
 
 }

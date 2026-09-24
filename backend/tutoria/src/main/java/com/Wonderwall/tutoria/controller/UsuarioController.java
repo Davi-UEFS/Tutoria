@@ -52,7 +52,7 @@ class UsuarioController {
             @PageableDefault(sort = "nome", direction = Sort.Direction.ASC)
             Pageable pageable
     ){
-        Page<UsuarioResponseDTO> usuarios = usuarioService.listarUsuario(nome, incluirInativos, pageable);
+        Page<UsuarioResponseDTO> usuarios = usuarioService.listarUsuario(nome, null, incluirInativos, pageable);
 
         return ResponseEntity.ok(usuarios);
     }

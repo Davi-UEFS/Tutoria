@@ -56,6 +56,7 @@ public class TutorService {
         return usuarioMapper.toResponse(tutorSalvo); // retorno do DTO de resposta
     }
 
+    /**
     // busca tutor pelo id
     public TutorResponseDTO buscarTutor(UUID id){
 
@@ -122,5 +123,6 @@ public class TutorService {
         tutor.setAtivo(false); // marca tutor como inativo
         userRepository.save(tutor);
     }
+    **/
 
 }

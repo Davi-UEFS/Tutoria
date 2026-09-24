@@ -3,8 +3,11 @@ package com.Wonderwall.tutoria.controller;
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.AtualizacaoAlunoDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
+import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.service.AlunoService;
 import com.Wonderwall.tutoria.service.AuthService;
+import com.Wonderwall.tutoria.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,6 +27,7 @@ import java.util.UUID;
 public class AlunoController {
 
     private final AlunoService alunoService;
+    private final UsuarioService usuarioService;
 
 //    // GET /api/alunos/me
 //    @GetMapping("/me")
@@ -36,16 +40,16 @@ public class AlunoController {
 //    }
 
 
-//    // GET /api/alunos (Com paginação)
-//    @GetMapping
-//    public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
-//            @RequestParam(required = false) String nome,
-//            @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
-//            Pageable pageable) {
-//
-//        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
-//        return ResponseEntity.ok(alunos);
-//    }
+    // GET /api/alunos (Com paginação)
+    @GetMapping
+    public ResponseEntity<Page<UsuarioResponseDTO>> listarAlunos(
+            @RequestParam(required = false) String nome,
+            @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
+            Pageable pageable) {
+
+        Page<UsuarioResponseDTO> alunos = usuarioService.listarUsuario(nome, Role.ALUNO,incluirInativos, pageable);
+        return ResponseEntity.ok(alunos);
+    }
 
 
 //    @GetMapping("/{id}")
