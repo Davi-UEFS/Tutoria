@@ -36,16 +36,16 @@ public class AlunoController {
 //    }
 
 
-//    // GET /api/alunos (Com paginação)
-//    @GetMapping
-//    public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
-//            @RequestParam(required = false) String nome,
-//            @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
-//            Pageable pageable) {
-//
-//        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
-//        return ResponseEntity.ok(alunos);
-//    }
+    // GET /api/alunos (Com paginação)
+    @GetMapping
+    public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
+            @RequestParam(required = false) String nome,
+            @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
+            Pageable pageable) {
+
+        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
+        return ResponseEntity.ok(alunos);
+    }
 
 
 //    @GetMapping("/{id}")

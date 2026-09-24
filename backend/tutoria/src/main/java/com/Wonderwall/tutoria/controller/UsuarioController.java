@@ -26,7 +26,7 @@ class UsuarioController {
     private final UsuarioService usuarioService;
 
 
-    // GET /api/user/{id} - Retorna os dados do usuário pelo ID, com opção de incluir inativos
+    // GET /api/usuarios/{id} - Retorna os dados do usuário pelo ID, com opção de incluir inativos
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioResponseDTO> buscarAlunoPorId(
             @PathVariable UUID id,
@@ -36,7 +36,7 @@ class UsuarioController {
         return ResponseEntity.ok(aluno);
     }
 
-    // GET /api/user/me - Retorna os dados do usuário autenticado ALUNO ou TUTOR
+    // GET /api/usuarios/me - Retorna os dados do usuário autenticado ALUNO ou TUTOR
     @GetMapping("/me")
     public ResponseEntity<?> getMe(){
         // Pega o e-mail do usuário que está autenticado no momento via Spring Security
@@ -47,7 +47,7 @@ class UsuarioController {
     }
 
 
-    // GET /api/user - Lista usuários com filtros de nome e status, com paginação
+    // GET /api/usuarios - Lista usuários com filtros de nome e status, com paginação
     @GetMapping()
     public ResponseEntity<?> listarUsuario(
             @RequestParam(required = false) String nome,
@@ -100,7 +100,7 @@ class UsuarioController {
 
     // =========================================================================
 
-    // DELETE /api/user/me - Deleta o usuário autenticado ALUNO ou TUTOR
+    // DELETE /api/usuarios/me - Deleta o usuário autenticado ALUNO ou TUTOR
     @DeleteMapping("/me")
     public ResponseEntity<?> deleteMe() {
         String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -109,7 +109,7 @@ class UsuarioController {
     }
 
 
-    // DELETE /api/user/{id} - Deleta o usuário pelo ID (desativa)
+    // DELETE /api/usuarios/{id} - Deleta o usuário pelo ID (desativa)
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUsuario(@PathVariable UUID id) {
         usuarioService.deleteUsuario(id);
@@ -117,7 +117,7 @@ class UsuarioController {
     }
 
 
-    // DELETE /api/user/hard-delete/{id} - Deleta o usuário pelo ID (hard delete) APENAS ADMIN PODE FAZER HARD DELETE, AJUSTAR SEGURANÇA DEPOIS
+    // DELETE /api/usuarios/hard-delete/{id} - Deleta o usuário pelo ID (hard delete) APENAS ADMIN PODE FAZER HARD DELETE, AJUSTAR SEGURANÇA DEPOIS
     @DeleteMapping("/hard-delete/{id}")
     public ResponseEntity<Void> hardDeleteUsuario(@PathVariable UUID id) {
         usuarioService.hardDeleteUsuario(id);
