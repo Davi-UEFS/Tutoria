@@ -1,12 +1,12 @@
 const API_URL = "http://localhost:8080";
 
-export interface Tutor{
+export interface Tutor {
     id: string;
     nome: string;
     email: string;
     matricula: string;
     ativo: boolean;
-    fotoPerfilUrl?: string; // só a listagem devolve; o cadastro não
+    fotoPerfilUrl?: string;
 }
 
 export interface NovoTutor {
@@ -23,18 +23,26 @@ export interface Pagina<T> {
     number: number;
 }
 
-// Função Auxiliar para tratamento de erro da resposta HTTP
+// Função Auxiliar para abstrair o fetch e capturar falhas de conexão/rede
+async function executarFetch(input: string | URL, init?: RequestInit): Promise<Response> {
+    try {
+        return await fetch(input, init);
+    } catch {
+        throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.');
+    }
+}
+
+// Função Auxiliar para tratamento de erro retornado pela API (HTTP Status != 2xx)
 async function extrairMensagemErro(resposta: Response): Promise<string> {
     try {
         const dadosErro = await resposta.json();
 
-        // 1. Caso seja erro de Regra de Negócio (409) ou Not Found (404) do GlobalExceptionHandler
+        // 1. Regra de Negócio (409) ou Not Found (404) do GlobalExceptionHandler
         if (typeof dadosErro.erro === 'string' && dadosErro.erro.trim() !== '') {
             return dadosErro.erro;
         }
 
-        // 2. Erros de validação do DTO (HTTP 400): procura mensagens específicas dos campos primeiro
-        // Ignora chaves reservadas do Spring para não pegar o "Bad Request" genérico antes do campo
+        // 2. Erros de validação do DTO (HTTP 400): busca mensagem específica dos campos
         const chavesReservadas = ['timestamp', 'status', 'error', 'message', 'path'];
         for (const chave of Object.keys(dadosErro)) {
             if (!chavesReservadas.includes(chave)) {
@@ -53,10 +61,8 @@ async function extrairMensagemErro(resposta: Response): Promise<string> {
             return dadosErro.error;
         }
 
-        // Se o JSON não contiver nenhuma string válida
         return `Erro na requisição (Status ${resposta.status})`;
     } catch {
-        // Se a resposta não for um JSON válido
         return `Erro na requisição (Status ${resposta.status}).`;
     }
 }
@@ -68,7 +74,7 @@ export async function listarTutores(nome?: string): Promise<Pagina<Tutor>> {
         url.searchParams.append('nome', nome.trim());
     }
 
-    const resposta = await fetch(url.toString());
+    const resposta = await executarFetch(url.toString());
 
     if (!resposta.ok) {
         const mensagem = await extrairMensagemErro(resposta);
@@ -79,7 +85,7 @@ export async function listarTutores(nome?: string): Promise<Pagina<Tutor>> {
 }
 
 export async function cadastrarTutor(dados: NovoTutor): Promise<Tutor> {
-    const resposta = await fetch(`${API_URL}/api/usuarios/tutores`, {
+    const resposta = await executarFetch(`${API_URL}/api/usuarios/tutores`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -96,7 +102,7 @@ export async function cadastrarTutor(dados: NovoTutor): Promise<Tutor> {
 }
 
 export async function excluirTutor(id: string): Promise<void> {
-    const resposta = await fetch(`${API_URL}/api/usuarios/${id}`, {
+    const resposta = await executarFetch(`${API_URL}/api/usuarios/${id}`, {
         method: 'DELETE',
     });
 

@@ -1,17 +1,40 @@
-import {Typography, Button, Stack, TextField, InputAdornment, Tab, Tabs} from '@mui/material';
+import {Typography, Button, Stack, TextField, InputAdornment, Tab, Tabs, CircularProgress, Alert} from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import {useNavigate} from 'react-router-dom';
+import {useState, useEffect} from "react";
 import TutorCardComponent from '../components/TutorCardComponent';
+import {listarTutores, type Tutor} from '../services/tutorService';
 
-const MOCK_TUTORES = [
-    { id: "1", nome: "Julia Silva Santos", email: "julia@uefs.br" },
-    { id: "2", nome: "Jorge Duarte", email: "jorge@uefs.br" },
-    { id: "3", nome: "Antônio Coutinho", email: "antonio@uefs.br" },
-];
+
 
 export default function TutorListPage() {
     const navigate = useNavigate();
+
+// Estados do componente
+    const [tutores, setTutores] = useState<Tutor[]>([]);
+    const [carregando, setCarregando] = useState<boolean>(true);
+    const [erro, setErro] = useState<string | null>(null);
+
+    useEffect(() => {
+        async function buscarTutores() {
+            try {
+                setCarregando(true);
+                setErro(null);
+                const pagina = await listarTutores();
+                setTutores(pagina.content);
+            } catch (err: unknown) {
+                if (err instanceof Error) {
+                    setErro(err.message);
+                } else {
+                    setErro("Ocorreu um erro inesperado ao carregar os tutores.");
+                }
+            } finally {
+                setCarregando(false);
+            }
+        }
+        void buscarTutores();
+    }, []);
 
     const handleDelete = (id: string) => {
         console.log(`Solicitada exclusão do tutor com ID: ${id}`);
@@ -66,16 +89,26 @@ export default function TutorListPage() {
                     }}
                 />
 
-                {/* Lista: Percorre o array e desenha os cards */}
-                <Stack spacing={2}>
-                    {MOCK_TUTORES.map((tutor) => (
-                        <TutorCardComponent
-                            key={tutor.id}
-                            tutor={tutor}
-                            onDelete={handleDelete}
-                        />
-                    ))}
-                </Stack>
+                {/* RENDERIZAÇÃO CONDICIONAL DA LISTA */}
+                {carregando ? (
+                    <CircularProgress />
+                ) : erro ? (
+                    <Alert severity="error">{erro}</Alert>
+                ) : tutores.length === 0 ? (
+                    <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>
+                        Nenhum tutor encontrado.
+                    </Typography>
+                ) : (
+                    <Stack spacing={2}>
+                        {tutores.map((tutor) => (
+                            <TutorCardComponent
+                                key={tutor.id}
+                                tutor={tutor}
+                                onDelete={handleDelete}
+                            />
+                        ))}
+                    </Stack>
+                )}
             </Stack>
     );
 }
