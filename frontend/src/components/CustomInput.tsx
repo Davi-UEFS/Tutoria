@@ -90,8 +90,8 @@ export const CustomInput: React.FC<CustomInputProps> = ({
       alignItems: 'flex-start',
       boxSizing: 'border-box',
       width: '100%',
-      margin: '0 10px',
-      maxWidth: '340px',
+      margin: '0',
+      // maxWidth: '340px', COMENTEI PQ TAVA DANDO PROBLEMA DE RESPONSIVIDADE, MAS SE QUISER VOLTAR, DESCOMENTE
     }}>
       <Typography
         component="p"
@@ -137,7 +137,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
         }}
         placeholder={placeholder ?? config.placeholder}
         sx={{
-          maxWidth: '340px',
+        // maxWidth: '340px', COMENTEI PQ TAVA DANDO PROBLEMA DE RESPONSIVIDADE, MAS SE QUISER VOLTAR, DESCOMENTE
           '& .MuiOutlinedInput-root': {
             height: '56px',
             backgroundColor: '#FFFFFF',
