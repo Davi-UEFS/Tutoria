@@ -12,9 +12,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -137,5 +141,259 @@ class AlunoServiceTest {
 
         assertSame(erroDoBanco, exception);
         verify(fotoService).deletarFoto("chave-r2.png");
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    //////////////////////////// listarAlunos() /////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    void deveBuscarAlunosPorNomeIncluindoInativos() {
+        Pageable pageable = Pageable.unpaged();
+
+        var aluno = new Usuario();
+        var responseDTO = mock(AlunoResponseDTO.class);
+
+        when(userRepository.findByNomeContainingIgnoreCaseAndTipo(
+                "Davi",
+                Role.ALUNO,
+                pageable
+        )).thenReturn(new PageImpl<>(List.of(aluno)));
+
+        when(usuarioMapper.toResponse(aluno, fotoService))
+                .thenReturn(responseDTO);
+
+        var result = alunoService.listarAlunos(
+                "Davi",
+                true,
+                pageable
+        );
+
+        assertEquals(List.of(responseDTO), result.getContent());
+
+        verify(userRepository).findByNomeContainingIgnoreCaseAndTipo(
+                "Davi",
+                Role.ALUNO,
+                pageable
+        );
+
+        verify(userRepository, never())
+                .findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+                        anyString(),
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+
+        verify(userRepository, never())
+                .findByTipo(any(Role.class), any(Pageable.class));
+
+        verify(userRepository, never())
+                .findByTipoAndAtivoTrue(any(Role.class), any(Pageable.class));
+    }
+
+    @Test
+    void deveBuscarApenasAlunosAtivosPorNome() {
+        Pageable pageable = Pageable.unpaged();
+
+        var aluno = new Usuario();
+        var responseDTO = mock(AlunoResponseDTO.class);
+
+        when(userRepository.findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+                "Davi",
+                Role.ALUNO,
+                pageable
+        )).thenReturn(new PageImpl<>(List.of(aluno)));
+
+        when(usuarioMapper.toResponse(aluno, fotoService))
+                .thenReturn(responseDTO);
+
+        var result = alunoService.listarAlunos(
+                "Davi",
+                false,
+                pageable
+        );
+
+        assertEquals(List.of(responseDTO), result.getContent());
+
+        verify(userRepository)
+                .findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+                        "Davi",
+                        Role.ALUNO,
+                        pageable
+                );
+
+        verify(userRepository, never())
+                .findByNomeContainingIgnoreCaseAndTipo(
+                        anyString(),
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+
+        verify(userRepository, never())
+                .findByTipo(any(Role.class), any(Pageable.class));
+
+        verify(userRepository, never())
+                .findByTipoAndAtivoTrue(any(Role.class), any(Pageable.class));
+    }
+
+    @Test
+    void deveListarTodosOsAlunosIncluindoInativosQuandoNomeVazio() {
+        Pageable pageable = Pageable.unpaged();
+
+        var aluno = new Usuario();
+        var responseDTO = mock(AlunoResponseDTO.class);
+
+        when(userRepository.findByTipo(Role.ALUNO, pageable))
+                .thenReturn(new PageImpl<>(List.of(aluno)));
+
+        when(usuarioMapper.toResponse(aluno, fotoService))
+                .thenReturn(responseDTO);
+
+        var result = alunoService.listarAlunos(
+                "",
+                true,
+                pageable
+        );
+
+        assertEquals(List.of(responseDTO), result.getContent());
+
+        verify(userRepository).findByTipo(Role.ALUNO, pageable);
+
+        verify(userRepository, never())
+                .findByNomeContainingIgnoreCaseAndTipo(
+                        anyString(),
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+
+        verify(userRepository, never())
+                .findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+                        anyString(),
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+
+        verify(userRepository, never())
+                .findByTipoAndAtivoTrue(
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+    }
+
+    @Test
+    void deveListarApenasAlunosAtivosQuandoNomeVazio() {
+        Pageable pageable = Pageable.unpaged();
+
+        var aluno = new Usuario();
+        var responseDTO = mock(AlunoResponseDTO.class);
+
+        when(userRepository.findByTipoAndAtivoTrue(Role.ALUNO, pageable))
+                .thenReturn(new PageImpl<>(List.of(aluno)));
+
+        when(usuarioMapper.toResponse(aluno, fotoService))
+                .thenReturn(responseDTO);
+
+        var result = alunoService.listarAlunos(
+                "",
+                false,
+                pageable
+        );
+
+        assertEquals(List.of(responseDTO), result.getContent());
+
+        verify(userRepository)
+                .findByTipoAndAtivoTrue(Role.ALUNO, pageable);
+
+        verify(userRepository, never())
+                .findByTipo(any(Role.class), any(Pageable.class));
+
+        verify(userRepository, never())
+                .findByNomeContainingIgnoreCaseAndTipo(
+                        anyString(),
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+
+        verify(userRepository, never())
+                .findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+                        anyString(),
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+    }
+
+    @Test
+    void deveIgnorarFiltroQuandoNomeNulo() {
+        Pageable pageable = Pageable.unpaged();
+
+        var aluno = new Usuario();
+        var responseDTO = mock(AlunoResponseDTO.class);
+
+        when(userRepository.findByTipoAndAtivoTrue(Role.ALUNO, pageable))
+                .thenReturn(new PageImpl<>(List.of(aluno)));
+
+        when(usuarioMapper.toResponse(aluno, fotoService))
+                .thenReturn(responseDTO);
+
+        var result = alunoService.listarAlunos(
+                null,
+                false,
+                pageable
+        );
+
+        assertEquals(List.of(responseDTO), result.getContent());
+
+        verify(userRepository)
+                .findByTipoAndAtivoTrue(Role.ALUNO, pageable);
+
+        verify(userRepository, never())
+                .findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(
+                        anyString(),
+                        any(Role.class),
+                        any(Pageable.class)
+                );
+    }
+
+    @Test
+    void deveMapearTodosOsAlunosDaPagina() {
+        Pageable pageable = Pageable.unpaged();
+
+        var aluno1 = new Usuario();
+        var aluno2 = new Usuario();
+        var aluno3 = new Usuario();
+
+        var responseDTO1 = mock(AlunoResponseDTO.class);
+        var responseDTO2 = mock(AlunoResponseDTO.class);
+        var responseDTO3 = mock(AlunoResponseDTO.class);
+
+        when(userRepository.findByTipo(Role.ALUNO, pageable))
+                .thenReturn(new PageImpl<>(
+                        List.of(aluno1, aluno2, aluno3)
+                ));
+
+        when(usuarioMapper.toResponse(aluno1, fotoService))
+                .thenReturn(responseDTO1);
+        when(usuarioMapper.toResponse(aluno2, fotoService))
+                .thenReturn(responseDTO2);
+        when(usuarioMapper.toResponse(aluno3, fotoService))
+                .thenReturn(responseDTO3);
+
+        var result = alunoService.listarAlunos(
+                null,
+                true,
+                pageable
+        );
+
+        assertEquals(
+                List.of(responseDTO1, responseDTO2, responseDTO3),
+                result.getContent()
+        );
+
+        verify(usuarioMapper).toResponse(aluno1, fotoService);
+        verify(usuarioMapper).toResponse(aluno2, fotoService);
+        verify(usuarioMapper).toResponse(aluno3, fotoService);
+
+        verify(usuarioMapper, times(3))
+                .toResponse(any(Usuario.class), eq(fotoService));
     }
 }
