@@ -1,5 +1,5 @@
 import React from 'react';
-import { type TextFieldProps, TextField, InputAdornment, Typography, Box } from '@mui/material';
+import { type TextFieldProps, TextField, InputAdornment, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ViewIconOn from '@mui/icons-material/Visibility';
@@ -49,6 +49,14 @@ export interface CustomInputProps extends Omit<TextFieldProps, 'variant'> {
 }
 
 export const CustomInput: React.FC<CustomInputProps> = ({
+  /*
+  Selecionar variantType como 'email', 'password', 'name' ou 'text' para definir o tipo de input e o ícone correspondente.
+  Se não for especificado, o padrão será 'text'.
+  'email' - Ícone de e-mail, com enunciado "E-mail:"
+  'password' - Ícone de cadeado, com enunciado "Senha:"
+  'name' - Sem ícone, com enunciado "Nome:"
+  'text' - Sem ícone, sem enunciado, apenas o campo de texto.
+  */
   variantType = 'text',
   placeholder,
   type,
@@ -64,10 +72,10 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   const config = inputVariantConfigs[variantType];
   const handleTogglePasswordVisibility = () => {
     setShowPassword((prev) => !prev);
-  };
+  }
 
   const computeInputType = () => {
-    if (type) return type;
+    if (type) return type; // Explicit prop override wins
     if (variantType === 'password') {
       return showPassword ? 'text' : 'password';
     }
@@ -75,57 +83,51 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   };
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'flex-start',
-        boxSizing: 'border-box',
-        width: '100%', // Força o container a preencher a largura total
-        margin: 0,
-      }}
-    >
+
+    <section style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      boxSizing: 'border-box',
+      width: 'calc(100% - 20px)',
+      margin: '0 10px',
+      maxWidth: '340px',
+    }}>
       <Typography
         component="p"
         sx={{
           fontFamily: "'Poppins', sans-serif",
-          fontWeight: 500,
+          fontWeight: 500, // Medium
           fontSize: '16px',
           lineHeight: '145%',
-          color: '#000000',
+          color: '#000000', // Explicit black
           margin: 0,
-          mb: 0.5,
         }}
       >
         {question ?? config.question ?? ''}
       </Typography>
-
       <TextField
-        fullWidth // Ocupa a largura total da Box
+        fullWidth={true}
         variant="outlined"
         type={computeInputType()}
         slotProps={{
           input: {
-            startAdornment: (icon || config.icon) ? (
+            startAdornment: (
               <InputAdornment position="start" sx={{ mr: 1.5 }}>
                 {icon ?? config.icon}
               </InputAdornment>
-            ) : null,
+            ),
 
             endAdornment: variantType === 'password' || isHideable ? (
-              <InputAdornment position="end" sx={{ mr: 1.5, cursor: 'pointer' }}>
+              <InputAdornment position="end" sx={{ mr: 1.5 }}>
                 {showPassword ? (
-                  <ViewIconOn
-                    onClick={handleTogglePasswordVisibility}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = '#000')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = '#7E7E7E')}
-                  />
+                  <ViewIconOn onClick={handleTogglePasswordVisibility}
+                    onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
                 ) : (
-                  <ViewIconOff
-                    onClick={handleTogglePasswordVisibility}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = '#000')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = '#7E7E7E')}
-                  />
+                  <ViewIconOff onClick={handleTogglePasswordVisibility}
+                    onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
                 )}
               </InputAdornment>
             ) : null,
@@ -134,7 +136,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
         }}
         placeholder={placeholder ?? config.placeholder}
         sx={{
-          width: '100%', // Removido o maxWidth: '340px'
+          maxWidth: '340px',
           '& .MuiOutlinedInput-root': {
             height: '56px',
             backgroundColor: '#FFFFFF',
@@ -164,7 +166,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
         }}
         {...restProps}
       />
-    </Box>
+    </section>
   );
 };
 
