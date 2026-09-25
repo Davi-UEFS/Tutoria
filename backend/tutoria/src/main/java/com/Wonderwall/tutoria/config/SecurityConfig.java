@@ -2,8 +2,12 @@ package com.Wonderwall.tutoria.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractAuthenticationFilterConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -21,34 +25,44 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+
     @Bean
-    public UserDetailsService userDetailsService(
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .csrf(csrf -> csrf.disable())
+                // Configura a API para não guardar estado (Stateless)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(authorize -> authorize
+                        // O ** libera /auth/login, /auth/register/aluno, etc.
+                        .requestMatchers("/auth/**").permitAll()
+
+                        // Permite que o Spring mostre a resposta real de erro quando algo falha
+                        .requestMatchers("/error").permitAll()
+
+                        // Bloqueia todo o resto do sistema exigindo o Token JWT
+                        .anyRequest().authenticated()
+                )
+                .build();
+    }
+
+    // 1. Criamos o provedor oficial ensinando quem busca o usuário e quem verifica a senha
+    @Bean
+    public AuthenticationProvider authenticationProvider(
+            UserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder
     ) {
+        DaoAuthenticationProvider authProvider =
+                new DaoAuthenticationProvider(userDetailsService);
 
-        UserDetails user = User.builder()
-                .username("user")
-                .password(
-                        passwordEncoder.encode("123456")
-                )
-                .roles("ADMIN")
-                .build();
+        authProvider.setPasswordEncoder(passwordEncoder);
 
-        return new InMemoryUserDetailsManager(user);
+        return authProvider;
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration config
     ) throws Exception {
-
-        return http
-                .authorizeHttpRequests(auth -> auth
-                        .anyRequest().permitAll()
-                )
-                .formLogin(
-                        AbstractAuthenticationFilterConfigurer::permitAll
-                )
-                .build();
+        return config.getAuthenticationManager();
     }
 }
