@@ -107,6 +107,7 @@ export default function LoginPage() {
                 <CustomInput
                     variantType="email"
                     value={formData.email}
+                    maxWidth="340px"
                     onChange={(e) =>
                         setFormData((prev) => ({ ...prev, email: e.target.value }))
                     }
@@ -115,6 +116,7 @@ export default function LoginPage() {
                 <CustomInput
                     variantType="password"
                     value={formData.senha}
+                    maxWidth="340px"
                     onChange={(e) =>
                         setFormData((prev) => ({ ...prev, senha: e.target.value }))
                     }
