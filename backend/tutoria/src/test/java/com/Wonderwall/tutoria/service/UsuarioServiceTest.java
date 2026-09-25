@@ -256,6 +256,84 @@ class UsuarioServiceTest {
         verify(userRepository, never()).findByNomeContainingIgnoreCaseAndAtivoTrue(anyString(), any(Pageable.class));
     }
 
+    @Test
+    void deveMapearTodosOsUsuariosDaPagina() {
+        Pageable pageable = Pageable.unpaged();
+
+        Usuario usuario1 = usuarioPadrao();
+        Usuario usuario2 = usuarioPadrao();
+        Usuario usuario3 = usuarioPadrao();
+
+        var responseDTO1 = mock(UsuarioResponseDTO.class);
+        var responseDTO2 = mock(UsuarioResponseDTO.class);
+        var responseDTO3 = mock(UsuarioResponseDTO.class);
+
+        when(userRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(usuario1, usuario2, usuario3)));
+
+        when(usuarioMapper.toResponseUser(usuario1, fotoService))
+                .thenReturn(responseDTO1);
+        when(usuarioMapper.toResponseUser(usuario2, fotoService))
+                .thenReturn(responseDTO2);
+        when(usuarioMapper.toResponseUser(usuario3, fotoService))
+                .thenReturn(responseDTO3);
+
+        var result = usuarioService.listarUsuario(null, true, pageable);
+
+        assertEquals(
+                List.of(responseDTO1, responseDTO2, responseDTO3),
+                result.getContent()
+        );
+
+        verify(usuarioMapper).toResponseUser(usuario1, fotoService);
+        verify(usuarioMapper).toResponseUser(usuario2, fotoService);
+        verify(usuarioMapper).toResponseUser(usuario3, fotoService);
+        verify(usuarioMapper, times(3))
+                .toResponseUser(any(Usuario.class), eq(fotoService));
+    }
+
+    @Test
+    void devePreservarDadosDaPaginacaoAoListarUsuarios() {
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(1, 2);
+
+        Usuario usuario1 = usuarioPadrao();
+        Usuario usuario2 = usuarioPadrao();
+
+        var responseDTO1 = mock(UsuarioResponseDTO.class);
+        var responseDTO2 = mock(UsuarioResponseDTO.class);
+
+        Page<Usuario> pagina = new PageImpl<>(
+                List.of(usuario1, usuario2),
+                pageable,
+                5
+        );
+
+        when(userRepository.findAll(pageable))
+                .thenReturn(pagina);
+
+        when(usuarioMapper.toResponseUser(usuario1, fotoService))
+                .thenReturn(responseDTO1);
+        when(usuarioMapper.toResponseUser(usuario2, fotoService))
+                .thenReturn(responseDTO2);
+
+        var result = usuarioService.listarUsuario(null, true, pageable);
+
+        assertEquals(1, result.getNumber());
+        assertEquals(2, result.getSize());
+        assertEquals(2, result.getNumberOfElements());
+        assertEquals(5, result.getTotalElements());
+        assertEquals(3, result.getTotalPages());
+
+        assertEquals(
+                List.of(responseDTO1, responseDTO2),
+                result.getContent()
+        );
+
+        verify(userRepository).findAll(pageable);
+    }
+
+
+
     ////////////////////////////////////////////////////////////////////////////
     ////////////////////////// deleteUsuario(UUID id) //////////////////////////
     ////////////////////////////////////////////////////////////////////////////
@@ -510,6 +588,82 @@ class UsuarioServiceTest {
         verifyNoInteractions(fotoService);
         verify(userRepository).save(captor.capture());
         assertEquals("foto.jpg", captor.getValue().getFotoPerfilUrl());
+    }
+
+    @Test
+    void deveAlterarFotoQuandoUsuarioNaoPossuiFotoAnterior() {
+        Usuario usuario = usuarioPadrao();
+        usuario.setFotoPerfilUrl(null);
+
+        var foto = new MockMultipartFile(
+                "foto",
+                "foto-nova.png",
+                "image/png",
+                new byte[]{1, 2, 3}
+        );
+
+        var dto = new AtualizacaoUsuarioDTO(
+                null, null, null, null, null
+        );
+
+        var captor = ArgumentCaptor.forClass(Usuario.class);
+
+        when(userRepository.findByIdAndAtivoTrue(TEST_ID))
+                .thenReturn(Optional.of(usuario));
+
+        when(fotoService.uploadFoto(foto))
+                .thenReturn("foto-nova.png");
+
+        prepararSalvamento(usuario);
+
+        usuarioService.atualizarUsuario(TEST_ID, dto, foto);
+
+        verify(fotoService).deletarFoto(null);
+        verify(fotoService).uploadFoto(foto);
+
+        verify(userRepository).save(captor.capture());
+
+        assertEquals(
+                "foto-nova.png",
+                captor.getValue().getFotoPerfilUrl()
+        );
+    }
+
+    @Test
+    void deveLancarExcecaoQuandoUploadDaFotoFalhar() {
+        Usuario usuario = usuarioPadrao();
+        usuario.setFotoPerfilUrl("foto-antiga.jpg");
+
+        var foto = new MockMultipartFile(
+                "foto",
+                "foto-nova.png",
+                "image/png",
+                new byte[]{1, 2, 3}
+        );
+
+        var dto = new AtualizacaoUsuarioDTO(
+                null, null, null, null, null
+        );
+
+        when(userRepository.findByIdAndAtivoTrue(TEST_ID))
+                .thenReturn(Optional.of(usuario));
+
+        doNothing().when(fotoService)
+                .deletarFoto("foto-antiga.jpg");
+
+        when(fotoService.uploadFoto(foto))
+                .thenThrow(new RuntimeException("Falha no upload"));
+
+        var exception = assertThrows(
+                RuntimeException.class,
+                () -> usuarioService.atualizarUsuario(TEST_ID, dto, foto)
+        );
+
+        assertEquals("Falha no upload", exception.getMessage());
+
+        verify(fotoService).deletarFoto("foto-antiga.jpg");
+        verify(fotoService).uploadFoto(foto);
+        verify(userRepository, never()).save(any());
     }
 
     @Test
