@@ -53,7 +53,7 @@ export default function CadastroAlunoPage() {
     data.append('foto', foto);
 
     try {
-      const response = await fetch('http://localhost:8080/api/alunos', {
+      const response = await fetch('http://localhost:8080/api/usuarios/alunos', {
         method: 'POST',
         body: data,
       });
@@ -63,7 +63,7 @@ export default function CadastroAlunoPage() {
         navigate('/'); // Redireciona para a tela inicial/login
       } else {
         const errorData = await response.json();
-        alert(`Erro no cadastro: ${errorData.message || 'Verifique os dados enviados.'}`);
+        alert(`Erro no cadastro: ${errorData.erro || 'Verifique os dados enviados.'}`);
       }
     } catch (error) {
       console.error('Erro na integração:', error);
@@ -155,7 +155,6 @@ export default function CadastroAlunoPage() {
             variant="contained"
             color="primary"
             endIcon={<ArrowForwardIcon />}
-            onClick={handleSubmit}
             sx={{
               width: "100%", // Preenche os mesmos 100% do container
               fontFamily: "'Poppins', sans-serif",
