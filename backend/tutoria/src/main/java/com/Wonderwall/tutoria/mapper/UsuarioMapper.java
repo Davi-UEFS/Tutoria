@@ -1,10 +1,18 @@
 package com.Wonderwall.tutoria.mapper;
 
 
-import com.Wonderwall.tutoria.dto.request.AlunoDTO;
+import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
+import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
+import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
+import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.service.FotoService;
+import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,6 +24,26 @@ public interface UsuarioMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "tipo", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
-    @Mapping(target = "fotoPerfilUrl", ignore = true)
-    Usuario toEntity(AlunoDTO dto);
+    Usuario toEntity(AlunoRequestDTO dto);
+    Usuario toEntity(TutorCadastroDTO dto);
+    Usuario toEntity(AtualizacaoUsuarioDTO dto);
+
+
+    // Mapeia o atributo fotoPerfilUrl para fotoUrl gerando a URL assinada temporária
+    @Mapping(target = "fotoPerfilUrl", source = "fotoPerfilUrl", qualifiedByName = "paraUrlAssinada")
+    AlunoResponseDTO toResponse(Usuario usuario, @Context FotoService fotoService);
+
+    TutorResponseDTO toResponse(Usuario usuario);
+
+    @Mapping(target = "fotoPerfilUrl", source = "fotoPerfilUrl", qualifiedByName = "paraUrlAssinada")
+    UsuarioResponseDTO toResponseUser(Usuario usuario, @Context FotoService fotoService);
+
+    @Named("paraUrlAssinada")
+    default String paraUrlAssinada(String chaveArquivo, @Context FotoService fotoService) {
+        if (chaveArquivo == null || chaveArquivo.isBlank()) {
+            return null;
+        }
+        // Validade de 1 hora (3600 segundos) para a URL pré-assinada do R2
+        return fotoService.gerarUrlAssinada(chaveArquivo, 3600);
+    }
 }
