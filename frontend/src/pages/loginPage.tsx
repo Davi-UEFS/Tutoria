@@ -3,7 +3,7 @@ import { CustomInput } from "../components/CustomInput";
 import TextButton from "../components/TextButton";
 import { useState } from "react";
 import { Box, Button } from "@mui/material";
-import LoginIcon from "@mui/icons-material/Login";
+import LoginButton from "../components/LoginButton";
 
 export default function Page() {
 
@@ -46,20 +46,7 @@ export default function Page() {
 
                 </Box>
 
-                <Button variant="contained" color="secondary" startIcon={<LoginIcon />}
-                    onClick={() => { }}
-                    sx={{
-                        width: "100%",
-                        maxWidth: "340px",
-                        fontFamily: "'Poppins', sans-serif",
-                        fontWeight: 600,
-                        fontSize: "20px",
-                        textTransform: "none",
-                        height: "56px",
-                    }}
-                >
-                    Entrar
-                </Button>
+                <LoginButton text="Entrar" onClick={() => { }} />
 
                 <Box component="div" sx={{ color: "text.secondary", display: "flex", justifyContent: "center", width: "100%", maxWidth: "340px" }}>
                     Ainda não tem conta?
