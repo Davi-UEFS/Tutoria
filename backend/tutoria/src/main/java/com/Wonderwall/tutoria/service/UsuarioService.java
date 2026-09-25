@@ -144,7 +144,7 @@ public class UsuarioService {
     @Transactional
     public void hardDeleteUsuario(UUID id) {
         Usuario usuario = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado com o ID: " + id));
 
         // Remove o usuário do banco de dados
         userRepository.delete(usuario);
