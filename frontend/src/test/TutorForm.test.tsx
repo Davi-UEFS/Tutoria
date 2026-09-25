@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
-import TutorForm from './TutorForm';
+import TutorForm from '../components/TutorForm.tsx';
 
 describe('TutorForm Component', () => {
     it('deve exibir mensagens de erro ao submeter o formulário vazio', async () => {

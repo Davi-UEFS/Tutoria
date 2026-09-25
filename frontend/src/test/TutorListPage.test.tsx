@@ -2,8 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import TutorListPage from './TutorListPage';
-import * as tutorService from '../services/tutorService';
+import TutorListPage from '../pages/TutorListPage.tsx';
+import * as tutorService from '../services/tutorService.ts';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {

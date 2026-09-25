@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import TutorCreatePage from './TutorCreatePage';
+import TutorCreatePage from '../pages/TutorCreatePage.tsx';
 import * as tutorService from '../services/tutorService.ts';
 
 // Mock do hook useNavigate do React Router
