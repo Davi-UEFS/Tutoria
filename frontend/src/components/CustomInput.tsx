@@ -89,9 +89,9 @@ export const CustomInput: React.FC<CustomInputProps> = ({
       flexDirection: 'column',
       alignItems: 'flex-start',
       boxSizing: 'border-box',
-      width: 'calc(100% - 20px)',
-      margin: '0 10px',
-      maxWidth: '340px',
+      width: '100%',
+      margin: '0',
+      // maxWidth: '340px', COMENTEI PQ TAVA DANDO PROBLEMA DE RESPONSIVIDADE, MAS SE QUISER VOLTAR, DESCOMENTE
     }}>
       <Typography
         component="p"
@@ -102,10 +102,12 @@ export const CustomInput: React.FC<CustomInputProps> = ({
           lineHeight: '145%',
           color: '#000000', // Explicit black
           margin: 0,
+          mb: 0.5,
         }}
       >
         {question ?? config.question ?? ''}
       </Typography>
+
       <TextField
         fullWidth={true}
         variant="outlined"
@@ -119,7 +121,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
             ),
 
             endAdornment: variantType === 'password' || isHideable ? (
-              <InputAdornment position="end" sx={{ mr: 1.5 }}>
+              <InputAdornment position="end" sx={{ mr: 1.5, cursor: 'pointer' }}>
                 {showPassword ? (
                   <ViewIconOn onClick={handleTogglePasswordVisibility}
                     onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
@@ -136,7 +138,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
         }}
         placeholder={placeholder ?? config.placeholder}
         sx={{
-          maxWidth: '340px',
+        // maxWidth: '340px', COMENTEI PQ TAVA DANDO PROBLEMA DE RESPONSIVIDADE, MAS SE QUISER VOLTAR, DESCOMENTE
           '& .MuiOutlinedInput-root': {
             height: '56px',
             backgroundColor: '#FFFFFF',
