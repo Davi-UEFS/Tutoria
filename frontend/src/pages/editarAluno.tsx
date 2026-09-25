@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { Box, Button, TextField, Typography, Paper, Avatar, Link, IconButton } from '@mui/material';
+import { Box, Button, Typography, Paper, Avatar, Link, IconButton } from '@mui/material';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -8,6 +8,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import { alunoService } from '../services/alunoService';
 import { useNavigate, useParams } from 'react-router-dom';
 import VerticalLogo from '../components/VerticalLogo'; 
+import CustomInput from '../components/CustomInput';
 
 export const EditarAluno: React.FC = () => {
   const navigate = useNavigate();
@@ -150,12 +151,11 @@ export const EditarAluno: React.FC = () => {
           <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
             NOME
           </Typography>
-          <TextField
+          <CustomInput
             fullWidth
-            variant="outlined"
             placeholder="João Silva"
             value={nome}
-            onChange={(e) => setNome(e.target.value)}
+            onChange={(e: any) => setNome(e.target.value)}
             required
             sx={{ mb: 2, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
           />
@@ -163,12 +163,11 @@ export const EditarAluno: React.FC = () => {
           <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
             MATRÍCULA
           </Typography>
-          <TextField
+          <CustomInput
             fullWidth
-            variant="outlined"
             placeholder="24111123"
             value={matricula}
-            onChange={(e) => setMatricula(e.target.value)}
+            onChange={(e: any) => setMatricula(e.target.value)}
             required
             sx={{ mb: 2, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
           />
@@ -176,13 +175,12 @@ export const EditarAluno: React.FC = () => {
           <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
             EMAIL
           </Typography>
-          <TextField
+          <CustomInput
             fullWidth
             type="email"
-            variant="outlined"
             placeholder="discente@uefs.br"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e: any) => setEmail(e.target.value)}
             required
             sx={{ mb: 1, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
           />
