@@ -2,7 +2,7 @@ import VerticalLogo from "../components/VerticalLogo";
 import { CustomInput } from "../components/CustomInput";
 import TextButton from "../components/TextButton";
 import { useState } from "react";
-import { Box, Button } from "@mui/material";
+import { Box } from "@mui/material";
 import LoginButton from "../components/LoginButton";
 
 export default function Page() {
