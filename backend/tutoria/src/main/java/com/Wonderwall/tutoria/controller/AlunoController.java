@@ -3,11 +3,8 @@ package com.Wonderwall.tutoria.controller;
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.AtualizacaoAlunoDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
-import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
-import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.service.AlunoService;
 import com.Wonderwall.tutoria.service.AuthService;
-import com.Wonderwall.tutoria.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -27,7 +24,6 @@ import java.util.UUID;
 public class AlunoController {
 
     private final AlunoService alunoService;
-    private final UsuarioService usuarioService;
 
 //    // GET /api/alunos/me
 //    @GetMapping("/me")
@@ -35,19 +31,19 @@ public class AlunoController {
 //        // Pega o e-mail do usuário que está autenticado no momento via Spring Security
 //        String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
 //
-//        AlunoResponseDTO perfil = alunoService.buscarUsuario(emailAutenticado);
+//        AlunoResponseDTO perfil = alunoService.buscarMeuPerfil(emailAutenticado);
 //        return ResponseEntity.ok(perfil);
 //    }
 
 
     // GET /api/alunos (Com paginação)
     @GetMapping
-    public ResponseEntity<Page<UsuarioResponseDTO>> listarAlunos(
+    public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
             @RequestParam(required = false) String nome,
             @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
             Pageable pageable) {
 
-        Page<UsuarioResponseDTO> alunos = usuarioService.listarUsuario(nome, Role.ALUNO,incluirInativos, pageable);
+        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
         return ResponseEntity.ok(alunos);
     }
 
@@ -99,12 +95,12 @@ public class AlunoController {
 //        return ResponseEntity.noContent().build();
 //    }
 
-    // PUT /api/alunos/{id}
-//    @PutMapping("/{id}")
+    // PUT /api/usuarios/alunos/{id}
+//    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 //    public ResponseEntity<AlunoResponseDTO> atualizarAluno(
 //            @PathVariable UUID id,
-//            @RequestBody AtualizacaoAlunoDTO dados,
-//            @RequestPart("foto") MultipartFile foto) {
+//            @Valid @ModelAttribute AtualizacaoAlunoDTO dados,
+//            @RequestPart(value = "foto", required = false) MultipartFile foto) {
 //
 //        AlunoResponseDTO alunoAtualizado = alunoService.atualizarAluno(id, dados, foto);
 //        return ResponseEntity.ok(alunoAtualizado);

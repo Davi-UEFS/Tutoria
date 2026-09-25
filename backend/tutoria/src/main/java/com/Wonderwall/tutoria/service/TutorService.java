@@ -53,7 +53,15 @@ public class TutorService {
 
         Usuario tutorSalvo = userRepository.save(novoTutor);// salva no bc
 
-        return usuarioMapper.toResponse(tutorSalvo); // retorno do DTO de resposta
+
+        return new TutorResponseDTO(
+                tutorSalvo.getId(),
+                tutorSalvo.getNome(),
+                tutorSalvo.getMatricula(),
+                tutorSalvo.getEmail(),
+                senhaTemporaria,
+                tutorSalvo.isAtivo()
+        ); // retornando senha enquanto nao ha servico de email
     }
 
     /**
