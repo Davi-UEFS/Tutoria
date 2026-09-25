@@ -417,7 +417,7 @@ class UsuarioServiceTest {
                 () -> usuarioService.hardDeleteUsuario(TEST_ID));
 
         // O service ainda diz "Aluno" aqui.
-        assertEquals("Usuario não encontrado com o ID: " + TEST_ID, exception.getMessage());
+        assertEquals("Usuário não encontrado com o ID: " + TEST_ID, exception.getMessage());
         verify(userRepository, never()).delete(any());
     }
 
