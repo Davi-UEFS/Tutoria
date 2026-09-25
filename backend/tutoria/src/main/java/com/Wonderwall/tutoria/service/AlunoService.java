@@ -83,27 +83,27 @@ public class AlunoService {
 //
 //        return usuarioMapper.toResponse(usuario, fotoService);
 //    }
+//
+    // Lógica do GET /api/alunos (Paginado e com filtro opcional)
+    public Page<AlunoResponseDTO> listarAlunos(String nome, boolean incluirInativos, Pageable pageable) {
+        Page<Usuario> paginaUsuarios;
 
-//    // Lógica do GET /api/alunos (Paginado e com filtro opcional)
-//    public Page<AlunoResponseDTO> listarAlunos(String nome, boolean incluirInativos, Pageable pageable) {
-//        Page<Usuario> paginaUsuarios;
-//
-//        if (nome != null && !nome.isEmpty()) {
-//            if (incluirInativos) {
-//                paginaUsuarios = userRepository.findByNomeContainingIgnoreCaseAndTipo(nome, Role.ALUNO, pageable);
-//            } else {
-//                paginaUsuarios = userRepository.findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(nome, Role.ALUNO, pageable);
-//            }
-//        } else {
-//            if (incluirInativos) {
-//                paginaUsuarios = userRepository.findByTipo(Role.ALUNO, pageable);
-//            } else {
-//                paginaUsuarios = userRepository.findByTipoAndAtivoTrue(Role.ALUNO, pageable);
-//            }
-//        }
-//
-//        return paginaUsuarios.map(usuario -> usuarioMapper.toResponse(usuario, fotoService));
-//    }
+        if (nome != null && !nome.isEmpty()) {
+            if (incluirInativos) {
+                paginaUsuarios = userRepository.findByNomeContainingIgnoreCaseAndTipo(nome, Role.ALUNO, pageable);
+            } else {
+                paginaUsuarios = userRepository.findByNomeContainingIgnoreCaseAndTipoAndAtivoTrue(nome, Role.ALUNO, pageable);
+            }
+        } else {
+            if (incluirInativos) {
+                paginaUsuarios = userRepository.findByTipo(Role.ALUNO, pageable);
+            } else {
+                paginaUsuarios = userRepository.findByTipoAndAtivoTrue(Role.ALUNO, pageable);
+            }
+        }
+
+        return paginaUsuarios.map(usuario -> usuarioMapper.toResponse(usuario, fotoService));
+    }
 //
 //    // Lógica do GET /api/alunos/{id}
 //    public AlunoResponseDTO buscarPorId(UUID id, boolean incluirInativos) {

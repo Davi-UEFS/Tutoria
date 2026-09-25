@@ -36,16 +36,16 @@ public class AlunoController {
 //    }
 
 
-//    // GET /api/alunos (Com paginação)
-//    @GetMapping
-//    public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
-//            @RequestParam(required = false) String nome,
-//            @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
-//            Pageable pageable) {
-//
-//        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
-//        return ResponseEntity.ok(alunos);
-//    }
+    // GET /api/alunos (Com paginação)
+    @GetMapping
+    public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
+            @RequestParam(required = false) String nome,
+            @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
+            Pageable pageable) {
+
+        Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
+        return ResponseEntity.ok(alunos);
+    }
 
 
 //    @GetMapping("/{id}")
@@ -95,12 +95,12 @@ public class AlunoController {
 //        return ResponseEntity.noContent().build();
 //    }
 
-    // PUT /api/alunos/{id}
-//    @PutMapping("/{id}")
+    // PUT /api/usuarios/alunos/{id}
+//    @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 //    public ResponseEntity<AlunoResponseDTO> atualizarAluno(
 //            @PathVariable UUID id,
-//            @RequestBody AtualizacaoAlunoDTO dados,
-//            @RequestPart("foto") MultipartFile foto) {
+//            @Valid @ModelAttribute AtualizacaoAlunoDTO dados,
+//            @RequestPart(value = "foto", required = false) MultipartFile foto) {
 //
 //        AlunoResponseDTO alunoAtualizado = alunoService.atualizarAluno(id, dados, foto);
 //        return ResponseEntity.ok(alunoAtualizado);
