@@ -1,20 +1,36 @@
-import {Typography, Button, Stack, TextField, InputAdornment, Tab, Tabs, CircularProgress, Alert} from '@mui/material';
+import {
+    Typography,
+    Button,
+    Stack,
+    TextField,
+    InputAdornment,
+    Tab,
+    Tabs,
+    CircularProgress,
+    Alert,
+    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions
+} from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import {useNavigate} from 'react-router-dom';
-import {useState, useEffect} from "react";
+import {useState, useEffect} from 'react';
 import TutorCardComponent from '../components/TutorCardComponent';
-import {listarTutores, type Tutor} from '../services/tutorService';
+import {excluirTutor, listarTutores, type Tutor} from '../services/tutorService';
 
 
 
 export default function TutorListPage() {
     const navigate = useNavigate();
 
-// Estados do componente
+    // Estados da lista
     const [tutores, setTutores] = useState<Tutor[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
     const [erro, setErro] = useState<string | null>(null);
+
+    // Estados do Dialog de Exclusão
+    const [tutorExclusao, setTutorExclusao] = useState<Tutor | null>(null);
+    const [excluindo, setExcluindo] = useState<boolean>(false);
+    const [erroExclusao, setErroExclusao] = useState<string | null>(null);
 
     useEffect(() => {
         async function buscarTutores() {
@@ -36,9 +52,41 @@ export default function TutorListPage() {
         void buscarTutores();
     }, []);
 
-    const handleDelete = (id: string) => {
-        console.log(`Solicitada exclusão do tutor com ID: ${id}`);
+    const handleDelete = (tutor: Tutor) => {
+        setTutorExclusao(tutor);
+        setErroExclusao(null);
     };
+
+    const handleCloseDialog = () => {
+        if (!excluindo) {
+            setTutorExclusao(null);
+            setErroExclusao(null);
+        }
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!tutorExclusao) return;
+
+        try {
+            setExcluindo(true);
+            setErroExclusao(null);
+
+            await excluirTutor(tutorExclusao.id);
+
+            // Remove o tutor do estado local para a lista atualizar na hora
+            setTutores((prev) => prev.filter((item) => item.id !== tutorExclusao.id));
+            setTutorExclusao(null);
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                setErroExclusao(err.message);
+            } else {
+                setErroExclusao("Erro ao excluir o tutor.");
+            }
+        } finally {
+            setExcluindo(false);
+        }
+    };
+
 
     return (
 
@@ -104,11 +152,47 @@ export default function TutorListPage() {
                             <TutorCardComponent
                                 key={tutor.id}
                                 tutor={tutor}
-                                onDelete={handleDelete}
+                                onDelete={() => handleDelete(tutor)}
                             />
                         ))}
                     </Stack>
                 )}
+
+                {/* DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO */}
+                <Dialog
+                    open={Boolean(tutorExclusao)}
+                    onClose={handleCloseDialog}
+                    fullWidth
+                    maxWidth="xs"
+                >
+                    <DialogTitle sx={{ fontWeight: 'bold' }}>
+                        Confirmar exclusão
+                    </DialogTitle>
+                    <DialogContent>
+                        <Stack spacing={2}>
+                            {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
+                            <DialogContentText>
+                                Tem certeza que deseja excluir <strong>{tutorExclusao?.nome}</strong>? Esta ação não poderá ser desfeita.
+                            </DialogContentText>
+                        </Stack>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button
+                            onClick={handleCloseDialog}
+                            disabled={excluindo}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            onClick={handleConfirmDelete}
+                            color="error"
+                            variant="contained"
+                            disabled={excluindo}
+                        >
+                            {excluindo ? 'Excluindo...' : 'Excluir'}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
             </Stack>
     );
 }
