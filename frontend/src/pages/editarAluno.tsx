@@ -154,11 +154,11 @@ export const EditarAluno: React.FC = () => {
           <CustomInput
             type="text"
             fullWidth
-            placeholder="João Silva"
+            placeholder="Ex: Rafael Silva Santos"
             value={nome}
             onChange={(e: any) => setNome(e.target.value)}
             required
-            sx={{ mb: 2, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
+            sx={{ mb: 2, mt: 0.5 }}
           />
 
           <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
@@ -166,11 +166,11 @@ export const EditarAluno: React.FC = () => {
           </Typography>
           <CustomInput
             fullWidth
-            placeholder="24111123"
+            placeholder="24159805"
             value={matricula}
             onChange={(e: any) => setMatricula(e.target.value)}
             required
-            sx={{ mb: 2, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
+            sx={{ mb: 2, mt: 0.5 }}
           />
 
           <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
@@ -179,11 +179,11 @@ export const EditarAluno: React.FC = () => {
           <CustomInput
             fullWidth
             type="email"
-            placeholder="discente@uefs.br"
+            placeholder="nome@uefs.br"
             value={email}
             onChange={(e: any) => setEmail(e.target.value)}
             required
-            sx={{ mb: 1, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
+            sx={{ mb: 1, mt: 0.5 }}
           />
 
           <Typography variant="body2" sx={{ mb: 3, color: '#555' }}>
