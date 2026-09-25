@@ -152,7 +152,7 @@ export default function TutorListPage() {
                             <TutorCardComponent
                                 key={tutor.id}
                                 tutor={tutor}
-                                onDelete={() => handleDelete(tutor)}
+                                onDelete={ handleDelete}
                             />
                         ))}
                     </Stack>
