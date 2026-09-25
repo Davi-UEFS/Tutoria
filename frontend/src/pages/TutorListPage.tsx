@@ -95,7 +95,7 @@ export default function TutorListPage() {
                 ) : erro ? (
                     <Alert severity="error">{erro}</Alert>
                 ) : tutores.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>
+                    <Typography variant="body2" color="textSecondary" align="center" sx={{ py: 2 }}>
                         Nenhum tutor encontrado.
                     </Typography>
                 ) : (

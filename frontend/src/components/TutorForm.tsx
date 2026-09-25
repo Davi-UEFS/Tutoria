@@ -12,9 +12,10 @@ export interface TutorFormData {
 // prop que o componente espera receber do pai
 interface TutorFormProps{
     onSubmit: (data: TutorFormData) => void;
+    isSubmitting?: boolean;
 }
 
-export default function TutorForm({onSubmit}: TutorFormProps){
+export default function TutorForm({onSubmit, isSubmitting = false}: TutorFormProps){
     // Estado único com objeto
     const [form, setForm] = useState<TutorFormData>({
         matricula: '',
@@ -107,6 +108,7 @@ export default function TutorForm({onSubmit}: TutorFormProps){
                         value={form.matricula}
                         onChange={handleChange}
                         fullWidth
+                        disabled={isSubmitting}
                         error={Boolean(errors.matricula)}
                         helperText={errors.matricula}
                         slotProps={placeholderStyle}
@@ -123,6 +125,7 @@ export default function TutorForm({onSubmit}: TutorFormProps){
                         value={form.nome}
                         onChange={handleChange}
                         fullWidth
+                        disabled={isSubmitting}
                         error={Boolean(errors.nome)}
                         helperText={errors.nome}
                         slotProps={placeholderStyle}
@@ -140,6 +143,7 @@ export default function TutorForm({onSubmit}: TutorFormProps){
                         value={form.email}
                         onChange={handleChange}
                         fullWidth
+                        disabled={isSubmitting}
                         error={Boolean(errors.email)}
                         helperText={errors.email}
                         slotProps={placeholderStyle}
@@ -156,8 +160,9 @@ export default function TutorForm({onSubmit}: TutorFormProps){
                     variant="contained"
                     color="primary"
                     size="large"
+                    disabled={isSubmitting}
                 >
-                    Salvar e continuar
+                    {isSubmitting ? 'Salvando...' : 'Salvar e continuar'}
                 </Button>
 
             </Stack>
