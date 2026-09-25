@@ -119,7 +119,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
             ),
 
             endAdornment: variantType === 'password' || isHideable ? (
-              <InputAdornment position="end" sx={{ mr: 1.5 }}>
+              <InputAdornment position="end" sx={{ mr: 1.5, cursor:"pointer" }}>
                 {showPassword ? (
                   <ViewIconOn onClick={handleTogglePasswordVisibility}
                     onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
