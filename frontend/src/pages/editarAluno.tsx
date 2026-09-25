@@ -152,6 +152,7 @@ export const EditarAluno: React.FC = () => {
             NOME
           </Typography>
           <CustomInput
+            type="text"
             fullWidth
             placeholder="João Silva"
             value={nome}
