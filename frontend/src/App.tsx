@@ -12,9 +12,10 @@ export default function App() {
     return(
         <Routes>
             <Route path="/" element={<Page />} />
-            <Route path="/cadastro-aluno" element={<CadastroAluno />} />
+            {/* <Route path={"/login"} element={<LoginPage />} /> */}
+		    <Route path="/cadastro-aluno" element={<CadastroAluno />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
-            
+
             {/*linha para registrar a rota de edição com o parâmetro id */}
             <Route path="/editar/:id" element={<EditarAluno />} />
 
