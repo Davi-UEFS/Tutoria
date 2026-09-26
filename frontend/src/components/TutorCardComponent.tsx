@@ -1,13 +1,10 @@
 import { Card, CardContent, Typography, Avatar, Stack, Button, Divider } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
+import type { Tutor } from '../services/tutorService';
 
 interface TutorCardComponentProps {
-    tutor: {
-        id: number;
-        nome: string;
-        email: string;
-    };
-    onDelete: (id: number) => void;
+    tutor: Tutor;
+    onDelete: (tutor: Tutor) => void;
 }
 
 function getInitials(nome: string): string {
@@ -59,7 +56,7 @@ export default function TutorCardComponent({ tutor, onDelete }: TutorCardCompone
                             color="error"
                             startIcon={<DeleteIcon />}
                             aria-label={`Excluir ${tutor.nome}`}
-                            onClick={() => onDelete(tutor.id)}
+                            onClick={() => onDelete(tutor)}
                         >
                             Excluir
                         </Button>
