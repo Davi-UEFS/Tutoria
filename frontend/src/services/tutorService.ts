@@ -1,4 +1,5 @@
-const API_URL = "http://localhost:8080";
+import { api } from './api';
+import axios from "axios";
 
 export interface Tutor {
     id: string;
@@ -23,23 +24,22 @@ export interface Pagina<T> {
     number: number;
 }
 
-// Função Auxiliar para abstrair o fetch e capturar falhas de conexão/rede
-async function executarFetch(input: string | URL, init?: RequestInit): Promise<Response> {
-    try {
-        return await fetch(input, init);
-    } catch {
-        throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.');
-    }
-}
+// Função Auxiliar para tratamento de erro retornado pela API
+function extrairMensagemErro(error: unknown): string {
+    if (axios.isAxiosError(error)) {
 
-// Função Auxiliar para tratamento de erro retornado pela API (HTTP Status != 2xx)
-async function extrairMensagemErro(resposta: Response): Promise<string> {
-    try {
-        const dadosErro = await resposta.json();
+        if(!error.response){
+            // Falha de rede/conexão (sem resposta do servidor)
+            return 'Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.';
+        }
 
-        // 1. Regra de Negócio (409) ou Not Found (404) do GlobalExceptionHandler
-        if (typeof dadosErro.erro === 'string' && dadosErro.erro.trim() !== '') {
-            return dadosErro.erro;
+        const dadosErro = error.response.data;
+
+        if (dadosErro && typeof dadosErro == 'object'){
+            // 1. Regra de Negócio (409) ou Not Found (404) do GlobalExceptionHandler
+            if (typeof dadosErro.erro === 'string' && dadosErro.erro.trim() !== '') {
+                return dadosErro.erro;
+            }
         }
 
         // 2. Erros de validação do DTO (HTTP 400): busca mensagem específica dos campos
@@ -60,54 +60,44 @@ async function extrairMensagemErro(resposta: Response): Promise<string> {
         if (typeof dadosErro.error === 'string' && dadosErro.error.trim() !== '') {
             return dadosErro.error;
         }
-
-        return `Erro na requisição (Status ${resposta.status})`;
-    } catch {
-        return `Erro na requisição (Status ${resposta.status}).`;
     }
+
+    // Fallback para erros genéricos do JS
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    return 'Ocorreu um erro inesperado.';
 }
 
 export async function listarTutores(nome?: string): Promise<Pagina<Tutor>> {
-    const url = new URL(`${API_URL}/api/usuarios/tutores`);
+    try {
+        const resposta = await api.get<Pagina<Tutor>>('/api/usuarios/tutores', {
+            params:{
+                nome: nome?.trim() || undefined,
+            },
+        });
 
-    if (nome && nome.trim() !== '') {
-        url.searchParams.append('nome', nome.trim());
+        return resposta.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
     }
-
-    const resposta = await executarFetch(url.toString());
-
-    if (!resposta.ok) {
-        const mensagem = await extrairMensagemErro(resposta);
-        throw new Error(mensagem);
-    }
-
-    return resposta.json();
 }
 
 export async function cadastrarTutor(dados: NovoTutor): Promise<Tutor> {
-    const resposta = await executarFetch(`${API_URL}/api/usuarios/tutores`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(dados),
-    });
+    try {
+        const resposta = await api.post<Tutor>('/api/usuarios/tutores', dados);
+        return resposta.data
 
-    if (!resposta.ok) {
-        const mensagem = await extrairMensagemErro(resposta);
-        throw new Error(mensagem);
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
     }
-
-    return resposta.json();
 }
 
 export async function excluirTutor(id: string): Promise<void> {
-    const resposta = await executarFetch(`${API_URL}/api/usuarios/${id}`, {
-        method: 'DELETE',
-    });
-
-    if (!resposta.ok) {
-        const mensagem = await extrairMensagemErro(resposta);
-        throw new Error(mensagem);
+    try {
+        await api.delete(`/api/usuarios/${id}`);
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
     }
 }

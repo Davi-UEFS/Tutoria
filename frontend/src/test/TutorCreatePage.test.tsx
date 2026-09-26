@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/server';
 import TutorCreatePage from '../pages/TutorCreatePage';
 
-const API_BASE = 'http://localhost:8080';
+import { API_BASE_URL } from '../services/api';
 
 // Preenche os 3 campos obrigatórios do TutorForm com dados válidos.
 async function preencherFormularioValido(user: ReturnType<typeof userEvent.setup>) {
@@ -35,7 +35,7 @@ describe('TutorCreatePage (integração)', () => {
 
     it('cadastra com sucesso e navega para /admin/tutores', async () => {
         server.use(
-            http.post(`${API_BASE}/api/usuarios/tutores`, async ({ request }) => {
+            http.post(`${API_BASE_URL}/api/usuarios/tutores`, async ({ request }) => {
                 const body = await request.json();
                 expect(body).toEqual({
                     matricula: '11223344',
@@ -94,7 +94,7 @@ describe('TutorCreatePage (integração)', () => {
 
     it('mostra a mensagem de erro do backend quando a matrícula já existe', async () => {
         server.use(
-            http.post(`${API_BASE}/api/usuarios/tutores`, () =>
+            http.post(`${API_BASE_URL}/api/usuarios/tutores`, () =>
                 HttpResponse.json({ erro: 'Matrícula já cadastrada' }, { status: 409 }),
             ),
         );
@@ -116,7 +116,7 @@ describe('TutorCreatePage (integração)', () => {
         });
 
         server.use(
-            http.post(`${API_BASE}/api/usuarios/tutores`, async () => {
+            http.post(`${API_BASE_URL}/api/usuarios/tutores`, async () => {
                 await respostaAdiada;
                 return HttpResponse.json(
                     { id: '1', nome: 'Carlos Souza', email: 'carlos@uefs.br', matricula: '11223344', ativo: true },
