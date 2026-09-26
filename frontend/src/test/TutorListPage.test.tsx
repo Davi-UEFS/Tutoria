@@ -1,107 +1,150 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import TutorListPage from '../pages/TutorListPage.tsx';
-import * as tutorService from '../services/tutorService.ts';
+import { http, HttpResponse, delay } from 'msw';
+import { server } from '../mocks/server';
+import TutorListPage from '../pages/TutorListPage';
+import type { Tutor } from '../services/tutorService';
 
-const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
+const API_BASE = 'http://localhost:8080';
+
+function tutor(overrides: Partial<Tutor> = {}): Tutor {
     return {
-        ...actual,
-        useNavigate: () => mockNavigate,
+        id: '00000000-0000-0000-0000-000000000001',
+        nome: 'Carlos Souza',
+        email: 'carlos@uefs.br',
+        matricula: '11223344',
+        ativo: true,
+        ...overrides,
     };
-});
+}
 
-vi.mock('../services/tutorService', () => ({
-    listarTutores: vi.fn(),
-    excluirTutor: vi.fn(),
-}));
+function paginaCom(tutores: Tutor[]) {
+    return {
+        content: tutores,
+        totalElements: tutores.length,
+        totalPages: 1,
+        size: 20,
+        number: 0,
+    };
+}
 
-const TUTOR_MOCK = {
-    id: '1',
-    nome: 'Carlos Souza',
-    email: 'carlos@uefs.br',
-    matricula: '11223344',
-    ativo: true,
-};
+function renderPagina() {
+    return render(
+        <MemoryRouter>
+            <TutorListPage />
+        </MemoryRouter>,
+    );
+}
 
-describe('TutorListPage - Exclusão', () => {
+describe('TutorListPage (integração)', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
-        // Toda vez que a página carregar, a listagem deve devolver esse tutor
-        vi.mocked(tutorService.listarTutores).mockResolvedValue({
-            content: [TUTOR_MOCK],
-            totalElements: 1,
-            totalPages: 1,
-            size: 20,
-            number: 0,
-        });
+        server.resetHandlers();
     });
 
-    it('deve abrir o diálogo de confirmação ao clicar em excluir', async () => {
-        render(
-            <MemoryRouter>
-                <TutorListPage />
-            </MemoryRouter>
+    it('mostra o indicador de carregamento e depois a lista de tutores', async () => {
+        server.use(
+            http.get(`${API_BASE}/api/usuarios/tutores`, async () => {
+                await delay(50);
+                return HttpResponse.json(paginaCom([tutor()]));
+            }),
         );
 
-        // Espera o card do tutor aparecer (a listagem é assíncrona)
-        await screen.findByText('Carlos Souza');
+        renderPagina();
 
-        await userEvent.click(screen.getByRole('button', { name: /excluir carlos souza/i }));
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
 
-        expect(await screen.findByText('Confirmar exclusão')).toBeInTheDocument();
-        expect(screen.getByText(/tem certeza que deseja excluir/i)).toBeInTheDocument();
+        expect(await screen.findByText('Carlos Souza')).toBeInTheDocument();
+        expect(screen.getByText('carlos@uefs.br')).toBeInTheDocument();
     });
 
-    it('deve excluir o tutor e removê-lo da lista ao confirmar', async () => {
-        vi.mocked(tutorService.excluirTutor).mockResolvedValueOnce(undefined);
-
-        render(
-            <MemoryRouter>
-                <TutorListPage />
-            </MemoryRouter>
+    it('mostra mensagem de "nenhum tutor encontrado" quando a lista vem vazia', async () => {
+        server.use(
+            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([]))),
         );
 
+        renderPagina();
+
+        expect(await screen.findByText('Nenhum tutor encontrado.')).toBeInTheDocument();
+    });
+
+    it('mostra alerta de erro quando a listagem falha', async () => {
+        server.use(
+            http.get(`${API_BASE}/api/usuarios/tutores`, () =>
+                HttpResponse.json({ erro: 'Erro interno do servidor' }, { status: 500 }),
+            ),
+        );
+
+        renderPagina();
+
+        expect(await screen.findByText('Erro interno do servidor')).toBeInTheDocument();
+    });
+
+    it('exclui um tutor com sucesso após confirmar no diálogo', async () => {
+        const alvo = tutor();
+        server.use(
+            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
+            http.delete(`${API_BASE}/api/usuarios/${alvo.id}`, () => new HttpResponse(null, { status: 204 })),
+        );
+
+        const user = userEvent.setup();
+        renderPagina();
+
         await screen.findByText('Carlos Souza');
-        await userEvent.click(screen.getByRole('button', { name: /excluir carlos souza/i }));
+        await user.click(screen.getByRole('button', { name: `Excluir ${alvo.nome}` }));
 
-        // Confirma no diálogo (o botão "Excluir" dentro do DialogActions)
-        const botoesExcluir = screen.getAllByRole('button', { name: /^excluir$/i });
-        await userEvent.click(botoesExcluir[botoesExcluir.length - 1]);
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText(/tem certeza que deseja excluir/i)).toBeInTheDocument();
 
-        await waitFor(() => {
-            expect(tutorService.excluirTutor).toHaveBeenCalledWith('1');
-        });
+        await user.click(within(dialog).getByRole('button', { name: /^excluir$/i }));
 
-        // O card deve sumir da tela depois da exclusão
         await waitFor(() => {
             expect(screen.queryByText('Carlos Souza')).not.toBeInTheDocument();
         });
     });
 
-    it('deve exibir mensagem de erro no diálogo se a exclusão falhar', async () => {
-        vi.mocked(tutorService.excluirTutor).mockRejectedValueOnce(
-            new Error('Não foi possível excluir o tutor.')
+    it('não exclui o tutor quando o usuário cancela o diálogo', async () => {
+        const alvo = tutor();
+        server.use(
+            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
         );
 
-        render(
-            <MemoryRouter>
-                <TutorListPage />
-            </MemoryRouter>
-        );
+        const user = userEvent.setup();
+        renderPagina();
 
         await screen.findByText('Carlos Souza');
-        await userEvent.click(screen.getByRole('button', { name: /excluir carlos souza/i }));
+        await user.click(screen.getByRole('button', { name: `Excluir ${alvo.nome}` }));
 
-        const botoesExcluir = screen.getAllByRole('button', { name: /^excluir$/i });
-        await userEvent.click(botoesExcluir[botoesExcluir.length - 1]);
+        const dialog = await screen.findByRole('dialog');
+        await user.click(within(dialog).getByRole('button', { name: /cancelar/i }));
 
-        expect(await screen.findByText('Não foi possível excluir o tutor.')).toBeInTheDocument();
+        await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+        expect(screen.getByText('Carlos Souza')).toBeInTheDocument();
+    });
 
-        // O tutor continua na lista, já que a exclusão falhou
-        expect(screen.getAllByText('Carlos Souza')).toHaveLength(2);
+    it('mostra erro dentro do diálogo quando a exclusão falha, sem remover o card', async () => {
+        const alvo = tutor();
+        server.use(
+            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
+            http.delete(`${API_BASE}/api/usuarios/${alvo.id}`, () =>
+                HttpResponse.json({ erro: 'Não é possível excluir um tutor com turmas ativas' }, { status: 409 }),
+            ),
+        );
+
+        const user = userEvent.setup();
+        renderPagina();
+
+        await screen.findByText('Carlos Souza');
+        await user.click(screen.getByRole('button', { name: `Excluir ${alvo.nome}` }));
+
+        const dialog = await screen.findByRole('dialog');
+        await user.click(within(dialog).getByRole('button', { name: /^excluir$/i }));
+
+        expect(
+            await within(dialog).findByText('Não é possível excluir um tutor com turmas ativas'),
+        ).toBeInTheDocument();
+        // Usa o e-mail (não duplicado no diálogo) para confirmar que o card continua na lista
+        expect(screen.getByText('carlos@uefs.br')).toBeInTheDocument();
     });
 });

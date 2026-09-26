@@ -1,85 +1,139 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import TutorCreatePage from '../pages/TutorCreatePage.tsx';
-import * as tutorService from '../services/tutorService.ts';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { http, HttpResponse } from 'msw';
+import { server } from '../mocks/server';
+import TutorCreatePage from '../pages/TutorCreatePage';
 
-// Mock do hook useNavigate do React Router
-const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-    };
-});
+const API_BASE = 'http://localhost:8080';
 
-// Mock da função de cadastrar da API
-vi.mock('../services/tutorService', () => ({
-    cadastrarTutor: vi.fn(),
-}));
+// Preenche os 3 campos obrigatórios do TutorForm com dados válidos.
+async function preencherFormularioValido(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByPlaceholderText('00000000'), '11223344');
+    await user.type(screen.getByPlaceholderText('Antonio Santos'), 'Carlos Souza');
+    await user.type(screen.getByPlaceholderText('docente@uefs.br'), 'carlos@uefs.br');
+}
 
-describe('TutorCreatePage Integration Test', () => {
+// Renderiza com rota de destino real, em vez de mockar useNavigate, igual
+// em CadastroAlunoPage.test.
+function renderPagina() {
+    return render(
+        <MemoryRouter initialEntries={['/admin/tutores/novo']}>
+            <Routes>
+                <Route path="/admin/tutores/novo" element={<TutorCreatePage />} />
+                <Route path="/admin/tutores" element={<div data-testid="pagina-tutores" />} />
+            </Routes>
+        </MemoryRouter>,
+    );
+}
+
+describe('TutorCreatePage (integração)', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        server.resetHandlers();
     });
 
-    it('deve cadastrar tutor com sucesso e navegar para /admin/tutores', async () => {
-        // Simula que a API respondeu com sucesso
-        vi.mocked(tutorService.cadastrarTutor).mockResolvedValueOnce({
-            id: '1',
-            nome: 'Carlos Souza',
-            email: 'carlos@uefs.br',
-            matricula: '11223344',
-            ativo: true,
-        });
-
-        render(
-            <MemoryRouter>
-                <TutorCreatePage />
-            </MemoryRouter>
+    it('cadastra com sucesso e navega para /admin/tutores', async () => {
+        server.use(
+            http.post(`${API_BASE}/api/usuarios/tutores`, async ({ request }) => {
+                const body = await request.json();
+                expect(body).toEqual({
+                    matricula: '11223344',
+                    nome: 'Carlos Souza',
+                    email: 'carlos@uefs.br',
+                });
+                return HttpResponse.json(
+                    {
+                        id: '00000000-0000-0000-0000-000000000001',
+                        nome: 'Carlos Souza',
+                        email: 'carlos@uefs.br',
+                        matricula: '11223344',
+                        ativo: true,
+                    },
+                    { status: 201 },
+                );
+            }),
         );
 
-        // Preenche o formulário
-        await userEvent.type(screen.getByPlaceholderText('00000000'), '11223344');
-        await userEvent.type(screen.getByPlaceholderText('Antonio Santos'), 'Carlos Souza');
-        await userEvent.type(screen.getByPlaceholderText('docente@uefs.br'), 'carlos@uefs.br');
+        const user = userEvent.setup();
+        renderPagina();
 
-        // Clica em Salvar
-        await userEvent.click(screen.getByRole('button', { name: /salvar e continuar/i }));
+        await preencherFormularioValido(user);
+        await user.click(screen.getByRole('button', { name: /salvar e continuar/i }));
 
-        // Verifica chamada à API e redirecionamento
-        await waitFor(() => {
-            expect(tutorService.cadastrarTutor).toHaveBeenCalledWith({
-                matricula: '11223344',
-                nome: 'Carlos Souza',
-                email: 'carlos@uefs.br',
-            });
-            expect(mockNavigate).toHaveBeenCalledWith('/admin/tutores');
-        });
+        expect(await screen.findByTestId('pagina-tutores')).toBeInTheDocument();
     });
 
-    it('deve exibir mensagem de alerta caso o cadastro retorne erro da API', async () => {
-        // Simula que a API lançou um erro de "E-mail já cadastrado"
-        vi.mocked(tutorService.cadastrarTutor).mockRejectedValueOnce(
-            new Error('E-mail já cadastrado no sistema.')
+    it('não chama a API quando os campos obrigatórios estão vazios', async () => {
+        const user = userEvent.setup();
+        renderPagina();
+
+        await user.click(screen.getByRole('button', { name: /salvar e continuar/i }));
+
+        expect(await screen.findByText('A matrícula é obrigatória.')).toBeInTheDocument();
+        expect(screen.getByText('O nome é obrigatório.')).toBeInTheDocument();
+        expect(screen.getByText('O e-mail é obrigatório.')).toBeInTheDocument();
+        expect(screen.queryByTestId('pagina-tutores')).not.toBeInTheDocument();
+    });
+
+    it('não chama a API quando o e-mail não é institucional (@uefs.br)', async () => {
+        const user = userEvent.setup();
+        renderPagina();
+
+        await user.type(screen.getByPlaceholderText('00000000'), '11223344');
+        await user.type(screen.getByPlaceholderText('Antonio Santos'), 'Carlos Souza');
+        await user.type(screen.getByPlaceholderText('docente@uefs.br'), 'carlos@gmail.com');
+
+        await user.click(screen.getByRole('button', { name: /salvar e continuar/i }));
+
+        expect(
+            await screen.findByText('O e-mail deve ser institucional (@uefs.br).'),
+        ).toBeInTheDocument();
+        expect(screen.queryByTestId('pagina-tutores')).not.toBeInTheDocument();
+    });
+
+    it('mostra a mensagem de erro do backend quando a matrícula já existe', async () => {
+        server.use(
+            http.post(`${API_BASE}/api/usuarios/tutores`, () =>
+                HttpResponse.json({ erro: 'Matrícula já cadastrada' }, { status: 409 }),
+            ),
         );
 
-        render(
-            <MemoryRouter>
-                <TutorCreatePage />
-            </MemoryRouter>
+        const user = userEvent.setup();
+        renderPagina();
+
+        await preencherFormularioValido(user);
+        await user.click(screen.getByRole('button', { name: /salvar e continuar/i }));
+
+        expect(await screen.findByText('Matrícula já cadastrada')).toBeInTheDocument();
+        expect(screen.queryByTestId('pagina-tutores')).not.toBeInTheDocument();
+    });
+
+    it('desabilita o botão e mostra "Salvando..." enquanto a requisição está em andamento', async () => {
+        let resolverRequisicao: () => void;
+        const respostaAdiada = new Promise<void>((resolve) => {
+            resolverRequisicao = resolve;
+        });
+
+        server.use(
+            http.post(`${API_BASE}/api/usuarios/tutores`, async () => {
+                await respostaAdiada;
+                return HttpResponse.json(
+                    { id: '1', nome: 'Carlos Souza', email: 'carlos@uefs.br', matricula: '11223344', ativo: true },
+                    { status: 201 },
+                );
+            }),
         );
 
-        await userEvent.type(screen.getByPlaceholderText('00000000'), '11223344');
-        await userEvent.type(screen.getByPlaceholderText('Antonio Santos'), 'Carlos Souza');
-        await userEvent.type(screen.getByPlaceholderText('docente@uefs.br'), 'carlos@uefs.br');
+        const user = userEvent.setup();
+        renderPagina();
 
-        await userEvent.click(screen.getByRole('button', { name: /salvar e continuar/i }));
+        await preencherFormularioValido(user);
+        await user.click(screen.getByRole('button', { name: /salvar e continuar/i }));
 
-        // Garante que a mensagem de erro do backend apareceu na tela
-        expect(await screen.findByText('E-mail já cadastrado no sistema.')).toBeInTheDocument();
-        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(await screen.findByRole('button', { name: /salvando/i })).toBeDisabled();
+
+        resolverRequisicao!();
+        await screen.findByTestId('pagina-tutores');
     });
 });
