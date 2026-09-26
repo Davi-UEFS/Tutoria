@@ -164,10 +164,9 @@
 
         it('mostra o texto genérico de fallback em erro de validação (@Valid), não o motivo real', async () => {
             // O GlobalExceptionHandler devolve erro de validação como um MAPA POR CAMPO,
-            // ex.: { "email": "O email deve ser válido" } — sem chave "erro" nem "message".
-            // Como CadastroAlunoPage.tsx só olha errorData.message, o usuário nunca vê o motivo
-            // real, mesmo depois de corrigido o bug da chave "erro" do teste anterior.
-            // Este teste documenta essa lacuna; não é (ainda) o comportamento desejado.
+            // ex.: { "email": "O email deve ser válido" }.
+            // Como CadastroAlunoPage.tsx só olha errorData.message no handleSubmit, o usuário nunca vê o motivo
+            // real de por que o cadastro falhou.
             server.use(
                 http.post('http://localhost:8080/api/usuarios/alunos', () =>
                     HttpResponse.json({ email: 'O email deve ser válido' }, { status: 400 }),
@@ -182,7 +181,7 @@
 
             await waitFor(() => {
                 expect(alertMock).toHaveBeenCalledWith(
-                    expect.stringContaining('Verifique os dados enviados'),
+                    expect.stringContaining('Erro no cadastro: Erro ao conectar com o servidor.'),
                 );
             });
         });

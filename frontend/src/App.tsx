@@ -12,6 +12,7 @@ export default function App() {
         <Routes>
             <Route path="/" element={<Page />} />
             {/* <Route path={"/login"} element={<LoginPage />} /> */}
+            
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
 
             {/*linha para registrar a rota de edição com o parâmetro id */}
