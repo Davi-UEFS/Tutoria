@@ -7,7 +7,8 @@ import { server } from '../mocks/server';
 import TutorListPage from '../pages/TutorListPage';
 import type { Tutor } from '../services/tutorService';
 
-const API_BASE = 'http://localhost:8080';
+import { API_BASE_URL } from '../services/api';
+
 
 function tutor(overrides: Partial<Tutor> = {}): Tutor {
     return {
@@ -45,7 +46,7 @@ describe('TutorListPage (integração)', () => {
 
     it('mostra o indicador de carregamento e depois a lista de tutores', async () => {
         server.use(
-            http.get(`${API_BASE}/api/usuarios/tutores`, async () => {
+            http.get(`${API_BASE_URL}/api/usuarios/tutores`, async () => {
                 await delay(50);
                 return HttpResponse.json(paginaCom([tutor()]));
             }),
@@ -61,7 +62,7 @@ describe('TutorListPage (integração)', () => {
 
     it('mostra mensagem de "nenhum tutor encontrado" quando a lista vem vazia', async () => {
         server.use(
-            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([]))),
+            http.get(`${API_BASE_URL}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([]))),
         );
 
         renderPagina();
@@ -71,7 +72,7 @@ describe('TutorListPage (integração)', () => {
 
     it('mostra alerta de erro quando a listagem falha', async () => {
         server.use(
-            http.get(`${API_BASE}/api/usuarios/tutores`, () =>
+            http.get(`${API_BASE_URL}/api/usuarios/tutores`, () =>
                 HttpResponse.json({ erro: 'Erro interno do servidor' }, { status: 500 }),
             ),
         );
@@ -84,8 +85,8 @@ describe('TutorListPage (integração)', () => {
     it('exclui um tutor com sucesso após confirmar no diálogo', async () => {
         const alvo = tutor();
         server.use(
-            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
-            http.delete(`${API_BASE}/api/usuarios/${alvo.id}`, () => new HttpResponse(null, { status: 204 })),
+            http.get(`${API_BASE_URL}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
+            http.delete(`${API_BASE_URL}/api/usuarios/${alvo.id}`, () => new HttpResponse(null, { status: 204 })),
         );
 
         const user = userEvent.setup();
@@ -107,7 +108,7 @@ describe('TutorListPage (integração)', () => {
     it('não exclui o tutor quando o usuário cancela o diálogo', async () => {
         const alvo = tutor();
         server.use(
-            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
+            http.get(`${API_BASE_URL}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
         );
 
         const user = userEvent.setup();
@@ -126,8 +127,8 @@ describe('TutorListPage (integração)', () => {
     it('mostra erro dentro do diálogo quando a exclusão falha, sem remover o card', async () => {
         const alvo = tutor();
         server.use(
-            http.get(`${API_BASE}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
-            http.delete(`${API_BASE}/api/usuarios/${alvo.id}`, () =>
+            http.get(`${API_BASE_URL}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
+            http.delete(`${API_BASE_URL}/api/usuarios/${alvo.id}`, () =>
                 HttpResponse.json({ erro: 'Não é possível excluir um tutor com turmas ativas' }, { status: 409 }),
             ),
         );
