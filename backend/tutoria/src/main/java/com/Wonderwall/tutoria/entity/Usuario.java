@@ -1,9 +1,7 @@
 package com.Wonderwall.tutoria.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
@@ -13,22 +11,23 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 
 @Entity
 @Table(name = "usuario")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-public class Usuario implements UserDetails {
+@Getter @Setter
+public class Usuario implements UserDetails{
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // id gerado aleatoriamente
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID) // id gerado aleatoriamente
+    private UUID id;
 
     @Column(nullable = false) // nao pode ser nulo
     private String nome;
+
+    @Column(nullable = false)
+    private boolean ativo = true;
 
     @Column(nullable = false, unique = true) // email unico
     private String email;
@@ -64,17 +63,19 @@ public class Usuario implements UserDetails {
         return this.getEmail();
     }
 
-    //Os métodos a seguir retornam true até que seja definido o tratamento de contas expiradas/inválidas no BD
+    //conta ainda não expira
     @Override
     public boolean isAccountNonExpired() {
         return UserDetails.super.isAccountNonExpired();
     }
 
+    //conta ainda não é bloqueada
     @Override
     public boolean isAccountNonLocked() {
         return UserDetails.super.isAccountNonLocked();
     }
 
+    //senha ainda não expira
     @Override
     public boolean isCredentialsNonExpired() {
         return UserDetails.super.isCredentialsNonExpired();
@@ -82,6 +83,7 @@ public class Usuario implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return UserDetails.super.isEnabled();
+        return this.isAtivo();
     }
+
 }
