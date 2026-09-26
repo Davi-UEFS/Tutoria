@@ -4,6 +4,7 @@ import com.Wonderwall.tutoria.entity.Usuario;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTCreationException;
+import com.auth0.jwt.exceptions.JWTVerificationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -40,5 +41,23 @@ public class TokenService {
     private Instant gerarDataExpiracao() {
         // Define que o utilizador precisa de fazer login novamente ao fim de 2 horas
         return LocalDateTime.now().plusHours(2).toInstant(ZoneOffset.of("-03:00"));
+    }
+
+    public String validarToken(String token) {
+        try {
+            // Usa a mesma variável "secret" (que vem do application.properties) usada na geração
+            Algorithm algorithm = Algorithm.HMAC256(secret);
+
+            return JWT.require(algorithm)
+                    .withIssuer("tutoria-api")
+                    .build()
+                    .verify(token)
+                    .getSubject(); // Retorna o e-mail do usuário
+
+        } catch (JWTVerificationException exception) {
+            // Se o token estiver expirado, com a assinatura errada ou adulterado, a biblioteca lança esse erro.
+            // Retornar uma string vazia avisa ao SecurityFilter que o usuário não tem acesso.
+            return "";
+        }
     }
 }
