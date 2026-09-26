@@ -86,7 +86,7 @@ class UsuarioServiceTest {
         when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.of(usuario));
         when(usuarioMapper.toResponseUser(usuario, fotoService)).thenReturn(responseDTO);
 
-        var result = usuarioService.buscarMeuPerfil(TEST_EMAIL_COM);
+        var result = usuarioService.buscarUsuario(TEST_EMAIL_COM);
 
         assertSame(responseDTO, result);
         verify(userRepository).findByEmail(TEST_EMAIL_COM);
@@ -98,7 +98,7 @@ class UsuarioServiceTest {
 
         // Hoje o service lança RuntimeException genérica. Se trocar por ResourceNotFoundException,
         // este teste continua passando (é subclasse), mas vale trocar o tipo aqui também.
-        var exception = assertThrows(RuntimeException.class, () -> usuarioService.buscarMeuPerfil(TEST_EMAIL_COM));
+        var exception = assertThrows(RuntimeException.class, () -> usuarioService.buscarUsuario(TEST_EMAIL_COM));
 
         // Mensagem HARDCODED no momento
         assertEquals("Usuário não encontrado", exception.getMessage());
@@ -118,7 +118,7 @@ class UsuarioServiceTest {
         when(userRepository.findById(TEST_ID)).thenReturn(Optional.of(usuario));
         when(usuarioMapper.toResponseUser(usuario, fotoService)).thenReturn(responseDTO);
 
-        var result = usuarioService.buscarMeuPerfil(TEST_ID, true);
+        var result = usuarioService.buscarUsuario(TEST_ID, true);
 
         assertSame(responseDTO, result);
         verify(userRepository).findById(TEST_ID);
@@ -133,7 +133,7 @@ class UsuarioServiceTest {
         when(userRepository.findByIdAndAtivoTrue(TEST_ID)).thenReturn(Optional.of(usuario));
         when(usuarioMapper.toResponseUser(usuario, fotoService)).thenReturn(responseDTO);
 
-        var result = usuarioService.buscarMeuPerfil(TEST_ID, false);
+        var result = usuarioService.buscarUsuario(TEST_ID, false);
 
         assertSame(responseDTO, result);
         verify(userRepository).findByIdAndAtivoTrue(TEST_ID);
@@ -145,7 +145,7 @@ class UsuarioServiceTest {
         when(userRepository.findById(TEST_ID)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class,
-                () -> usuarioService.buscarMeuPerfil(TEST_ID, true));
+                () -> usuarioService.buscarUsuario(TEST_ID, true));
 
         // Mensagem HARDCODED no momento (note: "Usuario" sem acento no service)
         assertEquals("Usuario não encontrado com o ID: " + TEST_ID, exception.getMessage());
@@ -159,7 +159,7 @@ class UsuarioServiceTest {
         when(userRepository.findByIdAndAtivoTrue(TEST_ID)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class,
-                () -> usuarioService.buscarMeuPerfil(TEST_ID, false));
+                () -> usuarioService.buscarUsuario(TEST_ID, false));
 
         assertEquals("Usuario não encontrado ou inativo", exception.getMessage());
         verifyNoInteractions(usuarioMapper);
@@ -181,7 +181,7 @@ class UsuarioServiceTest {
                 .thenReturn(new PageImpl<>(List.of(usuario)));
         when(usuarioMapper.toResponseUser(usuario, fotoService)).thenReturn(responseDTO);
 
-        var result = usuarioService.listarUsuario("Davi", true, pageable);
+        var result = usuarioService.listarUsuario("Davi", null,true, pageable);
 
         // Verifica se cada usuário da página foi convertido pelo mapper
         assertEquals(List.of(responseDTO), result.getContent());
@@ -198,7 +198,7 @@ class UsuarioServiceTest {
         when(userRepository.findByNomeContainingIgnoreCaseAndAtivoTrue("Davi", pageable))
                 .thenReturn(paginaComUmUsuario());
 
-        usuarioService.listarUsuario("Davi", false, pageable);
+        usuarioService.listarUsuario("Davi", null, false, pageable);
 
         verify(userRepository).findByNomeContainingIgnoreCaseAndAtivoTrue("Davi", pageable);
         verify(userRepository, never()).findByNomeContainingIgnoreCase(anyString(), any(Pageable.class));
@@ -212,7 +212,7 @@ class UsuarioServiceTest {
 
         when(userRepository.findAll(pageable)).thenReturn(paginaComUmUsuario());
 
-        usuarioService.listarUsuario("", true, pageable);
+        usuarioService.listarUsuario("", null, true, pageable);
 
         verify(userRepository).findAll(pageable);
         verify(userRepository, never()).findByAtivoTrue(any(Pageable.class));
@@ -225,7 +225,7 @@ class UsuarioServiceTest {
 
         when(userRepository.findByAtivoTrue(pageable)).thenReturn(paginaComUmUsuario());
 
-        usuarioService.listarUsuario("", false, pageable);
+        usuarioService.listarUsuario("", null, false, pageable);
 
         verify(userRepository).findByAtivoTrue(pageable);
         verify(userRepository, never()).findAll(any(Pageable.class));
@@ -239,7 +239,7 @@ class UsuarioServiceTest {
 
         when(userRepository.findByAtivoTrue(pageable)).thenReturn(paginaComUmUsuario());
 
-        usuarioService.listarUsuario(null, false, pageable);
+        usuarioService.listarUsuario(null, null, false, pageable);
 
         verify(userRepository).findByAtivoTrue(pageable);
     }
@@ -250,7 +250,7 @@ class UsuarioServiceTest {
 
         when(userRepository.findByAtivoTrue(pageable)).thenReturn(paginaComUmUsuario());
 
-        usuarioService.listarUsuario("   ", false, pageable);
+        usuarioService.listarUsuario("   ", null, false, pageable);
 
         verify(userRepository).findByAtivoTrue(pageable);
         verify(userRepository, never()).findByNomeContainingIgnoreCaseAndAtivoTrue(anyString(), any(Pageable.class));
@@ -278,7 +278,7 @@ class UsuarioServiceTest {
         when(usuarioMapper.toResponseUser(usuario3, fotoService))
                 .thenReturn(responseDTO3);
 
-        var result = usuarioService.listarUsuario(null, true, pageable);
+        var result = usuarioService.listarUsuario(null, null, true, pageable);
 
         assertEquals(
                 List.of(responseDTO1, responseDTO2, responseDTO3),
@@ -316,7 +316,7 @@ class UsuarioServiceTest {
         when(usuarioMapper.toResponseUser(usuario2, fotoService))
                 .thenReturn(responseDTO2);
 
-        var result = usuarioService.listarUsuario(null, true, pageable);
+        var result = usuarioService.listarUsuario(null, null, true, pageable);
 
         assertEquals(1, result.getNumber());
         assertEquals(2, result.getSize());
@@ -416,7 +416,6 @@ class UsuarioServiceTest {
         var exception = assertThrows(ResourceNotFoundException.class,
                 () -> usuarioService.hardDeleteUsuario(TEST_ID));
 
-        // O service ainda diz "Aluno" aqui.
         assertEquals("Usuário não encontrado com o ID: " + TEST_ID, exception.getMessage());
         verify(userRepository, never()).delete(any());
     }
