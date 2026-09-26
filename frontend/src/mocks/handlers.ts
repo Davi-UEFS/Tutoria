@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
-import { api } from '../services/api';
+import { API_BASE_URL } from '../services/api';
 
-const API_BASE = api
+const API_BASE = API_BASE_URL;
 
 export const handlers = [
     // Cadastro com sucesso
