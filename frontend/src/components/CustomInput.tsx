@@ -119,6 +119,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
                 {icon ?? config.icon}
               </InputAdornment>
             ),
+
             endAdornment: variantType === 'password' || isHideable ? (
               <InputAdornment position="end" sx={{ mr: 1.5, cursor: 'pointer' }}>
                 {showPassword ? (
