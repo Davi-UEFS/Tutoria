@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.AlunoDTO;
+import com.Wonderwall.tutoria.dto.request.CodigoDTO;
 import com.Wonderwall.tutoria.dto.request.EmailDTO;
 import com.Wonderwall.tutoria.service.AuthService;
 import lombok.AllArgsConstructor;
@@ -34,4 +35,11 @@ public class AuthController {
 
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/verify-code")
+    public ResponseEntity<Void> verifyCode(@RequestBody CodigoDTO codigoDTO) {
+        authService.verificarCodigo(codigoDTO);
+        return ResponseEntity.ok().build();
+    }
+
 }

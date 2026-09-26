@@ -1,15 +1,18 @@
 package com.Wonderwall.tutoria.service;
 
 import java.time.LocalDateTime;
-import java.util.Map;
-import java.util.Random;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Objects;
+import java.security.SecureRandom;
 
 import com.Wonderwall.tutoria.dto.request.AlunoDTO;
+import com.Wonderwall.tutoria.dto.request.CodigoDTO;
 import com.Wonderwall.tutoria.dto.request.CodigoRecuperacao;
 import com.Wonderwall.tutoria.dto.request.EmailDTO;
+import com.Wonderwall.tutoria.entity.RecuperacaoSenha;
 import com.Wonderwall.tutoria.entity.Role;
+import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
+import com.Wonderwall.tutoria.repository.RecuperacaoSenhaRepository;
 import com.Wonderwall.tutoria.repository.UserRespository;
 import lombok.AllArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,15 +22,12 @@ import org.springframework.stereotype.Service;
 @AllArgsConstructor
 public class AuthService {
 
-
     private final EmailService emailService;
     private final UsuarioMapper usuarioMapper;
     private final UserRespository userRepository;
+    private final RecuperacaoSenhaRepository recuperacaoSenhaRepository;
     private final PasswordEncoder passwordEncoder;
-    private final Random random = new Random();
-
-    private final Map<String, CodigoRecuperacao> codigoRecuperacao =
-            new ConcurrentHashMap<>();
+    private final SecureRandom random = new SecureRandom();
 
     public void cadastroAluno(AlunoDTO dadosAluno) {
 
@@ -47,31 +47,61 @@ public class AuthService {
     }
 
     public void verificarEmail(EmailDTO dados) {
+        var usuario = userRepository.findByEmail(dados.email()).orElseThrow(() ->
+                new RuntimeException("E-mail não encontrado!"));
 
-        boolean existe = userRepository.existsByEmail(dados.email());
-
-        if (!existe) {
-            throw new RuntimeException("E-mail não encontrado!");
-        }
+        gerarEnviarCodigo(usuario);
+    }
+    private void gerarEnviarCodigo(Usuario usuario) {
 
         int numeroAleatorio =
                 100000 + random.nextInt(900000);
 
-        CodigoRecuperacao recuperacao =
-                new CodigoRecuperacao(
-                        numeroAleatorio,
-                        LocalDateTime.now().plusMinutes(1)
-                );
+        RecuperacaoSenha recuperacao = new RecuperacaoSenha();
 
-        codigoRecuperacao.put(
-                dados.email(),
-                recuperacao
+        recuperacao.setUsuario(usuario);
+
+        recuperacao.setCodigoHash(
+                passwordEncoder.encode(
+                        String.valueOf(numeroAleatorio)
+                )
         );
 
+        recuperacao.setExpiracao(
+                LocalDateTime.now().plusMinutes(1)
+        );
+
+        recuperacao.setTentativas(0);
+
+        recuperacaoSenhaRepository.save(recuperacao);
 
         emailService.enviarCodigo(
-                dados.email(),
+                usuario.getEmail(),
                 String.valueOf(numeroAleatorio)
         );
+    }
+
+    public void verificarCodigo(CodigoDTO  codigoDTO) {
+        var usuario = userRepository.findByEmail(codigoDTO.email()).orElseThrow(() ->
+                new RuntimeException("E-mail não encontrado!"));
+
+        var recuperacao = recuperacaoSenhaRepository.findByUsuario(usuario).orElseThrow(
+                () ->
+                        new RuntimeException("E-mail não encontrado!")
+        );
+
+        if(LocalDateTime.now().isAfter(recuperacao.getExpiracao())) {
+            throw new RuntimeException("Código expirado!");
+        }
+
+        boolean codigoCorreto = passwordEncoder.matches(
+                String.valueOf(codigoDTO.codigo()),
+                recuperacao.getCodigoHash()
+        );
+
+        if (!codigoCorreto) {
+            throw new RuntimeException("Código incorreto!");
+        }
+
     }
 }
