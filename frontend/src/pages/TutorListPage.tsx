@@ -1,21 +1,92 @@
-import {Typography, Button, Stack, TextField, InputAdornment, Tab, Tabs} from '@mui/material';
+import {
+    Typography,
+    Button,
+    Stack,
+    TextField,
+    InputAdornment,
+    Tab,
+    Tabs,
+    CircularProgress,
+    Alert,
+    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions
+} from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import {useNavigate} from 'react-router-dom';
+import {useState, useEffect} from 'react';
 import TutorCardComponent from '../components/TutorCardComponent';
+import {excluirTutor, listarTutores, type Tutor} from '../services/tutorService';
 
-const MOCK_TUTORES = [
-    { id: 1, nome: "Julia Silva Santos", email: "julia@uefs.br" },
-    { id: 2, nome: "Jorge Duarte", email: "jorge@uefs.br" },
-    { id: 3, nome: "Antônio Coutinho", email: "antonio@uefs.br" },
-];
+
 
 export default function TutorListPage() {
     const navigate = useNavigate();
 
-    const handleDelete = (id: number) => {
-        console.log(`Solicitada exclusão do tutor com ID: ${id}`);
+    // Estados da lista
+    const [tutores, setTutores] = useState<Tutor[]>([]);
+    const [carregando, setCarregando] = useState<boolean>(true);
+    const [erro, setErro] = useState<string | null>(null);
+
+    // Estados do Dialog de Exclusão
+    const [tutorExclusao, setTutorExclusao] = useState<Tutor | null>(null);
+    const [excluindo, setExcluindo] = useState<boolean>(false);
+    const [erroExclusao, setErroExclusao] = useState<string | null>(null);
+
+    useEffect(() => {
+        async function buscarTutores() {
+            try {
+                setCarregando(true);
+                setErro(null);
+                const pagina = await listarTutores();
+                setTutores(pagina.content);
+            } catch (err: unknown) {
+                if (err instanceof Error) {
+                    setErro(err.message);
+                } else {
+                    setErro("Ocorreu um erro inesperado ao carregar os tutores.");
+                }
+            } finally {
+                setCarregando(false);
+            }
+        }
+        void buscarTutores();
+    }, []);
+
+    const handleDelete = (tutor: Tutor) => {
+        setTutorExclusao(tutor);
+        setErroExclusao(null);
     };
+
+    const handleCloseDialog = () => {
+        if (!excluindo) {
+            setTutorExclusao(null);
+            setErroExclusao(null);
+        }
+    };
+
+    const handleConfirmDelete = async () => {
+        if (!tutorExclusao) return;
+
+        try {
+            setExcluindo(true);
+            setErroExclusao(null);
+
+            await excluirTutor(tutorExclusao.id);
+
+            // Remove o tutor do estado local para a lista atualizar na hora
+            setTutores((prev) => prev.filter((item) => item.id !== tutorExclusao.id));
+            setTutorExclusao(null);
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                setErroExclusao(err.message);
+            } else {
+                setErroExclusao("Erro ao excluir o tutor.");
+            }
+        } finally {
+            setExcluindo(false);
+        }
+    };
+
 
     return (
 
@@ -66,16 +137,62 @@ export default function TutorListPage() {
                     }}
                 />
 
-                {/* Lista: Percorre o array e desenha os cards */}
-                <Stack spacing={2}>
-                    {MOCK_TUTORES.map((tutor) => (
-                        <TutorCardComponent
-                            key={tutor.id}
-                            tutor={tutor}
-                            onDelete={handleDelete}
-                        />
-                    ))}
-                </Stack>
+                {/* RENDERIZAÇÃO CONDICIONAL DA LISTA */}
+                {carregando ? (
+                    <CircularProgress />
+                ) : erro ? (
+                    <Alert severity="error">{erro}</Alert>
+                ) : tutores.length === 0 ? (
+                    <Typography variant="body2" color="textSecondary" align="center" sx={{ py: 2 }}>
+                        Nenhum tutor encontrado.
+                    </Typography>
+                ) : (
+                    <Stack spacing={2}>
+                        {tutores.map((tutor) => (
+                            <TutorCardComponent
+                                key={tutor.id}
+                                tutor={tutor}
+                                onDelete={ handleDelete}
+                            />
+                        ))}
+                    </Stack>
+                )}
+
+                {/* DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO */}
+                <Dialog
+                    open={Boolean(tutorExclusao)}
+                    onClose={handleCloseDialog}
+                    fullWidth
+                    maxWidth="xs"
+                >
+                    <DialogTitle sx={{ fontWeight: 'bold' }}>
+                        Confirmar exclusão
+                    </DialogTitle>
+                    <DialogContent>
+                        <Stack spacing={2}>
+                            {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
+                            <DialogContentText>
+                                Tem certeza que deseja excluir <strong>{tutorExclusao?.nome}</strong>? Esta ação não poderá ser desfeita.
+                            </DialogContentText>
+                        </Stack>
+                    </DialogContent>
+                    <DialogActions>
+                        <Button
+                            onClick={handleCloseDialog}
+                            disabled={excluindo}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            onClick={handleConfirmDelete}
+                            color="error"
+                            variant="contained"
+                            disabled={excluindo}
+                        >
+                            {excluindo ? 'Excluindo...' : 'Excluir'}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
             </Stack>
     );
 }

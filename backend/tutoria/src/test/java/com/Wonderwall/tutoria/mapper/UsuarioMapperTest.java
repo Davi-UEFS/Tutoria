@@ -1,12 +1,18 @@
 package com.Wonderwall.tutoria.mapper;
 
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
+import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
+import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
+import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.service.FotoService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -56,7 +62,7 @@ class UsuarioMapperTest {
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    ///////////////// toResponse(Usuario, FotoService) /////////////////////////
+    ///////////////// toResponse(Usuario, FotoService) -> AlunoResponseDTO /////
     ////////////////////////////////////////////////////////////////////////////
 
     // No banco fica só a chave do arquivo; na resposta vai a URL assinada (validade de 1h)
@@ -81,25 +87,132 @@ class UsuarioMapperTest {
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    ///////////////// toResponseUser(Usuario, FotoService) /////////////////////
+    //////////////// toEntity(TutorCadastroDTO) ////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
 
     @Test
-    void deveConverterChaveDaFotoEmUrlAssinadaNoResponseDeUsuario() {
-        when(fotoService.gerarUrlAssinada("alunos/abc-foto.png", 3600)).thenReturn("https://url-assinada");
+    void deveCopiarDadosBasicosDoTutorDtoParaEntidade() {
+        var dto = new TutorCadastroDTO(
+                "24111999",
+                "Davi",
+                "davi@email.com"
+        );
 
-        var response = mapper.toResponseUser(usuarioComFoto("alunos/abc-foto.png"), fotoService);
+        Usuario usuario = mapper.toEntity(dto);
 
+        assertEquals("Davi", usuario.getNome());
+        assertEquals("davi@email.com", usuario.getEmail());
+        assertEquals("24111999", usuario.getMatricula());
+    }
+
+    // A senha temporária, tipo, ID e demais atributos de controle
+    // são responsabilidade do TutorService, não do mapper.
+    @Test
+    void naoDevePreencherIdTipoNemSenhaHashAPartirDoTutorDto() {
+        var dto = new TutorCadastroDTO(
+                "24111999",
+                "Davi",
+                "davi@email.com"
+        );
+
+        Usuario usuario = mapper.toEntity(dto);
+
+        assertNull(usuario.getId());
+        assertNull(usuario.getTipo());
+        assertNull(usuario.getSenhaHash());
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    ////////////////////// toResponse(Usuario) -> TutorResponseDTO /////////////
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    void deveConverterUsuarioParaTutorResponse() {
+        UUID id = UUID.randomUUID();
+
+        Usuario usuario = usuarioComFoto("tutores/tutor-foto.png");
+        usuario.setId(id);
+        usuario.setTipo(Role.TUTOR);
+
+        TutorResponseDTO response = mapper.toResponse(usuario);
+
+        assertEquals(id, response.id());
+        assertEquals("Davi", response.nome());
+        assertEquals("24111999", response.matricula());
+        assertEquals("davi@email.com", response.email());
+        assertTrue(response.ativo());
+    }
+
+    @Test
+    void naoDeveGerarUrlAssinadaAoConverterTutorResponse() {
+        Usuario usuario = usuarioComFoto("tutores/tutor-foto.png");
+
+        TutorResponseDTO response = mapper.toResponse(usuario);
+
+        assertNotNull(response);
+        verifyNoInteractions(fotoService);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    ////////////////////// toResponseUser(Usuario, FotoService) ////////////////
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    void deveConverterUsuarioParaUsuarioResponseComUrlAssinada() {
+        UUID id = UUID.randomUUID();
+
+        when(fotoService.gerarUrlAssinada("alunos/abc-foto.png", 3600))
+                .thenReturn("https://url-assinada");
+
+        Usuario usuario = usuarioComFoto("alunos/abc-foto.png");
+        usuario.setId(id);
+
+        UsuarioResponseDTO response =
+                mapper.toResponseUser(usuario, fotoService);
+
+        assertEquals(id, response.id());
+        assertEquals("Davi", response.nome());
+        assertEquals("davi@email.com", response.email());
+        assertEquals("24111999", response.matricula());
         assertEquals("https://url-assinada", response.fotoPerfilUrl());
+        assertTrue(response.ativo());
+
+        verify(fotoService)
+                .gerarUrlAssinada("alunos/abc-foto.png", 3600);
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   "})
-    void deveRetornarFotoNulaSemChamarFotoServiceNoResponseDeUsuario(String chave) {
-        var response = mapper.toResponseUser(usuarioComFoto(chave), fotoService);
+    void deveRetornarFotoNulaSemChamarFotoServiceNoUsuarioResponse(String chave) {
+        Usuario usuario = usuarioComFoto(chave);
+
+        UsuarioResponseDTO response =
+                mapper.toResponseUser(usuario, fotoService);
 
         assertNull(response.fotoPerfilUrl());
         verifyNoInteractions(fotoService);
     }
+
+    @Test
+    void deveCopiarDadosBasicosParaUsuarioResponse() {
+        UUID id = UUID.randomUUID();
+
+        Usuario usuario = usuarioComFoto(null);
+        usuario.setId(id);
+        usuario.setAtivo(false);
+
+        UsuarioResponseDTO response =
+                mapper.toResponseUser(usuario, fotoService);
+
+        assertEquals(id, response.id());
+        assertEquals("Davi", response.nome());
+        assertEquals("davi@email.com", response.email());
+        assertEquals("24111999", response.matricula());
+        assertNull(response.fotoPerfilUrl());
+        assertFalse(response.ativo());
+
+        verifyNoInteractions(fotoService);
+    }
+
 }

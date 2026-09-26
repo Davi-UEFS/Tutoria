@@ -32,7 +32,7 @@ class UsuarioController {
             @PathVariable UUID id,
             @RequestParam(defaultValue = "false") boolean incluirInativos) { // Nova flag
 
-        UsuarioResponseDTO aluno = usuarioService.buscarMeuPerfil(id, incluirInativos);
+        UsuarioResponseDTO aluno = usuarioService.buscarUsuario(id, incluirInativos);
         return ResponseEntity.ok(aluno);
     }
 
@@ -42,7 +42,7 @@ class UsuarioController {
         // Pega o e-mail do usuário que está autenticado no momento via Spring Security
         String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
 
-        UsuarioResponseDTO perfil = usuarioService.buscarMeuPerfil(emailAutenticado);
+        UsuarioResponseDTO perfil = usuarioService.buscarUsuario(emailAutenticado);
         return ResponseEntity.ok(perfil);
     }
 
@@ -55,7 +55,7 @@ class UsuarioController {
             @PageableDefault(sort = "nome", direction = Sort.Direction.ASC)
             Pageable pageable
     ){
-        Page<UsuarioResponseDTO> usuarios = usuarioService.listarUsuario(nome, incluirInativos, pageable);
+        Page<UsuarioResponseDTO> usuarios = usuarioService.listarUsuario(nome, null,incluirInativos, pageable);
 
         return ResponseEntity.ok(usuarios);
     }
