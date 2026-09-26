@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
+import { API_BASE_URL } from '../services/api';
 
-const API_BASE = 'http://localhost:8080';
+const API_BASE = API_BASE_URL;
 
 export const handlers = [
     // Cadastro com sucesso
