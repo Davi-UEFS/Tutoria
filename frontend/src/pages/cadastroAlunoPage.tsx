@@ -4,15 +4,15 @@ import { Container, Grid, Button, Box } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useNavigate } from 'react-router-dom';
 
-// Importação dos seus componentes customizados
+// Importação dos seus componentes e do service
 import AppPhotoUpload from '../components/common/AppPhotoUpload';
 import AppScreenHeader from '../components/common/AppScreenHeader';
 import CustomInput from '../components/CustomInput';
+import { alunoService } from '../services/alunoService'; // Importação corrigida
 
 export default function CadastroAlunoPage() {
   const navigate = useNavigate();
 
-  // Estado unificado dos campos de texto do formulário
   const [formData, setFormData] = useState({
     nome: '',
     matricula: '',
@@ -21,16 +21,13 @@ export default function CadastroAlunoPage() {
     confirmarSenha: '',
   });
 
-  // Estado exclusivo para o arquivo da fotografia
   const [foto, setFoto] = useState<File | null>(null);
 
-  // Manipulador genérico para os campos de texto
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Envio do formulário via FormData para o Spring Boot (@ModelAttribute + MultipartFile)
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
@@ -44,48 +41,37 @@ export default function CadastroAlunoPage() {
       return;
     }
 
-    // Estrutura o FormData exatamente com as chaves esperadas pela API
-    const data = new FormData();
-    data.append('nome', formData.nome);
-    data.append('matricula', formData.matricula);
-    data.append('email', formData.email);
-    data.append('senha', formData.senha);
-    data.append('foto', foto);
-
     try {
-      const response = await fetch('http://localhost:8080/api/usuarios/alunos', {
-        method: 'POST',
-        body: data,
+      // Executa a requisição encapsulada pelo Axios no service
+      await alunoService.cadastrar({
+        nome: formData.nome,
+        matricula: formData.matricula,
+        email: formData.email,
+        senha: formData.senha,
+        fotoPerfil: foto,
       });
 
-      if (response.ok) {
-        alert('Cadastro realizado com sucesso!');
-        navigate('/'); // Redireciona para a tela inicial/login
-      } else {
-        const errorData = await response.json();
-        alert(`Erro no cadastro: ${errorData.erro || 'Verifique os dados enviados.'}`);
-      }
-    } catch (error) {
+      alert('Cadastro realizado com sucesso!');
+      navigate('/');
+    } catch (error: any) {
       console.error('Erro na integração:', error);
-      alert('Erro ao conectar com o servidor.');
+      const mensagemErro = error.response?.data?.erro || error.response?.data?.message || 'Erro ao conectar com o servidor.';
+      alert(`Erro no cadastro: ${mensagemErro}`);
     }
   };
 
   return (
     <Container maxWidth="xs" sx={{ py: 3 }}>
-      {/* Cabeçalho padrão de páginas do seu sistema */}
       <AppScreenHeader title="Criar conta" />
 
       <form onSubmit={handleSubmit}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
-          {/* Componente Customizado de Upload da Fotografia */}
           <AppPhotoUpload
             value={foto}
             onChange={(file) => setFoto(file)}
             required
           />
 
-          {/* Campo: Nome Completo */}
           <CustomInput
             type="text"
             placeholder="Ex: Rafael Silva Santos"
@@ -97,7 +83,6 @@ export default function CadastroAlunoPage() {
             required
           />
 
-          {/* Campo: Número de Matrícula */}
           <CustomInput
             type="text"
             placeholder="24159805"
@@ -109,7 +94,6 @@ export default function CadastroAlunoPage() {
             required
           />
 
-          {/* Campo: E-mail acadêmico */}
           <CustomInput
             type="email"
             placeholder="nome@uefs.br"
@@ -121,7 +105,6 @@ export default function CadastroAlunoPage() {
             required
           />
 
-          {/* Grid de Senhas (Lado a Lado) */}
           <Grid container spacing={0.5}>
             <Grid size={{ xs: 6 }}>
               <CustomInput
@@ -148,22 +131,20 @@ export default function CadastroAlunoPage() {
             </Grid>
           </Grid>
 
-          {/* Botão Principal de Conclusão do Cadastro */}
-          {/* Botão Principal de Conclusão do Cadastro */}
           <Button
             type="submit"
             variant="contained"
             color="primary"
             endIcon={<ArrowForwardIcon />}
             sx={{
-              width: "100%", // Preenche os mesmos 100% do container
+              width: "100%",
               fontFamily: "'Poppins', sans-serif",
               fontWeight: 600,
               fontSize: "18px",
               textTransform: "none",
               height: "56px",
               borderRadius: "15px",
-              mt: 1
+              mt: 1,
             }}
           >
             Concluir o meu cadastro

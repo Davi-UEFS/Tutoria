@@ -3,12 +3,12 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Box, Button, Typography, Paper, Avatar, Link, IconButton } from '@mui/material';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import MenuIcon from '@mui/icons-material/Menu';
 import { alunoService } from '../services/alunoService';
 import { useNavigate, useParams } from 'react-router-dom';
 import VerticalLogo from '../components/VerticalLogo'; 
 import CustomInput from '../components/CustomInput';
+import AppScreenHeader from '../components/common/AppScreenHeader';
 
 export const EditarAluno: React.FC = () => {
   const navigate = useNavigate();
@@ -78,16 +78,8 @@ export const EditarAluno: React.FC = () => {
       </Box>
 
       <Box sx={{ maxWidth: '450px', margin: '0 auto', padding: '1.5rem' }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate(-1)}
-          sx={{ mb: 1, ml: -1, color: '#0056b3', textTransform: 'none', minWidth: 0 }}
-        >
-        </Button>
-
-        <Typography variant="h4" gutterBottom sx={{ fontWeight: 800, color: '#003a63', mb: 3 }}>
-          Editar dados
-        </Typography>
+        
+        <AppScreenHeader title="Editar Perfil" onBack={() => navigate(-1)} />
 
         {mensagem && (
           <Typography color={mensagem.tipo === 'sucesso' ? 'green' : 'error'} sx={{ mb: 2 }}>
@@ -148,41 +140,41 @@ export const EditarAluno: React.FC = () => {
             </Box>
           </Paper>
 
-          <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
-            NOME
-          </Typography>
+          
           <CustomInput
+            type="text"
+            name="nome"
+            icon={null}
+            question="Nome:"
             fullWidth
-            placeholder="João Silva"
+            placeholder="Ex: Rafael Silva Santos"
             value={nome}
             onChange={(e: any) => setNome(e.target.value)}
             required
-            sx={{ mb: 2, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
+            sx={{ mb: 2, mt: 0.5 }}
           />
 
-          <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
-            MATRÍCULA
-          </Typography>
+         
           <CustomInput
+            question="Matrícula:"
             fullWidth
-            placeholder="24111123"
+            placeholder="24159805"
             value={matricula}
             onChange={(e: any) => setMatricula(e.target.value)}
             required
-            sx={{ mb: 2, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
+            sx={{ mb: 2, mt: 0.5 }}
           />
 
-          <Typography variant="caption" sx={{ color: '#666', fontWeight: 700, letterSpacing: 0.5 }}>
-            EMAIL
-          </Typography>
+
           <CustomInput
+            question="Email:"
             fullWidth
             type="email"
-            placeholder="discente@uefs.br"
+            placeholder="nome@uefs.br"
             value={email}
             onChange={(e: any) => setEmail(e.target.value)}
             required
-            sx={{ mb: 1, mt: 0.5, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
+            sx={{ mb: 1, mt: 0.5 }}
           />
 
           <Typography variant="body2" sx={{ mb: 3, color: '#555' }}>
@@ -196,16 +188,19 @@ export const EditarAluno: React.FC = () => {
             type="submit"
             fullWidth
             variant="contained"
+            color="primary"
             disabled={carregando}
             sx={{
-              backgroundColor: '#0072d6',
-              borderRadius: '999px',
+              width: '100%',
+              fontFamily: "'Poppins', sans-serif",
+              borderRadius: '15px',
               padding: '0.85rem',
-              fontWeight: 700,
-              fontSize: '1rem',
+              fontWeight: 600,
+              fontSize: '18px',
               textTransform: 'none',
               boxShadow: 'none',
-              '&:hover': { backgroundColor: '#0056b3' }
+              height: '56px',
+              mt: 1,
             }}
           >
             {carregando ? 'A salvar...' : 'Salvar'}

@@ -35,9 +35,9 @@ describe('EditarAluno (integração)', () => {
 
         renderPagina('aluno-123');
 
-        const nome = screen.getByPlaceholderText('João Silva');
-        const matricula = screen.getByPlaceholderText('24111123');
-        const email = screen.getByPlaceholderText('discente@uefs.br');
+        const nome = screen.getByPlaceholderText('Ex: Rafael Silva Santos');
+        const matricula = screen.getByPlaceholderText('24159805');
+        const email = screen.getByPlaceholderText('nome@uefs.br');
 
         await user.type(nome, 'Maria Silva Santos');
         await user.type(matricula, '24159805');
@@ -62,17 +62,17 @@ describe('EditarAluno (integração)', () => {
         renderPagina('aluno-456');
 
         await user.type(
-            screen.getByPlaceholderText('João Silva'),
+            screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
             'Carlos Souza',
         );
 
         await user.type(
-            screen.getByPlaceholderText('24111123'),
+            screen.getByPlaceholderText('24159805'),
             '24123456',
         );
 
         await user.type(
-            screen.getByPlaceholderText('discente@uefs.br'),
+            screen.getByPlaceholderText('nome@uefs.br'),
             'carlos@uefs.br',
         );
 
@@ -113,17 +113,17 @@ describe('EditarAluno (integração)', () => {
         ).toBe(true);
 
         await user.type(
-            screen.getByPlaceholderText('João Silva'),
+            screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
             'Ana Oliveira',
         );
 
         await user.type(
-            screen.getByPlaceholderText('24111123'),
+            screen.getByPlaceholderText('24159805'),
             '24111111',
         );
 
         await user.type(
-            screen.getByPlaceholderText('discente@uefs.br'),
+            screen.getByPlaceholderText('nome@uefs.br'),
             'ana@uefs.br',
         );
 
@@ -174,17 +174,17 @@ describe('EditarAluno (integração)', () => {
         renderPagina('aluno-321');
 
         await user.type(
-            screen.getByPlaceholderText('João Silva'),
+            screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
             'João Atualizado',
         );
 
         await user.type(
-            screen.getByPlaceholderText('24111123'),
+            screen.getByPlaceholderText('24159805'),
             '24111122',
         );
 
         await user.type(
-            screen.getByPlaceholderText('discente@uefs.br'),
+            screen.getByPlaceholderText('nome@uefs.br'),
             'joao@uefs.br',
         );
 
@@ -214,17 +214,17 @@ describe('EditarAluno (integração)', () => {
         );
 
         await user.type(
-            screen.getByPlaceholderText('João Silva'),
+            screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
             'Aluno sem id',
         );
 
         await user.type(
-            screen.getByPlaceholderText('24111123'),
+            screen.getByPlaceholderText('24159805'),
             '24111111',
         );
 
         await user.type(
-            screen.getByPlaceholderText('discente@uefs.br'),
+            screen.getByPlaceholderText('nome@uefs.br'),
             'semid@uefs.br',
         );
 
