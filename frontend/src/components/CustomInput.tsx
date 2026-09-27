@@ -46,17 +46,11 @@ export interface CustomInputProps extends Omit<TextFieldProps, 'variant'> {
   question?: string;
   placeholder?: string;
   isHideable?: boolean;
+  maxWidth?: number | string;
+  width?: number | string;
 }
 
 export const CustomInput: React.FC<CustomInputProps> = ({
-  /*
-  Selecionar variantType como 'email', 'password', 'name' ou 'text' para definir o tipo de input e o ícone correspondente.
-  Se não for especificado, o padrão será 'text'.
-  'email' - Ícone de e-mail, com enunciado "E-mail:"
-  'password' - Ícone de cadeado, com enunciado "Senha:"
-  'name' - Sem ícone, com enunciado "Nome:"
-  'text' - Sem ícone, sem enunciado, apenas o campo de texto.
-  */
   variantType = 'text',
   placeholder,
   type,
@@ -65,6 +59,8 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   slotProps,
   isHideable = false,
   sx,
+  maxWidth = '340px',
+  width = '100%',
   ...restProps
 }) => {
   const [showPassword, setShowPassword] = React.useState(false);
@@ -72,10 +68,10 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   const config = inputVariantConfigs[variantType];
   const handleTogglePasswordVisibility = () => {
     setShowPassword((prev) => !prev);
-  }
+  };
 
   const computeInputType = () => {
-    if (type) return type; // Explicit prop override wins
+    if (type) return type;
     if (variantType === 'password') {
       return showPassword ? 'text' : 'password';
     }
@@ -83,33 +79,36 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   };
 
   return (
-
-    <section style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'flex-start',
-      boxSizing: 'border-box',
-      width: '100%',
-      margin: '0',
-      // maxWidth: '340px', COMENTEI PQ TAVA DANDO PROBLEMA DE RESPONSIVIDADE, MAS SE QUISER VOLTAR, DESCOMENTE
-    }}>
-      <Typography
-        component="p"
-        sx={{
-          fontFamily: "'Poppins', sans-serif",
-          fontWeight: 500, // Medium
-          fontSize: '16px',
-          lineHeight: '145%',
-          color: '#000000', // Explicit black
-          margin: 0,
-          mb: 0.5,
-        }}
-      >
-        {question ?? config.question ?? ''}
-      </Typography>
+    <section
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+        boxSizing: 'border-box',
+        width: typeof width === 'number' ? `${width}px` : width,
+        maxWidth: typeof maxWidth === 'number' ? `${maxWidth}px` : maxWidth,
+        margin: '0 auto',
+      }}
+    >
+      {Boolean(question ?? config.question) && (
+        <Typography
+          component="p"
+          sx={{
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 500,
+            fontSize: '16px',
+            lineHeight: '145%',
+            color: '#000000',
+            margin: 0,
+            mb: 0.5,
+          }}
+        >
+          {question ?? config.question}
+        </Typography>
+      )}
 
       <TextField
-        fullWidth={true}
+        fullWidth
         variant="outlined"
         type={computeInputType()}
         slotProps={{
@@ -119,26 +118,30 @@ export const CustomInput: React.FC<CustomInputProps> = ({
                 {icon ?? config.icon}
               </InputAdornment>
             ),
-
-            endAdornment: variantType === 'password' || isHideable ? (
-              <InputAdornment position="end" sx={{ mr: 1.5, cursor: 'pointer' }}>
-                {showPassword ? (
-                  <ViewIconOn onClick={handleTogglePasswordVisibility}
-                    onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
-                    onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
-                ) : (
-                  <ViewIconOff onClick={handleTogglePasswordVisibility}
-                    onMouseEnter={(e) => e.currentTarget.style.color = '#000'}
-                    onMouseLeave={(e) => e.currentTarget.style.color = '#7E7E7E'} />
-                )}
-              </InputAdornment>
-            ) : null,
+            endAdornment:
+              variantType === 'password' || isHideable ? (
+                <InputAdornment position="end" sx={{ mr: 1.5, cursor: 'pointer' }}>
+                  {showPassword ? (
+                    <ViewIconOn
+                      onClick={handleTogglePasswordVisibility}
+                      onMouseEnter={(e) => (e.currentTarget.style.color = '#000')}
+                      onMouseLeave={(e) => (e.currentTarget.style.color = '#7E7E7E')}
+                    />
+                  ) : (
+                    <ViewIconOff
+                      onClick={handleTogglePasswordVisibility}
+                      onMouseEnter={(e) => (e.currentTarget.style.color = '#000')}
+                      onMouseLeave={(e) => (e.currentTarget.style.color = '#7E7E7E')}
+                    />
+                  )}
+                </InputAdornment>
+              ) : null,
             ...slotProps?.input,
           },
         }}
         placeholder={placeholder ?? config.placeholder}
         sx={{
-        // maxWidth: '340px', COMENTEI PQ TAVA DANDO PROBLEMA DE RESPONSIVIDADE, MAS SE QUISER VOLTAR, DESCOMENTE
+          width: '100%',
           '& .MuiOutlinedInput-root': {
             height: '56px',
             backgroundColor: '#FFFFFF',
