@@ -1,12 +1,9 @@
 package com.Wonderwall.tutoria.service;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 import java.security.SecureRandom;
-
 import com.Wonderwall.tutoria.dto.request.AlunoDTO;
 import com.Wonderwall.tutoria.dto.request.CodigoDTO;
-import com.Wonderwall.tutoria.dto.request.CodigoRecuperacao;
 import com.Wonderwall.tutoria.dto.request.EmailDTO;
 import com.Wonderwall.tutoria.entity.RecuperacaoSenha;
 import com.Wonderwall.tutoria.entity.Role;
@@ -52,12 +49,16 @@ public class AuthService {
 
         gerarEnviarCodigo(usuario);
     }
+
+
     private void gerarEnviarCodigo(Usuario usuario) {
 
         int numeroAleatorio =
                 100000 + random.nextInt(900000);
 
-        RecuperacaoSenha recuperacao = new RecuperacaoSenha();
+        var recuperacao = recuperacaoSenhaRepository
+                .findByUsuario(usuario)
+                .orElse(new RecuperacaoSenha());
 
         recuperacao.setUsuario(usuario);
 
@@ -87,7 +88,7 @@ public class AuthService {
 
         var recuperacao = recuperacaoSenhaRepository.findByUsuario(usuario).orElseThrow(
                 () ->
-                        new RuntimeException("E-mail não encontrado!")
+                        new RuntimeException("Código não encontrado!")
         );
 
         if(LocalDateTime.now().isAfter(recuperacao.getExpiracao())) {
