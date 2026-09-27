@@ -2,6 +2,7 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.CodigoDTO;
 import com.Wonderwall.tutoria.dto.request.EmailDTO;
+import com.Wonderwall.tutoria.dto.request.NovaSenhaDTO;
 import com.Wonderwall.tutoria.service.RecuperacaoSenhaService;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +33,15 @@ public class RecuperacaoSenhaController {
             @RequestBody CodigoDTO dados) {
 
         recuperacaoSenhaService.verificarCodigo(dados);
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/redefinir")
+    public ResponseEntity<Void> novaSenha(
+            @RequestBody NovaSenhaDTO dados) {
+
+        recuperacaoSenhaService.novaSenha(dados);
 
         return ResponseEntity.ok().build();
     }

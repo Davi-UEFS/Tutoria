@@ -27,6 +27,6 @@ public class RecuperacaoSenha {
     @Column(name = "expiracao", nullable = false)
     private LocalDateTime expiracao;
 
-    @Column(nullable = false)
-    private Integer tentativas = 0;
+    @Column(name = "codigo_verificado", nullable = false)
+    private boolean codigoVerificado = false;
 }

@@ -2,16 +2,18 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.CodigoDTO;
 import com.Wonderwall.tutoria.dto.request.EmailDTO;
+import com.Wonderwall.tutoria.dto.request.NovaSenhaDTO;
 import com.Wonderwall.tutoria.entity.RecuperacaoSenha;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.repository.RecuperacaoSenhaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
+import lombok.AllArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import lombok.AllArgsConstructor;
-import org.springframework.stereotype.Service;
+
 
 @Service
 @AllArgsConstructor
@@ -52,7 +54,8 @@ public class RecuperacaoSenhaService {
                 LocalDateTime.now().plusMinutes(1)
         );
 
-        recuperacao.setTentativas(0);
+
+        recuperacao.setCodigoVerificado(false);
 
         recuperacaoSenhaRepository.save(recuperacao);
 
@@ -83,6 +86,35 @@ public class RecuperacaoSenhaService {
         if (!codigoCorreto) {
             throw new RuntimeException("Código incorreto!");
         }
+
+        recuperacao.setCodigoVerificado(true);
+        recuperacaoSenhaRepository.save(recuperacao);
+    }
+
+    public void novaSenha(NovaSenhaDTO novaSenhaDTO) {
+        var usuario = userRepository.findByEmail(novaSenhaDTO.email()).orElseThrow(() ->
+                new RuntimeException("E-mail não encontrado!"));
+
+        var recuperacao = recuperacaoSenhaRepository.findByUsuario(usuario).orElseThrow(
+                () ->
+                        new RuntimeException("Recuperação não encontrada!")
+        );
+
+
+        if (!recuperacao.isCodigoVerificado()) {
+            throw new RuntimeException("Código não verificado!");
+        }
+
+        if(novaSenhaDTO.novaSenha().length() < 6) {
+            throw new RuntimeException("Senha deve conter no minimo 6 caracteres!");
+        }
+        usuario.setSenhaHash(
+                passwordEncoder.encode(novaSenhaDTO.novaSenha())
+        );
+
+        userRepository.save(usuario);
+
+        recuperacaoSenhaRepository.delete(recuperacao);
 
     }
 }
