@@ -11,6 +11,10 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
+
+    /*
+    Lógica responsável por enviar o código no email direcionado, usa JavaMail.
+     */
     public void enviarCodigo(String email, String codigo) {
 
         SimpleMailMessage message = new SimpleMailMessage();

@@ -25,6 +25,10 @@ public class RecuperacaoSenhaService {
     private final RecuperacaoSenhaRepository recuperacaoSenhaRepository;
     private final PasswordEncoder passwordEncoder;
     private final SecureRandom random = new SecureRandom();
+
+    /*
+    Verifica se o email existe na base de dados pelo método do usuario repository
+     */
     public void verificarEmail(EmailDTO dados) {
         var usuario = userRepository.findByEmail(dados.email()).orElseThrow(() ->
                 new RuntimeException("E-mail não encontrado!"));
@@ -32,7 +36,9 @@ public class RecuperacaoSenhaService {
         gerarEnviarCodigo(usuario);
     }
 
-
+    /*
+    Responsável por gerar código de 6 números aleatoriamente e chamar a classe responsável por enviar o código por email
+     */
     private void gerarEnviarCodigo(Usuario usuario) {
 
         int numeroAleatorio =
@@ -65,6 +71,9 @@ public class RecuperacaoSenhaService {
         );
     }
 
+
+    /*Nesse método a verificação do códgo é feita, para ver se está batendo com o gerado e se o código já foi expirado.
+    No front terá um botão pra reenviar código caso expire, aí vai gerar outro código*/
     public void verificarCodigo(CodigoDTO codigoDTO) {
         var usuario = userRepository.findByEmail(codigoDTO.email()).orElseThrow(() ->
                 new RuntimeException("E-mail não encontrado!"));
@@ -90,7 +99,7 @@ public class RecuperacaoSenhaService {
         recuperacao.setCodigoVerificado(true);
         recuperacaoSenhaRepository.save(recuperacao);
     }
-
+//Após a verificação se o código enviado pelo usuário é o mesmo gerado, uma nova senha será criada.
     public void novaSenha(NovaSenhaDTO novaSenhaDTO) {
         var usuario = userRepository.findByEmail(novaSenhaDTO.email()).orElseThrow(() ->
                 new RuntimeException("E-mail não encontrado!"));

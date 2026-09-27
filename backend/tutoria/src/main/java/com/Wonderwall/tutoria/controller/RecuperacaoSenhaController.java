@@ -37,6 +37,9 @@ public class RecuperacaoSenhaController {
         return ResponseEntity.ok().build();
     }
 
+
+    // POST /api/recuperacao-senha/redefinir
+    // Envia nova senha 
     @PostMapping("/redefinir")
     public ResponseEntity<Void> novaSenha(
             @RequestBody NovaSenhaDTO dados) {
