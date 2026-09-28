@@ -5,6 +5,8 @@ import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
+import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.service.TokenService;
 import com.Wonderwall.tutoria.service.TutorService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -50,6 +52,10 @@ class TutorControllerTest {
 
     @MockitoBean
     TutorService tutorService;
+
+    // Precisa mockar essas dependencias por que o Bean do Security Filter sobe, mesmo no teste.
+    @MockitoBean TokenService tokenService;
+    @MockitoBean UserRepository userRepository;
 
     ////////////////////////////////////////////////////////////////////////////
     /////////////////////////////// POST ///////////////////////////////////////

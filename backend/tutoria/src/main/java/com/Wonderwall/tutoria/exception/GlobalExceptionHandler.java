@@ -39,15 +39,4 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.NOT_FOUND) // HTTP 404
                 .body(Map.of("erro", ex.getMessage()));
     }
-
-    // 4. Código de recuperação inválido/expirado -> HTTP 400
-    @ExceptionHandler(CodigoRecuperacaoInvalidoException.class)
-    public ResponseEntity<Map<String, String>> handleCodigoRecuperacaoInvalido(
-            CodigoRecuperacaoInvalidoException ex) {
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("erro", ex.getMessage()));
-    }
-
 }

@@ -36,7 +36,7 @@ public class TutorService {
             throw new RegraDeNegocioException("Email já cadastrado");
         }
 
-        // Validação de duplicidade de matrícula
+        //tutor tem matrícula
         if (userRepository.existsByMatricula(dadosTutor.matricula())) {
             throw new RegraDeNegocioException("Matrícula já cadastrada");
         }

@@ -3,6 +3,9 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
+import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.service.AuthService;
+import com.Wonderwall.tutoria.service.TokenService;
 import com.Wonderwall.tutoria.service.UsuarioService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,11 +50,14 @@ class UsuarioControllerTest {
     private static final UUID TEST_ID =
             UUID.fromString("00000000-0000-0000-0000-000000000001");
 
-    @Autowired
-    MockMvc mockMvc;
+    @Autowired MockMvc mockMvc;
 
-    @MockitoBean
-    UsuarioService usuarioService;
+    @MockitoBean UsuarioService usuarioService;
+    @MockitoBean AuthService authService;
+
+    // Precisa mockar essas dependencias por que o Bean do Security Filter sobe, mesmo no teste.
+    @MockitoBean TokenService tokenService;
+    @MockitoBean UserRepository userRepository;
 
     @BeforeEach
     void autenticar() {

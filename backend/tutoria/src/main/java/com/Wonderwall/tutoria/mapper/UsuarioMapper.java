@@ -19,13 +19,23 @@ import org.springframework.stereotype.Component;
 @Mapper(componentModel = "spring")
 public interface UsuarioMapper {
 
-    // Faz o MAP ignorar a senha e outros atributos
+    // Faz o MAP ignorar a senha e outros atributos para o ALUNO
     @Mapping(target = "senhaHash", ignore = true)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "tipo", ignore = true)
     @Mapping(target = "criadoEm", ignore = true)
     Usuario toEntity(AlunoRequestDTO dto);
+
+    @Mapping(target = "senhaHash", ignore = true)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "tipo", ignore = true)
+    @Mapping(target = "criadoEm", ignore = true)
     Usuario toEntity(TutorCadastroDTO dto);
+
+    @Mapping(target = "senhaHash", ignore = true)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "tipo", ignore = true)
+    @Mapping(target = "criadoEm", ignore = true)
     Usuario toEntity(AtualizacaoUsuarioDTO dto);
 
 

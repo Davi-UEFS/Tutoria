@@ -2,7 +2,9 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
+import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.AlunoService;
+import com.Wonderwall.tutoria.service.TokenService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,10 @@ class AlunoControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockitoBean AlunoService alunoService;
+
+    // Precisa mockar essas dependencias por que o Bean do Security Filter sobe, mesmo no teste.
+    @MockitoBean TokenService tokenService;
+    @MockitoBean UserRepository userRepository;
 
     private MockMultipartFile fotoValida() {
         return new MockMultipartFile("foto", "f.png", "image/png", new byte[]{1});
