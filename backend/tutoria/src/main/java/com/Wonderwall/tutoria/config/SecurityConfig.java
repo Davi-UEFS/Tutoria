@@ -53,11 +53,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         // Rotas de Autenticação da MAIN
-                        .requestMatchers("/api/auth/**", "/login").permitAll()
+                        .requestMatchers("/api/auth/login").permitAll()
 
                         // Rotas de Cadastro liberadas pela equipe
-                        .requestMatchers(HttpMethod.POST, "/api/alunos", "/api/alunos/**").permitAll()
-                        .requestMatchers("/api/admin/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios/alunos").permitAll()
 
                         // Permite ver o erro real no Postman (
                         .requestMatchers("/error").permitAll()
