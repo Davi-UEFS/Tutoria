@@ -2,6 +2,7 @@ package com.Wonderwall.tutoria.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -24,19 +25,37 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(erros);
     }
 
-    // 2. Trata erros de regra de negócio (como e-mail/matrícula duplicados) -> HTTP 409
+    // 2. Trata erros de regra de negócio -> HTTP 409
     @ExceptionHandler(RegraDeNegocioException.class)
     public ResponseEntity<Map<String, String>> handleRegraDeNegocio(RegraDeNegocioException ex) {
         return ResponseEntity
-                .status(HttpStatus.CONFLICT) // HTTP 409 para conflitos de dados como e-mail/matrícula duplicados
+                .status(HttpStatus.CONFLICT)
                 .body(Map.of("erro", ex.getMessage()));
     }
 
-    // 3. Trata erros de recurso não encontrado (como aluno não encontrado) -> HTTP 404
+    // 3. Trata erros de recurso não encontrado -> HTTP 404
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleResourceNotFound(ResourceNotFoundException ex) {
         return ResponseEntity
-                .status(HttpStatus.NOT_FOUND) // HTTP 404
+                .status(HttpStatus.NOT_FOUND)
                 .body(Map.of("erro", ex.getMessage()));
+    }
+
+    // 4. Código de recuperação inválido/expirado -> HTTP 400
+    @ExceptionHandler(CodigoRecuperacaoInvalidoException.class)
+    public ResponseEntity<Map<String, String>> handleCodigoRecuperacaoInvalido(
+            CodigoRecuperacaoInvalidoException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("erro", ex.getMessage()));
+    }
+
+    // 5. Falha de autenticação -> HTTP 401
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<Map<String, String>> handleBadCredentials(BadCredentialsException ex) {
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("erro", "Email ou senha inválidos"));
     }
 }
