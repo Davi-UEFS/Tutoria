@@ -1,10 +1,10 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.CodigoDTO;
 import com.Wonderwall.tutoria.dto.request.EmailDTO;
 import com.Wonderwall.tutoria.dto.request.NovaSenhaDTO;
 import com.Wonderwall.tutoria.entity.RecuperacaoSenha;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.exception.CodigoRecuperacaoInvalidoException;
 import com.Wonderwall.tutoria.repository.RecuperacaoSenhaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import lombok.AllArgsConstructor;
@@ -30,10 +30,8 @@ public class RecuperacaoSenhaService {
     Verifica se o email existe na base de dados pelo método do usuario repository
      */
     public void verificarEmail(EmailDTO dados) {
-        var usuario = userRepository.findByEmail(dados.email()).orElseThrow(() ->
-                new RuntimeException("E-mail não encontrado!"));
-
-        gerarEnviarCodigo(usuario);
+        userRepository.findByEmail(dados.email())
+                .ifPresent(this::gerarEnviarCodigo);
     }
 
     /*
@@ -57,11 +55,11 @@ public class RecuperacaoSenhaService {
         );
 
         recuperacao.setExpiracao(
-                LocalDateTime.now().plusMinutes(1)
+                LocalDateTime.now().plusMinutes(5)
         );
 
 
-        recuperacao.setCodigoVerificado(false);
+        recuperacao.setTentativas(0);
 
         recuperacaoSenhaRepository.save(recuperacao);
 
@@ -71,48 +69,49 @@ public class RecuperacaoSenhaService {
         );
     }
 
+    /*
+     * Valida o código de recuperação e, caso esteja correto,
+     * redefine a senha do usuário.
+     */
+    public void novaSenha(NovaSenhaDTO novaSenhaDTO) {
 
-    /*Nesse método a verificação do códgo é feita, para ver se está batendo com o gerado e se o código já foi expirado.
-    No front terá um botão pra reenviar código caso expire, aí vai gerar outro código*/
-    public void verificarCodigo(CodigoDTO codigoDTO) {
-        var usuario = userRepository.findByEmail(codigoDTO.email()).orElseThrow(() ->
-                new RuntimeException("E-mail não encontrado!"));
+        var usuario = userRepository.findByEmail(novaSenhaDTO.email())
+                .orElseThrow(() ->
+                        new CodigoRecuperacaoInvalidoException(
+                                "Código inválido ou expirado."
+                        ));
 
-        var recuperacao = recuperacaoSenhaRepository.findByUsuario(usuario).orElseThrow(
-                () ->
-                        new RuntimeException("Código não encontrado!")
-        );
-
+        var recuperacao = recuperacaoSenhaRepository
+                .findByUsuario(usuario)
+                .orElseThrow(() ->
+                        new CodigoRecuperacaoInvalidoException(
+                                "Código inválido ou expirado."
+                        ));
         if(LocalDateTime.now().isAfter(recuperacao.getExpiracao())) {
-            throw new RuntimeException("Código expirado!");
+            throw new CodigoRecuperacaoInvalidoException(
+                    "Código inválido ou expirado."
+            );
+        }
+
+        if(recuperacao.getTentativas() >= 5){
+            throw new CodigoRecuperacaoInvalidoException(
+                    "Código inválido ou expirado."
+            );
         }
 
         boolean codigoCorreto = passwordEncoder.matches(
-                String.valueOf(codigoDTO.codigo()),
+                String.valueOf(novaSenhaDTO.codigo()),
                 recuperacao.getCodigoHash()
         );
 
         if (!codigoCorreto) {
-            throw new RuntimeException("Código incorreto!");
+            recuperacao.setTentativas(recuperacao.getTentativas() + 1);
+            recuperacaoSenhaRepository.save(recuperacao);
+            throw new CodigoRecuperacaoInvalidoException(
+                    "Código inválido ou expirado."
+            );
         }
 
-        recuperacao.setCodigoVerificado(true);
-        recuperacaoSenhaRepository.save(recuperacao);
-    }
-//Após a verificação se o código enviado pelo usuário é o mesmo gerado, uma nova senha será criada.
-    public void novaSenha(NovaSenhaDTO novaSenhaDTO) {
-        var usuario = userRepository.findByEmail(novaSenhaDTO.email()).orElseThrow(() ->
-                new RuntimeException("E-mail não encontrado!"));
-
-        var recuperacao = recuperacaoSenhaRepository.findByUsuario(usuario).orElseThrow(
-                () ->
-                        new RuntimeException("Recuperação não encontrada!")
-        );
-
-
-        if (!recuperacao.isCodigoVerificado()) {
-            throw new RuntimeException("Código não verificado!");
-        }
 
         if(novaSenhaDTO.novaSenha().length() < 6) {
             throw new RuntimeException("Senha deve conter no minimo 6 caracteres!");
