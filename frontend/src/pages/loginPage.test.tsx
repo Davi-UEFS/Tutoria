@@ -31,7 +31,7 @@ describe('LoginPage (integração)', () => {
 
     it('faz login com sucesso, salva o token e navega para a home', async () => {
         server.use(
-            http.post('http://localhost:8080/auth/login', async () => {
+            http.post('http://localhost:8080/api/auth/login', async () => {
                 return HttpResponse.json({
                     token: 'token-jwt-teste',
                     nome: 'Davi Medeiros Rocha',
@@ -70,7 +70,7 @@ describe('LoginPage (integração)', () => {
 
     it('mostra mensagem de erro quando o backend rejeita as credenciais', async () => {
         server.use(
-            http.post('http://localhost:8080/auth/login', () => {
+            http.post('http://localhost:8080/api/auth/login', () => {
                 return HttpResponse.json(
                     { erro: 'E-mail ou senha incorretos.' },
                     { status: 401 },
@@ -149,7 +149,7 @@ describe('LoginPage (integração)', () => {
 
     it('mostra a mensagem retornada pelo backend quando ela estiver disponível', async () => {
         server.use(
-            http.post('http://localhost:8080/auth/login', () => {
+            http.post('http://localhost:8080/api/auth/login', () => {
                 return HttpResponse.json(
                     { erro: 'Conta desativada.' },
                     { status: 403 },
