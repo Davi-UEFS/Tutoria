@@ -1,8 +1,11 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
+import com.Wonderwall.tutoria.dto.request.LoginDTO;
 import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.AuthResponseDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
+import com.Wonderwall.tutoria.service.AuthService;
 import com.Wonderwall.tutoria.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -10,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,7 +28,6 @@ import java.util.UUID;
 class UsuarioController {
 
     private final UsuarioService usuarioService;
-
 
     // GET /api/usuarios/{id} - Retorna os dados do usuário pelo ID, com opção de incluir inativos
     @GetMapping("/{id}")
