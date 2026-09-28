@@ -28,17 +28,6 @@ import java.util.UUID;
 class UsuarioController {
 
     private final UsuarioService usuarioService;
-    private final AuthService authService;
-
-    //método de login
-    @PostMapping("/login")
-    public ResponseEntity<AuthResponseDTO> login(@RequestBody @Valid LoginDTO dadosLogin) {
-
-        AuthResponseDTO resposta = authService.autenticar(dadosLogin);
-        return ResponseEntity
-                .status(HttpStatus.OK)
-                .body(resposta);
-    }
 
     // GET /api/usuarios/{id} - Retorna os dados do usuário pelo ID, com opção de incluir inativos
     @GetMapping("/{id}")
