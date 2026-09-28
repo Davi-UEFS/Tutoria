@@ -36,11 +36,9 @@ public class TutorService {
             throw new RegraDeNegocioException("Email já cadastrado");
         }
 
-        //tutor não tem matrícula
-        if (dadosTutor.matricula() != null && !dadosTutor.matricula().isBlank()) {
-            if (userRepository.existsByMatricula(dadosTutor.matricula())) {
-                throw new RegraDeNegocioException("Matrícula já cadastrada");
-            }
+        //tutor tem matrícula
+        if (userRepository.existsByMatricula(dadosTutor.matricula())) {
+            throw new RegraDeNegocioException("Matrícula já cadastrada");
         }
 
         Usuario novoTutor = usuarioMapper.toEntity(dadosTutor);
