@@ -6,6 +6,10 @@ export interface LoginRequest {
     senha: string;
 }
 
+export interface RecuperacaoSenhaRequest {
+    email: string;
+}
+
 export interface AuthResponse {
     token: string;
     nome: string;
@@ -17,5 +21,8 @@ export const authService = {
     login: async (dados: LoginRequest): Promise<AuthResponse> => {
         const response = await api.post<AuthResponse>('/api/auth/login', dados);
         return response.data;
+    },
+    solicitarRecuperacao: async (dados: RecuperacaoSenhaRequest): Promise<void> => {
+        await api.post('/api/recuperacao-senha', dados);
     },
 };
