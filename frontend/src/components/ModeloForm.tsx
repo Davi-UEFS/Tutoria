@@ -150,10 +150,19 @@ export default function ModeloForm({
         }
 
         const criterioIncompleto = criterios.some(
-            (c) => !c.nome.trim() || !c.descricao.trim() || c.pesoPadrao === ''
+            (c) =>
+                !c.nome.trim() ||
+                !c.descricao.trim() ||
+                c.pesoPadrao === '' ||
+                !c.rubrica ||
+                !c.rubrica.p0.trim() ||
+                !c.rubrica.p25.trim() ||
+                !c.rubrica.p50.trim() ||
+                !c.rubrica.p75.trim() ||
+                !c.rubrica.p100.trim()
         );
         if (criterioIncompleto) {
-            newErrors.criterios = 'Todos os critérios devem ter nome, descrição e peso preenchidos.';
+            newErrors.criterios = 'Todos os critérios devem ter nome, descrição, peso e as cinco rubricas preenchidos.';
             isValid = false;
         } else if (somaPesos !== 100) {
             newErrors.criterios = `A soma dos pesos dos critérios deve ser exatamente 100% (atual: ${somaPesos}%).`;
