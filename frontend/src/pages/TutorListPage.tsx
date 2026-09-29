@@ -12,10 +12,10 @@ import {
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
-import {useNavigate} from 'react-router-dom';
-import {useState, useEffect} from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import TutorCardComponent from '../components/TutorCardComponent';
-import {excluirTutor, listarTutores, type Tutor} from '../services/tutorService';
+import { excluirTutor, listarTutores, type Tutor } from '../services/tutorService';
 
 
 
@@ -90,109 +90,113 @@ export default function TutorListPage() {
 
     return (
 
-            <Stack spacing={3}>
-                <Stack spacing={0.5}>
-                    <Typography variant="overline" color="primary" sx={{ fontWeight: "bold" }}>
-                        ADMINISTRADOR
-                    </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: "bold", color: "common.black" }}>
-                        Bom dia!
-                        {/*TODO: usar nome do usuário autenticado*/}
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: "grey.600" }}>
-                        Acompanhe a estrutura acadêmica e mantenha os modelos de avaliação claros e consistentes.
-                    </Typography>
-                </Stack>
-                {/* TODO: cards de estatística (Turmas, Modelos — fora de escopo) */}
-
-                {/* Navegação entre abas */}
-                <Tabs value={0} indicatorColor="primary" textColor="primary">
-                    <Tab label="Gerir tutores" value={0} />
-                    <Tab label="Modelos" value={1} disabled />
-                </Tabs>
-
-                <Button
-                    fullWidth
-                    variant={"contained"}
-                    color={"primary"}
-                    startIcon={<AddIcon />}
-                    onClick={() => navigate("/admin/tutores/novo")}
-                >
-                    Cadastrar novo tutor
-                </Button>
-
-                {/* Campo de Pesquisa */}
-                <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Pesquisar tutor..."
-                    slotProps={{
-                        input: {
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <SearchIcon color="action" />
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                />
-
-                {/* RENDERIZAÇÃO CONDICIONAL DA LISTA */}
-                {carregando ? (
-                    <CircularProgress />
-                ) : erro ? (
-                    <Alert severity="error">{erro}</Alert>
-                ) : tutores.length === 0 ? (
-                    <Typography variant="body2" color="textSecondary" align="center" sx={{ py: 2 }}>
-                        Nenhum tutor encontrado.
-                    </Typography>
-                ) : (
-                    <Stack spacing={2}>
-                        {tutores.map((tutor) => (
-                            <TutorCardComponent
-                                key={tutor.id}
-                                tutor={tutor}
-                                onDelete={ handleDelete}
-                            />
-                        ))}
-                    </Stack>
-                )}
-
-                {/* DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO */}
-                <Dialog
-                    open={Boolean(tutorExclusao)}
-                    onClose={handleCloseDialog}
-                    fullWidth
-                    maxWidth="xs"
-                >
-                    <DialogTitle sx={{ fontWeight: 'bold' }}>
-                        Confirmar exclusão
-                    </DialogTitle>
-                    <DialogContent>
-                        <Stack spacing={2}>
-                            {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
-                            <DialogContentText>
-                                Tem certeza que deseja excluir <strong>{tutorExclusao?.nome}</strong>? Esta ação não poderá ser desfeita.
-                            </DialogContentText>
-                        </Stack>
-                    </DialogContent>
-                    <DialogActions>
-                        <Button
-                            onClick={handleCloseDialog}
-                            disabled={excluindo}
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            onClick={handleConfirmDelete}
-                            color="error"
-                            variant="contained"
-                            disabled={excluindo}
-                        >
-                            {excluindo ? 'Excluindo...' : 'Excluir'}
-                        </Button>
-                    </DialogActions>
-                </Dialog>
+        <Stack spacing={3}>
+            <Stack spacing={0.5}>
+                <Typography variant="overline" color="primary" sx={{ fontWeight: "bold" }}>
+                    ADMINISTRADOR
+                </Typography>
+                <Typography variant="h5" sx={{ fontWeight: "bold", color: "common.black" }}>
+                    Bom dia!
+                    {/*TODO: usar nome do usuário autenticado*/}
+                </Typography>
+                <Typography variant="body2" sx={{ color: "grey.600" }}>
+                    Acompanhe a estrutura acadêmica e mantenha os modelos de avaliação claros e consistentes.
+                </Typography>
             </Stack>
+            {/* TODO: cards de estatística (Turmas, Modelos — fora de escopo) */}
+
+            {/* Navegação entre abas */}
+            <Tabs value={0} indicatorColor="primary" textColor="primary">
+                <Tab label="Gerir tutores" value={0} />
+                <Tab
+                    label="Modelos"
+                    value={1}
+                    onClick={() => navigate('/admin/modelos')}
+                />
+            </Tabs>
+
+            <Button
+                fullWidth
+                variant={"contained"}
+                color={"primary"}
+                startIcon={<AddIcon />}
+                onClick={() => navigate("/admin/tutores/novo")}
+            >
+                Cadastrar novo tutor
+            </Button>
+
+            {/* Campo de Pesquisa */}
+            <TextField
+                fullWidth
+                size="small"
+                placeholder="Pesquisar tutor..."
+                slotProps={{
+                    input: {
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon color="action" />
+                            </InputAdornment>
+                        ),
+                    },
+                }}
+            />
+
+            {/* RENDERIZAÇÃO CONDICIONAL DA LISTA */}
+            {carregando ? (
+                <CircularProgress />
+            ) : erro ? (
+                <Alert severity="error">{erro}</Alert>
+            ) : tutores.length === 0 ? (
+                <Typography variant="body2" color="textSecondary" align="center" sx={{ py: 2 }}>
+                    Nenhum tutor encontrado.
+                </Typography>
+            ) : (
+                <Stack spacing={2}>
+                    {tutores.map((tutor) => (
+                        <TutorCardComponent
+                            key={tutor.id}
+                            tutor={tutor}
+                            onDelete={handleDelete}
+                        />
+                    ))}
+                </Stack>
+            )}
+
+            {/* DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO */}
+            <Dialog
+                open={Boolean(tutorExclusao)}
+                onClose={handleCloseDialog}
+                fullWidth
+                maxWidth="xs"
+            >
+                <DialogTitle sx={{ fontWeight: 'bold' }}>
+                    Confirmar exclusão
+                </DialogTitle>
+                <DialogContent>
+                    <Stack spacing={2}>
+                        {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
+                        <DialogContentText>
+                            Tem certeza que deseja excluir <strong>{tutorExclusao?.nome}</strong>? Esta ação não poderá ser desfeita.
+                        </DialogContentText>
+                    </Stack>
+                </DialogContent>
+                <DialogActions>
+                    <Button
+                        onClick={handleCloseDialog}
+                        disabled={excluindo}
+                    >
+                        Cancelar
+                    </Button>
+                    <Button
+                        onClick={handleConfirmDelete}
+                        color="error"
+                        variant="contained"
+                        disabled={excluindo}
+                    >
+                        {excluindo ? 'Excluindo...' : 'Excluir'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </Stack>
     );
 }

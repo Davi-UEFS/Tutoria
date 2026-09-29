@@ -7,6 +7,11 @@ import LoginPage from "./pages/loginPage";
 import LayoutComponent from './components/LayoutComponent.tsx';
 import { EditarAluno } from "./pages/editarAluno.tsx";
 
+{/*Páginas Relacionados com o Modelo Estrutural (Admin)*/ }
+import ModeloListPage from './pages/ModeloListPage';
+import ModeloCreatePage from './pages/ModeloCreatePage';
+import ModeloEditPage from './pages/ModeloEditPage';
+
 
 export default function App() {
     return(
@@ -19,8 +24,16 @@ export default function App() {
             <Route path="/editar/:id" element={<EditarAluno />} />
 
 			<Route element={<LayoutComponent />}>
-				<Route path={"/admin/tutores"} element={<TutorListPage />} />
-				<Route path={"/admin/tutores/novo"} element={<TutorCreatePage />} />
+				                {/*Páginas Relacionados com o Tutor (Admin)*/}
+                <Route path={"/admin/tutores"} element={<TutorListPage />} />
+                <Route path={"/admin/tutores/novo"} element={<TutorCreatePage />} />
+
+
+                {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/}
+                <Route path="/admin/modelos" element={<ModeloListPage />} />
+                <Route path="/admin/modelos/novo" element={<ModeloCreatePage />} />
+                <Route path="/admin/modelos/editar/:id" element={<ModeloEditPage />} />
+                
 			</Route>
         </Routes>
     );
