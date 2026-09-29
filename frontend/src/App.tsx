@@ -6,7 +6,7 @@ import TutorListPage from './pages/TutorListPage';
 import LoginPage from "./pages/loginPage";
 import LayoutComponent from './components/LayoutComponent.tsx';
 import { EditarAluno } from "./pages/editarAluno.tsx";
-import RecuperarSenhaPage from "./pages/recuperarSenhaPage";
+import RecuperarSenhaPage from "./pages/RecuperarSenhaPage";
 
 
 
