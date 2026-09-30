@@ -9,12 +9,16 @@ import {
 
 import MenuIcon from '@mui/icons-material/Menu';
 
+import { useNavigate } from 'react-router-dom';
+
 import Logo from '../../../components/VerticalLogo';
 import ActionButton from './ActionButton';
 import NavDrawer from './NavDrawer';
 
 const PageHeader = () => {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const navigate = useNavigate();
 
   return (
     <>
@@ -32,15 +36,12 @@ const PageHeader = () => {
         <Toolbar
           sx={{
             justifyContent: 'space-between',
-
             px: {
               xs: 2,
               sm: 3,
               md: 6,
             },
-
             py: 1.5,
-
             minHeight: {
               xs: 56,
               md: 72,
@@ -79,12 +80,14 @@ const PageHeader = () => {
                   borderRadius: 999,
                   px: 3,
                 }}
+                onClick={() => navigate('/login')}
               >
                 Entrar
               </Button>
 
               <ActionButton
                 label="Comece agora"
+                onClick={() => navigate('/cadastro')}
               />
             </Stack>
 

@@ -242,41 +242,7 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
               borderColor: 'rgba(255,255,255,0.15)',
             }}
           />
-
-          <Stack
-            spacing={1.5}
-            sx={{
-              p: 2,
-            }}
-          >
-            <Button
-              variant="outlined"
-              fullWidth
-              onClick={onClose}
-              sx={{
-                height: 46,
-                borderRadius: 999,
-
-                color: '#FFFFFF',
-                borderColor: '#FFFFFF',
-
-                fontWeight: 600,
-
-                '&:hover': {
-                  borderColor: '#FFFFFF',
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                },
-              }}
-            >
-              Entrar
-            </Button>
-
-            <ActionButton
-              label="Comece agora"
-              fullWidth
-              onClick={onClose}
-            />
-          </Stack>
+          
         </Box>
       </Box>
     </Drawer>
