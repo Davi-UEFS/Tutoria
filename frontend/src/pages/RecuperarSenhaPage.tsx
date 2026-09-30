@@ -3,8 +3,12 @@ import AppScreenHeader from "../components/common/AppScreenHeader";
 import CustomInput from "../components/CustomInput";
 import { useState } from "react";
 import { authService } from "../services/authService";
+import { useNavigate } from "react-router-dom";
+
 
 export default function RecuperarSenhaPage() {
+
+    const navigate = useNavigate();
     const [email, setEmail] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -25,6 +29,10 @@ export default function RecuperarSenhaPage() {
             await authService.solicitarRecuperacao({
                 email: email.trim(),
             });
+
+            sessionStorage.setItem("recuperacaoEmail", email.trim());
+
+            navigate("/redefinir-senha");
         } catch (error) {
             setErrorMessage("Não foi possível solicitar a recuperação.");
         }
