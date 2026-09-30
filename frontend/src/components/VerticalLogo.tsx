@@ -14,7 +14,7 @@ export default function VerticalLogo({
   return (
     <img
       src={vertical_logo}
-      alt="Tutoria Logo"
+      alt="Tutoria Logo Vertical"
       width={width}
       height={height}
       className={className}
