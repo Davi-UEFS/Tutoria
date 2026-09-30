@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Box, Card, Stack, Typography } from '@mui/material';
 
 export interface FeatureCardProps {

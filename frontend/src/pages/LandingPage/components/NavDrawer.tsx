@@ -62,7 +62,7 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
       anchor="right"
       open={open}
       onClose={onClose}
-      slotProps={{
+      PaperProps={{
         sx: {
           width: { xs: 320, sm: 380 },
           backgroundColor: '#056AB5',
