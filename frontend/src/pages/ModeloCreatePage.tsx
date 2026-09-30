@@ -32,7 +32,7 @@ export default function ModeloCreatePage() {
     return (
         <Stack spacing={3}>
             {/* Cabeçalho alinhado ao centro vertical exato */}
-            <Stack direction="row" alignItems="center" spacing={1}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <IconButton
                     onClick={() => navigate('/admin/modelos')}
                     color="primary"

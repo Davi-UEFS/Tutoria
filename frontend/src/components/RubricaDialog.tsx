@@ -68,7 +68,7 @@ export default function RubricaDialog({
             onClose={onClose}
             fullWidth
             maxWidth="xs"
-            PaperProps={{ sx: { borderRadius: 3, p: 1 } }}
+            slotProps={{ paper: { sx: { borderRadius: 3, p: 1 } } }}
         >
             <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
                 <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>

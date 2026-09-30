@@ -349,7 +349,7 @@ export default function ModeloForm({
                 onClose={() => setIndiceExclusao(null)}
                 fullWidth
                 maxWidth="xs"
-                PaperProps={{ sx: { borderRadius: 3 } }}
+                slotProps={{ paper: { sx: { borderRadius: 3 } } }}
             >
                 <DialogTitle sx={{ fontWeight: 'bold' }}>
                     Confirmar exclusão

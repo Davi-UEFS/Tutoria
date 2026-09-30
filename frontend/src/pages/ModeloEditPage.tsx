@@ -26,7 +26,11 @@ export default function ModeloEditPage() {
                 setCarregando(true);
                 setErro(null);
                 const dados = await buscarModeloPorId(id);
-                setModelo(dados);
+                setModelo({
+                    nome: dados.nome,
+                    codigoDisciplina: dados.codigoDisciplina,
+                    criterios: dados.criterios ?? []
+                });
             } catch (err: unknown) {
                 if (err instanceof Error) {
                     setErro(err.message);
@@ -72,7 +76,7 @@ export default function ModeloEditPage() {
     return (
         <Stack spacing={3}>
             {/* Cabeçalho alinhado ao centro vertical exato */}
-            <Stack direction="row" alignItems="center" spacing={1}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <IconButton
                     onClick={() => navigate('/admin/modelos')}
                     color="primary"

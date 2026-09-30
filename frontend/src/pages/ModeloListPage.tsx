@@ -109,7 +109,7 @@ export default function ModeloListPage() {
 
             {/* Renderização condicional dos estados */}
             {carregando ? (
-                <Stack alignItems="center" sx={{ py: 4 }}>
+                <Stack sx={{ alignItems: 'center', py: 4 }}>
                     <CircularProgress />
                 </Stack>
             ) : erro ? (

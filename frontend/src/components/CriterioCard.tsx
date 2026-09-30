@@ -102,7 +102,7 @@ export default function CriterioCard({
                     </Box>
 
                     {/* Inputs de Nome e Peso alinhados horizontalmente */}
-                    <Stack direction="row" spacing={2} alignItems="flex-start">
+                    <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start' }}>
                         <Stack spacing={0.5} sx={{ flex: 1 }}>
                             <Typography
                                 variant="caption"
@@ -188,7 +188,7 @@ export default function CriterioCard({
                     </Stack>
 
                     {/* Botão de Rubrica e Status com dimensões equivalentes */}
-                    <Stack direction="row" spacing={1.5} alignItems="center">
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                         <Button
                             variant="contained"
                             color="primary"
