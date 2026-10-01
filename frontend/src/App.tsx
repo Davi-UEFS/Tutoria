@@ -8,11 +8,13 @@ import LayoutComponent from './components/LayoutComponent.tsx';
 import { EditarAluno } from "./pages/editarAluno.tsx";
 import RecuperarSenhaPage from "./pages/RecuperarSenhaPage";
 import RedefinirSenhaPage from "./pages/redefinirSenhaPage";
+import LandingPage from "./pages/LandingPage/page.tsx";
 
 
 export default function App() {
     return(
         <Routes>
+            <Route path="/home" element={<LandingPage />} />
             <Route path="/" element={<Page />} />
             <Route path={"/login"} element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
