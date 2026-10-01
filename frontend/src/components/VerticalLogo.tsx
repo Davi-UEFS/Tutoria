@@ -6,8 +6,11 @@ type LogoProps = {
   className?: string;
 };
 
-export default function VerticalLogo({ height = 53, width = 247, className = '' }: LogoProps) {
-
+export default function VerticalLogo({
+  height = 53,
+  width = 247,
+  className = '',
+}: LogoProps) {
   return (
     <img
       src={vertical_logo}
@@ -16,6 +19,10 @@ export default function VerticalLogo({ height = 53, width = 247, className = '' 
       height={height}
       className={className}
       loading="eager"
+      style={{
+        display: 'block',
+        objectFit: 'contain',
+      }}
     />
   );
 }
