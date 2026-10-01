@@ -1,19 +1,7 @@
-import {
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
-
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-
 import { describe, it, expect } from 'vitest';
-
-import {
-  MemoryRouter,
-  Routes,
-  Route,
-} from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 import LandingPage from './page';
 
@@ -41,19 +29,18 @@ describe('LandingPage (Integração)', () => {
   it('deve navegar para cadastro ao clicar no botão do Hero', async () => {
     const user = userEvent.setup();
 
-    // 0 = Header, 1 = HeroSection, 2 = NavDrawer
-    const botoescomecaragora = [0, 1];
+    renderPagina();
 
-    const hero = document.querySelector('#inicio');
+    const botoesCadastro = screen.getAllByRole('button', {
+      name: /comece agora/i,
+    });
 
-            // Busca todos os botões "Comece agora" visíveis no DOM
-            // Pelo que vi, o JSDOM não enxerga CSS, então fica tudo renderizado, mesmo que devesse estar ocultado.
-            const botoesCadastro = await screen.findAllByRole('button', { name: /Comece agora/i });
+    const botaoHero = botoesCadastro[0];
 
-    await user.click(botaoLogin);
+    await user.click(botaoHero);
 
     expect(
-      await screen.findByTestId('pagina-login')
+      await screen.findByTestId('pagina-cadastro')
     ).toBeInTheDocument();
   });
 
@@ -62,31 +49,19 @@ describe('LandingPage (Integração)', () => {
 
     renderPagina();
 
-    const botoesEntrar = screen.getAllByRole(
-      'button',
-      {
-        name: /entrar/i,
-      }
-    );
+    const botaoEntrar = screen.getByRole('button', {
+      name: /entrar/i,
+    });
 
-<<<<<<< HEAD
-    it('deve navegar para a tela de login ao clicar no botão do header', async ()  => {
-        const user = userEvent.setup();
-        renderPagina();
-
-        const botaoEntrar = await screen.getByRole('button', { name: /Entrar/i });
-        await user.click(botaoEntrar);
-=======
-    await user.click(botoesEntrar[0]);
+    await user.click(botaoEntrar);
 
     expect(
       await screen.findByTestId('pagina-login')
     ).toBeInTheDocument();
   });
 
-  it('deve abrir o menu lateral ao clicar no botão hamburguer', async () => {
+  it('deve abrir o menu lateral', async () => {
     const user = userEvent.setup();
->>>>>>> 0818a7a (fix: update test and errors)
 
     renderPagina();
 
@@ -114,12 +89,9 @@ describe('LandingPage (Integração)', () => {
       })
     );
 
-    const botaoFechar = await screen.findByRole(
-      'button',
-      {
-        name: /fechar menu/i,
-      }
-    );
+    const botaoFechar = await screen.findByRole('button', {
+      name: /fechar menu/i,
+    });
 
     await user.click(botaoFechar);
 
