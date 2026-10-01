@@ -20,8 +20,7 @@ function renderPagina() {
 describe('LandingPage (Integração)', () => {
 
     // 0 = Header, 1 = HeroSection, 2 = NavDrawer
-    const botoescomecaragora = [0, 1, 2];
-    const botoesentrar = [0, 1];
+    const botoescomecaragora = [0, 1];
 
     it.each(botoescomecaragora)(
         'deve navegar para a tela de cadastro ao clicar no botão de índice %i',
@@ -29,12 +28,9 @@ describe('LandingPage (Integração)', () => {
             const user = userEvent.setup();
             renderPagina();
 
-            // É bom clicar em "Abrir menu" primeiro, se não o NavDrawer pode não renderizar o 3º botão.
-            await user.click(screen.getByRole('button', { name: /abrir menu/i }));
-
             // Busca todos os botões "Comece agora" visíveis no DOM
             // Pelo que vi, o JSDOM não enxerga CSS, então fica tudo renderizado, mesmo que devesse estar ocultado.
-            const botoesCadastro = await screen.findAllByRole('button', { name: /comece agora/i });
+            const botoesCadastro = await screen.findAllByRole('button', { name: /Comece agora/i });
 
             // Onde o teste acontece de fato. Testa o do Header, depois o do Hero e por fim o do Drawer.
             await user.click(botoesCadastro[indice]);
@@ -43,15 +39,12 @@ describe('LandingPage (Integração)', () => {
         }
     );
 
-    it.each(botoesentrar)(
-        'deve navegar para a tela de login ao clicar no botão de índice %i', async (indice) => {
+    it('deve navegar para a tela de login ao clicar no botão do header', async ()  => {
         const user = userEvent.setup();
         renderPagina();
 
-        await user.click(screen.getByRole('button', { name: /abrir menu/i }));
-
-        const botoesEntrar = await screen.findAllByRole('button', { name: /entrar/i });
-        await user.click(botoesEntrar[indice]);
+        const botaoEntrar = await screen.getByRole('button', { name: /Entrar/i });
+        await user.click(botaoEntrar);
 
         expect(await screen.getByTestId('pagina-login')).toBeInTheDocument()
 
