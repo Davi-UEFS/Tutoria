@@ -28,7 +28,7 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         String senhaHash = passwordEncoder.encode("12345678");
 
-        criarSeNaoExistir("Administrador", "admin@email.com", null, Role.ADMIN, senhaHash);
+        criarSeNaoExistir("Administrador", "admin@uefs.br", null, Role.ADMIN, senhaHash);
 
         // Nomes dos integrantes: minúsculos e sem acento, pois viram o e-mail
         List<String> integrantes = List.of(
@@ -38,9 +38,10 @@ public class DataInitializer implements CommandLineRunner {
 
         int mat = 24111000;
         for (String nome : integrantes) {
+
             criarSeNaoExistir(
                     nome.toUpperCase(),
-                    nome + "@email.com",
+                    nome.toLowerCase() + "@uefs.br",
                     String.valueOf(mat++),
                     Role.ALUNO,
                     senhaHash
