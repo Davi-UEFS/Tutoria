@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import {
   Box,
-  Button,
   Divider,
   Drawer,
   IconButton,
@@ -19,7 +18,6 @@ import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import InfoRoundedIcon from '@mui/icons-material/InfoRounded';
 
-import ActionButton from './ActionButton';
 
 interface NavDrawerProps {
   open: boolean;
