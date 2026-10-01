@@ -18,7 +18,6 @@ import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import InfoRoundedIcon from '@mui/icons-material/InfoRounded';
 
-
 interface NavDrawerProps {
   open: boolean;
   onClose: () => void;
@@ -62,7 +61,10 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
       onClose={onClose}
       PaperProps={{
         sx: {
-          width: { xs: 320, sm: 380 },
+          width: {
+            xs: 320,
+            sm: 380,
+          },
           backgroundColor: '#056AB5',
           color: '#FFFFFF',
           overflow: 'auto',
@@ -73,14 +75,13 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
         role="presentation"
         sx={{
           width: '100%',
-          height: '100%',
+          minHeight: '100%',
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'visible',
           backgroundColor: '#056AB5',
         }}
       >
-        {/* HEADER */}
+        {/* Cabeçalho */}
         <Stack
           direction="row"
           alignItems="center"
@@ -113,7 +114,7 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
           }}
         />
 
-        {/* MENU */}
+        {/* Links de navegação */}
         <List
           disablePadding
           sx={{
@@ -137,45 +138,27 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
                 onClick={() => handleNavigation(link.href)}
                 sx={{
                   position: 'relative',
-
-                  /* Tamanho fixo */
                   height: 64,
                   minHeight: 64,
                   maxHeight: 64,
-
-                  /* Item normal fica recuado */
                   width: 'calc(100% - 24px)',
                   ml: '24px',
-
-                  /* Formato */
                   borderRadius: '36px 0 0 36px',
-
-                  /* Conteúdo */
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'flex-start',
-
                   px: 3,
                   gap: 1.5,
-
-                  /* Cores */
                   color: '#FFFFFF',
                   backgroundColor: 'rgba(255,255,255,0.12)',
-
-                  /* Animação */
                   transition:
                     'left 300ms ease, width 300ms ease, background-color 300ms ease, box-shadow 300ms ease',
 
-                  /* Ativo */
                   ...(isActive && {
                     left: '-24px',
                     width: 'calc(100% + 24px)',
-
                     backgroundColor: '#1298F3',
-
-                    boxShadow:
-                      '0 6px 14px rgba(0, 0, 0, 0.18)',
-
+                    boxShadow: '0 6px 14px rgba(0, 0, 0, 0.18)',
                     zIndex: 2,
 
                     '&:hover': {
@@ -188,13 +171,11 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
                   },
                 }}
               >
-                {/* ÍCONE */}
                 <ListItemIcon
                   sx={{
                     minWidth: 32,
                     width: 32,
                     color: '#FFFFFF',
-
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -207,7 +188,6 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
                   {link.icon}
                 </ListItemIcon>
 
-                {/* TEXTO */}
                 <ListItemText
                   primary={link.label}
                   slotProps={{
@@ -229,18 +209,13 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
           })}
         </List>
 
-        {/* AÇÕES */}
-        <Box
-          sx={{
-            flexShrink: 0,
-          }}
-        >
+        {/* Rodapé */}
+        <Box sx={{ flexShrink: 0 }}>
           <Divider
             sx={{
               borderColor: 'rgba(255,255,255,0.15)',
             }}
           />
-          
         </Box>
       </Box>
     </Drawer>
