@@ -7,15 +7,20 @@ import com.Wonderwall.tutoria.dto.response.CriterioModeloResponseDTO;
 import com.Wonderwall.tutoria.dto.response.ModeloCadastroResponseDTO;
 import com.Wonderwall.tutoria.dto.response.RubricaModeloResponseDTO;
 import com.Wonderwall.tutoria.entity.CriterioModelo;
+import com.Wonderwall.tutoria.entity.ModeloEstrutural;
 import com.Wonderwall.tutoria.entity.RubricaModelo;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
-import com.Wonderwall.tutoria.repository.CriterioModeloRepository;
+import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
+import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 @Service
@@ -24,32 +29,86 @@ public class ModeloService {
 
     private static final BigDecimal CEM = new BigDecimal("100.00");
 
-    private final CriterioModeloRepository criterioModeloRepository;
+    private final ModeloEstruturalRepository modeloEstruturalRepository;
 
     @Transactional
     public ModeloCadastroResponseDTO cadastrarModelo(ModeloCadastroDTO dados) {
         String codigoDisciplina = dados.codigoDisciplina().trim();
 
-        if (criterioModeloRepository.existsByCodigoDisciplinaIgnoreCase(codigoDisciplina)) {
+        if (modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCase(codigoDisciplina)) {
             throw new RegraDeNegocioException("Já existe um modelo cadastrado para esta disciplina");
         }
 
         validarSomaDosPesos(dados.criterios());
 
-        List<CriterioModelo> criterios = IntStream.range(0, dados.criterios().size())
-                .mapToObj(indice -> criarCriterio(
-                        dados.criterios().get(indice),
-                        codigoDisciplina,
-                        indice + 1
-                ))
-                .toList();
+        ModeloEstrutural modelo = new ModeloEstrutural();
+        preencherModelo(modelo, dados, codigoDisciplina);
 
-        List<CriterioModelo> criteriosSalvos = criterioModeloRepository.saveAll(criterios);
+        return paraResponse(modeloEstruturalRepository.save(modelo));
+    }
 
-        return new ModeloCadastroResponseDTO(
-                codigoDisciplina,
-                criteriosSalvos.stream().map(this::paraResponse).toList()
-        );
+    @Transactional(readOnly = true)
+    public Page<ModeloCadastroResponseDTO> listarModelos(String termo, Pageable pageable) {
+        Page<ModeloEstrutural> modelos;
+
+        if (termo == null || termo.isBlank()) {
+            modelos = modeloEstruturalRepository.findAll(pageable);
+        } else {
+            String termoNormalizado = termo.trim();
+            modelos = modeloEstruturalRepository
+                    .findByNomeContainingIgnoreCaseOrCodigoDisciplinaContainingIgnoreCase(
+                            termoNormalizado,
+                            termoNormalizado,
+                            pageable
+                    );
+        }
+
+        return modelos.map(this::paraResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public ModeloCadastroResponseDTO buscarModeloPorId(UUID id) {
+        return paraResponse(buscarEntidadePorId(id));
+    }
+
+    @Transactional
+    public ModeloCadastroResponseDTO atualizarModelo(UUID id, ModeloCadastroDTO dados) {
+        ModeloEstrutural modelo = buscarEntidadePorId(id);
+        String codigoDisciplina = dados.codigoDisciplina().trim();
+
+        if (modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCaseAndIdNot(codigoDisciplina, id)) {
+            throw new RegraDeNegocioException("Já existe um modelo cadastrado para esta disciplina");
+        }
+
+        validarSomaDosPesos(dados.criterios());
+        preencherModelo(modelo, dados, codigoDisciplina);
+
+        return paraResponse(modeloEstruturalRepository.save(modelo));
+    }
+
+    @Transactional
+    public void excluirModelo(UUID id) {
+        ModeloEstrutural modelo = buscarEntidadePorId(id);
+        modeloEstruturalRepository.delete(modelo);
+    }
+
+    private ModeloEstrutural buscarEntidadePorId(UUID id) {
+        return modeloEstruturalRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Modelo estrutural não encontrado"));
+    }
+
+    private void preencherModelo(
+            ModeloEstrutural modelo,
+            ModeloCadastroDTO dados,
+            String codigoDisciplina
+    ) {
+        modelo.setNome(dados.nome().trim());
+        modelo.setCodigoDisciplina(codigoDisciplina);
+        modelo.getCriterios().clear();
+
+        IntStream.range(0, dados.criterios().size())
+                .mapToObj(indice -> criarCriterio(dados.criterios().get(indice), indice + 1))
+                .forEach(modelo::adicionarCriterio);
     }
 
     private void validarSomaDosPesos(List<CriterioModeloCadastroDTO> criterios) {
@@ -64,11 +123,9 @@ public class ModeloService {
 
     private CriterioModelo criarCriterio(
             CriterioModeloCadastroDTO dados,
-            String codigoDisciplina,
             int ordem
     ) {
         CriterioModelo criterio = new CriterioModelo();
-        criterio.setCodigoDisciplina(codigoDisciplina);
         criterio.setNomeCriterio(dados.nome().trim());
         criterio.setDescricaoBase(dados.descricao().trim());
         criterio.setPesoPadrao(dados.pesoPadrao());
@@ -100,23 +157,45 @@ public class ModeloService {
         criterio.adicionarRubrica(rubrica);
     }
 
-    private CriterioModeloResponseDTO paraResponse(CriterioModelo criterio) {
-        List<RubricaModeloResponseDTO> rubricas = criterio.getRubricas().stream()
-                .map(rubrica -> new RubricaModeloResponseDTO(
-                        rubrica.getId(),
-                        rubrica.getNivelOrdem(),
-                        rubrica.getDescricaoPadrao(),
-                        rubrica.getPercentual()
-                ))
+    private ModeloCadastroResponseDTO paraResponse(ModeloEstrutural modelo) {
+        List<CriterioModeloResponseDTO> criterios = modelo.getCriterios().stream()
+                .map(this::paraCriterioResponse)
                 .toList();
 
+        return new ModeloCadastroResponseDTO(
+                modelo.getId(),
+                modelo.getNome(),
+                modelo.getCodigoDisciplina(),
+                criterios,
+                criterios.size()
+        );
+    }
+
+    private CriterioModeloResponseDTO paraCriterioResponse(CriterioModelo criterio) {
         return new CriterioModeloResponseDTO(
                 criterio.getId(),
                 criterio.getNomeCriterio(),
                 criterio.getPesoPadrao(),
                 criterio.getDescricaoBase(),
-                criterio.getOrdem(),
-                rubricas
+                paraRubricaResponse(criterio.getRubricas())
         );
+    }
+
+    private RubricaModeloResponseDTO paraRubricaResponse(List<RubricaModelo> rubricas) {
+        return new RubricaModeloResponseDTO(
+                descricaoDaRubrica(rubricas, 1),
+                descricaoDaRubrica(rubricas, 2),
+                descricaoDaRubrica(rubricas, 3),
+                descricaoDaRubrica(rubricas, 4),
+                descricaoDaRubrica(rubricas, 5)
+        );
+    }
+
+    private String descricaoDaRubrica(List<RubricaModelo> rubricas, int nivelOrdem) {
+        return rubricas.stream()
+                .filter(rubrica -> rubrica.getNivelOrdem().equals(nivelOrdem))
+                .findFirst()
+                .map(RubricaModelo::getDescricaoPadrao)
+                .orElseThrow(() -> new IllegalStateException("Rubrica obrigatória não encontrada"));
     }
 }

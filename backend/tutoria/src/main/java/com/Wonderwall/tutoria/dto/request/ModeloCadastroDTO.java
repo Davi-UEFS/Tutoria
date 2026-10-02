@@ -8,6 +8,7 @@ import java.util.List;
 
 public record ModeloCadastroDTO(
 
+        @NotBlank(message = "O nome do modelo é obrigatório")
         String nome,
 
         @NotBlank(message = "O código da disciplina é obrigatório")

@@ -1,7 +1,6 @@
 package com.Wonderwall.tutoria.dto.response;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.UUID;
 
 public record CriterioModeloResponseDTO(
@@ -9,7 +8,6 @@ public record CriterioModeloResponseDTO(
         String nome,
         BigDecimal pesoPadrao,
         String descricao,
-        Integer ordem,
-        List<RubricaModeloResponseDTO> rubricas
+        RubricaModeloResponseDTO rubrica
 ) {
 }

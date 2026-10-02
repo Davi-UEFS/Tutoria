@@ -3,9 +3,10 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.request.CriterioModeloCadastroDTO;
 import com.Wonderwall.tutoria.dto.request.ModeloCadastroDTO;
 import com.Wonderwall.tutoria.dto.request.RubricaModeloCadastroDTO;
-import com.Wonderwall.tutoria.entity.CriterioModelo;
+import com.Wonderwall.tutoria.entity.ModeloEstrutural;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
-import com.Wonderwall.tutoria.repository.CriterioModeloRepository;
+import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
+import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -15,6 +16,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,39 +33,39 @@ class ModeloServiceTest {
     private static final String DISCIPLINA = "EXA616 - EMPREENDEDORISMO";
 
     @Mock
-    CriterioModeloRepository criterioModeloRepository;
+    ModeloEstruturalRepository modeloEstruturalRepository;
 
     @InjectMocks
     ModeloService modeloService;
 
     @Test
     void deveCadastrarModeloComCriteriosERubricas() {
-        ModeloCadastroDTO dados = modeloValido();
+        when(modeloEstruturalRepository.save(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
 
-        when(criterioModeloRepository.saveAll(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
+        var resposta = modeloService.cadastrarModelo(modeloValido());
 
-        var resposta = modeloService.cadastrarModelo(dados);
+        ArgumentCaptor<ModeloEstrutural> modeloCaptor = ArgumentCaptor.forClass(ModeloEstrutural.class);
+        verify(modeloEstruturalRepository).save(modeloCaptor.capture());
 
-        ArgumentCaptor<List<CriterioModelo>> criteriosCaptor = ArgumentCaptor.forClass(List.class);
-        verify(criterioModeloRepository).saveAll(criteriosCaptor.capture());
-
-        List<CriterioModelo> criterios = criteriosCaptor.getValue();
-        assertEquals(2, criterios.size());
-        assertEquals(DISCIPLINA, criterios.get(0).getCodigoDisciplina());
-        assertEquals("Participação", criterios.get(0).getNomeCriterio());
-        assertEquals(1, criterios.get(0).getOrdem());
-        assertTrue(criterios.get(0).isAtivo());
-        assertEquals(5, criterios.get(0).getRubricas().size());
-        assertEquals(new BigDecimal("0"), criterios.get(0).getRubricas().get(0).getPercentual());
-        assertEquals(new BigDecimal("100.00"), criterios.get(0).getRubricas().get(4).getPercentual());
-        assertEquals(criterios.get(0), criterios.get(0).getRubricas().get(0).getCriterioModelo());
+        ModeloEstrutural modelo = modeloCaptor.getValue();
+        assertEquals("Modelo padrão", modelo.getNome());
+        assertEquals(DISCIPLINA, modelo.getCodigoDisciplina());
+        assertEquals(2, modelo.getCriterios().size());
+        assertEquals("Participação", modelo.getCriterios().getFirst().getNomeCriterio());
+        assertEquals(1, modelo.getCriterios().getFirst().getOrdem());
+        assertTrue(modelo.getCriterios().getFirst().isAtivo());
+        assertEquals(5, modelo.getCriterios().getFirst().getRubricas().size());
+        assertEquals(new BigDecimal("0"), modelo.getCriterios().getFirst().getRubricas().getFirst().getPercentual());
+        assertEquals(new BigDecimal("100.00"), modelo.getCriterios().getFirst().getRubricas().getLast().getPercentual());
+        assertEquals(modelo, modelo.getCriterios().getFirst().getModeloEstrutural());
         assertEquals(DISCIPLINA, resposta.codigoDisciplina());
-        assertEquals(2, resposta.criterios().size());
+        assertEquals(2, resposta.quantidadeCriterios());
+        assertEquals("Não atende", resposta.criterios().getFirst().rubrica().p0());
     }
 
     @Test
     void naoDeveCadastrarSegundoModeloParaMesmaDisciplina() {
-        when(criterioModeloRepository.existsByCodigoDisciplinaIgnoreCase(DISCIPLINA)).thenReturn(true);
+        when(modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCase(DISCIPLINA)).thenReturn(true);
 
         RegraDeNegocioException exception = assertThrows(
                 RegraDeNegocioException.class,
@@ -70,18 +73,41 @@ class ModeloServiceTest {
         );
 
         assertEquals("Já existe um modelo cadastrado para esta disciplina", exception.getMessage());
-        verify(criterioModeloRepository, never()).saveAll(any());
+        verify(modeloEstruturalRepository, never()).save(any());
+    }
+
+    @Test
+    void deveAtualizarModeloExistente() {
+        UUID id = UUID.randomUUID();
+        ModeloEstrutural existente = new ModeloEstrutural();
+        existente.setId(id);
+        existente.setNome("Modelo antigo");
+        existente.setCodigoDisciplina(DISCIPLINA);
+        when(modeloEstruturalRepository.findById(id)).thenReturn(Optional.of(existente));
+        when(modeloEstruturalRepository.save(existente)).thenReturn(existente);
+
+        var resposta = modeloService.atualizarModelo(id, modeloValido());
+
+        assertEquals("Modelo padrão", existente.getNome());
+        assertEquals(2, existente.getCriterios().size());
+        assertEquals(id, resposta.id());
+        verify(modeloEstruturalRepository).save(existente);
+    }
+
+    @Test
+    void deveRetornar404AoBuscarModeloInexistente() {
+        UUID id = UUID.randomUUID();
+        when(modeloEstruturalRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> modeloService.buscarModeloPorId(id));
     }
 
     @Test
     void naoDeveCadastrarQuandoPesosNaoSomamCem() {
         ModeloCadastroDTO dados = new ModeloCadastroDTO(
-                "Modelo ignorado",
+                "Modelo padrão",
                 DISCIPLINA,
-                List.of(
-                        criterio("Participação", "40.00"),
-                        criterio("Metas", "40.00")
-                )
+                List.of(criterio("Participação", "40.00"), criterio("Metas", "40.00"))
         );
 
         RegraDeNegocioException exception = assertThrows(
@@ -90,17 +116,14 @@ class ModeloServiceTest {
         );
 
         assertEquals("A soma dos pesos padrão dos critérios deve ser 100%", exception.getMessage());
-        verify(criterioModeloRepository, never()).saveAll(any());
+        verify(modeloEstruturalRepository, never()).save(any());
     }
 
     private ModeloCadastroDTO modeloValido() {
         return new ModeloCadastroDTO(
-                "Modelo ignorado",
+                "Modelo padrão",
                 DISCIPLINA,
-                List.of(
-                        criterio("Participação", "40.00"),
-                        criterio("Metas", "60.00")
-                )
+                List.of(criterio("Participação", "40.00"), criterio("Metas", "60.00"))
         );
     }
 
@@ -111,11 +134,7 @@ class ModeloServiceTest {
                 new BigDecimal(peso),
                 "Descrição de " + nome,
                 new RubricaModeloCadastroDTO(
-                        "Não atende",
-                        "Atende pouco",
-                        "Atende parcialmente",
-                        "Atende bem",
-                        "Atende completamente"
+                        "Não atende", "Atende pouco", "Atende parcialmente", "Atende bem", "Atende completamente"
                 )
         );
     }
