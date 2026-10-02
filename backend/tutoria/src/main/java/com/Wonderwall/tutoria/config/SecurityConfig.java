@@ -65,6 +65,18 @@ public class SecurityConfig {
                         // Rotas de Cadastro liberadas pela equipe
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/alunos").permitAll()
 
+                        // Rotas de Cadastro de tutores, get e delete para admin
+                        .requestMatchers("/api/usuarios/tutores").hasRole("ADMIN")
+
+                        // Rotas de Get de alunos para admin
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/alunos").hasRole("ADMIN")
+
+                        // Rotas de operacoes do usuario sobre seu proprio usuario
+                        .requestMatchers("/api/usuarios/me").authenticated()
+
+                        // Rotas de operacoes sobre qualquer usuario para admin
+                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+
                         // Permite ver o erro real no Postman (
                         .requestMatchers("/error").permitAll()
 
