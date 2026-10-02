@@ -1,16 +1,22 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { Container, Grid, Button, Box } from '@mui/material';
+import { Box, Button, Grid, Paper, Typography } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useNavigate } from 'react-router-dom';
-
-// Importação dos seus componentes e do service
-import AppPhotoUpload from '../components/common/AppPhotoUpload';
-import AppScreenHeader from '../components/common/AppScreenHeader';
+import PageHeader from './LandingPage/components/PageHeader';
 import CustomInput from '../components/CustomInput';
-import { alunoService } from '../services/alunoService'; // Importação corrigida
+import { alunoService } from '../services/alunoService';
+import AppPhotoUpload from '../components/common/AppPhotoUpload';
 
-export default function CadastroAlunoPage() {
+const TAMANHO_MAXIMO_FOTO = 5 * 1024 * 1024; // 5MB
+const TIPOS_ACEITOS = ['image/png', 'image/jpeg'];
+
+// Largura do container central. Acima dela o card aparece;
+// na largura dela (ou menor) o card some e ficam só os campos.
+const LARGURA_CARD = 640;
+const COM_CARD = `@media (min-width: ${LARGURA_CARD + 1}px)`;
+
+export default function CadastroAlunoDesktopPage() {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -28,6 +34,22 @@ export default function CadastroAlunoPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleSelecionarFoto = (arquivo: File | null) => {
+    if (!arquivo) {
+      setFoto(null);
+      return;
+    }
+    if (!TIPOS_ACEITOS.includes(arquivo.type)) {
+      alert('Envie uma imagem PNG ou JPG.');
+      return;
+    }
+    if (arquivo.size > TAMANHO_MAXIMO_FOTO) {
+      alert('A fotografia deve ter no máximo 5MB.');
+      return;
+    }
+    setFoto(arquivo);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
@@ -42,7 +64,6 @@ export default function CadastroAlunoPage() {
     }
 
     try {
-      // Executa a requisição encapsulada pelo Axios no service
       await alunoService.cadastrar({
         nome: formData.nome,
         matricula: formData.matricula,
@@ -55,102 +76,162 @@ export default function CadastroAlunoPage() {
       navigate('/');
     } catch (error: any) {
       console.error('Erro na integração:', error);
-      const mensagemErro = error.response?.data?.erro || error.response?.data?.message || 'Erro ao conectar com o servidor.';
+      const mensagemErro =
+        error.response?.data?.erro ||
+        error.response?.data?.message ||
+        'Erro ao conectar com o servidor.';
       alert(`Erro no cadastro: ${mensagemErro}`);
     }
   };
 
   return (
-    <Container maxWidth="xs" sx={{ py: 3 }}>
-      <AppScreenHeader title="Criar conta" />
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        bgcolor: '#fff',
+        [COM_CARD]: { bgcolor: '#f5f6f8' },
+      }}
+    >
+      <PageHeader />
 
-      <form onSubmit={handleSubmit}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
-          <AppPhotoUpload
-            value={foto}
-            onChange={(file) => setFoto(file)}
-            required
-          />
-
-          <CustomInput
-            type="text"
-            placeholder="Ex: Rafael Silva Santos"
-            name="nome"
-            icon={null}
-            question="Nome completo:"
-            value={formData.nome}
-            onChange={handleChange}
-            required
-          />
-
-          <CustomInput
-            type="text"
-            placeholder="24159805"
-            name="matricula"
-            icon={null}
-            question="Número de Matrícula:"
-            value={formData.matricula}
-            onChange={handleChange}
-            required
-          />
-
-          <CustomInput
-            type="email"
-            placeholder="nome@uefs.br"
-            name="email"
-            icon={null}
-            question="E-mail acadêmico:"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-
-          <Grid container spacing={0.5}>
-            <Grid size={{ xs: 6 }}>
-              <CustomInput
-                type="password"
-                placeholder="Mínimo 6 caracteres"
-                name="senha"
-                icon={null}
-                question="Senha:"
-                value={formData.senha}
-                onChange={handleChange}
-                required
-              />
-            </Grid>
-            <Grid size={{ xs: 6 }}>
-              <CustomInput
-                placeholder="Repetir senha"
-                type="password"
-                question="Confirmar senha:"
-                name="confirmarSenha"
-                value={formData.confirmarSenha}
-                onChange={handleChange}
-                required
-              />
-            </Grid>
-          </Grid>
-
-          <Button
-            type="submit"
-            variant="contained"
-            color="primary"
-            endIcon={<ArrowForwardIcon />}
+      <Box
+        sx={{
+          flex: 1,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          py: 3,
+          [COM_CARD]: { py: 6 },
+        }}
+      >
+        <Paper
+          elevation={0}
+          sx={{
+            boxSizing: 'border-box',
+            width: '100%',
+            maxWidth: LARGURA_CARD,
+            // Sem card: só espaçamento lateral
+            px: 2,
+            bgcolor: 'transparent',
+            border: 'none',
+            borderRadius: 0,
+            // Com card
+            [COM_CARD]: {
+              p: 5,
+              bgcolor: '#fff',
+              border: '1px solid #e5e7eb',
+              borderRadius: '16px',
+            },
+          }}
+        >
+          <Typography
+            component="h1"
             sx={{
-              width: "100%",
               fontFamily: "'Poppins', sans-serif",
-              fontWeight: 600,
-              fontSize: "18px",
-              textTransform: "none",
-              height: "56px",
-              borderRadius: "15px",
-              mt: 1,
+              fontWeight: 700,
+              fontSize: '24px',
+              color: 'primary.main',
             }}
           >
-            Concluir o meu cadastro
-          </Button>
-        </Box>
-      </form>
-    </Container>
+            Criar conta estudante
+          </Typography>
+          <Typography sx={{ fontSize: '13px', color: 'text.secondary', mt: 0.5, mb: 3 }}>
+            Preencha seus dados para habilitar o seu perfil nas salas PBL.
+          </Typography>
+
+          <form onSubmit={handleSubmit}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+              <AppPhotoUpload value={foto} onChange={handleSelecionarFoto} required />
+
+              <CustomInput
+                type="text"
+                maxWidth="100%"
+                placeholder="Ex: Rafael Silva Santos"
+                name="nome"
+                icon={null}
+                question="Nome completo"
+                value={formData.nome}
+                onChange={handleChange}
+                required
+              />
+
+              <CustomInput
+                type="text"
+                maxWidth="100%"
+                placeholder="24159805"
+                name="matricula"
+                icon={null}
+                question="Número de Matrícula"
+                value={formData.matricula}
+                onChange={handleChange}
+                required
+              />
+
+              <CustomInput
+                type="email"
+                width="100%"
+                maxWidth="100%"
+                placeholder="nome@uefs.br"
+                name="email"
+                icon={null}
+                question="E-mail acadêmico"
+                value={formData.email}
+                onChange={handleChange}
+                required
+              />
+
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 6 }}>
+                  <CustomInput
+                    type="password"
+                    maxWidth="100%"
+                    placeholder="Mínimo 8 caracteres"
+                    name="senha"
+                    icon={null}
+                    question="Senha"
+                    value={formData.senha}
+                    onChange={handleChange}
+                    required
+                  />
+                </Grid>
+                <Grid size={{ xs: 6 }}>
+                  <CustomInput
+                    type="password"
+                    maxWidth="100%"
+                    placeholder="Repetir senha"
+                    question="Confirmar senha"
+                    name="confirmarSenha"
+                    value={formData.confirmarSenha}
+                    onChange={handleChange}
+                    required
+                  />
+                </Grid>
+              </Grid>
+
+              <Button
+                type="submit"
+                variant="contained"
+                color="primary"
+                disableElevation
+                endIcon={<ArrowForwardIcon />}
+                sx={{
+                  width: '100%',
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  textTransform: 'none',
+                  height: '44px',
+                  borderRadius: '8px',
+                }}
+              >
+                Concluir o meu cadastro
+              </Button>
+            </Box>
+          </form>
+        </Paper>
+      </Box>
+    </Box>
   );
 }
