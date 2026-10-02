@@ -155,7 +155,10 @@ export default function CriterioCard({
                                 fullWidth
                                 disabled={disabled}
                                 slotProps={{
-                                    ...placeholderStyle,
+                                    htmlInput: {
+                                        sx: placeholderStyle.htmlInput.sx,
+                                        'data-testid': `peso-input-${index}`,
+                                    },
                                     input: {
                                         sx: { height: '52px', borderRadius: '12px' },
                                         endAdornment: <InputAdornment position="end">%</InputAdornment>
