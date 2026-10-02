@@ -9,6 +9,8 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +43,7 @@ public class AlunoController {
     public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
             @RequestParam(required = false) String nome,
             @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
+            @PageableDefault(sort = "nome", direction = Sort.Direction.ASC)
             Pageable pageable) {
 
         Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
