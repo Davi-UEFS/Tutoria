@@ -9,6 +9,7 @@ import { EditarAluno } from "./pages/editarAluno.tsx";
 import RecuperarSenhaPage from "./pages/RecuperarSenhaPage";
 import RedefinirSenhaPage from "./pages/redefinirSenhaPage";
 import LandingPage from "./pages/LandingPage/page.tsx";
+import ProblemasPage from "./pages/problemasPage";
 
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
             <Route path="/home" element={<LandingPage />} />
             <Route path="/" element={<Page />} />
             <Route path={"/login"} element={<LoginPage />} />
+            <Route path="/problemas" element={<ProblemasPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
             <Route
