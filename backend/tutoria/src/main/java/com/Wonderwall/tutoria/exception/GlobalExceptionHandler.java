@@ -48,4 +48,14 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("erro", "Email ou senha inválidos"));
     }
+
+    // 5. Trata erro de usuário não autenticado
+    @ExceptionHandler(UsuarioNaoAutenticadoException.class)
+    public ResponseEntity<?> handleUsuarioNaoAutenticado(
+            UsuarioNaoAutenticadoException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("erro", ex.getMessage()));
+    }
 }
