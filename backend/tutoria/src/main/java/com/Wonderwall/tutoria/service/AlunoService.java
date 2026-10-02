@@ -76,14 +76,6 @@ public class AlunoService {
 
     }
 
-    //    //Lógica do GET /api/alunos/me ***
-//    public AlunoResponseDTO buscarMeuPerfil(String emailLogado) {
-//        Usuario usuario = userRepository.findByEmail(emailLogado).
-//                orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
-//
-//        return usuarioMapper.toResponse(usuario, fotoService);
-//    }
-//
     // Lógica do GET /api/alunos (Paginado e com filtro opcional)
     public Page<AlunoResponseDTO> listarAlunos(String nome, boolean incluirInativos, Pageable pageable) {
         Page<Usuario> paginaUsuarios;
@@ -104,100 +96,5 @@ public class AlunoService {
 
         return paginaUsuarios.map(usuario -> usuarioMapper.toResponse(usuario, fotoService));
     }
-//
-//    // Lógica do GET /api/alunos/{id}
-//    public AlunoResponseDTO buscarPorId(UUID id, boolean incluirInativos) {
-//        Usuario usuario;
-//
-//        if (incluirInativos) {
-//            usuario = userRepository.findById(id)
-//                    .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
-//        } else {
-//            usuario = userRepository.findByIdAndAtivoTrue(id)
-//                    .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
-//        }
-//
-//        return usuarioMapper.toResponse(usuario, fotoService);
-//    }
-//
-//    // Lógica do DELETE /api/alunos/{id} - desativa o aluno em vez de deletar /**
-//    @Transactional
-//    public void deleteAluno(UUID id) { // ***
-//        Usuario aluno = userRepository.findById(id)
-//                .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
-//
-//        // Em vez de remover do banco, desativa o usuário
-//        aluno.setAtivo(false);
-//        userRepository.save(aluno);
-//    }
-//
-//    public void hardDeleteAluno(UUID id) { // ***
-//        Usuario aluno = userRepository.findById(id)
-//                .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado com o ID: " + id));
-//
-//        // Remove o usuário do banco de dados
-//        userRepository.delete(aluno);
-//    }
-//
-//
-//    public void deleteAlunoPorEmail(String emailAutenticado) { // **
-//        Usuario aluno = userRepository.findByEmail(emailAutenticado).
-//                orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado com o email: " + emailAutenticado));
-//        // Em vez de remover do banco, desativa o usuário
-//        aluno.setAtivo(false);
-//        userRepository.save(aluno);
-//    }
-//
-//    //UPDATE dos dados dos alunos
-//    @Transactional
-//    public AlunoResponseDTO atualizarAluno(UUID id, AtualizacaoAlunoDTO dados, MultipartFile foto) { // **
-//        //  Busca apenas alunos ativos no banco
-//        Usuario aluno = userRepository.findByIdAndAtivoTrue(id)
-//                .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado ou inativo"));
-//
-//        //  Atualiza o nome se foi enviado
-//        if (dados.nome() != null && !dados.nome().isBlank()) {
-//            aluno.setNome(dados.nome());
-//        }
-//
-//        //  Atualiza e valida o e-mail
-//        if (dados.email() != null && !dados.email().isBlank()) {
-//            if (!aluno.getEmail().equalsIgnoreCase(dados.email()) && userRepository.existsByEmail(dados.email())) {
-//                throw new RegraDeNegocioException("O e-mail informado já está em uso por outra conta");
-//            }
-//            aluno.setEmail(dados.email());
-//        }
-//
-//        //  Atualiza e valida a matrícula
-//        if (dados.matricula() != null && !dados.matricula().isBlank()) {
-//            if (!aluno.getMatricula().equalsIgnoreCase(dados.matricula()) && userRepository.existsByMatricula(dados.matricula())) {
-//                throw new RegraDeNegocioException("A matrícula informada já está em uso por outra conta");
-//            }
-//            aluno.setMatricula(dados.matricula());
-//        }
-//
-//        // Valida a senha se foi enviada
-//        if (dados.senha() != null && !dados.senha().isBlank() && dados.senha().length() < 6) {
-//            throw new RegraDeNegocioException("A senha deve ter no mínimo 6 caracteres");
-//        }
-//
-//        // Atualiza a foto se foi enviada
-//        if (foto != null && !foto.isEmpty()) {
-//            // Deleta a foto antiga do R2
-//            fotoService.deletarFoto(aluno.getFotoPerfilUrl());
-//
-//            // Faz o upload da nova foto e atualiza a URL no banco
-//            String novaChaveArquivoR2 = fotoService.uploadFoto(foto);
-//            aluno.setFotoPerfilUrl(novaChaveArquivoR2);
-//        }
-//
-//        //  Atualiza a senha (com criptografia) se foi enviada
-//        if (dados.senha() != null && !dados.senha().isBlank()) {
-//            aluno.setSenhaHash(passwordEncoder.encode(dados.senha()));
-//        }
-//
-//        //  Salva e retorna a resposta
-//        Usuario alunoAtualizado = userRepository.save(aluno);
-//        return usuarioMapper.toResponse(alunoAtualizado, fotoService);
-//    }
+
 }
