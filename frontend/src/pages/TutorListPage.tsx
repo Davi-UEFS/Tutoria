@@ -26,6 +26,8 @@ export default function TutorListPage() {
     const [tutores, setTutores] = useState<Tutor[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
     const [erro, setErro] = useState<string | null>(null);
+    const [pesquisa, setPesquisa] = useState<string>('');
+    const [pesquisaDebounced, setPesquisaDebounced] = useState<string>('')
 
     // Estados do Dialog de Exclusão
     const [tutorExclusao, setTutorExclusao] = useState<Tutor | null>(null);
@@ -37,7 +39,7 @@ export default function TutorListPage() {
             try {
                 setCarregando(true);
                 setErro(null);
-                const pagina = await listarTutores();
+                const pagina = await listarTutores(pesquisaDebounced);
                 setTutores(pagina.content);
             } catch (err: unknown) {
                 if (err instanceof Error) {
@@ -50,7 +52,17 @@ export default function TutorListPage() {
             }
         }
         void buscarTutores();
-    }, []);
+    }, [pesquisaDebounced]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setPesquisaDebounced(pesquisa);
+        }, 500);
+
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [pesquisa]);
 
     const handleDelete = (tutor: Tutor) => {
         setTutorExclusao(tutor);
@@ -130,6 +142,8 @@ export default function TutorListPage() {
                 fullWidth
                 size="small"
                 placeholder="Pesquisar tutor..."
+                value={pesquisa}
+                onChange={(e) => setPesquisa(e.target.value)}
                 slotProps={{
                     input: {
                         startAdornment: (
