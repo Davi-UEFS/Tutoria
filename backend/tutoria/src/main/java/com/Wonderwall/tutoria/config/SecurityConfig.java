@@ -61,6 +61,8 @@ public class SecurityConfig {
 
                         // Rotas de Autenticação da MAIN
                         .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers("/api/recuperacao-senha").permitAll()
+                        .requestMatchers("/api/recuperacao-senha/redefinir").permitAll()
 
                         // Rotas de Cadastro liberadas pela equipe
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/alunos").permitAll()
