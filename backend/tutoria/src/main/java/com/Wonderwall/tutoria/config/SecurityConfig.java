@@ -1,5 +1,6 @@
 package com.Wonderwall.tutoria.config;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -54,6 +55,16 @@ public class SecurityConfig {
 
                 //API Stateless (sem guardar sessão)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                // Tratamento para usuarios anonimos do spring
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.sendError(
+                                    HttpServletResponse.SC_UNAUTHORIZED,
+                                    "Usuário não autenticado"
+                            );
+                        })
+                )
 
                 .authorizeHttpRequests(authorize -> authorize
                         // Pré-flight do CORS
