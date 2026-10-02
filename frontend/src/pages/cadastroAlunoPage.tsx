@@ -187,7 +187,7 @@ export default function CadastroAlunoDesktopPage() {
                   <CustomInput
                     type="password"
                     maxWidth="100%"
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder="Mínimo 6 caracteres"
                     name="senha"
                     icon={null}
                     question="Senha"
