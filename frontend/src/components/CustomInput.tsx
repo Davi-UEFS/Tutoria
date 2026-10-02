@@ -4,6 +4,7 @@ import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ViewIconOn from '@mui/icons-material/Visibility';
 import ViewIconOff from '@mui/icons-material/VisibilityOff';
+import type { SxProps, Theme } from '@mui/material/styles';
 
 export type InputVariant = 'email' | 'password' | 'name' | 'text';
 
@@ -41,6 +42,7 @@ const inputVariantConfigs: Record<InputVariant, InputVariantConfig> = {
 };
 
 export interface CustomInputProps extends Omit<TextFieldProps, 'variant'> {
+  questionSx?: SxProps<Theme>;
   variantType?: InputVariant;
   icon?: React.ReactNode;
   question?: string;
@@ -56,6 +58,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
   type,
   icon,
   question,
+  questionSx,
   slotProps,
   isHideable = false,
   sx,
@@ -91,18 +94,19 @@ export const CustomInput: React.FC<CustomInputProps> = ({
       }}
     >
       {Boolean(question ?? config.question) && (
-        <Typography
-          component="p"
-          sx={{
-            fontFamily: "'Poppins', sans-serif",
-            fontWeight: 500,
-            fontSize: '16px',
-            lineHeight: '145%',
-            color: '#000000',
-            margin: 0,
-            mb: 0.5,
-          }}
-        >
+          <Typography
+              component="p"
+              sx={{
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 500,
+                fontSize: '16px',
+                lineHeight: '145%',
+                color: '#000000',
+                margin: 0,
+                mb: 0.5,
+                ...questionSx,
+              }}
+          >
           {question ?? config.question}
         </Typography>
       )}

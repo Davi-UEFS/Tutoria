@@ -10,16 +10,23 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Testa só a camada web: rota, binding do multipart, validação (@Valid) e status HTTP.
@@ -133,5 +140,73 @@ class AlunoControllerTest {
                         .param("senha", "senha123")
                         .param("matricula", "24111999"))
                 .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void deveListarAlunosComPadroesQuandoSemParametros() throws Exception {
+
+        when(alunoService.listarAlunos(
+                any(),
+                anyBoolean(),
+                any(Pageable.class)
+        )).thenReturn(
+                new PageImpl<>(
+                        List.of(),
+                        PageRequest.of(0, 20),
+                        0
+                )
+        );
+
+        mockMvc.perform(get(URL))
+                .andExpect(status().isOk());
+
+        var pageableCaptor =
+                ArgumentCaptor.forClass(Pageable.class);
+
+        verify(alunoService).listarAlunos(
+                isNull(),
+                eq(false),
+                pageableCaptor.capture()
+        );
+
+        // @PageableDefault(sort = "nome", direction = ASC)
+        var ordem = pageableCaptor.getValue()
+                .getSort()
+                .getOrderFor("nome");
+
+        assertNotNull(ordem);
+        assertEquals(
+                Sort.Direction.ASC,
+                ordem.getDirection()
+        );
+    }
+
+    @Test
+    void deveRepassarFiltroDeNomeEInativos() throws Exception {
+
+        when(alunoService.listarAlunos(
+                any(),
+                anyBoolean(),
+                any(Pageable.class)
+        )).thenReturn(
+                new PageImpl<>(
+                        List.of(),
+                        PageRequest.of(0, 20),
+                        0
+                )
+        );
+
+        mockMvc.perform(
+                        get(URL)
+                                .param("nome", "Davi")
+                                .param("incluirInativos", "true")
+                )
+                .andExpect(status().isOk());
+
+        verify(alunoService).listarAlunos(
+                eq("Davi"),
+                eq(true),
+                any(Pageable.class)
+        );
     }
 }
