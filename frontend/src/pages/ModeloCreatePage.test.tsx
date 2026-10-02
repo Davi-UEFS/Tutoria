@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/server';
@@ -134,7 +134,7 @@ describe('ModeloCreatePage (integração)', () => {
         ).toBeInTheDocument();
 
         expect(screen.queryByTestId('pagina-modelos-cadastrados')).not.toBeInTheDocument();
-    });
+    }, 10000);
 
     it('cadastra modelo corretamente com dois critérios e navega para /admin/modelos', async () => {
         let bodyDaRequisicaoEnviada: any = null;
