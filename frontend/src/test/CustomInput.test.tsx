@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
-import CustomInput from '../components/CustomInput';
+import CustomInput from '../shared/components/CustomInput';
 
 describe('CustomInput', () => {
     it('renderiza o campo padrão (variant text) com o placeholder correto', () => {

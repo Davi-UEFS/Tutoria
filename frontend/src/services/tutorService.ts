@@ -1,4 +1,4 @@
-import { api } from './api';
+import { api } from '../shared/services/api';
 import axios from "axios";
 
 export interface Tutor {

@@ -7,7 +7,7 @@
     import TutorListPage from '../pages/TutorListPage';
     import type { Tutor } from '../services/tutorService';
 
-    import { API_BASE_URL } from '../services/api';
+    import { API_BASE_URL } from '../shared/services/api';
 
 
     function tutor(overrides: Partial<Tutor> = {}): Tutor {

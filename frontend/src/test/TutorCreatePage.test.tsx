@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../mocks/server';
 import TutorCreatePage from '../pages/TutorCreatePage';
 
-import { API_BASE_URL } from '../services/api';
+import { API_BASE_URL } from '../shared/services/api';
 
 // Preenche os 3 campos obrigatórios do TutorForm com dados válidos.
 async function preencherFormularioValido(user: ReturnType<typeof userEvent.setup>) {

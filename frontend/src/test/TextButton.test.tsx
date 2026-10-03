@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
-import TextButton from '../components/TextButton';
+import TextButton from '../shared/components/TextButton';
 
 describe('TextButton', () => {
     it('renderiza o texto do botão corretamente', () => {

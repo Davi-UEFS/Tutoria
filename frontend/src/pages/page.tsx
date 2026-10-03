@@ -1,11 +1,11 @@
 
-import Button from "../components/ButtonComponent";
+import Button from "../shared/components/ButtonComponent";
 import FeatureCard from "../feature/FeatureCard";
-import AppPhotoUpload from "../components/common/AppPhotoUpload";
+import AppPhotoUpload from "../shared/components/AppPhotoUpload";
 import { useState } from "react";
-import AppScreenHeader from "../components/common/AppScreenHeader";
+import AppScreenHeader from "../shared/components/AppScreenHeader";
 import VerticalLogo from "../components/VerticalLogo";
-import { CustomInput } from "../components/CustomInput";
+import { CustomInput } from "../shared/components/CustomInput";
 
 export default function Page() {
 	const [foto, setFoto] = useState<File | null>(null);
