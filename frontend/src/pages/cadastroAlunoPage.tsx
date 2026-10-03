@@ -8,7 +8,7 @@ import CustomInput from '../components/CustomInput';
 import { alunoService } from '../services/alunoService';
 import AppPhotoUpload from '../components/common/AppPhotoUpload';
 
-const TAMANHO_MAXIMO_FOTO = 5 * 1024 * 1024; // 5MB
+const TAMANHO_MAXIMO_FOTO = 1 * 1024 * 1024; // 1MB
 const TIPOS_ACEITOS = ['image/png', 'image/jpeg'];
 
 // Largura do container central. Acima dela o card aparece;
@@ -44,7 +44,7 @@ export default function CadastroAlunoDesktopPage() {
       return;
     }
     if (arquivo.size > TAMANHO_MAXIMO_FOTO) {
-      alert('A fotografia deve ter no máximo 5MB.');
+      alert('A fotografia deve ter no máximo 1MB.');
       return;
     }
     setFoto(arquivo);
