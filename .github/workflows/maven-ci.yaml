@@ -37,27 +37,15 @@ jobs:
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: tutoria
-          POSTGRES_USER: wonderwall
-          POSTGRES_PASSWORD: wonderwall
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+    # Removi services do Postgre. Nao estava sendo usado por que coloquei Testcontainers no lugar.
 
     defaults:
       run:
-        working-directory: backend/tutoria
+        working-directory: backend
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -65,13 +53,18 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: backend/tutoria/pom.xml
+          cache-dependency-path: backend/pom.xml
+
+      # Comecar a usar o Maven Wrapper
+      - name: Garantir permissão do Maven Wrapper
+        run: chmod +x mvnw
 
       - name: Compilar
-        run: mvn -B compile
+        run: ./mvnw -B clean compile
 
-      - name: Rodar testes unitários
-        run: mvn -B test
+      - name: Testes unitários e WebMvc
+        run: ./mvnw -B test
 
-      - name: Empacotar e rodar testes de integração
-        run: mvn -B verify
+      # Pula a etapa de testes do verify porque ja rodou no step anterior. Meus preciosos minutos de Actions!
+      - name: Testes de integração
+        run: ./mvnw -B test-compile failsafe:integration-test failsafe:verify -Dit.test=TutoriaApplicationIT

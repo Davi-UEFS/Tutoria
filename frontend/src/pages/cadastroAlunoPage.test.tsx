@@ -145,21 +145,19 @@
 
         });
 
+        
+
         it('não deixa selecionar foto maior que o limite do backend (1MB)', async () => {
             renderPagina();
 
-            // TODO: hoje o AppPhotoUpload usa maxSizeMB=5 por padrão, mas o backend rejeita
-            // acima de 1MB. Este teste documenta o comportamento ATUAL (5MB é aceito no front),
-            // não o desejado. Depois de alinhar o limite (passar maxSizeMB={1} para o
-            // AppPhotoUpload em CadastroAlunoPage), inverta a expectativa abaixo.
             const arquivoDe2MB = new File([new Uint8Array(2 * 1024 * 1024)], 'grande.png', {
                 type: 'image/png',
             });
             const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
             await userEvent.upload(fileInput, arquivoDe2MB);
 
-            // Hoje isso passa pela validação do AppPhotoUpload (limite de 5MB), sem erro visível
-            expect(screen.queryByText(/arquivo muito grande/i)).not.toBeInTheDocument();
+            // Verifica que a mensagem de erro de 1MB aparece na tela
+            expect(screen.getByText(/arquivo muito grande/i)).toBeInTheDocument();
         });
 
         it('mostra o texto genérico de fallback em erro de validação (@Valid), não o motivo real', async () => {

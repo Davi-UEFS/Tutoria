@@ -33,7 +33,7 @@ export default function AppPhotoUpload({
   value,
   onChange,
   required = false,
-  maxSizeMB = 5,
+  maxSizeMB = 1,
   acceptedTypes = DEFAULT_ACCEPTED_TYPES,
   helperText = 'Uma fotografia clara ajuda o grupo a reconhecer você com naturalidade na sala.',
 }: AppPhotoUploadProps) {
@@ -131,7 +131,7 @@ export default function AppPhotoUpload({
               <Box
                 sx={{
                   width: 36,
-                  height: 36,
+                  height: 28,
                   borderRadius: '50%',
                   backgroundColor: '#F0F9FF',
                   display: 'flex',
