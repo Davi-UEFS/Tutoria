@@ -52,7 +52,7 @@ public class UsuarioService {
     @Transactional
     public UsuarioResponseDTO atualizarUsuario(String email, AtualizacaoUsuarioDTO dados, MultipartFile foto) {
         //  Busca apenas usuarios ativos no banco
-        Usuario usuario = userRepository.findByEmail(email)
+        Usuario usuario = userRepository.findByEmailAndAtivoTrue(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario não encontrado ou inativo"));
 
         return atualizarDadosUsuario(usuario, dados, foto);

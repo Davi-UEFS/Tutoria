@@ -772,12 +772,12 @@ class UsuarioServiceTest {
         var dto = new AtualizacaoUsuarioDTO("Nome novo", null, null, null, null);
         var captor = ArgumentCaptor.forClass(Usuario.class);
 
-        when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.of(usuario));
+        when(userRepository.findByEmailAndAtivoTrue(TEST_EMAIL_COM)).thenReturn(Optional.of(usuario));
         prepararSalvamento(usuario);
 
         usuarioService.atualizarUsuario(TEST_EMAIL_COM, dto, null);
 
-        verify(userRepository).findByEmail(TEST_EMAIL_COM);
+        verify(userRepository).findByEmailAndAtivoTrue(TEST_EMAIL_COM);
         verify(userRepository, never()).findByIdAndAtivoTrue(any());
         verify(userRepository).save(captor.capture());
         assertEquals("Nome novo", captor.getValue().getNome());
@@ -787,7 +787,7 @@ class UsuarioServiceTest {
     void deveLancarExcecaoQuandoAtualizarPorEmailInexistente() {
         var dto = new AtualizacaoUsuarioDTO(null, null, null, null, null);
 
-        when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.empty());
+        when(userRepository.findByEmailAndAtivoTrue(TEST_EMAIL_COM)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class,
                 () -> usuarioService.atualizarUsuario(TEST_EMAIL_COM, dto, null));
@@ -797,13 +797,12 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @Disabled("Bug conhecido: atualizarUsuario(String email) usa findByEmail e não filtra usuários inativos. Reativar após a correção.")
     void deveLancarExcecaoQuandoAtualizarEmailInativo() {
         Usuario inativo = usuarioPadrao();
         inativo.setAtivo(false);
         var dto = new AtualizacaoUsuarioDTO("Nome novo", null, null, null, null);
 
-        when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.of(inativo));
+        when(userRepository.findByEmailAndAtivoTrue(TEST_EMAIL_COM)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class,
                 () -> usuarioService.atualizarUsuario(TEST_EMAIL_COM, dto, null));
