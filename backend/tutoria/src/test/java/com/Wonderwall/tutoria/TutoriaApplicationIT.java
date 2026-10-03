@@ -14,7 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("test")
-class TutoriaApplicationTests {
+class TutoriaApplicationIT {
 
     @Test
     void contextLoads() {
