@@ -2,6 +2,7 @@ package com.Wonderwall.tutoria.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -59,7 +60,7 @@ public class GlobalExceptionHandler {
                 .body(Map.of("erro", "Email ou senha inválidos"));
     }
 
-    // 5. Trata erro de usuário não autenticado
+    // 6. Trata erro de usuário não autenticado
     @ExceptionHandler(UsuarioNaoAutenticadoException.class)
     public ResponseEntity<?> handleUsuarioNaoAutenticado(
             UsuarioNaoAutenticadoException ex) {
@@ -68,6 +69,17 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("erro", ex.getMessage()));
     }
+
+    // 7. Trata erro de JSON inválido chegando no RequestBody.
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleMessageNotReadable(
+            HttpMessageNotReadableException ex) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(Map.of("erro", "JSON inválido ou malformado"));
+    }
+
 
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<?> handleRuntimeException(RuntimeException ex) {
