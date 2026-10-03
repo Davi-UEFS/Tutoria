@@ -157,7 +157,6 @@ class RecuperacaoSenhaControllerTest {
     }
 
     @Test
-    @Disabled
     @DisplayName("POST /redefinir com senha menor que 6 retorna 400 e não chama o service")
     void redefinir_senhaPequena_retorna400() throws Exception {
         mockMvc.perform(post("/api/recuperacao-senha/redefinir")
