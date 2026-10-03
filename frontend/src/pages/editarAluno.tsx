@@ -145,6 +145,7 @@ export const EditarAluno: React.FC = () => {
             type="text"
             name="nome"
             icon={null}
+            maxWidth="100%"
             question="Nome:"
             fullWidth
             placeholder="Ex: Rafael Silva Santos"
@@ -158,6 +159,7 @@ export const EditarAluno: React.FC = () => {
           <CustomInput
             question="Matrícula:"
             fullWidth
+            maxWidth="100%"
             placeholder="24159805"
             value={matricula}
             onChange={(e: any) => setMatricula(e.target.value)}
@@ -168,6 +170,7 @@ export const EditarAluno: React.FC = () => {
 
           <CustomInput
             question="Email:"
+            maxWidth="100%"
             fullWidth
             type="email"
             placeholder="nome@uefs.br"
