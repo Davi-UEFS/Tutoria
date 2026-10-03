@@ -2,6 +2,7 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
+import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.AuthService;
@@ -38,9 +39,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // Testa só a camada web do UsuarioController. O UsuarioService é mock.
 // Sem filtros de segurança (a autenticação está com outro time): para as rotas /me,
 // colocamos um usuário "logado" direto no SecurityContextHolder.
-//
-// Os testes de PUT assumem o controller CORRIGIDO (@ModelAttribute + foto opcional).
-// Com o código atual (@RequestBody + @RequestPart) eles falham com 415: é o bug documentado no PR.
 @WebMvcTest(UsuarioController.class)
 @AutoConfigureMockMvc(addFilters = false)
 class UsuarioControllerTest {
@@ -59,11 +57,21 @@ class UsuarioControllerTest {
     @MockitoBean TokenService tokenService;
     @MockitoBean UserRepository userRepository;
 
+    private Usuario usuarioAutenticado;
+
     @BeforeEach
     void autenticar() {
+        usuarioAutenticado = new Usuario();
+        usuarioAutenticado.setId(TEST_ID);
+        usuarioAutenticado.setEmail(EMAIL);
+        usuarioAutenticado.setAtivo(true);
+
+        // Agora coloca o usuario completo, pois o getUsuarioAutenticado
+        // espera um Usuario pra puxar o ID. Antes puxava
+        // com base no email, que nao e mais usado.
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(
-                        EMAIL,
+                        usuarioAutenticado,
                         null,
                         List.of()
                 )
@@ -125,13 +133,13 @@ class UsuarioControllerTest {
     ////////////////////////////// GET /me /////////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
 
-    // Também garante que "/me" não é interpretado como um UUID de /{id}
+    // Usa /me. Deve verificar assercoes pelo ID
     @Test
-    void deveBuscarMeuPerfilPeloEmailAutenticado() throws Exception {
+    void deveBuscarMeuPerfilPorUsuarioAutenticado() throws Exception {
         mockMvc.perform(get(BASE + "/me"))
                 .andExpect(status().isOk());
 
-        verify(usuarioService).buscarUsuario(EMAIL);
+        verify(usuarioService).buscarUsuario(TEST_ID, false);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -208,6 +216,7 @@ class UsuarioControllerTest {
     //////////////////////////////// PUT ///////////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
 
+    // Usa /me. Deve verificar assercoes pelo ID
     @Test
     void deveAtualizarMeuPerfilComFoto() throws Exception {
         mockMvc.perform(
@@ -225,7 +234,7 @@ class UsuarioControllerTest {
                 ArgumentCaptor.forClass(MultipartFile.class);
 
         verify(usuarioService).atualizarUsuario(
-                eq(EMAIL),
+                eq(TEST_ID),
                 dtoCaptor.capture(),
                 fotoCaptor.capture()
         );
@@ -246,8 +255,7 @@ class UsuarioControllerTest {
         );
     }
 
-    // O service trata foto == null como "não trocar a foto",
-    // então o controller não pode exigi-la.
+    // Usa /me. Deve verificar assercoes pelo ID
     @Test
     void deveAtualizarMeuPerfilSemFoto() throws Exception {
         mockMvc.perform(
@@ -257,7 +265,7 @@ class UsuarioControllerTest {
                 .andExpect(status().isOk());
 
         verify(usuarioService).atualizarUsuario(
-                eq(EMAIL),
+                eq(TEST_ID),
                 any(AtualizacaoUsuarioDTO.class),
                 isNull()
         );
@@ -293,12 +301,13 @@ class UsuarioControllerTest {
     ////////////////////////////// DELETE //////////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
 
+    // Usa /me. Deve verificar assercoes pelo ID
     @Test
     void deveDesativarMinhaConta() throws Exception {
         mockMvc.perform(delete(BASE + "/me"))
                 .andExpect(status().isNoContent());
 
-        verify(usuarioService).deleteUsuario(EMAIL);
+        verify(usuarioService).deleteUsuario(TEST_ID);
     }
 
     @Test
