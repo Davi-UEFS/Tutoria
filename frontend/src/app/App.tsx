@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Page from '../pages/page.tsx';
 import CadastroAlunoPage from "../feature/alunos/pages/cadastroAlunoPage.tsx";
 import TutorCreatePage from '../feature/tutores/pages/TutorCreatePage.tsx';
@@ -20,7 +20,7 @@ export default function App() {
     return(
         <Routes>
             <Route path="/home" element={<LandingPage />} />
-            <Route path="/" element={<Page />} />
+            <Route path="/" element={<Navigate to="home" replace/>} />
             <Route path={"/login"} element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
