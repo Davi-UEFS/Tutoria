@@ -7,6 +7,7 @@ import com.Wonderwall.tutoria.dto.response.AuthResponseDTO;
 import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
 import com.Wonderwall.tutoria.service.AuthService;
 import com.Wonderwall.tutoria.service.UsuarioService;
+import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,6 +22,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
+
+import static com.Wonderwall.tutoria.util.SecurityUtil.getIdUsuarioAutenticado;
+import static com.Wonderwall.tutoria.util.SecurityUtil.getUsuarioAutenticado;
 
 @RestController
 @RequestMapping("/api/usuarios")
@@ -42,10 +46,10 @@ class UsuarioController {
     // GET /api/usuarios/me - Retorna os dados do usuário autenticado ALUNO ou TUTOR
     @GetMapping("/me")
     public ResponseEntity<?> getMe(){
-        // Pega o e-mail do usuário que está autenticado no momento via Spring Security
-        String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
+        // Pega o id do usuário que está autenticado no momento via Spring Security
+        UUID id = SecurityUtil.getIdUsuarioAutenticado();
 
-        UsuarioResponseDTO perfil = usuarioService.buscarUsuario(emailAutenticado);
+        UsuarioResponseDTO perfil = usuarioService.buscarUsuario(id, false);
         return ResponseEntity.ok(perfil);
     }
 
@@ -76,11 +80,11 @@ class UsuarioController {
             @Valid @ModelAttribute AtualizacaoUsuarioDTO dados, // @ModelAttribute substitui o @RequestBody para conseguir ler os campos de texto vindos do multipart form
             @RequestPart(value = "foto", required = false) MultipartFile foto // Permite receber o arquivo da foto de perfil como opcional (required = false)
     ){
-        // Pega o e-mail do usuário autenticado no contexto de segurança
-        String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
+        // Pega o id do usuário autenticado no contexto de segurança
+        UUID id = SecurityUtil.getIdUsuarioAutenticado();
 
         // Passa os dados e a foto para o service processar a atualização
-        UsuarioResponseDTO usuarioAtualizado = usuarioService.atualizarUsuario(emailAutenticado, dados, foto);
+        UsuarioResponseDTO usuarioAtualizado = usuarioService.atualizarUsuario(id, dados, foto);
 
         return ResponseEntity.ok(usuarioAtualizado);
     }
@@ -106,8 +110,9 @@ class UsuarioController {
     // DELETE /api/usuarios/me - Deleta o usuário autenticado ALUNO ou TUTOR
     @DeleteMapping("/me")
     public ResponseEntity<?> deleteMe() {
-        String emailAutenticado = SecurityContextHolder.getContext().getAuthentication().getName();
-        usuarioService.deleteUsuario(emailAutenticado);
+
+        UUID id = SecurityUtil.getIdUsuarioAutenticado();
+        usuarioService.deleteUsuario(id);
         return ResponseEntity.noContent().build();
     }
 

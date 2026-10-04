@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -19,11 +20,8 @@ public class AutenticacaoService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Usuario usuario = userRepository.findByEmail(username)
-                .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
-        if (!usuario.isAtivo()){
-            throw new DisabledException("Conta desativada.");
-        }
+        Usuario usuario = userRepository.findByEmailAndAtivoTrue(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado ou inativo"));
 
         return usuario;
     }

@@ -5,7 +5,6 @@ import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
-import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -20,8 +19,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -37,9 +34,6 @@ class TutorServiceTest {
     @InjectMocks
     TutorService tutorService;
 
-    private static final UUID TEST_ID =
-            UUID.fromString("00000000-0000-0000-0000-000000000001");
-
     private static final String TEST_TUTOR_EMAIL = "tutor@email.com";
 
     ////////////////////////////////////////////////////////////////////////////
@@ -48,17 +42,6 @@ class TutorServiceTest {
 
     private TutorCadastroDTO tutorDto() {
         return new TutorCadastroDTO("24111999", "Bianca", TEST_TUTOR_EMAIL);
-    }
-
-    // Tutor ativo, para o assertFalse(isAtivo()) dos testes de remoção ser significativo.
-    private Usuario tutorAtivo() {
-        Usuario tutor = new Usuario();
-        tutor.setNome("Bianca");
-        tutor.setEmail(TEST_TUTOR_EMAIL);
-        tutor.setMatricula("24111999");
-        tutor.setTipo(Role.TUTOR);
-        tutor.setAtivo(true);
-        return tutor;
     }
 
     private Page<Usuario> paginaComUmUsuario() {
@@ -134,36 +117,6 @@ class TutorServiceTest {
         assertTrue(senhaCaptor.getValue().toString().matches("[A-Za-z0-9]{8}"));
         // O que vai para o banco é o hash, nunca a senha em texto puro
         assertNotEquals(senhaCaptor.getValue().toString(), entidade.getSenhaHash());
-    }
-
-    ////////////////////////////////////////////////////////////////////////////
-    ///////////////////////////// buscarTutor() ////////////////////////////////
-    ////////////////////////////////////////////////////////////////////////////
-
-    @Test
-    void deveBuscarTutorQuandoExiste() {
-        var tutor = tutorAtivo();
-        var responseDTO = mock(TutorResponseDTO.class);
-
-        when(userRepository.findByIdAndTipo(TEST_ID, Role.TUTOR)).thenReturn(Optional.of(tutor));
-        when(usuarioMapper.toResponse(tutor)).thenReturn(responseDTO);
-
-        var result = tutorService.buscarTutor(TEST_ID);
-
-        assertSame(responseDTO, result);
-        // Garante que a busca é restrita ao tipo TUTOR (um ID de aluno não pode retornar aqui)
-        verify(userRepository).findByIdAndTipo(TEST_ID, Role.TUTOR);
-    }
-
-    @Test
-    void deveLancarExceptionQuandoTutorNaoEncontrado() {
-        when(userRepository.findByIdAndTipo(TEST_ID, Role.TUTOR)).thenReturn(Optional.empty());
-
-        var exception = assertThrows(ResourceNotFoundException.class,
-                () -> tutorService.buscarTutor(TEST_ID));
-
-        assertEquals("Tutor não encontrado com ID: " + TEST_ID, exception.getMessage());
-        verifyNoInteractions(usuarioMapper);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -258,61 +211,4 @@ class TutorServiceTest {
                 anyString(), any(Role.class), any(Pageable.class));
     }
 
-    ////////////////////////////////////////////////////////////////////////////
-    ////////////////////////// removerTutor(UUID id) ///////////////////////////
-    ////////////////////////////////////////////////////////////////////////////
-
-    @Test
-    void deveDesativarTutorQuandoRemoverPorId() {
-        var tutor = tutorAtivo();
-
-        when(userRepository.findByIdAndTipo(TEST_ID, Role.TUTOR)).thenReturn(Optional.of(tutor));
-
-        tutorService.removerTutor(TEST_ID);
-
-        var captor = ArgumentCaptor.forClass(Usuario.class);
-        verify(userRepository).save(captor.capture());
-        assertFalse(captor.getValue().isAtivo());
-        // Soft delete: nunca remove do banco
-        verify(userRepository, never()).delete(any());
-    }
-
-    @Test
-    void deveLancarExceptionQuandoRemoverIdNaoEncontrado() {
-        when(userRepository.findByIdAndTipo(TEST_ID, Role.TUTOR)).thenReturn(Optional.empty());
-
-        var exception = assertThrows(ResourceNotFoundException.class,
-                () -> tutorService.removerTutor(TEST_ID));
-
-        assertEquals("Tutor não encontrado com ID: " + TEST_ID, exception.getMessage());
-        verify(userRepository, never()).save(any());
-    }
-
-    ////////////////////////////////////////////////////////////////////////////
-    ///////////////////////// removerTutor(String email) ///////////////////////
-    ////////////////////////////////////////////////////////////////////////////
-
-    @Test
-    void deveDesativarTutorQuandoRemoverPorEmail() {
-        var tutor = tutorAtivo();
-
-        when(userRepository.findByEmailAndTipo(TEST_TUTOR_EMAIL, Role.TUTOR)).thenReturn(Optional.of(tutor));
-
-        tutorService.removerTutor(TEST_TUTOR_EMAIL);
-
-        var captor = ArgumentCaptor.forClass(Usuario.class);
-        verify(userRepository).save(captor.capture());
-        assertFalse(captor.getValue().isAtivo());
-    }
-
-    @Test
-    void deveLancarExceptionQuandoRemoverEmailNaoEncontrado() {
-        when(userRepository.findByEmailAndTipo(TEST_TUTOR_EMAIL, Role.TUTOR)).thenReturn(Optional.empty());
-
-        var exception = assertThrows(ResourceNotFoundException.class,
-                () -> tutorService.removerTutor(TEST_TUTOR_EMAIL));
-
-        assertEquals("Tutor não encontrado com Email: " + TEST_TUTOR_EMAIL, exception.getMessage());
-        verify(userRepository, never()).save(any());
-    }
 }

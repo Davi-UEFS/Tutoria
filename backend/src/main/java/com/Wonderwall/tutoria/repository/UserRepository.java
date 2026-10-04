@@ -21,6 +21,7 @@ public interface UserRepository extends JpaRepository<Usuario, UUID> { //Mudei p
 
     //Busca usuário pelo email
     Optional<Usuario> findByEmail(String email);
+    Optional<Usuario> findByEmailAndAtivoTrue(String email);
 
     // Busca usuário pelo id e tipo
     Optional<Usuario> findByIdAndTipo(UUID id, Role tipo);

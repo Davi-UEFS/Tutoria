@@ -1,5 +1,6 @@
 package com.Wonderwall.tutoria.config;
 
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -55,6 +56,16 @@ public class SecurityConfig {
                 //API Stateless (sem guardar sessão)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
+                // Tratamento para usuarios anonimos do spring
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.sendError(
+                                    HttpServletResponse.SC_UNAUTHORIZED,
+                                    "Usuário não autenticado"
+                            );
+                        })
+                )
+
                 .authorizeHttpRequests(authorize -> authorize
                         // Pré-flight do CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
@@ -66,6 +77,18 @@ public class SecurityConfig {
 
                         // Rotas de Cadastro liberadas pela equipe
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/alunos").permitAll()
+
+                        // Rotas de Cadastro de tutores, get e delete para admin
+                        .requestMatchers("/api/usuarios/tutores").hasRole("ADMIN")
+
+                        // Rotas de Get de alunos para admin
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/alunos").hasRole("ADMIN")
+
+                        // Rotas de operacoes do usuario sobre seu proprio usuario
+                        .requestMatchers("/api/usuarios/me").authenticated()
+
+                        // Rotas de operacoes sobre qualquer usuario para admin
+                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 
                         // Permite ver o erro real no Postman (
                         .requestMatchers("/error").permitAll()

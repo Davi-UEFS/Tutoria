@@ -1,5 +1,4 @@
 import { Routes, Route } from "react-router-dom";
-import Page from './pages/page';
 import CadastroAlunoPage from "./pages/cadastroAlunoPage";
 import TutorCreatePage from './pages/TutorCreatePage';
 import TutorListPage from './pages/TutorListPage';
@@ -19,9 +18,8 @@ import ModeloEditPage from './pages/ModeloEditPage';
 export default function App() {
     return(
         <Routes>
-            <Route path="/home" element={<LandingPage />} />
-            <Route path="/" element={<Page />} />
-            <Route path={"/login"} element={<LoginPage />} />
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
             <Route
