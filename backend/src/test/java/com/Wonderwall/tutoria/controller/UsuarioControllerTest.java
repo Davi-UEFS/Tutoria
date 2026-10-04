@@ -57,11 +57,9 @@ class UsuarioControllerTest {
     @MockitoBean TokenService tokenService;
     @MockitoBean UserRepository userRepository;
 
-    private Usuario usuarioAutenticado;
-
     @BeforeEach
     void autenticar() {
-        usuarioAutenticado = new Usuario();
+        Usuario usuarioAutenticado = new Usuario();
         usuarioAutenticado.setId(TEST_ID);
         usuarioAutenticado.setEmail(EMAIL);
         usuarioAutenticado.setAtivo(true);

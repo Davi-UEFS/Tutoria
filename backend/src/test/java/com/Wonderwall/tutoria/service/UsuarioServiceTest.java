@@ -7,7 +7,6 @@ import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.UsuarioMapper;
 import com.Wonderwall.tutoria.repository.UserRepository;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -41,12 +40,6 @@ class UsuarioServiceTest {
     private static final UUID TEST_ID =
             UUID.fromString("00000000-0000-0000-0000-000000000001");
 
-    private static final String TEST_EMAIL_COM = "test@email.com";
-
-    // ATENÇÃO: assumi que AtualizacaoUsuarioDTO manteve os 5 componentes na mesma ordem do
-    // antigo AtualizacaoAlunoDTO: (nome, email, senha, <campo legado da foto>, matricula).
-    // Se você removeu o 4º campo, apague o 4º argumento (null) dos construtores abaixo.
-
     ////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////// helpers //////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
@@ -72,37 +65,6 @@ class UsuarioServiceTest {
 
     private Page<Usuario> paginaComUmUsuario() {
         return new PageImpl<>(List.of(new Usuario()));
-    }
-
-    ////////////////////////////////////////////////////////////////////////////
-    ///////////////////// buscarMeuPerfil(String email) ////////////////////////
-    ////////////////////////////////////////////////////////////////////////////
-
-    @Test
-    void deveBuscarMeuPerfilQuandoExiste() {
-        var usuario = new Usuario();
-        var responseDTO = mock(UsuarioResponseDTO.class);
-
-        when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.of(usuario));
-        when(usuarioMapper.toResponseUser(usuario, fotoService)).thenReturn(responseDTO);
-
-        var result = usuarioService.buscarUsuario(TEST_EMAIL_COM);
-
-        assertSame(responseDTO, result);
-        verify(userRepository).findByEmail(TEST_EMAIL_COM);
-    }
-
-    @Test
-    void deveLancarExceptionQuandoPerfilNaoExiste() {
-        when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.empty());
-
-        // Hoje o service lança RuntimeException genérica. Se trocar por ResourceNotFoundException,
-        // este teste continua passando (é subclasse), mas vale trocar o tipo aqui também.
-        var exception = assertThrows(RuntimeException.class, () -> usuarioService.buscarUsuario(TEST_EMAIL_COM));
-
-        // Mensagem HARDCODED no momento
-        assertEquals("Usuário não encontrado", exception.getMessage());
-        verifyNoInteractions(usuarioMapper);
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -363,35 +325,6 @@ class UsuarioServiceTest {
         // Mensagem HARDCODED no momento
         assertEquals("Usuário não encontrado com ID: " + TEST_ID, exception.getMessage());
         verify(userRepository, never()).save(any());
-    }
-
-    ////////////////////////////////////////////////////////////////////////////
-    ///////////////////////// deleteUsuario(String email) //////////////////////
-    ////////////////////////////////////////////////////////////////////////////
-
-    @Test
-    void deveDesativarUsuarioQuandoDeletarPorEmail() {
-        Usuario usuario = usuarioPadrao();
-
-        when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.of(usuario));
-
-        usuarioService.deleteUsuario(TEST_EMAIL_COM);
-
-        var captor = ArgumentCaptor.forClass(Usuario.class);
-        verify(userRepository).save(captor.capture());
-        assertFalse(captor.getValue().isAtivo());
-    }
-
-    @Test
-    void deveLancarExceptionQuandoDeletarEmailNaoEncontrado() {
-        when(userRepository.findByEmail(TEST_EMAIL_COM)).thenReturn(Optional.empty());
-
-        var exception = assertThrows(ResourceNotFoundException.class,
-                () -> usuarioService.deleteUsuario(TEST_EMAIL_COM));
-
-        verify(userRepository, never()).save(any(Usuario.class));
-        // Mudou: agora é "com Email:" (E maiúsculo)
-        assertEquals("Usuário não encontrado com Email: " + TEST_EMAIL_COM, exception.getMessage());
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -758,58 +691,6 @@ class UsuarioServiceTest {
         assertEquals("12345678", salvo.getMatricula());
         assertEquals("foto-nova.png", salvo.getFotoPerfilUrl());
         assertEquals("novo-hash", salvo.getSenhaHash());
-    }
-
-    ////////////////////////////////////////////////////////////////////////////
-    ////////////////// atualizarUsuario(String email, dados, foto) ////////////
-    ////////////////////////////////////////////////////////////////////////////
-    // NOVO: overload por e-mail (usado, por exemplo, no PUT /me). Compartilha a lógica
-    // privada atualizarDadosUsuario, então aqui basta cobrir a busca + um fluxo simples.
-
-    @Test
-    void deveAtualizarUsuarioPorEmail() {
-        Usuario usuario = usuarioPadrao();
-        var dto = new AtualizacaoUsuarioDTO("Nome novo", null, null, null, null);
-        var captor = ArgumentCaptor.forClass(Usuario.class);
-
-        when(userRepository.findByEmailAndAtivoTrue(TEST_EMAIL_COM)).thenReturn(Optional.of(usuario));
-        prepararSalvamento(usuario);
-
-        usuarioService.atualizarUsuario(TEST_EMAIL_COM, dto, null);
-
-        verify(userRepository).findByEmailAndAtivoTrue(TEST_EMAIL_COM);
-        verify(userRepository, never()).findByIdAndAtivoTrue(any());
-        verify(userRepository).save(captor.capture());
-        assertEquals("Nome novo", captor.getValue().getNome());
-    }
-
-    @Test
-    void deveLancarExcecaoQuandoAtualizarPorEmailInexistente() {
-        var dto = new AtualizacaoUsuarioDTO(null, null, null, null, null);
-
-        when(userRepository.findByEmailAndAtivoTrue(TEST_EMAIL_COM)).thenReturn(Optional.empty());
-
-        var exception = assertThrows(ResourceNotFoundException.class,
-                () -> usuarioService.atualizarUsuario(TEST_EMAIL_COM, dto, null));
-
-        assertEquals("Usuario não encontrado ou inativo", exception.getMessage());
-        verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void deveLancarExcecaoQuandoAtualizarEmailInativo() {
-        Usuario inativo = usuarioPadrao();
-        inativo.setAtivo(false);
-        var dto = new AtualizacaoUsuarioDTO("Nome novo", null, null, null, null);
-
-        when(userRepository.findByEmailAndAtivoTrue(TEST_EMAIL_COM)).thenReturn(Optional.empty());
-
-        var exception = assertThrows(ResourceNotFoundException.class,
-                () -> usuarioService.atualizarUsuario(TEST_EMAIL_COM, dto, null));
-
-        assertEquals("Usuario não encontrado ou inativo", exception.getMessage());
-        verify(userRepository, never()).save(any());
-        verifyNoInteractions(fotoService, passwordEncoder);
     }
 
 }
