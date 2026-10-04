@@ -80,14 +80,4 @@ public class GlobalExceptionHandler {
                 .body(Map.of("erro", "JSON inválido ou malformado"));
     }
 
-
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<?> handleRuntimeException(RuntimeException ex) {
-
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of(
-                        "erro", "Erro interno do servidor"
-                ));
-    }
 }
