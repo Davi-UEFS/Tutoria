@@ -133,14 +133,12 @@ export default function LoginPage() {
                         paddingBottom: "10px",
                     }}
                 >
-                    {/*
                     <TextButton
                         variant="underline"
                         text="Esqueceu a senha?"
                         onClick={() => navigate("/recuperar-senha")}
 
                     />
-                    */}
                 </Box>
 
                 {loading ? (
