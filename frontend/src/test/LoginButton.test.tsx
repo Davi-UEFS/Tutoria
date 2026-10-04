@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
-import LoginButton from '../components/LoginButton';
+import LoginButton from '../feature/auth/components/LoginButton';
 
 describe('LoginButton', () => {
     it('renderiza o texto fornecido', () => {

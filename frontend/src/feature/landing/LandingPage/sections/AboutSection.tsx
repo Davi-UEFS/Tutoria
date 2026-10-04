@@ -1,5 +1,5 @@
 import { Box, Container, Stack, Typography } from '@mui/material';
-import Logo from '../../../../components/VerticalLogo';
+import Logo from '../../../../shared/components/VerticalLogo';
 import { sectionSpacing } from '../styles';
 
 const AboutSection = () => {

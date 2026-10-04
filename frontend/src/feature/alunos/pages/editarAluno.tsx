@@ -6,7 +6,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import MenuIcon from '@mui/icons-material/Menu';
 import { alunoService } from '../services/alunoService';
 import { useNavigate, useParams } from 'react-router-dom';
-import VerticalLogo from '../../../components/VerticalLogo'; 
+import VerticalLogo from '../../../shared/components/VerticalLogo'; 
 import CustomInput from '../../../shared/components/CustomInput';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 

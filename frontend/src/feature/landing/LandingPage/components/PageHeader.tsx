@@ -11,7 +11,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 
 import { useNavigate } from 'react-router-dom';
 
-import Logo from '../../../../components/VerticalLogo';
+import Logo from '../../../../shared/components/VerticalLogo';
 import ActionButton from './ActionButton';
 import NavDrawer from './NavDrawer';
 

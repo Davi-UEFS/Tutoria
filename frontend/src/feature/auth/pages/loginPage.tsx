@@ -3,10 +3,10 @@ import type { SubmitEvent } from "react";
 import { Box, Typography, CircularProgress } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 
-import VerticalLogo from "../../../components/VerticalLogo";
+import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CustomInput from "../../../shared/components/CustomInput";
 import TextButton from "../../../shared/components/TextButton";
-import LoginButton from "../../../components/LoginButton";
+import LoginButton from "../components/LoginButton";
 import { authService, type LoginRequest } from "../services/authService";
 
 export default function LoginPage() {

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import VerticalLogo from '../components/VerticalLogo';
+import VerticalLogo from '../shared/components/VerticalLogo';
 
 describe('VerticalLogo', () => {
     it('renderiza com os atributos de imagem e dimensões padrão', () => {

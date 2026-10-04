@@ -4,7 +4,7 @@ import FeatureCard from "../feature/FeatureCard";
 import AppPhotoUpload from "../shared/components/AppPhotoUpload";
 import { useState } from "react";
 import AppScreenHeader from "../shared/components/AppScreenHeader";
-import VerticalLogo from "../components/VerticalLogo";
+import VerticalLogo from "../shared/components/VerticalLogo";
 import { CustomInput } from "../shared/components/CustomInput";
 
 export default function Page() {

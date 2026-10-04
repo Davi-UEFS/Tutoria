@@ -1,4 +1,4 @@
-import vertical_logo from '../assets/vertical_logo.svg';
+import vertical_logo from '../../assets/vertical_logo.svg';
 
 type LogoProps = {
   width?: number | string;
