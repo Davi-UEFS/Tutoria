@@ -16,7 +16,7 @@ import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
 
 
 export default function App() {
-    return(
+    return (
         <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -29,8 +29,8 @@ export default function App() {
             {/*linha para registrar a rota de edição com o parâmetro id */}
             <Route path="/editar/:id" element={<EditarAluno />} />
 
-			<Route element={<LayoutComponent />}>
-				                {/*Páginas Relacionados com o Tutor (Admin)*/}
+            <Route element={<LayoutComponent />}>
+                {/*Páginas Relacionados com o Tutor (Admin)*/}
                 <Route path={"/admin/tutores"} element={<TutorListPage />} />
                 <Route path={"/admin/tutores/novo"} element={<TutorCreatePage />} />
 
@@ -39,8 +39,8 @@ export default function App() {
                 <Route path="/admin/modelos" element={<ModeloListPage />} />
                 <Route path="/admin/modelos/novo" element={<ModeloCreatePage />} />
                 <Route path="/admin/modelos/editar/:id" element={<ModeloEditPage />} />
-                
-			</Route>
+
+            </Route>
         </Routes>
     );
 }
