@@ -51,34 +51,4 @@
             return ResponseEntity.ok(tutores);
         }
 
-        // GET /api/usuarios/tutores/{id} - Busca tutor pelo ID
-        @GetMapping("/{id}")
-        public ResponseEntity<TutorResponseDTO> buscarTutor(
-                @PathVariable UUID id
-        ) {
-
-            TutorResponseDTO response = tutorService.buscarTutor(id);
-
-            return ResponseEntity.ok(response);
-        }
-
-        // DELETE /api/usuarios/tutores/{id} - Desativa tutor pelo ID
-        @DeleteMapping("/{id}")
-        public ResponseEntity<Void> deletarTutor(@PathVariable UUID id) {
-
-            tutorService.removerTutor(id);
-
-            return ResponseEntity.noContent().build();
-        }
-
-        // DELETE /api/usuarios/tutores?email=... - Desativa tutor pelo email
-        @DeleteMapping
-        public ResponseEntity<Void> deletarTutor(
-                @RequestParam String email
-        ) {
-
-            tutorService.removerTutor(email);
-
-            return ResponseEntity.noContent().build();
-        }
     }

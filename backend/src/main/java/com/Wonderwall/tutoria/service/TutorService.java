@@ -57,17 +57,6 @@ public class TutorService {
         return usuarioMapper.toResponse(tutorSalvo);
     }
 
-    // Busca tutor pelo ID
-    public TutorResponseDTO buscarTutor(UUID id) {
-
-        Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Tutor não encontrado com ID: " + id
-                ));
-
-        return usuarioMapper.toResponse(tutor);
-    }
-
     // Lista tutores com filtro por nome, status e paginação
     public Page<TutorResponseDTO> listarTutor(
             String nome,
@@ -109,29 +98,4 @@ public class TutorService {
         return paginaTutores.map(usuarioMapper::toResponse);
     }
 
-    // Desativa tutor pelo ID
-    @Transactional
-    public void removerTutor(UUID id) {
-
-        Usuario tutor = userRepository.findByIdAndTipo(id, Role.TUTOR)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Tutor não encontrado com ID: " + id
-                ));
-
-        tutor.setAtivo(false);
-        userRepository.save(tutor);
-    }
-
-    // Desativa tutor pelo email
-    @Transactional
-    public void removerTutor(String email) {
-
-        Usuario tutor = userRepository.findByEmailAndTipo(email, Role.TUTOR)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Tutor não encontrado com Email: " + email
-                ));
-
-        tutor.setAtivo(false);
-        userRepository.save(tutor);
-    }
 }

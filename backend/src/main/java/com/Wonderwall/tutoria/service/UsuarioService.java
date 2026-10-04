@@ -28,12 +28,6 @@ public class UsuarioService {
     private final UsuarioMapper usuarioMapper;
     private final FotoService fotoService;
 
-    public UsuarioResponseDTO buscarUsuario(String emailLogado) {
-        Usuario usuario = userRepository.findByEmail(emailLogado).
-                orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
-        return usuarioMapper.toResponseUser(usuario, fotoService);
-    }
-
     public UsuarioResponseDTO buscarUsuario(UUID id, boolean incluirInativos) {
         Usuario usuario;
 
@@ -48,15 +42,6 @@ public class UsuarioService {
         return usuarioMapper.toResponseUser(usuario, fotoService);
     }
 
-
-    @Transactional
-    public UsuarioResponseDTO atualizarUsuario(String email, AtualizacaoUsuarioDTO dados, MultipartFile foto) {
-        //  Busca apenas usuarios ativos no banco
-        Usuario usuario = userRepository.findByEmailAndAtivoTrue(email)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario não encontrado ou inativo"));
-
-        return atualizarDadosUsuario(usuario, dados, foto);
-    }
 
     @Transactional
     public UsuarioResponseDTO atualizarUsuario(UUID id, AtualizacaoUsuarioDTO dados, MultipartFile foto) {
@@ -129,18 +114,6 @@ public class UsuarioService {
         userRepository.save(usuario);
     }
 
-    @Transactional
-    public void deleteUsuario(String email){
-
-        // verifica se existe usuario com o email
-        Usuario usuario = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Usuário não encontrado com Email: " + email
-                ));
-
-        usuario.setAtivo(false); // marca usuario como inativo
-        userRepository.save(usuario);
-    }
 
     @Transactional
     public void hardDeleteUsuario(UUID id) {
