@@ -3,7 +3,7 @@
     import TutorForm from '../components/TutorForm';
     import type {TutorFormData} from '../components/TutorForm';
     import {useState} from 'react';
-    import {cadastrarTutor} from '../../../services/tutorService';
+    import {cadastrarTutor} from '../services/tutorService';
 
     export default function TutorCreatePage() {
         const navigate = useNavigate();

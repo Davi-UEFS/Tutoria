@@ -15,7 +15,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import TutorCardComponent from '../components/TutorCardComponent';
-import { excluirTutor, listarTutores, type Tutor } from '../../../services/tutorService';
+import { excluirTutor, listarTutores, type Tutor } from '../services/tutorService.ts';
 
 
 

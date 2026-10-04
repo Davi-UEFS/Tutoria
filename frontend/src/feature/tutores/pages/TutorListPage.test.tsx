@@ -3,11 +3,11 @@
     import { describe, it, expect, beforeEach } from 'vitest';
     import { MemoryRouter } from 'react-router-dom';
     import { http, HttpResponse, delay } from 'msw';
-    import { server } from '../mocks/server';
-    import TutorListPage from '../pages/TutorListPage';
-    import type { Tutor } from '../services/tutorService';
+    import { server } from '../../../mocks/server.ts';
+    import TutorListPage from './TutorListPage.tsx';
+    import type { Tutor } from '../services/tutorService.ts';
 
-    import { API_BASE_URL } from '../shared/services/api';
+    import { API_BASE_URL } from '../../../shared/services/api.ts';
 
 
     function tutor(overrides: Partial<Tutor> = {}): Tutor {
