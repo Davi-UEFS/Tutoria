@@ -18,9 +18,8 @@ import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
 export default function App() {
     return(
         <Routes>
-            <Route path="/home" element={<LandingPage />} />
-            <Route path="/" element={<Navigate to="home" replace/>} />
-            <Route path={"/login"} element={<LoginPage />} />
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
             <Route
