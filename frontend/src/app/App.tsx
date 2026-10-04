@@ -1,5 +1,4 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import Page from '../pages/page.tsx';
 import CadastroAlunoPage from "../feature/alunos/pages/cadastroAlunoPage.tsx";
 import TutorCreatePage from '../feature/tutores/pages/TutorCreatePage.tsx';
 import TutorListPage from '../feature/tutores/pages/TutorListPage.tsx';

@@ -1,6 +1,6 @@
 import { Card, CardContent, Typography, Avatar, Stack, Button, Divider } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
-import type { Tutor } from '../../../services/tutorService';
+import type { Tutor } from '../services/tutorService.ts';
 
 interface TutorCardComponentProps {
     tutor: Tutor;
