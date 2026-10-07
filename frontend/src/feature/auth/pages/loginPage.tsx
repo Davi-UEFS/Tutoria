@@ -93,7 +93,7 @@ export default function LoginPage() {
                 </Box>
 
                 {errorMessage && (
-                    <Typography
+                    <Typography data-testid="error-message"
                         sx={{
                             color: "error.main",
                             fontSize: "14px",
