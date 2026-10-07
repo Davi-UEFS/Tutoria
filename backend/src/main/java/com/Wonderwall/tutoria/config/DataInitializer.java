@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Component
-@Profile("dev")
+@Profile({"dev", "e2e"})
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
