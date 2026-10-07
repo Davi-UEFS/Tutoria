@@ -90,6 +90,12 @@ public class SecurityConfig {
                         // Rotas de operacoes sobre qualquer usuario para admin
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 
+                        // Rota de check de health
+                        .requestMatchers("/actuator/health/**").permitAll()
+
+                        // Rota do Swagger
+                        .requestMatchers("/swagger-ui/**").permitAll()
+
                         // Permite ver o erro real no Postman (
                         .requestMatchers("/error").permitAll()
 
