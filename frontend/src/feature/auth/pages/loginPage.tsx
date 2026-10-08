@@ -8,6 +8,7 @@ import CustomInput from "../../../shared/components/CustomInput";
 import TextButton from "../../../shared/components/TextButton";
 import LoginButton from "../components/LoginButton";
 import { authService, type LoginRequest } from "../services/authService";
+import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 
 export default function LoginPage() {
     useEffect(() => {
@@ -74,6 +75,20 @@ export default function LoginPage() {
                     gap: "20px",
                 }}
             >
+                <Box
+                    component="div"
+                    sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "left",
+                        alignItems: "left",
+                        width: "100%",
+                        maxWidth: "340px",
+                    }}
+                >
+                    <AppScreenHeader title=""></AppScreenHeader>
+                </Box>
+
                 <Box
                     component="div"
                     sx={{
