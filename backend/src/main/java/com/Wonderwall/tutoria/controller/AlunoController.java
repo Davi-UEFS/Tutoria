@@ -1,10 +1,8 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
-import com.Wonderwall.tutoria.dto.request.AtualizacaoAlunoDTO;
-import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.request.usuario.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.response.usuario.AlunoResponseDTO;
 import com.Wonderwall.tutoria.service.AlunoService;
-import com.Wonderwall.tutoria.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -14,11 +12,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/usuarios/alunos")

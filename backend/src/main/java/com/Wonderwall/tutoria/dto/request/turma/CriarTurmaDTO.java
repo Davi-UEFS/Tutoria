@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria.dto.request;
+package com.Wonderwall.tutoria.dto.request.turma;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -6,10 +6,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
-public record AtualizarTurmaDTO(
+public record CriarTurmaDTO(
         @NotBlank(message = "O nome da turma não pode ser vazio")
         String nome,
+
+        @NotBlank(message = "O nome da disciplina não pode ser vazio")
+        String nomeDisciplina,
 
         @NotNull(message = "A data de início do período letivo não pode ser nula")
         LocalDate dataInicioPeriodo,
@@ -20,6 +24,9 @@ public record AtualizarTurmaDTO(
         @NotNull(message = "A carga horária não pode ser nula")
         @Positive(message = "A carga horária deve ser maior que zero")
         Integer cargaHoraria,
+
+        @NotNull(message = "O ID do professor é obrigatório")
+        UUID professorId,
 
         @NotNull(message = "O peso da nota do tutor é obrigatório")
         @Min(value = 0, message = "O peso não pode ser negativo")
@@ -37,10 +44,6 @@ public record AtualizarTurmaDTO(
         Boolean autoavaliacao,
 
         @NotNull(message = "É obrigatório informar se a avaliação por pares padrão está ativa")
-        Boolean avaliacaoPares,
-
-        @NotNull(message = "É obrigatório informar se a turma está ativa")
-        Boolean ativa
-
+        Boolean avaliacaoPares
 ) {
 }

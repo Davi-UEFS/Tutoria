@@ -1,7 +1,7 @@
     package com.Wonderwall.tutoria.controller;
 
-    import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
-    import com.Wonderwall.tutoria.dto.response.TutorResponseDTO;
+    import com.Wonderwall.tutoria.dto.request.usuario.TutorCadastroDTO;
+    import com.Wonderwall.tutoria.dto.response.usuario.TutorResponseDTO;
     import com.Wonderwall.tutoria.service.TutorService;
     import jakarta.validation.Valid;
     import lombok.AllArgsConstructor;
@@ -12,8 +12,6 @@
     import org.springframework.http.HttpStatus;
     import org.springframework.http.ResponseEntity;
     import org.springframework.web.bind.annotation.*;
-
-    import java.util.UUID;
 
     @RestController
     @RequestMapping("/api/usuarios/tutores")

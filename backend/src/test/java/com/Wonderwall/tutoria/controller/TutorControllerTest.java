@@ -1,7 +1,7 @@
 
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.TutorCadastroDTO;
+import com.Wonderwall.tutoria.dto.request.usuario.TutorCadastroDTO;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.TokenService;

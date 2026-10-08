@@ -1,11 +1,7 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
-import com.Wonderwall.tutoria.dto.request.LoginDTO;
-import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
-import com.Wonderwall.tutoria.dto.response.AuthResponseDTO;
-import com.Wonderwall.tutoria.dto.response.UsuarioResponseDTO;
-import com.Wonderwall.tutoria.service.AuthService;
+import com.Wonderwall.tutoria.dto.request.usuario.AtualizacaoUsuarioDTO;
+import com.Wonderwall.tutoria.dto.response.usuario.UsuarioResponseDTO;
 import com.Wonderwall.tutoria.service.UsuarioService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
@@ -14,17 +10,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
-
-import static com.Wonderwall.tutoria.util.SecurityUtil.getIdUsuarioAutenticado;
-import static com.Wonderwall.tutoria.util.SecurityUtil.getUsuarioAutenticado;
 
 @RestController
 @RequestMapping("/api/usuarios")

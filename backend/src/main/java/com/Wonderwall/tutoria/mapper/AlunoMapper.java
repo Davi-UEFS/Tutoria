@@ -1,8 +1,8 @@
 package com.Wonderwall.tutoria.mapper;
 
 
-import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
-import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.request.usuario.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.response.usuario.AlunoResponseDTO;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.service.FotoService;
 import org.mapstruct.Context;

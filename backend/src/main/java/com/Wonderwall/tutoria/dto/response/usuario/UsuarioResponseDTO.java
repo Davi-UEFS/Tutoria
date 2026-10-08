@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria.dto.response;
+package com.Wonderwall.tutoria.dto.response.usuario;
 
 import java.util.UUID;
 
