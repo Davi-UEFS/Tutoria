@@ -8,6 +8,7 @@ import { EditarAluno } from "../feature/alunos/pages/editarAluno.tsx";
 import RecuperarSenhaPage from "../feature/auth/pages/RecuperarSenhaPage.tsx";
 import RedefinirSenhaPage from "../feature/auth/pages/redefinirSenhaPage.tsx";
 import LandingPage from "../feature/landing/LandingPage/page.tsx";
+import ProblemasPage from "../feature/problemas/pages/problemasPage.tsx";
 
 {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/ }
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
@@ -28,6 +29,7 @@ export default function App() {
             />
             {/*linha para registrar a rota de edição com o parâmetro id */}
             <Route path="/editar/:id" element={<EditarAluno />} />
+            <Route path="/problemas" element={<ProblemasPage />} />
 
             <Route element={<LayoutComponent />}>
                 {/*Páginas Relacionados com o Tutor (Admin)*/}

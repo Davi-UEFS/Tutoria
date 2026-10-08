@@ -1,4 +1,4 @@
-import Header from "../components/common/AppScreenHeader";
+import Header from "../../../shared/components/AppScreenHeader";
 import { Box, Button, IconButton, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
@@ -7,9 +7,9 @@ import FilterAltIcon from "@mui/icons-material/FilterAlt";
 import Stack from "@mui/material/Stack";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import TextButton from "../components/TextButton";
+import TextButton from "../../../shared/components/TextButton";
 import Divider from "@mui/material/Divider";
-import VerticalLogo from "../components/VerticalLogo";
+import VerticalLogo from "../../../shared/components/VerticalLogo";
 import MenuIcon from "@mui/icons-material/Menu";
 
 export default function ProblemasPage() {
@@ -96,7 +96,7 @@ export default function ProblemasPage() {
                             sx={{ justifyContent: "space-between", alignItems: "center", width: "100%" }}
                         >
                             <Typography
-                                sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}
+                                sx={{ wordBreak: "break-word", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}
                             >
                                 Problema 1
                             </Typography>
