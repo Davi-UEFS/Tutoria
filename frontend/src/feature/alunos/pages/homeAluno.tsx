@@ -67,8 +67,8 @@ export default function HomeAlunoPage() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [modalEntrarOpen, setModalEntrarOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<SidebarTab>('turmas');
-    // const [turmas, setTurmas] = useState<Turma[]>(TURMAS_INICIAIS);
-    const [turmas, setTurmas] = useState<Turma[]>([]);
+    const [turmas, setTurmas] = useState<Turma[]>(TURMAS_INICIAIS);
+    //const [turmas, setTurmas] = useState<Turma[]>([]);
     const [notificacoes] = useState<Notificacao[]>(NOTIFICACOES_INICIAIS);
 
     // Mensagem de feedback (Snackbar)
