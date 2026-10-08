@@ -125,7 +125,7 @@ export default function HomeAlunoPage() {
     };
 
     // Ação ao entrar com link
-    const handleEntrarComLink = (link: string) => {
+    const handleEntrarComLink = (_link: string) => {
         const novaTurma: Turma = {
             id: String(Date.now()),
             nome: 'TURMA VIA LINK',
