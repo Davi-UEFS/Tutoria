@@ -142,3 +142,9 @@ postgresql-data/
 
 # Migrations
 !src/main/resources/db/migration/*.sql
+
+# =========================
+# Playwright
+# =========================
+
+playwright-report/

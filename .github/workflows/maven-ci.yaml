@@ -7,6 +7,7 @@ on:
     paths:
       - 'backend/**'
       - '.github/workflows/**'
+      - '!**/*.md'
       
   pull_request:
     branches:
@@ -29,7 +30,7 @@ jobs:
         with:
           filters: |
             backend:
-              - 'backend/**'
+              - 'backend/**/!(*.md)'
               - '.github/workflows/**'
 
   build-backend:
