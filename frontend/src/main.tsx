@@ -4,8 +4,8 @@ import { BrowserRouter } from 'react-router-dom'; // <--- 1. Importe o BrowserRo
 import { CssBaseline, ThemeProvider } from '@mui/material';
 
 
-import App from './App';
-import theme from './theme';
+import App from './app/App';
+import theme from './app/theme';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

@@ -12,7 +12,7 @@ export default defineConfig({
     // Roda antes de cada arquivo de teste: liga o MSW e importa os matchers do jest-dom.
     setupFiles: [
         './src/mocks/setupMsw.ts',
-        './src/filter-output.ts'
+        './src/shared/utils/filter-output.ts'
     ],
   },
 })

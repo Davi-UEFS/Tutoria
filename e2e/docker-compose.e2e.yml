@@ -1,0 +1,17 @@
+services:
+  postgres-e2e:
+    image: postgres:18
+    container_name: tutoria-db-e2e
+    environment:
+      POSTGRES_DB: tutoria_e2e
+      POSTGRES_USER: wonderwall
+      POSTGRES_PASSWORD: wonderwall
+    ports:
+      - "5434:5432"            # 5433 já é usado no banco de dados para máquina local.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wonderwall -d tutoria_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
