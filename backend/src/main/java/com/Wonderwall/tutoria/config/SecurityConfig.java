@@ -24,7 +24,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.lang.reflect.Array;
 import java.util.Arrays;
 import java.util.List;
 
@@ -89,6 +88,12 @@ public class SecurityConfig {
 
                         // Rotas de operacoes sobre qualquer usuario para admin
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
+
+                        // Rota de check de health
+                        .requestMatchers("/actuator/health/**").permitAll()
+
+                        // Rotas do Swagger
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
                         // Permite ver o erro real no Postman (
                         .requestMatchers("/error").permitAll()
