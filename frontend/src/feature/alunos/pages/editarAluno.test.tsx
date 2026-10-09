@@ -10,7 +10,7 @@ import {
 import {EditarAluno} from './editarAluno';
 import { server } from '../../../mocks/server';
 import { erroAtualizacaoAluno, carregaDadosAluno } from '../../../mocks/handlers';
-import {PerfilUsuario} from '../services/alunoService.ts'
+import type {PerfilUsuario} from '../services/alunoService.ts'
 
 function renderPagina() {
     return render(
@@ -96,7 +96,7 @@ describe('EditarAluno (integração)', () => {
     });
 
     it('carrega dados do aluno existente', async () => {
-        const user = userEvent.setup();
+
         server.use(
             carregaDadosAluno(alunoExistente),
         )
