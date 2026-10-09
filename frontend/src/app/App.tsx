@@ -27,7 +27,7 @@ export default function App() {
                 element={<RedefinirSenhaPage />}
             />
             {/*linha para registrar a rota de edição com o parâmetro id */}
-            <Route path="/editar/:id" element={<EditarAluno />} />
+            <Route path="/editar" element={<EditarAluno />} />
 
             <Route element={<LayoutComponent />}>
                 {/*Páginas Relacionados com o Tutor (Admin)*/}

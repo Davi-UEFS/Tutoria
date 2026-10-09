@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { API_BASE_URL } from '../shared/services/api';
+import type {PerfilUsuario} from '../feature/alunos/services/alunoService.ts'
 
 const API_BASE = API_BASE_URL;
 
@@ -20,7 +21,7 @@ export const handlers = [
     }),
 
     // Atualização com sucesso
-    http.put(`${API_BASE}/api/usuarios/:id`, async ({ params, request } ) => {
+    http.put(`${API_BASE}/api/usuarios/me`, async ({ params, request } ) => {
         const formData = await request.formData();
 
         return HttpResponse.json(
@@ -34,6 +35,14 @@ export const handlers = [
         );
     }),
 ];
+
+export const carregaDadosAluno = (
+    dados:PerfilUsuario
+) =>
+    http.get(
+        `${API_BASE}/api/usuarios/me`,
+        ( ) => HttpResponse.json(dados, {status: 200})
+    );
 
 export const erroBackend = (
     mensagem: string,
@@ -49,6 +58,6 @@ export const erroAtualizacaoAluno = (
     status = 400,
 ) =>
     http.put(
-        `${API_BASE}/api/usuarios/:id`,
+        `${API_BASE}/api/usuarios/me`,
         ( ) => HttpResponse.json({ message: mensagem }, { status }),
     );
