@@ -27,6 +27,7 @@ import { textFieldSx } from '../components/textFieldSx';
 import { turmaService } from '../services/turmaService';
 // ... (demais imports que você já tem)
 import { modeloService } from '../services/modeloService';
+import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
 const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, title }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -200,12 +201,10 @@ export const CriarTurmaPage: React.FC = () => {
           p: { xs: 2, sm: 5 },
           borderRadius: { xs: 0, sm: 4 },
           border: { xs: 'none', sm: '1px solid #E0E0E0' },
-          backgroundColor: { xs: 'transparent', sm: '#FFFFFF' },
+          backgroundColor: '#FFFFFF',
         }}
       >
-        <Typography variant="h4" sx={{ fontWeight: 800, color: '#0066B3', mb: 4 }}>
-          Criar nova turma
-        </Typography>
+        <AppScreenHeader title='Criar nova turma'/>
 
         <Divider sx={{ mb: 4, borderColor: '#E0E0E0' }} />
 

@@ -399,11 +399,11 @@ export default function LayoutComponentLogado() {
         sx={{
           flexGrow: 1,
           minHeight: 'calc(100vh - 73px)',
-          py: 3,
+          py: { xs: 0, sm: 3 },
           bgcolor: '#F8FAFC',
         }}
       >
-        <Container maxWidth="lg">
+        <Container maxWidth="lg" sx={{ px: { xs: 0, sm: 3 } }}>
           <Outlet />
         </Container>
       </Box>
