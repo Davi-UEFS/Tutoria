@@ -84,10 +84,48 @@ class InscricaoService {
         }
 
         return new InscricaoResponseDTO(
-            inscricao.getAluno().getId(),
-            inscricao.getTurma().getId(),
-            inscricao.getDataIngresso(),
-            inscricao.getAtiva());
+                inscricao.getAluno().getId(),
+                inscricao.getTurma().getId(),
+                inscricao.getDataIngresso(),
+                inscricao.getAtiva());
+    }
+
+    // para remoção de alunos da turma por tutores
+    @Transactional
+    public void expulsarAluno(UUID alunoId, UUID turmaId, UUID tutorId){
+
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Turma não encontrado com id: " + turmaId
+                ));
+
+        Usuario tutorTurma = turma.getProfessor();
+
+        if(!tutorTurma.getId().equals(tutorId)){
+            throw new RegraDeNegocioException("O usuário não é tutor da turma");
+        }
+
+        removerInscricao(alunoId, turmaId);
+
+    }
+
+    // remove a inscrição de um aluno em uma turma
+    @Transactional
+    public void removerInscricao(UUID alunoId, UUID turmaId){
+
+        Inscricao inscricao =  inscricaoRepository
+                .findByAluno_IdAndTurma_Id(alunoId, turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Inscrição não encontrada"));
+
+        if (!inscricao.getAtiva()) {
+            throw new RegraDeNegocioException("O aluno não está inscrito nesta turma");
+        }
+
+        inscricao.setAtiva(false);
+        inscricao.setDataRemocao(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+
+
+        inscricaoRepository.save(inscricao);
     }
 
 
