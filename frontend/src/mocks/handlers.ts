@@ -20,7 +20,7 @@ export const handlers = [
     }),
 
     // Atualização com sucesso
-    http.put(`${API_BASE}/api/usuarios/:id`, async ({ params, request } ) => {
+    http.put(`${API_BASE}/api/usuarios/me`, async ({ params, request } ) => {
         const formData = await request.formData();
 
         return HttpResponse.json(
@@ -49,6 +49,6 @@ export const erroAtualizacaoAluno = (
     status = 400,
 ) =>
     http.put(
-        `${API_BASE}/api/usuarios/:id`,
+        `${API_BASE}/api/usuarios/me`,
         ( ) => HttpResponse.json({ message: mensagem }, { status }),
     );

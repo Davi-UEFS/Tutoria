@@ -13,10 +13,10 @@ import { erroAtualizacaoAluno } from '../../../mocks/handlers';
 
 function renderPagina(id = 'aluno-123') {
     return render(
-        <MemoryRouter initialEntries={[`/editar/${id}`]}>
+        <MemoryRouter initialEntries={[`/editar/me`]}>
             <Routes>
                 <Route
-                    path="/editar/:id"
+                    path="/editar/me"
                     element={<EditarAluno />}
                 />
 
@@ -199,45 +199,4 @@ describe('EditarAluno (integração)', () => {
         ).toBeInTheDocument();
     });
 
-    it('não envia a atualização quando a rota não possui id', async () => {
-        const user = userEvent.setup();
-
-        render(
-            <MemoryRouter initialEntries={['/editar']}>
-                <Routes>
-                    <Route
-                        path="/editar"
-                        element={<EditarAluno />}
-                    />
-                </Routes>
-            </MemoryRouter>,
-        );
-
-        await user.type(
-            screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
-            'Aluno sem id',
-        );
-
-        await user.type(
-            screen.getByPlaceholderText('24159805'),
-            '24111111',
-        );
-
-        await user.type(
-            screen.getByPlaceholderText('nome@uefs.br'),
-            'semid@uefs.br',
-        );
-
-        await user.click(
-            screen.getByRole('button', { name: /^salvar$/i }),
-        );
-
-        expect(
-            screen.queryByText('Dados atualizados com sucesso!'),
-        ).not.toBeInTheDocument();
-
-        expect(
-            screen.queryByText('Erro ao atualizar os dados.'),
-        ).not.toBeInTheDocument();
-    });
 });
