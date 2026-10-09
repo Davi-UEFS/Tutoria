@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -23,6 +24,7 @@ class InscricaoController {
 
     private final InscricaoService inscricaoService;
 
+    @PreAuthorize("hasAnyRole('ALUNO')")
     @PostMapping
     public ResponseEntity<?> ingressarEmTurma(
             @Valid @RequestBody InscricaoDTO inscricao
@@ -38,6 +40,7 @@ class InscricaoController {
 
     }
 
+    @PreAuthorize("hasAnyRole('ALUNO')")
     @GetMapping("/minhas-turmas")
     public ResponseEntity<?> minhasTurmas(
 
@@ -68,6 +71,7 @@ class InscricaoController {
 
     }
 
+    @PreAuthorize("hasAnyRole('TUTOR')")
     @DeleteMapping("/turmas/{turmaId}/alunos/{alunoId}")
     public ResponseEntity<?> expulsarDaTurma(
             @PathVariable UUID turmaId,
@@ -80,7 +84,7 @@ class InscricaoController {
         return ResponseEntity.noContent().build();
     }
 
-
+    @PreAuthorize("hasAnyRole('ALUNO')")
     @DeleteMapping("/minhas-turmas/{turmaId}")
     public ResponseEntity<?> sairDaTurma(
             @PathVariable UUID turmaId
