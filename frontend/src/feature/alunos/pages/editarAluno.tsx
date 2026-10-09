@@ -38,18 +38,20 @@ export const EditarAluno: React.FC = () => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!id) return;
 
     setCarregando(true);
     setMensagem(null);
 
     try {
-      await alunoService.atualizar(id, {
-        nome,
-        matricula,
-        email,
-        fotoPerfil: foto
-      });
+      const dados = {
+          nome,
+          matricula,
+          email,
+          fotoPerfil: foto
+      }
+
+      id == null ? await alunoService.atualizarMe(dados) : await alunoService.atualizar(id, dados);
+
       setMensagem({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' });
     } catch (err: any) {
       const erroMsg = err.response?.data?.message || 'Erro ao atualizar os dados.';
