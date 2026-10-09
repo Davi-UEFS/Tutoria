@@ -1,19 +1,77 @@
+import { useState, useEffect } from "react";
 import Header from "../../../shared/components/AppScreenHeader";
-import { Box, Button, IconButton, Typography } from "@mui/material";
+import { Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import FilterAltIcon from "@mui/icons-material/FilterAlt";
-import Stack from "@mui/material/Stack";
-import DeleteIcon from "@mui/icons-material/Delete";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import TextButton from "../../../shared/components/TextButton";
-import Divider from "@mui/material/Divider";
+import { Stack, CircularProgress } from "@mui/material";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import MenuIcon from "@mui/icons-material/Menu";
+import { ProblemaCard } from "../components/ProblemaCard";
+import { type Problema, excluirProblema } from "../services/problemasService";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
+
+    const [problemas, setProblemas] = useState<Problema[]>([]);
+    const [carregando, setCarregando] = useState<boolean>(true);
+
+    // Estados do Dialog de Exclusão
+    const [problemaExclusao, setProblemaExclusao] = useState<Problema | null>(null);
+    const [excluindo, setExcluindo] = useState<boolean>(false);
+    const [erroExclusao, setErroExclusao] = useState<string | null>(null);
+
+
+    const handleCloseDialog = () => {
+        if (!excluindo) {
+            setProblemaExclusao(null);
+            setErroExclusao(null);
+        }
+    }
+
+    const handleConfirmDelete = async () => {
+        if (problemaExclusao) {
+            try {
+                setExcluindo(true);
+                setErroExclusao(null);
+
+                await excluirProblema(problemaExclusao.id);
+                setProblemaExclusao(null);
+                setErroExclusao(null);
+            } catch (err: unknown) {
+                if (err instanceof Error) {
+                    setErroExclusao(err.message);
+                } else {
+                    setErroExclusao("Ocorreu um erro inesperado ao excluir o problema.");
+                }
+            } finally {
+                setExcluindo(false);
+            }
+        }
+    }
+
+    const handleDeleteProblem = (id: string) => {
+        const problema = problemas.find(p => p.id === id);
+        if (problema) {
+            setProblemaExclusao(problema);
+        }
+    }
+
+    // TODO: Carrega a lista de problemas
+    useEffect(() => {
+        // Simulação de carregamento de problemas
+        // Pega da tabela de associação de problemas da turma
+
+        // TODO: Remover:
+        setProblemas([
+            { id: "1", nome: "Problema 1", data_inicio: "01/01/2023", data_fim: "01/01/2023", num_sessoes: 0, nota_media: 0 },
+            { id: "2", nome: "Problema 2", data_inicio: "02/01/2023", data_fim: "02/01/2023", num_sessoes: 3, nota_media: 7.0 },
+            { id: "3", nome: "Problema 3", data_inicio: "03/01/2023", data_fim: "03/01/2023", num_sessoes: 4, nota_media: 9.0 },
+        ]);
+        setCarregando(false);
+    }, []);
+
     return (
         <Box
             sx={{
@@ -37,7 +95,7 @@ export default function ProblemasPage() {
 
             <Stack sx={{ maxWidth: "450px", margin: "0 auto", padding: "1rem", justifyContent: "center", alignItems: "center" }}>
 
-                <Stack sx={{ width: "100%", justifyContent: "left"}}>
+                <Stack sx={{ width: "100%", justifyContent: "left" }}>
                     <Header title="[Nome da turma]" onBack={() => navigate(-1)} />
 
                 </Stack>
@@ -78,113 +136,58 @@ export default function ProblemasPage() {
 
                 </Stack>
 
-                <Box
-                    sx={{
-                        variant: "outlined",
-                        backgroundColor: "#F2F2F2",
-                        boxShadow: '0 6px 14px rgba(0, 0, 0, 0.18)',
-                        borderRadius: '10px',
-                        width: "100%",
-                        maxWidth: "360px",
-                        padding: "10px 15px",
-                    }}
+
+                <Dialog
+                    open={Boolean(problemaExclusao)}
+                    onClose={handleCloseDialog}
+                    fullWidth
+                    maxWidth="xs"
                 >
-                    <Stack direction="column" sx={{ width: "100%", gap: "5px" }}>
-
-                        <Stack
-                            direction="row"
-                            sx={{ justifyContent: "space-between", alignItems: "center", width: "100%" }}
-                        >
-                            <Typography
-                                sx={{ wordBreak: "break-word", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}
-                            >
-                                Problema 1
-                            </Typography>
-
-                            <IconButton
-                                id="delete-problem-button"
-                                //onClick={() => navigate("")}
-                                sx={{ color: "#DC2626" }}
-                            >
-                                <DeleteIcon />
-                            </IconButton>
+                    <DialogTitle sx={{ fontWeight: 'bold' }}>
+                        Confirmar exclusão
+                    </DialogTitle>
+                    <DialogContent>
+                        <Stack spacing={2}>
+                            {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
+                            <DialogContentText>
+                                Tem certeza que deseja excluir o problema <strong>{problemaExclusao?.nome}</strong>? Esta ação não poderá ser desfeita.
+                            </DialogContentText>
                         </Stack>
-
-
-                        <Stack
-                            direction="row"
-                            sx={{ justifyContent: "space-around", alignItems: "center", width: "100%", mt: "-10px" }}
+                    </DialogContent>
+                    <DialogActions>
+                        <Button
+                            onClick={handleCloseDialog}
+                            disabled={excluindo}
                         >
-
-                            <Stack direction="column" sx={{ alignItems: "center" }}>
-                                <Typography
-                                    sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 12, color: "text.secondary" }}
-                                >
-                                    Data início:
-                                </Typography>
-
-                                <Typography
-                                    sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.secondary" }}
-                                >
-                                    01/01/2024
-                                </Typography>
-                            </Stack>
-
-                            <Stack direction="column" sx={{ alignItems: "center" }}>
-                                <Typography
-                                    sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 12, color: "text.secondary" }}
-                                >
-                                    Data fim:
-                                </Typography>
-
-                                <Typography
-                                    sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.secondary" }}
-                                >
-                                    31/6/2024
-                                </Typography>
-                            </Stack>
-                        </Stack>
-
-
-                        <Divider sx={{ mt: 1, mb: 1, color: "text.secondary" }} />
-
-
-                        <Stack
-                            direction="row"
-                            sx={{ justifyContent: "space-between", alignItems: "center", width: "100%" }}
+                            Cancelar
+                        </Button>
+                        <Button
+                            onClick={handleConfirmDelete}
+                            color="error"
+                            variant="contained"
+                            disabled={excluindo}
                         >
-                            <Stack direction="row" sx={{ justifyContent: "left", alignItems: "center" }}>
-                                <AccessTimeIcon sx={{ color: "text.secondary" }} />
-
-                                <Typography
-                                    sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 14, color: "black", padding: "0 5px" }}
-                                >
-                                    00 sessões realizadas
-                                </Typography>
-                            </Stack>
-
-                            <Box sx={{ backgroundColor: "#ffd7b8", borderRadius: "5px", padding: "2px 5px" }}>
-                                <Typography
-                                    sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "secondary.dark" }}
-                                >
-                                    0/10
-                                </Typography>
-                            </Box>
-                        </Stack>
+                            {excluindo ? 'Excluindo...' : 'Excluir'}
+                        </Button>
+                    </DialogActions>
+                </Dialog>
 
 
-                        <Stack
-                            direction="row"
-                            sx={{ justifyContent: "right", alignItems: "center", width: "100%" }}
-                        >
-                            <TextButton
-                                text="Ver detalhes"
-                                onClick={() => { }}
-                            />
-                        </Stack>
-                    </Stack>
-                </Box>
             </Stack>
+                {/* Renderiza a lista */}
+                <Stack spacing={2} sx={{ maxWidth: "450px", margin: "0 auto", padding: "1rem", justifyContent: "center", alignItems: "center" }}>
+                    {carregando ? (
+                        <CircularProgress />
+                    ) : problemas.length === 0 ? (
+                        <Typography variant="body1">
+                            Nenhum problema encontrado.
+                        </Typography>
+                    ) : (
+                        problemas.map((problema) => (
+                            <ProblemaCard key={problema.id} data={problema} onDelete={handleDeleteProblem} />
+                        ))
+                    )}
+                </Stack>
         </Box>
     );
 }
