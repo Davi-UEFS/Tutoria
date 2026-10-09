@@ -35,7 +35,7 @@ export const alunoService = {
     formData.append('email', dados.email);
     if (dados.fotoPerfil) formData.append('foto', dados.fotoPerfil);
 
-    const response = await api.put(`/api/usuarios/me`, formData);
+    const response = await api.put(`/api/usuarios/${id}`, formData);
     return response.data;
   },
 

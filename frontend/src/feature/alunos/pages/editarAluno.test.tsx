@@ -11,7 +11,7 @@ import {EditarAluno} from './editarAluno';
 import { server } from '../../../mocks/server';
 import { erroAtualizacaoAluno } from '../../../mocks/handlers';
 
-function renderPagina(id = 'aluno-123') {
+function renderPagina() {
     return render(
         <MemoryRouter initialEntries={[`/editar/me`]}>
             <Routes>
