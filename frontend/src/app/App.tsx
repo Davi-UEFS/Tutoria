@@ -15,6 +15,7 @@ import ModeloCreatePage from '../feature/modelos/pages/ModeloCreatePage.tsx';
 import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
 import path from "path";
 import { HomeTutorPage } from "../feature/turmas/pages/HomeTutorPage.tsx";
+import LayoutComponentLogado from "../shared/components/LayoutComponentLogado.tsx";
 
 
 export default function App() {
@@ -41,12 +42,12 @@ export default function App() {
                 <Route path="/admin/modelos" element={<ModeloListPage />} />
                 <Route path="/admin/modelos/novo" element={<ModeloCreatePage />} />
                 <Route path="/admin/modelos/editar/:id" element={<ModeloEditPage />} />
-
-                {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
-                <Route path="/home-tutor" element={<HomeTutorPage />} />
-
             </Route>
 
+            <Route element={<LayoutComponentLogado />}>
+                {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
+                <Route path="/home-tutor" element={<HomeTutorPage />} />
+            </Route>
         </Routes>
     );
 }
