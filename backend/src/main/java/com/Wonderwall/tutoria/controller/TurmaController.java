@@ -48,6 +48,15 @@ public class TurmaController {
         return ResponseEntity.ok(pagina);
     }
 
+    // Lista as turmas do professor logado
+    @GetMapping("/minhas-turmas")
+    public ResponseEntity<Page<TurmaResponseDTO>> listarMinhasTurmas(
+            @RequestParam(name = "incluirInativas", defaultValue = "false") boolean incluirInativas,
+            @PageableDefault(page = 0, size = 10, sort = "criacao", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
+        Page<TurmaResponseDTO> pagina = turmaService.listarMinhasTurmas(incluirInativas, pageable);
+        return ResponseEntity.ok(pagina);
+    }
 
 
     // Busca de turma por ID

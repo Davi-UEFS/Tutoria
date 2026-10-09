@@ -118,6 +118,19 @@ public class TurmaService {
         return TurmaResponseDTO.daEntidade(turma);
     }
 
+    @Transactional(readOnly = true)
+    public Page<TurmaResponseDTO> listarMinhasTurmas(boolean incluirInativas, Pageable pageable) {
+        UUID idProfessorLogado = SecurityUtil.getIdUsuarioAutenticado();
+
+        Page<Turma> turmas;
+        if (incluirInativas) {
+            turmas = turmaRepository.findByProfessorId(idProfessorLogado, pageable);
+        } else {
+            turmas = turmaRepository.findByProfessorIdAndAtivaTrue(idProfessorLogado, pageable);
+        }
+
+        return turmas.map(TurmaResponseDTO::daEntidade);
+    }
 
     // Metodos privados
 
@@ -133,4 +146,5 @@ public class TurmaService {
             throw new IllegalArgumentException("A soma dos pesos (Tutor, Autoavaliação e Pares) deve ser exatamente 100%. Soma atual: " + soma);
         }
     }
+
 }

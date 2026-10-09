@@ -16,6 +16,12 @@ public interface TurmaRepository extends JpaRepository<Turma, UUID> {
     // Busca turmas
     Page<Turma> findByAtivaTrue(Pageable pageable);
 
+    // Busca turmas de um professor
+    Page<Turma> findByProfessorId(UUID professorId, Pageable pageable);
+
+    // Busca turmas ativas de um professor
+    Page<Turma> findByProfessorIdAndAtivaTrue(UUID professorId, Pageable pageable);
+
     // Verificar se um codigo de convite ja existe
     boolean existsByCodigoConvite(String codigoConvite);
 
