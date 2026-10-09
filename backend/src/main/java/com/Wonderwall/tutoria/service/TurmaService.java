@@ -2,8 +2,13 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
+import com.Wonderwall.tutoria.entity.CriterioModelo;
+import com.Wonderwall.tutoria.entity.ModeloEstrutural;
 import com.Wonderwall.tutoria.entity.Role;
+import com.Wonderwall.tutoria.entity.RubricaModelo;
 import com.Wonderwall.tutoria.entity.Turma;
+import com.Wonderwall.tutoria.entity.TurmaCriterioConfig;
+import com.Wonderwall.tutoria.entity.TurmaRubricaConfig;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
@@ -20,6 +25,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
+import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +37,8 @@ import java.util.UUID;
 @AllArgsConstructor
 public class TurmaService {
     private final TurmaRepository turmaRepository;
+    private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
+    private final ModeloEstruturalRepository modeloEstruturalRepository;
     private final UserRepository usuarioRepository;
 
     @Transactional
@@ -68,7 +78,6 @@ public class TurmaService {
             throw new IllegalArgumentException("A data final do período não pode ser anterior à data de início.");
         }
 
-
         String codigo;
         do {
             codigo = CodigoGenerator.gerarCodigoAlfanumerico(6);
@@ -93,11 +102,57 @@ public class TurmaService {
 
         Turma salva = turmaRepository.save(turma);
 
+        // 6. NOVO: Se o frontend enviou um Modelo Estrutural, vincula e clona os
+        // critérios/rubricas
+        if (dto.modeloEstruturalId() != null) {
+            vincularModeloEstrutural(salva, dto.modeloEstruturalId());
+        }
+
         return TurmaResponseDTO.daEntidade(salva);
     }
 
+    // Método para aplicar o modelo estrutural em uma turma
+    @Transactional
+    public void aplicarModeloEstruturalEmTurma(UUID turmaId, UUID modeloEstruturalId) {
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
 
-    
+        if (Boolean.TRUE.equals(turma.getBloqueada())) {
+            throw new IllegalStateException("A configuração da turma está bloqueada.");
+        }
+
+        ModeloEstrutural modelo = modeloEstruturalRepository.findById(modeloEstruturalId)
+                .orElseThrow(() -> new EntityNotFoundException("Modelo Estrutural não encontrado."));
+
+        // Limpa configurações anteriores da turma, se houver
+        turmaCriterioConfigRepository.deleteByTurmaId(turmaId);
+
+        // Copia os critérios do modelo base para a configuração da turma
+        for (CriterioModelo cm : modelo.getCriterios()) {
+            if (!cm.isAtivo())
+                continue;
+
+            TurmaCriterioConfig tcc = new TurmaCriterioConfig();
+            tcc.setTurma(turma);
+            tcc.setCriterioModelo(cm);
+            tcc.setPeso(cm.getPesoPadrao());
+            tcc.setEhBonus(false);
+
+            for (RubricaModelo rm : cm.getRubricas()) {
+                TurmaRubricaConfig trc = new TurmaRubricaConfig();
+                trc.setRubricaModelo(rm);
+                trc.setNivelOrdem(rm.getNivelOrdem());
+                trc.setDescricaoCustomizada(rm.getDescricaoPadrao());
+                trc.setPercentual(rm.getPercentual());
+
+                tcc.adicionarRubrica(trc);
+            }
+
+            turmaCriterioConfigRepository.save(tcc);
+        }
+    }
+
+    // Listagem de turmas
     @Transactional(readOnly = true)
     public Page<TurmaResponseDTO> listarTodas(boolean incluirInativas, Pageable pageable) {
         Page<Turma> turmas;
@@ -111,6 +166,7 @@ public class TurmaService {
         return turmas.map(TurmaResponseDTO::daEntidade);
     }
 
+    // Busca de turma por ID
     @Transactional(readOnly = true)
     public TurmaResponseDTO buscarPorId(UUID id) {
         Turma turma = turmaRepository.findById(id)
@@ -118,6 +174,7 @@ public class TurmaService {
         return TurmaResponseDTO.daEntidade(turma);
     }
 
+    // Listagem das turmas do professor logado
     @Transactional(readOnly = true)
     public Page<TurmaResponseDTO> listarMinhasTurmas(boolean incluirInativas, Pageable pageable) {
         UUID idProfessorLogado = SecurityUtil.getIdUsuarioAutenticado();
@@ -143,8 +200,38 @@ public class TurmaService {
 
         // Compara se a soma é igual a 100.00 com margem para 2 casas decimais
         if (soma.compareTo(new BigDecimal("100.00")) != 0) {
-            throw new IllegalArgumentException("A soma dos pesos (Tutor, Autoavaliação e Pares) deve ser exatamente 100%. Soma atual: " + soma);
+            throw new IllegalArgumentException(
+                    "A soma dos pesos (Tutor, Autoavaliação e Pares) deve ser exatamente 100%. Soma atual: " + soma);
         }
     }
 
+    // Método auxiliar interno para clonar a estrutura
+    private void vincularModeloEstrutural(Turma turma, UUID modeloEstruturalId) {
+        ModeloEstrutural modelo = modeloEstruturalRepository.findById(modeloEstruturalId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Modelo Estrutural informado não existe: " + modeloEstruturalId));
+
+        for (CriterioModelo cm : modelo.getCriterios()) {
+            if (!cm.isAtivo())
+                continue;
+
+            TurmaCriterioConfig tcc = new TurmaCriterioConfig();
+            tcc.setTurma(turma);
+            tcc.setCriterioModelo(cm);
+            tcc.setPeso(cm.getPesoPadrao());
+            tcc.setEhBonus(false);
+
+            for (RubricaModelo rm : cm.getRubricas()) {
+                TurmaRubricaConfig trc = new TurmaRubricaConfig();
+                trc.setRubricaModelo(rm);
+                trc.setNivelOrdem(rm.getNivelOrdem());
+                trc.setDescricaoCustomizada(rm.getDescricaoPadrao());
+                trc.setPercentual(rm.getPercentual());
+
+                tcc.adicionarRubrica(trc);
+            }
+
+            turmaCriterioConfigRepository.save(tcc);
+        }
+    }
 }

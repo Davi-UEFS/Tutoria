@@ -30,6 +30,9 @@ public record CriarTurmaDTO(
         // Admin pode criar turmas para qualquer professor, então nesse caso, o professorId será validado no serviço.
         UUID professorId,
 
+        // NOVO CAMPO: Opcional, enviado caso o professor selecione um modelo no frontend
+        UUID modeloEstruturalId,
+
         @NotNull(message = "O peso da nota do tutor é obrigatório")
         @Min(value = 0, message = "O peso não pode ser negativo")
         Double pesoTutor,

@@ -2,6 +2,7 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.turma.AtualizarTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
+import com.Wonderwall.tutoria.dto.request.turma.VincularModeloEstruturalDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
 
 import com.Wonderwall.tutoria.service.TurmaService;
@@ -46,6 +47,16 @@ public class TurmaController {
     ) {
         Page<TurmaResponseDTO> pagina = turmaService.listarTodas(incluirInativas, pageable);
         return ResponseEntity.ok(pagina);
+    }
+
+    // Cadastro de modelos
+    @PostMapping("/{id}/modelo-estrutural")
+    public ResponseEntity<Void> aplicarModeloEstrutural(
+            @PathVariable UUID id,
+            @Valid @RequestBody VincularModeloEstruturalDTO dto
+    ) {
+        turmaService.aplicarModeloEstruturalEmTurma(id, dto.modeloEstruturalId());
+        return ResponseEntity.ok().build();
     }
 
     // Lista as turmas do professor logado
