@@ -106,6 +106,10 @@ export default function ProblemasPage() {
         }
     }
 
+    const handleViewDetails = (id: string) => {
+        navigate(`/problemas/${id}`);
+    }
+
     // TODO: Carrega a lista de problemas
     useEffect(() => {
         // Simulação de carregamento de problemas
@@ -318,7 +322,7 @@ export default function ProblemasPage() {
                     </Typography>
                 ) : (
                     problemas.map((problema) => (
-                        <ProblemaCard key={problema.id} data={problema} onDelete={handleDeleteProblem} />
+                        <ProblemaCard key={problema.id} data={problema} onDelete={handleDeleteProblem} onDetails={handleViewDetails} />
                     ))
                 )}
             </Stack>
