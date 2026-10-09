@@ -35,7 +35,18 @@ export const alunoService = {
     formData.append('email', dados.email);
     if (dados.fotoPerfil) formData.append('foto', dados.fotoPerfil);
 
-    const response = await api.put(`/api/usuarios/${id}`, formData);
+    const response = await api.put(`/api/usuarios/me`, formData);
+    return response.data;
+  },
+
+  atualizarMe: async (dados: AlunoAtualizacaoRequest) => {
+    const formData = new FormData();
+    formData.append('nome', dados.nome);
+    formData.append('matricula', dados.matricula);
+    formData.append('email', dados.email);
+    if (dados.fotoPerfil) formData.append('foto', dados.fotoPerfil);
+
+    const response = await api.put(`/api/usuarios/me`, formData);
     return response.data;
   },
 };
