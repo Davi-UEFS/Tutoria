@@ -6,12 +6,13 @@ import com.Wonderwall.tutoria.service.InscricaoService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
@@ -24,7 +25,7 @@ class InscricaoController {
 
     @PostMapping
     public ResponseEntity<?> ingressarEmTurma(
-            @Valid @ModelAttribute InscricaoDTO inscricao
+            @Valid @RequestBody InscricaoDTO inscricao
             ){
 
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
@@ -36,4 +37,43 @@ class InscricaoController {
                 .body(inscricaoDTO);
 
     }
+
+    @GetMapping("/minhas-turmas")
+    public ResponseEntity<?> minhasTurmas(
+
+            @RequestParam(defaultValue = "false") boolean ativa, // Nova flag
+            @PageableDefault(sort = "nome", direction = Sort.Direction.ASC) Pageable pageable
+    ){
+
+        UUID id = SecurityUtil.getIdUsuarioAutenticado();
+
+        Page<InscricaoResponseDTO> inscricoes = inscricaoService
+                .listarTurmas(id, ativa,pageable);
+
+        return ResponseEntity.ok(inscricoes);
+    }
+
+    @DeleteMapping("/turmas/{turmaId}/alunos/{alunoId}")
+    public ResponseEntity<?> expulsarDaTurma(
+            @PathVariable UUID turmaId,
+            @PathVariable UUID alunoId
+    ){
+        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
+
+        inscricaoService.expulsarAluno(alunoId, turmaId, tutorId);
+
+        return ResponseEntity.noContent().build();
+    }
+
+
+    @DeleteMapping("/minhas-turmas/{turmaId}")
+    public ResponseEntity<?> sairDaTurma(
+            @PathVariable UUID turmaId
+    ){
+        UUID id = SecurityUtil.getIdUsuarioAutenticado();
+        inscricaoService.removerInscricao(id, turmaId);
+
+        return ResponseEntity.noContent().build();
+    }
+
 }

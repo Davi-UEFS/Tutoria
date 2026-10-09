@@ -127,7 +127,7 @@ public class InscricaoService {
         inscricaoRepository.save(inscricao);
     }
 
-    Page<InscricaoResponseDTO> listarTurmas(UUID alunoId, Boolean ativa, Pageable pageable) {
+    public Page<InscricaoResponseDTO> listarTurmas(UUID alunoId, Boolean ativa, Pageable pageable) {
 
         Page<Inscricao> inscricoes;
 
