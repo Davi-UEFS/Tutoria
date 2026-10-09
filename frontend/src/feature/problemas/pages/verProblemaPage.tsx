@@ -15,6 +15,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import { type Problema } from "../services/problemasService";
+import { SessaoCard } from "../components/SessaoCard";
 
 // --- Interfaces ---
 export interface SessaoAtrelada {
@@ -32,14 +33,12 @@ const mockProblemaData: Problema = {
     nome: "Problema 01: Sistema de Venda de Ingressos",
     data_inicio: "01/01/2001",
     data_fim: "31/12/2001",
-    nota_media: 8.7,
-    num_sessoes: 3,
 };
 
 const sessoes = [
-    { id: "s1", dia: "04", mes: "OUT", titulo: "Sessão 01", concluida: true, nomeProblema: "Problema 1" },
-    { id: "s2", dia: "11", mes: "OUT", titulo: "Sessão 02", concluida: true, nomeProblema: "Problema 1" },
-    { id: "s3", dia: "18", mes: "OUT", titulo: "Sessão 03", concluida: true, nomeProblema: "Problema 1" },
+    { id: "s1", data:"11-10-2026" },
+    { id: "s2", data: "16-10-2026" },
+    { id: "s3", data: "30-9-2026" },
 ]
 
 const simularBuscaProblema = async (id: string): Promise<Problema> => {
@@ -77,9 +76,7 @@ export const VerProblemaPage: React.FC = () => {
         return <Typography>Problema não encontrado.</Typography>;
     }
 
-    // Logic to enable feedback
-    // In Figma, text says "Não é possível..." even with 3/3 sessions, but we'll implement the logic properly
-    const canFeedback = false; // Forced to false to match Figma's visual state with the error text. Change to (problema.sessoesConcluidas === problema.totalSessoes) for real logic.
+    const canFeedback = false;
 
     return (
         <Box sx={{ minHeight: "100vh", backgroundColor: "#FFFFFF", fontFamily: "'Poppins', sans-serif" }}>
@@ -249,78 +246,9 @@ export const VerProblemaPage: React.FC = () => {
                 {/* Sessions List */}
                 <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "center" }}>
                     {sessoes.map((sessao) => (
-                        <Stack
-                            key={sessao.id}
-                            sx={{
-                                width: "100%",
-                                backgroundColor: "#F2F2F2",
-                                borderRadius: "12px",
-                                p: "16px",
-                                boxSizing: "border-box"
-                            }}
-                            spacing={"12px"}
-                        >
-                            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-
-                                {/* Date Badge & Title Area */}
-                                <Stack direction="row" spacing={"12px"} sx={{ alignItems: "center" }}>
-                                    {/* Date Badge */}
-                                    <Stack
-                                        sx={{
-                                            width: "44px",
-                                            height: "44px",
-                                            backgroundColor: "#DCE9FF",
-                                            borderRadius: "12px",
-                                            justifyContent: "center",
-                                            alignItems: "center"
-                                        }}
-                                    >
-                                        <Typography sx={{ fontWeight: 700, fontSize: "10.4px", color: "#006194", lineHeight: "10px" }}>
-                                            {sessao.mes}
-                                        </Typography>
-                                        <Typography sx={{ fontWeight: 700, fontSize: "18.4px", color: "#006194", lineHeight: "18px", mt: "2px" }}>
-                                            {sessao.dia}
-                                        </Typography>
-                                    </Stack>
-
-                                    {/* Title & Subtitle */}
-                                    <Stack>
-                                        <Stack direction="row" sx={{ alignItems: "center" }} spacing={"8px"}>
-                                            <Typography sx={{ fontWeight: 600, fontSize: "16px", color: "#0B1C30", lineHeight: "24px" }}>
-                                                {sessao.titulo}
-                                            </Typography>
-                                            {sessao.concluida && (
-                                                <Box sx={{ backgroundColor: "#DCE9FF", borderRadius: "9999px", p: "2px 8px" }}>
-                                                    <Typography sx={{ fontWeight: 700, fontSize: "11px", color: "#006947", letterSpacing: "0.66px" }}>
-                                                        Concluída
-                                                    </Typography>
-                                                </Box>
-                                            )}
-                                        </Stack>
-                                        <Typography sx={{ fontWeight: 400, fontSize: "13px", color: "#3F4850", lineHeight: "20px" }}>
-                                            {sessao.nomeProblema}
-                                        </Typography>
-                                    </Stack>
-                                </Stack>
-                            </Stack>
-
-                            {/* Details Button */}
-                            <Stack direction="row" sx={{ width: "100%", justifyContent: "flex-end" }}>
-                                <Button
-                                    endIcon={<ArrowForwardIosIcon sx={{ fontSize: "10px", color: "#006194" }} />}
-                                    sx={{
-                                        p: 0,
-                                        textTransform: "none",
-                                        fontWeight: 600,
-                                        fontSize: "13px",
-                                        color: "#006194",
-                                        "&:hover": { backgroundColor: "transparent" }
-                                    }}
-                                >
-                                    Detalhe
-                                </Button>
-                            </Stack>
-                        </Stack>
+                        <SessaoCard
+                        sessao={sessao}
+                        />
                     ))}
                 </Stack>
             </Stack>

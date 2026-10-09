@@ -6,8 +6,6 @@ export interface Problema {
     nome: string;
     data_inicio: string;
     data_fim: string;
-    num_sessoes: number;
-    nota_media: number;
 }
 
 // Função Auxiliar para tratamento de erro retornado pela API
@@ -73,7 +71,7 @@ export async function buscarProblemas(): Promise<Problema[]> {
     }
 }
 
-export async function criarProblema(problema: Omit<Problema, 'id' | 'num_sessoes' | 'nota_media'>): Promise<Problema> {
+export async function criarProblema(problema: Omit<Problema, 'id'>): Promise<Problema> {
     try {
         const response = await api.post<Problema>('/problemas', problema);
         return response.data;

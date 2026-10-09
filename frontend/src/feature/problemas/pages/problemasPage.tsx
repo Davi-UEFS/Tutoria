@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import Header from "../../../shared/components/AppScreenHeader";
-import { Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText } from "@mui/material";
+import {
+    Alert, Box, Button, IconButton, Typography,
+    Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText
+} from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -11,6 +14,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import { ProblemaCard } from "../components/ProblemaCard";
 import { type Problema, excluirProblema, buscarProblemas, criarProblema } from "../services/problemasService";
 import CustomInput from "../../../shared/components/CustomInput";
+import { Delete } from "@mui/icons-material";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
@@ -30,7 +34,7 @@ export default function ProblemasPage() {
     const [dataFim, setDataFim] = useState<string>('');
     const [erroCriacao, setErroCriacao] = useState<string | null>(null);
     const [criando, setCriando] = useState<boolean>(false);
-
+    const [name, setName] = useState<string>('');
 
 
     const handleCloseDialog = () => {
@@ -73,12 +77,16 @@ export default function ProblemasPage() {
     }
 
     const handleCriarProblema = async () => {
-        if (!dataInicio || !dataFim) {
-            setErroCriacao("Por favor, preencha todas as datas.");
+        if (!dataInicio || !dataFim || !name) {
+            setErroCriacao("Por favor, preencha todos os campos.");
             return;
         }
         if (new Date(dataInicio) > new Date(dataFim)) {
             setErroCriacao("A data de início não pode ser maior que a data de fim.");
+            return;
+        }
+        if (problemas.filter(problema => problema.nome === name).length !== 0) {
+            setErroCriacao("O nome já é utilizado por outro problema.");
             return;
         }
 
@@ -117,9 +125,9 @@ export default function ProblemasPage() {
 
         // TODO: Remover:
         setProblemas([
-            { id: "1", nome: "Problema 1", data_inicio: "01/01/2023", data_fim: "01/01/2023", num_sessoes: 0, nota_media: 0 },
-            { id: "2", nome: "Problema 2", data_inicio: "02/01/2023", data_fim: "02/01/2023", num_sessoes: 3, nota_media: 7.0 },
-            { id: "3", nome: "Problema 3", data_inicio: "03/01/2023", data_fim: "03/01/2023", num_sessoes: 4, nota_media: 9.0 },
+            { id: "1", nome: "Problema 1", data_inicio: "01/01/2023", data_fim: "01/01/2023" },
+            { id: "2", nome: "Problema 2", data_inicio: "02/01/2023", data_fim: "02/01/2023" },
+            { id: "3", nome: "Problema 3", data_inicio: "03/01/2023", data_fim: "03/01/2023" },
         ]);
         setCarregando(false);
     }, []);
@@ -161,7 +169,11 @@ export default function ProblemasPage() {
                     onClick={() => setProblemaCriacao(true)}
                     sx={{ maxWidth: "360px" }}
                 >
-                    Criar novo problema
+                    <Typography
+                        sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 14, color: "white" }}
+                    >
+                        Criar novo problema
+                    </Typography>
                 </Button>
 
 
@@ -199,7 +211,10 @@ export default function ProblemasPage() {
                     maxWidth="xs"
                 >
                     <DialogTitle sx={{ fontWeight: 'bold' }}>
-                        Confirmar exclusão
+                        <Stack direction = "row" sx={{alignItems:"center", justifyContent:"space-around"}}>
+                            <Delete sx={{color:"secondary.dark"}}></Delete>
+                            Confirmar exclusão
+                        </Stack>
                     </DialogTitle>
                     <DialogContent>
                         <Stack spacing={2}>
@@ -218,9 +233,9 @@ export default function ProblemasPage() {
                         </Button>
                         <Button
                             onClick={handleConfirmDelete}
-                            color="error"
                             variant="contained"
                             disabled={excluindo}
+                            sx={{backgroundColor:"secondary.dark"}}
                         >
                             {excluindo ? 'Excluindo...' : 'Excluir'}
                         </Button>
@@ -265,7 +280,22 @@ export default function ProblemasPage() {
                                 {erroCriacao}
                             </Alert>
                         )}
-                        <Stack direction="column" sx={{ alignItems: "center"}}>
+
+                        <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center" }}>
+                            <Typography
+                                sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}
+                            >
+                                Nome:
+                            </Typography>
+
+                            <Typography
+                                sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "text.secondary" }}
+                            >
+                                <CustomInput type="name" onChange={(e) => setName(e.target.value)} />
+                            </Typography>
+                        </Stack>
+
+                        <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center" }}>
                             <Typography
                                 sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}
                             >
@@ -279,7 +309,7 @@ export default function ProblemasPage() {
                             </Typography>
                         </Stack>
 
-                        <Stack direction="column" sx={{ alignItems: "center" }}>
+                        <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center" }}>
                             <Typography
                                 sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}
                             >

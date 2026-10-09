@@ -60,7 +60,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete, onDe
                     <IconButton
                         id="delete-problem-button"
                         onClick={() => { onDelete?.(data.id); }}
-                        sx={{ color: "#DC2626", display: canDelete ? "block" : "none" }}
+                        sx={{ color: "secondary.dark", display: canDelete ? "block" : "none" }}
                         disabled={!canDelete}
                     >
                         <DeleteIcon />
