@@ -30,7 +30,7 @@ public class Turma {
     @Column(name = "disciplina_nome", nullable = false)
     private String nomeDisciplina;
 
-    @Column(name = "nome", nullable = false, unique = true)
+    @Column(name = "nome", nullable = false)
     private String nome;
 
     @Column(name = "data_inicio_periodo", nullable = false)
@@ -51,10 +51,10 @@ public class Turma {
     @Column(name = "configuracao_bloqueada", nullable = false)
     private Boolean bloqueada = false;
 
-    @Column(name = "autoavaliacao_padrao", nullable = false)
+    @Column(name = "habilita_autoavaliacao_padrao", nullable = false)
     private Boolean autoavaliacao = true;
 
-    @Column(name = "avaliacao_pares_padrao", nullable = false)
+    @Column(name = "habilita_avaliacao_pares_padrao", nullable = false)
     private Boolean avaliacaoPares = true;
 
     @Column(name = "peso_nota_tutor_padrao",nullable = false)

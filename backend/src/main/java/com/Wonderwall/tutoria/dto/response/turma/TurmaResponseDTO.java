@@ -1,0 +1,49 @@
+package com.Wonderwall.tutoria.dto.response.turma;
+
+import com.Wonderwall.tutoria.entity.Turma;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+public record TurmaResponseDTO(
+        UUID id,
+        String nome,
+        String nomeDisciplina,
+        UUID professorId,
+        String professorNome,
+        LocalDate dataInicioPeriodo,
+        LocalDate dataFimPeriodo,
+        Integer cargaHoraria,
+        String codigoConvite,
+        Boolean ativa,
+        Boolean bloqueada,
+        Boolean autoavaliacao,
+        Boolean avaliacaoPares,
+        Double pesoTutor,
+        Double pesoAutovaliacao,
+        Double pesoAvaliacaoPares,
+        LocalDateTime criacao
+) {
+    public static TurmaResponseDTO daEntidade(Turma turma) {
+        return new TurmaResponseDTO(
+                turma.getId(),
+                turma.getNome(),
+                turma.getNomeDisciplina(),
+                turma.getProfessor() != null ? turma.getProfessor().getId() : null,
+                turma.getProfessor() != null ? turma.getProfessor().getNome() : null,
+                turma.getDataInicioPeriodo(),
+                turma.getDataFimPeriodo(),
+                turma.getCargaHoraria(),
+                turma.getCodigoConvite(),
+                turma.getAtiva(),
+                turma.getBloqueada(),
+                turma.getAutoavaliacao(),
+                turma.getAvaliacaoPares(),
+                turma.getPesoTutor(),
+                turma.getPesoAutovaliacao(),
+                turma.getPesoAvaliacaoPares(),
+                turma.getCriacao()
+        );
+    }
+}

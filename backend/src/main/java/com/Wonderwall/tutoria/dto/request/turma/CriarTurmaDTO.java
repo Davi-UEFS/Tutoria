@@ -25,7 +25,9 @@ public record CriarTurmaDTO(
         @Positive(message = "A carga horária deve ser maior que zero")
         Integer cargaHoraria,
 
-        @NotNull(message = "O ID do professor é obrigatório")
+        // Como a turma será criada pelo professor, não é necessário validar se o professorId existe no banco de dados,
+        // pois ele será obtido a partir do usuário autenticado.
+        // Admin pode criar turmas para qualquer professor, então nesse caso, o professorId será validado no serviço.
         UUID professorId,
 
         @NotNull(message = "O peso da nota do tutor é obrigatório")
