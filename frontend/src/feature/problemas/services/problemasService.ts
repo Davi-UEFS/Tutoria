@@ -63,3 +63,21 @@ export async function excluirProblema(id: string): Promise<void> {
         throw new Error(extrairMensagemErro(error));
     }
 }
+
+export async function buscarProblemas(): Promise<Problema[]> {
+    try {
+        const response = await api.get<Problema[]>('/problemas');
+        return response.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+export async function criarProblema(problema: Omit<Problema, 'id' | 'num_sessoes' | 'nota_media'>): Promise<Problema> {
+    try {
+        const response = await api.post<Problema>('/problemas', problema);
+        return response.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
