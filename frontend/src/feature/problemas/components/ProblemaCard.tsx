@@ -10,26 +10,29 @@ export interface ProblemaCardData {
     nome: string;
     data_inicio: string;
     data_fim: string;
-    num_sessoes: number;
-    nota_media: number;
 }
 
 export interface ProblemaCardProps {
     data: ProblemaCardData;
     onDelete?: (id: string) => void; // Callback para exclusão do problema
+    onDetails?: (id: string) => void; // Callback para visualização dos detalhes do problema
 }
 
-export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) => {
+export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete, onDetails }) => {
 
     const [canDelete, setCanDelete] = React.useState<boolean>(false);
 
     useEffect(() => {
+        /*
         if (data.num_sessoes === 0) {
             setCanDelete(true);
         } else {
             setCanDelete(false);
         }
+            */
+        setCanDelete(true);
     }, [])
+    
 
     return (
         <Box
@@ -103,6 +106,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) =>
                 <Divider sx={{ mt: 1, mb: 1, borderColor: "#ffffff" }} />
 
 
+                {/* TODO: Sessões
                 <Stack
                     direction="row"
                     sx={{ justifyContent: "space-between", alignItems: "center", width: "100%" }}
@@ -125,6 +129,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) =>
                         </Typography>
                     </Box>
                 </Stack>
+                */}
 
 
                 <Stack
@@ -133,7 +138,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) =>
                 >
                     <TextButton
                         text="Ver detalhes"
-                        onClick={() => { }} // TODO: Implement view details functionality
+                        onClick={() => onDetails && onDetails(data.id)}
                     />
                 </Stack>
             </Stack>
