@@ -15,6 +15,15 @@ export interface AlunoAtualizacaoRequest {
   fotoPerfil?: File | null;
 }
 
+export interface PerfilUsuario {
+  id: string;
+  nome: string;
+  email: string;
+  matricula: string;
+  fotoPerfilUrl: string | null;
+  ativo: boolean;
+}
+
 export const alunoService = {
   cadastrar: async (dados: AlunoCadastroRequest) => {
     const formData = new FormData();
@@ -28,14 +37,21 @@ export const alunoService = {
     return response.data;
   },
 
-  atualizar: async (id: string | number, dados: AlunoAtualizacaoRequest) => {
+  // Busca os dados do usuário logado (o backend identifica pelo token)
+  buscarMeuPerfil: async (): Promise<PerfilUsuario> => {
+    const response = await api.get('/api/usuarios/me');
+    return response.data;
+  },
+
+  // Atualiza o usuário logado (sem enviar id)
+  atualizarMeuPerfil: async (dados: AlunoAtualizacaoRequest) => {
     const formData = new FormData();
     formData.append('nome', dados.nome);
     formData.append('matricula', dados.matricula);
     formData.append('email', dados.email);
     if (dados.fotoPerfil) formData.append('foto', dados.fotoPerfil);
 
-    const response = await api.put(`/api/usuarios/${id}`, formData);
+    const response = await api.put('/api/usuarios/me', formData);
     return response.data;
   },
 };
