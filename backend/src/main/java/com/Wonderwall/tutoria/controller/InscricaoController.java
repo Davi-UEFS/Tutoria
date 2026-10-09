@@ -18,14 +18,14 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/inscricao")
+@RequestMapping("/api")
 @AllArgsConstructor
 class InscricaoController {
 
     private final InscricaoService inscricaoService;
 
     @PreAuthorize("hasAnyRole('ALUNO')")
-    @PostMapping
+    @PostMapping("/turmas/inscricao")
     public ResponseEntity<?> ingressarEmTurma(
             @Valid @RequestBody InscricaoDTO inscricao
             ){
@@ -41,7 +41,7 @@ class InscricaoController {
     }
 
     @PreAuthorize("hasAnyRole('ALUNO')")
-    @GetMapping("/minhas-turmas")
+    @GetMapping("/me/turmas")
     public ResponseEntity<?> minhasTurmas(
 
             @RequestParam(defaultValue = "false") Boolean ativa, // Nova flag
@@ -85,7 +85,7 @@ class InscricaoController {
     }
 
     @PreAuthorize("hasAnyRole('ALUNO')")
-    @DeleteMapping("/minhas-turmas/{turmaId}")
+    @DeleteMapping("/turmas/{turmaId}/inscricao")
     public ResponseEntity<?> sairDaTurma(
             @PathVariable UUID turmaId
     ){
