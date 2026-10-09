@@ -1,6 +1,5 @@
 import React from 'react';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import { Box, Stack, Typography, IconButton, Divider } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -21,7 +20,6 @@ export interface ProblemaCardProps {
 }
 
 export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) => {
-    const navigate = useNavigate();
 
     const [canDelete, setCanDelete] = React.useState<boolean>(false);
 
@@ -38,8 +36,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) =>
             sx={{
                 variant: "outlined",
                 backgroundColor: "#F2F2F2",
-                boxShadow: '0 6px 14px rgba(0, 0, 0, 0.18)',
-                borderRadius: '10px',
+                borderRadius: '25px',
                 width: "100%",
                 maxWidth: "360px",
                 padding: "10px 15px",
@@ -103,7 +100,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) =>
                 </Stack>
 
 
-                <Divider sx={{ mt: 1, mb: 1, color: "text.secondary" }} />
+                <Divider sx={{ mt: 1, mb: 1, borderColor: "#ffffff" }} />
 
 
                 <Stack
