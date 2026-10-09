@@ -1,6 +1,6 @@
 package com.Wonderwall.tutoria.entity;
 
-
+import com.Wonderwall.tutoria.entity.Turma;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
