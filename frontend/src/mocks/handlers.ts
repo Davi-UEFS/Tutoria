@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { API_BASE_URL } from '../shared/services/api';
-import {PerfilUsuario} from '../feature/alunos/services/alunoService.ts'
+import type {PerfilUsuario} from '../feature/alunos/services/alunoService.ts'
 
 const API_BASE = API_BASE_URL;
 
