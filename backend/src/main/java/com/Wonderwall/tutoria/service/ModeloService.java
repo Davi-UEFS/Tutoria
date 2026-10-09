@@ -106,6 +106,9 @@ public class ModeloService {
         modelo.setCodigoDisciplina(codigoDisciplina);
         modelo.getCriterios().clear();
 
+        // Força o DELETE do repositorio antes de atualizar.
+        modeloEstruturalRepository.flush();
+
         IntStream.range(0, dados.criterios().size())
                 .mapToObj(indice -> criarCriterio(dados.criterios().get(indice), indice + 1))
                 .forEach(modelo::adicionarCriterio);

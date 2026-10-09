@@ -1,18 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Box, Button, Typography, Paper, Avatar, Link, IconButton } from '@mui/material';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import MenuIcon from '@mui/icons-material/Menu';
 import { alunoService } from '../services/alunoService';
-import { useNavigate, useParams } from 'react-router-dom';
-import VerticalLogo from '../../../shared/components/VerticalLogo'; 
+import { useNavigate } from 'react-router-dom';
+import VerticalLogo from '../../../shared/components/VerticalLogo';
 import CustomInput from '../../../shared/components/CustomInput';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
 export const EditarAluno: React.FC = () => {
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
 
   const [nome, setNome] = useState('');
   const [matricula, setMatricula] = useState('');
@@ -22,6 +21,21 @@ export const EditarAluno: React.FC = () => {
 
   const [mensagem, setMensagem] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
   const [carregando, setCarregando] = useState(false);
+
+  // Preenche o formulário com os dados do usuário logado (via /me)
+  useEffect(() => {
+    alunoService
+      .buscarMeuPerfil()
+      .then((usuario) => {
+        setNome(usuario.nome ?? '');
+        setMatricula(usuario.matricula ?? '');
+        setEmail(usuario.email ?? '');
+        if (usuario.fotoPerfilUrl) setPreviewUrl(usuario.fotoPerfilUrl);
+      })
+      .catch(() => {
+        setMensagem({ tipo: 'erro', texto: 'Não foi possível carregar seus dados.' });
+      });
+  }, []);
 
   const handleFotoChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -38,17 +52,16 @@ export const EditarAluno: React.FC = () => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!id) return;
 
     setCarregando(true);
     setMensagem(null);
 
     try {
-      await alunoService.atualizar(id, {
+      await alunoService.atualizarMeuPerfil({
         nome,
         matricula,
         email,
-        fotoPerfil: foto
+        fotoPerfil: foto,
       });
       setMensagem({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' });
     } catch (err: any) {
@@ -61,7 +74,6 @@ export const EditarAluno: React.FC = () => {
 
   return (
     <Box sx={{ minHeight: '100vh', backgroundColor: '#fff' }}>
-      {/* Header com logo e menu, igual ao restante do app */}
       <Box
         sx={{
           display: 'flex',
@@ -78,7 +90,6 @@ export const EditarAluno: React.FC = () => {
       </Box>
 
       <Box sx={{ maxWidth: '450px', margin: '0 auto', padding: '1.5rem' }}>
-        
         <AppScreenHeader title="Editar Perfil" onBack={() => navigate(-1)} />
 
         {mensagem && (
@@ -140,7 +151,6 @@ export const EditarAluno: React.FC = () => {
             </Box>
           </Paper>
 
-          
           <CustomInput
             type="text"
             name="nome"
@@ -155,7 +165,6 @@ export const EditarAluno: React.FC = () => {
             sx={{ mb: 2, mt: 0.5 }}
           />
 
-         
           <CustomInput
             question="Matrícula:"
             fullWidth
@@ -166,7 +175,6 @@ export const EditarAluno: React.FC = () => {
             required
             sx={{ mb: 2, mt: 0.5 }}
           />
-
 
           <CustomInput
             question="Email:"

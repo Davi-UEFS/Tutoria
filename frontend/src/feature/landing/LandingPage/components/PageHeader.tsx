@@ -5,6 +5,7 @@ import {
   Button,
   IconButton,
   Stack,
+  Box,
 } from '@mui/material';
 
 import MenuIcon from '@mui/icons-material/Menu';
@@ -19,6 +20,10 @@ const PageHeader = () => {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navigate = useNavigate();
+
+  const handleLogoClick = () => {
+    navigate('/');
+  };
 
   return (
     <>
@@ -49,11 +54,27 @@ const PageHeader = () => {
           }}
         >
           {/* LOGO */}
-          <Logo
-            width={180}
-            height={39}
-            className="header-logo"
-          />
+          <Box
+            component="button"
+            type="button"
+            onClick={handleLogoClick}
+            aria-label="Ir para a página inicial"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              padding: 0,
+              margin: 0,
+              border: 0,
+              background: 'none',
+              cursor: 'pointer',
+            }}
+          >
+            <Logo
+              width={180}
+              height={39}
+              className="header-logo"
+            />
+          </Box>
 
           {/* AÇÕES */}
           <Stack
@@ -123,3 +144,4 @@ const PageHeader = () => {
 };
 
 export default PageHeader;
+
