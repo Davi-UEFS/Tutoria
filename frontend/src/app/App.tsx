@@ -13,6 +13,8 @@ import LandingPage from "../feature/landing/LandingPage/page.tsx";
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
 import ModeloCreatePage from '../feature/modelos/pages/ModeloCreatePage.tsx';
 import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
+import path from "path";
+import { HomeTutorPage } from "../feature/turmas/pages/HomeTutorPage.tsx";
 
 
 export default function App() {
@@ -40,7 +42,11 @@ export default function App() {
                 <Route path="/admin/modelos/novo" element={<ModeloCreatePage />} />
                 <Route path="/admin/modelos/editar/:id" element={<ModeloEditPage />} />
 
+                {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
+                <Route path="/home-tutor" element={<HomeTutorPage />} />
+
             </Route>
+
         </Routes>
     );
 }
