@@ -114,6 +114,14 @@ export default function LayoutComponentLogado() {
     setDrawerOpen(false);
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('@token');
+    localStorage.removeItem('@user');
+    localStorage.removeItem('token');
+    setDrawerOpen(false);
+    navigate('/login', { replace: true });
+  };
+
   return (
     <Box
       sx={{
@@ -368,11 +376,7 @@ export default function LayoutComponentLogado() {
             fullWidth
             variant="contained"
             startIcon={<LogoutIcon />}
-            onClick={() => {
-              /* Lógica de logout / redirecionamento */
-              setDrawerOpen(false);
-              navigate('/login');
-            }}
+            onClick={handleLogout}
             sx={{
               backgroundColor: '#004C87',
               color: '#FFFFFF',
