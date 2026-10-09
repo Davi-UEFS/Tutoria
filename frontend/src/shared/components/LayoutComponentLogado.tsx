@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -30,8 +30,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import logoSvg from '../../assets/vertical_logo.svg';
 import logoSvgInvertida from '../../assets/vertical_logo_negativa.svg';
 
-
-interface UserProfile {
+export interface UserProfile {
   nome: string;
   cargo: string;
   fotoUrl?: string;
@@ -42,6 +41,36 @@ export default function LayoutComponentLogado() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const usuario = useMemo<UserProfile>(() => {
+    try {
+      const rawUser = localStorage.getItem('@user');
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser);
+        
+        // Verifica se é Tutor/Professor (ajuste 'TUTOR' ou 'PROFESSOR' conforme o retorno exato do seu backend)
+        const isTutorRole =
+          parsed.tipo === 'TUTOR' ||
+          parsed.papel === 'tutor' ||
+          parsed.tipo === 'PROFESSOR' ||
+          parsed.role === 'tutor';
+
+        return {
+          nome: parsed.nome || 'Usuário',
+          cargo: isTutorRole ? 'Professor' : 'Estudante',
+          fotoUrl: parsed.fotoUrl || parsed.fotoPerfilUrl || undefined,
+          papel: isTutorRole ? 'tutor' : 'aluno',
+        };
+      }
+    } catch (e) {
+      console.error('Erro ao ler usuário do localStorage', e);
+    }
+    return {
+      nome: 'Usuário',
+      cargo: 'Estudante',
+      papel: 'aluno',
+    };
+  }, []);
+
   // Controle do menu lateral (Drawer)
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -49,31 +78,36 @@ export default function LayoutComponentLogado() {
     setDrawerOpen(open);
   };
 
-  // Dados do usuário
-  const usuario: UserProfile = {
-    nome: 'Paulo Freire',
-    cargo: 'Professor',
-    fotoUrl: 'https://i.pravatar.cc/150?img=11',
-    papel: 'tutor',
-  };
-
   const isTutor = usuario.papel === 'tutor';
+  const homePath = isTutor ? '/home-tutor' : '/home';
 
-  // Links do menu horizontal (Desktop)
-  const menuItems = [
-    { label: 'Início', path: '/home-tutor' },
-    { label: 'Minhas Turmas', path: '/turmas' },
-    { label: 'Modelos', path: '/modelos' },
-    { label: 'Ajuda', path: '/ajuda' },
-  ];
+  // 1. Links do menu horizontal (Desktop) adaptados ao papel
+  const menuItems = isTutor
+    ? [
+        { label: 'Início', path: '/home-tutor' },
+        { label: 'Minhas Turmas', path: '/turmas' },
+        { label: 'Modelos', path: '/modelos' },
+        { label: 'Ajuda', path: '/ajuda' },
+      ]
+    : [
+        { label: 'Início', path: '/home' },
+        { label: 'Minhas Turmas', path: '/turmas' },
+        { label: 'Ajuda', path: '/ajuda' },
+      ];
 
-  // Itens do Drawer Lateral conforme a imagem
-  const drawerItems = [
-    { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
-    { label: 'Modelos de Avaliações', path: '/modelos', icon: <CheckBoxOutlinedIcon /> },
-    { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
-    { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
-  ];
+  // 2. Itens do Drawer Lateral adaptados ao papel
+  const drawerItems = isTutor
+    ? [
+        { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
+        { label: 'Modelos de Avaliações', path: '/modelos', icon: <CheckBoxOutlinedIcon /> },
+        { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
+        { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
+      ]
+    : [
+        { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
+        { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
+        { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
+      ];
 
   const handleNavigate = (path: string) => {
     navigate(path);
@@ -81,7 +115,14 @@ export default function LayoutComponentLogado() {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100vh',
+        bgcolor: '#F8FAFC',
+      }}
+    >
       {/* HEADER / TOOLBAR */}
       <AppBar
         position="sticky"
@@ -96,14 +137,14 @@ export default function LayoutComponentLogado() {
         <Container maxWidth="xl">
           <Toolbar disableGutters sx={{ justifyContent: 'space-between', minHeight: '64px' }}>
             
-            {/* ESQUERDA: Logo + Badge "PROFESSOR" */}
+            {/* ESQUERDA: Logo + Badge "PROFESSOR" (Apenas Tutor) */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Box
                 component="img"
                 src={logoSvg}
                 alt="Logo Tutoria"
                 sx={{ height: 32, width: 'auto', cursor: 'pointer' }}
-                onClick={() => navigate('/')}
+                onClick={() => navigate(homePath)}
               />
 
               {isTutor && (
@@ -162,6 +203,7 @@ export default function LayoutComponentLogado() {
                 cursor: 'pointer',
               }}
             >
+              {/* Exibe Nome/Cargo apenas se for tutor */}
               {isTutor && (
                 <Box sx={{ textAlign: 'right', display: { xs: 'none', sm: 'block' } }}>
                   <Typography
@@ -201,7 +243,7 @@ export default function LayoutComponentLogado() {
         </Container>
       </AppBar>
 
-      {/* MENU LATERAL (DRAWER) CONFORME O FIGMA */}
+      {/* MENU LATERAL (DRAWER) */}
       <Drawer
         anchor="right"
         open={drawerOpen}
@@ -209,13 +251,13 @@ export default function LayoutComponentLogado() {
         sx={{
           '& .MuiDrawer-paper': {
             width: { xs: '280px', sm: '320px' },
-            backgroundColor: '#0066B3', // Fundo Azul conforme a foto
+            backgroundColor: '#0066B3',
             color: '#FFFFFF',
             px: 3,
             py: 3,
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'space-between',
+            justify: 'space-between',
           },
         }}
       >
@@ -226,17 +268,14 @@ export default function LayoutComponentLogado() {
               component="img"
               src={logoSvgInvertida}
               alt="Logo Tutoria"
-              sx={{
-                height: 32,
-                //filter: 'brightness(0) invert(1)', // Deixa a logo branca para contrastar com o fundo azul
-              }}
+              sx={{ height: 32 }}
             />
             <IconButton onClick={toggleDrawer(false)} sx={{ color: '#FFFFFF' }}>
               <CloseIcon />
             </IconButton>
           </Box>
 
-          {/* Dados do Usuário */}
+          {/* Dados do Usuário no Drawer */}
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', my: 2 }}>
             <Avatar
               src={usuario.fotoUrl}
@@ -248,22 +287,18 @@ export default function LayoutComponentLogado() {
                 mb: 1.5,
               }}
             />
-            {isTutor && (
-              <>
-                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '18px' }}>
-                  {usuario.nome}
-                </Typography>
-                <Typography variant="body2" sx={{ opacity: 0.8, fontSize: '13px' }}>
-                  {usuario.cargo}
-                </Typography>
-              </>
-            )}
+            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '18px' }}>
+              {usuario.nome}
+            </Typography>
+            <Typography variant="body2" sx={{ opacity: 0.8, fontSize: '13px' }}>
+              {isTutor ? usuario.cargo : 'Estudante'}
+            </Typography>
           </Box>
 
           {/* Lista de Opções */}
           <List sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
-            {drawerItems.map((item, index) => {
-              const isSelected = index === 0; // Exemplo de item selecionado/destacado
+            {drawerItems.map((item) => {
+              const isSelected = location.pathname === item.path;
               return (
                 <ListItem disablePadding key={item.label}>
                   <ListItemButton
@@ -297,11 +332,11 @@ export default function LayoutComponentLogado() {
               );
             })}
 
-            {/* Botão de Criar Turma */}
+            {/* Botão de Criar Turma (Exclusivo para Tutor) */}
             {isTutor && (
               <ListItem disablePadding sx={{ mt: 1 }}>
                 <ListItemButton
-                  onClick={() => handleNavigate('/criar-turma')}
+                  onClick={() => handleNavigate('/turmas/criar')}
                   sx={{
                     borderRadius: '12px',
                     backgroundColor: '#0070CE',
@@ -334,8 +369,9 @@ export default function LayoutComponentLogado() {
             variant="contained"
             startIcon={<LogoutIcon />}
             onClick={() => {
-              /* Lógica de logout */
+              /* Lógica de logout / redirecionamento */
               setDrawerOpen(false);
+              navigate('/login');
             }}
             sx={{
               backgroundColor: '#004C87',
@@ -358,7 +394,15 @@ export default function LayoutComponentLogado() {
       </Drawer>
 
       {/* CONTEÚDO PRINCIPAL */}
-      <Box component="main" sx={{ flexGrow: 1, py: 3 }}>
+      <Box
+        component="main"
+        sx={{
+          flexGrow: 1,
+          minHeight: 'calc(100vh - 73px)',
+          py: 3,
+          bgcolor: '#F8FAFC',
+        }}
+      >
         <Container maxWidth="lg">
           <Outlet />
         </Container>

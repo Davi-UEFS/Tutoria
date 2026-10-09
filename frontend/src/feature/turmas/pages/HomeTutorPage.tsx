@@ -1,46 +1,93 @@
-import React from 'react';
-import { Box, Typography, Button, Grid, Paper } from '@mui/material';
+import React, { useEffect, useState } from 'react';
+import { Box, Typography, Button, Grid, Paper, CircularProgress, Alert } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { TurmaCardComponent } from '../components/TurmaCardComponent';
 import type { Turma } from '../components/TurmaCardComponent';
 import { CriarTurmaCard } from '../components/CriarTurmaCard';
+import { useNavigate } from 'react-router-dom';
+import { turmaService } from '../services/turmaService';
+import type { TurmaResponseDTO } from '../services/turmaService';
 
 // Imagem do mascote (jacaré) - substitua pelo caminho correto do seu projeto
 import MascotImage from '../../../assets/placeholder.png';
 
 export const HomeTutorPage: React.FC = () => {
-  // Exemplo de estado vazio
-  const turmas: Turma[] = [
-    {
-      id: '1',
-      nome: 'Turma 1',
-      tutor: 'Paulo',
-      problema: 'Problema 1',
-      status: 'Ativa'
-    },
-    {
-      id: '2',
-      nome: 'Turma 2',
-      tutor: 'Paulo',
-      problema: 'Problema 2',
-      status: 'Finalizado'
-    }
-  ];
+  const navigate = useNavigate();
 
+  // Estados de dados da API
+  const [turmas, setTurmas] = useState<Turma[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Nome do professor vindo do usuário logado (pode adaptar para pegar de localStorage/Context)
   const nomeProfessor = 'Paulo';
 
+  // Buscar turmas na API ao montar o componente
+  useEffect(() => {
+    fetchTurmas();
+  }, []);
+
+  const fetchTurmas = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      
+      // Chamada GET para /api/turmas/minhas-turmas?incluirInativas=true
+      const response = await turmaService.listarMinhasTurmas(true);
+      
+      // Converte o TurmaResponseDTO[] do backend para o tipo Turma esperado pelo Card
+      const turmasFormatadas: Turma[] = (response.content || []).map((dto: TurmaResponseDTO) => ({
+        id: dto.id,
+        nome: dto.nome,
+        tutor: dto.professorNome, // Ou pegue o nome dinâmico
+        problema: dto.nomeDisciplina || 'Geral', // Mapeamento fallback
+        status: dto.ativa ? 'Ativa' : 'Finalizado',
+      }));
+
+      setTurmas(turmasFormatadas);
+    } catch (err: any) {
+      console.error('Erro ao buscar turmas:', err);
+      setError(err.message || 'Não foi possível carregar suas turmas.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleCriarTurma = () => {
-    // Lógica para navegação ou modal de criação de turma
+    navigate('/turmas/criar');
   };
 
   const handleVerSala = (id: string) => {
-    // Lógica para abrir a sala
+    navigate(`/turmas/${id}`);
   };
 
   const turmasAtivasCount = turmas.filter((t) => t.status === 'Ativa').length;
 
+  // Estado de Carregamento
+  if (loading) {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: '60vh',
+        }}
+      >
+        <CircularProgress size={48} sx={{ color: '#0066B3' }} />
+      </Box>
+    );
+  }
+
   return (
     <>
+      {/* Alerta em caso de erro no backend */}
+      {error && (
+        <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
+          {error}
+        </Alert>
+      )}
+
       {turmas.length === 0 ? (
         /* ================= ESTADO SEM TURMAS ================= */
         <Box
@@ -48,7 +95,7 @@ export const HomeTutorPage: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            minHeight: 'calc(100vh - 140px)', // Ajusta a altura útil para centralizar verticalmente na tela
+            minHeight: 'calc(100vh - 140px)',
             width: '100%',
           }}
         >
@@ -58,7 +105,7 @@ export const HomeTutorPage: React.FC = () => {
             sx={{
               alignItems: 'center',
               justifyContent: 'center',
-              maxWidth: '1000px', // Evita que o conteúdo se espalhe demasiado em ecrãs muito largos
+              maxWidth: '1000px',
               mx: 'auto',
             }}
           >
