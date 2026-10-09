@@ -8,6 +8,7 @@ import { EditarAluno } from "../feature/alunos/pages/editarAluno.tsx";
 import RecuperarSenhaPage from "../feature/auth/pages/RecuperarSenhaPage.tsx";
 import RedefinirSenhaPage from "../feature/auth/pages/redefinirSenhaPage.tsx";
 import LandingPage from "../feature/landing/LandingPage/page.tsx";
+import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
 
 {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/ }
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
@@ -19,6 +20,7 @@ export default function App() {
     return (
         <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/home" element={<HomeAlunoPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
