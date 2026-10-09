@@ -4,7 +4,6 @@ import com.Wonderwall.tutoria.dto.request.turma.AtualizarTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.VincularModeloEstruturalDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
-
 import com.Wonderwall.tutoria.service.TurmaService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -14,9 +13,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import software.amazon.awssdk.services.s3.endpoints.internal.Value;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -80,11 +77,11 @@ public class TurmaController {
 
     // Atualizacao de turmas
     @PutMapping("/{id}")
-    public ResponseEntity<String> atualizar(
+    public ResponseEntity<TurmaResponseDTO> atualizar(
             @PathVariable UUID id,
             @Valid @RequestBody AtualizarTurmaDTO dto
     ) {
-        return ResponseEntity.ok("TT");//(turmaService.atualizar(id, dto));
+        return ResponseEntity.ok(turmaService.atualizar(id, dto));
     }
 
 

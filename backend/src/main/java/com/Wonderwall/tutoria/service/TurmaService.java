@@ -1,36 +1,26 @@
 package com.Wonderwall.tutoria.service;
 
+import com.Wonderwall.tutoria.dto.request.turma.AtualizarTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
-import com.Wonderwall.tutoria.entity.CriterioModelo;
-import com.Wonderwall.tutoria.entity.ModeloEstrutural;
-import com.Wonderwall.tutoria.entity.Role;
-import com.Wonderwall.tutoria.entity.RubricaModelo;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.TurmaCriterioConfig;
-import com.Wonderwall.tutoria.entity.TurmaRubricaConfig;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
+import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
+import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.util.CodigoGenerator;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.persistence.EntityNotFoundException;
-import com.Wonderwall.tutoria.util.CodigoGenerator;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
-import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -187,6 +177,55 @@ public class TurmaService {
         }
 
         return turmas.map(TurmaResponseDTO::daEntidade);
+    }
+
+    @Transactional
+    public TurmaResponseDTO atualizar(UUID id, AtualizarTurmaDTO dto){
+        UUID idProfessorLogado = SecurityUtil.getIdUsuarioAutenticado();
+
+        // encontrar turma
+        Turma turma = turmaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+
+        // verifica usuario logado
+        Usuario usuarioLogado = usuarioRepository.findById(idProfessorLogado)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
+
+        // verifica autenticacao
+        if (!Role.ADMIN.equals(usuarioLogado.getTipo())) {
+
+            if (!turma.getProfessor().getId().equals(idProfessorLogado)) {
+                throw new AccessDeniedException("Turma não encontrada.");
+            }
+        }
+
+        // valida disponibilidade de nome
+        if (turmaRepository.existsByNomeAndIdNot(dto.nome(), id)) {
+            throw new IllegalArgumentException("Esse nome já existe em outra tabela");
+        }
+
+        // Validação das datas do período
+        if (dto.dataFimPeriodo().isBefore(dto.dataInicioPeriodo())) {
+            throw new IllegalArgumentException("A data final do período não pode ser anterior à data de início.");
+        }
+
+        // valida pesos
+        validarSomaPesos(dto.pesoTutor(), dto.pesoAutovaliacao(), dto.pesoAvaliacaoPares());
+
+        // atualiza campos
+        turma.setNome(dto.nome());
+        turma.setDataInicioPeriodo(dto.dataInicioPeriodo());
+        turma.setDataFimPeriodo(dto.dataFimPeriodo());
+        turma.setCargaHoraria(dto.cargaHoraria());
+        turma.setPesoTutor(dto.pesoTutor());
+        turma.setPesoAutovaliacao(dto.pesoAutovaliacao());
+        turma.setPesoAvaliacaoPares(dto.pesoAvaliacaoPares());
+        turma.setAutoavaliacao(dto.autoavaliacao());
+        turma.setAvaliacaoPares(dto.avaliacaoPares());
+        turma.setAtiva(dto.ativa());
+
+        Turma atualizada = turmaRepository.save(turma);
+        return TurmaResponseDTO.daEntidade(atualizada);
     }
 
     // Metodos privados
