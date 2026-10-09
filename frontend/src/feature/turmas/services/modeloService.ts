@@ -16,9 +16,9 @@ const getHeaders = () => {
 
 export const modeloService = {
   listarModelos: async (): Promise<ModeloEstruturalResponse[]> => {
-    const response = await api.get('/api/modelos-estruturais', {
+    const response = await api.get('/api/modelos', {
       headers: getHeaders(),
     });
-    return response.data;
+    return response.data.content || [];
   },
 };

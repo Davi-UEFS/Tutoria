@@ -20,13 +20,13 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate } from 'react-router-dom';
 import { FormulaNotasCard } from '../components/FormulaNotasCard';
-import type { PesoKey, Pesos } from '../components/FormulaNotasCard';
+import type { ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
 import { ProblemaCard } from '../components/ProblemaCard';
 import type { Problema } from '../components/ProblemaCard';
 import { textFieldSx } from '../components/textFieldSx';
 import { turmaService } from '../services/turmaService';
 // ... (demais imports que você já tem)
-import { modeloService, type ModeloEstruturalResponse } from '../services/modeloService';
+import { modeloService } from '../services/modeloService';
 
 const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, title }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -38,426 +38,443 @@ const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, ti
 );
 
 
-  export const CriarTurmaPage: React.FC = () => {
-    const navigate = useNavigate();
-    // Estado para os modelos buscados da API
-    const [modelosDisponiveis, setModelosDisponiveis] = useState<ModeloEstruturalResponse[]>([]);
+export const CriarTurmaPage: React.FC = () => {
+  const navigate = useNavigate();
+  // Estado para os modelos buscados da API
+  const [modelosDisponiveis, setModelosDisponiveis] = useState<ModeloOption[]>([]);
 
-    useEffect(() => {
-      modeloService.listarModelos()
-        .then((data) => setModelosDisponiveis(data))
-        .catch((err) => console.error("Erro ao carregar modelos estruturais:", err));
-    }, []);
+  useEffect(() => {
+    modeloService.listarModelos()
+      .then((data) => setModelosDisponiveis(data as unknown as ModeloOption[]))
+      .catch((err) => console.error("Erro ao carregar modelos estruturais:", err));
+  }, []);
 
-    // 1. Estados: Dados da Turma
-    const [nomeTurma, setNomeTurma] = useState('');
-    const [nomeDisciplina, setNomeDisciplina] = useState('');
-    const [cargaHoraria, setCargaHoraria] = useState('');
-    const [dataInicio, setDataInicio] = useState('');
-    const [dataFim, setDataFim] = useState('');
+  // 1. Estados: Dados da Turma
+  const [nomeTurma, setNomeTurma] = useState('');
+  const [nomeDisciplina, setNomeDisciplina] = useState('');
+  const [cargaHoraria, setCargaHoraria] = useState('');
+  const [dataInicio, setDataInicio] = useState('');
+  const [dataFim, setDataFim] = useState('');
 
-    // Estados de Controle HTTP
-    const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState('');
+  // Estados de Controle HTTP
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-    // 2. Estados: Problemas
-    const [problemas, setProblemas] = useState<Problema[]>([]);
-    const [dialogProblemaAberto, setDialogProblemaAberto] = useState(false);
-    const [novoProblema, setNovoProblema] = useState({
-      nome: '',
-      inicio: '',
-      fim: '',
-    });
+  // 2. Estados: Problemas
+  const [problemas, setProblemas] = useState<Problema[]>([]);
+  const [dialogProblemaAberto, setDialogProblemaAberto] = useState(false);
+  const [novoProblema, setNovoProblema] = useState({
+    nome: '',
+    inicio: '',
+    fim: '',
+  });
 
-    // 3. Estados: Fórmula de Notas / Pesos (DTO exige: pesoTutor, pesoAutovaliacao, pesoAvaliacaoPares)
-    const [modeloBase, setModeloBase] = useState('');
-    const [pesos, setPesos] = useState<Pesos>({
-      assiduidade: 60, // Mapeado como pesoTutor
-      discussao: 20,   // Mapeado como pesoAutovaliacao
-      contribuicao: 20, // Mapeado como pesoAvaliacaoPares
-      progresso: 0,
-    });
+  // 3. Estados: Fórmula de Notas / Pesos (DTO exige: pesoTutor, pesoAutovaliacao, pesoAvaliacaoPares)
+  const [modeloBase, setModeloBase] = useState('');
+  const [pesos, setPesos] = useState<Pesos>({
+    assiduidade: 60, // Mapeado como pesoTutor
+    discussao: 20,   // Mapeado como pesoAutovaliacao
+    contribuicao: 20, // Mapeado como pesoAvaliacaoPares
+    progresso: 0,
+  });
 
-    // 4. Estado: Autoavaliação e Avaliação por Pares
-    const [autoavaliacao, setAutoavaliacao] = useState(true);
-    const [avaliacaoPares, setAvaliacaoPares] = useState(true);
+  // 4. Estado: Autoavaliação e Avaliação por Pares
+  const [autoavaliacao, setAutoavaliacao] = useState(true);
+  const [avaliacaoPares, setAvaliacaoPares] = useState(true);
 
-    // Soma de pesos
-    const somaPesos =
-      Number(pesos.assiduidade) +
-      Number(pesos.discussao) +
-      Number(pesos.contribuicao) +
-      Number(pesos.progresso);
+  // Soma de pesos
+  const somaPesos =
+    Number(pesos.assiduidade) +
+    Number(pesos.discussao) +
+    Number(pesos.contribuicao) +
+    Number(pesos.progresso);
 
-    // Manipulação de Problemas
-    const handleAbrirDialogProblema = () => {
-      setNovoProblema({ nome: '', inicio: '', fim: '' });
-      setDialogProblemaAberto(true);
+  // Manipulação de Problemas
+  const handleAbrirDialogProblema = () => {
+    setNovoProblema({ nome: '', inicio: '', fim: '' });
+    setDialogProblemaAberto(true);
+  };
+
+  const handleFecharDialogProblema = () => {
+    setDialogProblemaAberto(false);
+  };
+
+  // Manipulação de Modelo Base e Pesos
+  const handleModeloBaseChange = (modeloId: string, modeloSelecionado?: ModeloOption) => {
+    setModeloBase(modeloId);
+
+    if (modeloSelecionado && modeloSelecionado.criterios) {
+      // Mapeia os pesos iniciais baseados nos critérios do modelo escolhido
+      const novosPesos: Pesos = {};
+      modeloSelecionado.criterios.forEach((c) => {
+        novosPesos[c.id] = c.pesoPadrao;
+      });
+      setPesos(novosPesos);
+    } else {
+      // Reseta para os padrões caso selecione "Nenhum"
+      setPesos({ assiduidade: 60, discussao: 20, contribuicao: 20, progresso: 0 });
+    }
+  };
+
+  const handleAdicionarProblema = () => {
+    if (!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim) {
+      return;
+    }
+
+    setProblemas((problemasAtuais) => [
+      ...problemasAtuais,
+      { id: Date.now(), ...novoProblema, nome: novoProblema.nome.trim() },
+    ]);
+    handleFecharDialogProblema();
+  };
+
+  const handleRemoveProblema = (id: number) => {
+    setProblemas(problemas.filter((p) => p.id !== id));
+  };
+
+  const handleAlterarProblema = (id: number, campo: 'inicio' | 'fim', valor: string) => {
+    setProblemas((problemasAtuais) =>
+      problemasAtuais.map((problema) =>
+        problema.id === id ? { ...problema, [campo]: valor } : problema
+      )
+    );
+  };
+
+  const handleAlterarPeso = (chave: string, valor: number) => {
+    setPesos((pesosAtuais) => ({ ...pesosAtuais, [chave as PesoKey]: valor }));
+  };
+
+  // Submissão do Formulário para a API
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (somaPesos !== 100) {
+      setErrorMessage('A soma dos pesos deve ser exatamente igual a 100%.');
+      return;
+    }
+
+    setLoading(true);
+    setErrorMessage('');
+
+    // Tratamento e Sanitização da Carga Horária (Ex: "60h" -> 60)
+    const cargaHorariaNumerica = parseInt(cargaHoraria.replace(/\D/g, ''), 10) || 0;
+
+    const payload = {
+      nome: nomeTurma,
+      nomeDisciplina: nomeDisciplina || nomeTurma, // Caso não preenchido, replica nomeTurma
+      dataInicioPeriodo: dataInicio,
+      dataFimPeriodo: dataFim,
+      cargaHoraria: cargaHorariaNumerica,
+      professorId: null, // Omitido para professores logados
+      modeloEstruturalId: modeloBase || null,
+      pesoTutor: Number(pesos.assiduidade),
+      pesoAutovaliacao: Number(pesos.discussao),
+      pesoAvaliacaoPares: Number(pesos.contribuicao),
+      autoavaliacao,
+      avaliacaoPares,
     };
 
-    const handleFecharDialogProblema = () => {
-      setDialogProblemaAberto(false);
-    };
+    try {
+      await turmaService.criarTurma(payload);
+      navigate('/home-tutor');
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Ocorreu um erro ao cadastrar a turma.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const handleAdicionarProblema = () => {
-      if (!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim) {
-        return;
-      }
-
-      setProblemas((problemasAtuais) => [
-        ...problemasAtuais,
-        { id: Date.now(), ...novoProblema, nome: novoProblema.nome.trim() },
-      ]);
-      handleFecharDialogProblema();
-    };
-
-    const handleRemoveProblema = (id: number) => {
-      setProblemas(problemas.filter((p) => p.id !== id));
-    };
-
-    const handleAlterarProblema = (id: number, campo: 'inicio' | 'fim', valor: string) => {
-      setProblemas((problemasAtuais) =>
-        problemasAtuais.map((problema) =>
-          problema.id === id ? { ...problema, [campo]: valor } : problema
-        )
-      );
-    };
-
-    const handleAlterarPeso = (chave: PesoKey, valor: number) => {
-      setPesos((pesosAtuais) => ({ ...pesosAtuais, [chave]: valor }));
-    };
-
-    // Submissão do Formulário para a API
-    const handleSubmit = async (e: React.FormEvent) => {
-      e.preventDefault();
-
-      if (somaPesos !== 100) {
-        setErrorMessage('A soma dos pesos deve ser exatamente igual a 100%.');
-        return;
-      }
-
-      setLoading(true);
-      setErrorMessage('');
-
-      // Tratamento e Sanitização da Carga Horária (Ex: "60h" -> 60)
-      const cargaHorariaNumerica = parseInt(cargaHoraria.replace(/\D/g, ''), 10) || 0;
-
-      const payload = {
-        nome: nomeTurma,
-        nomeDisciplina: nomeDisciplina || nomeTurma, // Caso não preenchido, replica nomeTurma
-        dataInicioPeriodo: dataInicio,
-        dataFimPeriodo: dataFim,
-        cargaHoraria: cargaHorariaNumerica,
-        professorId: null, // Omitido para professores logados
-        modeloEstruturalId: modeloBase || null,
-        pesoTutor: Number(pesos.assiduidade),
-        pesoAutovaliacao: Number(pesos.discussao),
-        pesoAvaliacaoPares: Number(pesos.contribuicao),
-        autoavaliacao,
-        avaliacaoPares,
-      };
-
-      try {
-        await turmaService.criarTurma(payload);
-        navigate('/home-tutor');
-      } catch (err: any) {
-        setErrorMessage(err.message || 'Ocorreu um erro ao cadastrar a turma.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    return (
-      <Container
-        maxWidth="md"
+  return (
+    <Container
+      maxWidth="md"
+      sx={{
+        width: '100%',
+        px: { xs: 0, sm: 2 },
+        py: { xs: 0, sm: 4 },
+      }}
+    >
+      <Paper
+        elevation={0}
         sx={{
           width: '100%',
-          px: { xs: 0, sm: 2 },
-          py: { xs: 0, sm: 4 },
+          p: { xs: 2, sm: 5 },
+          borderRadius: { xs: 0, sm: 4 },
+          border: { xs: 'none', sm: '1px solid #E0E0E0' },
+          backgroundColor: { xs: 'transparent', sm: '#FFFFFF' },
         }}
       >
-        <Paper
-          elevation={0}
-          sx={{
-            width: '100%',
-            p: { xs: 2, sm: 5 },
-            borderRadius: { xs: 0, sm: 4 },
-            border: { xs: 'none', sm: '1px solid #E0E0E0' },
-            backgroundColor: { xs: 'transparent', sm: '#FFFFFF' },
-          }}
-        >
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#0066B3', mb: 4 }}>
-            Criar nova turma
-          </Typography>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: '#0066B3', mb: 4 }}>
+          Criar nova turma
+        </Typography>
 
-          <Divider sx={{ mb: 4, borderColor: '#E0E0E0' }} />
+        <Divider sx={{ mb: 4, borderColor: '#E0E0E0' }} />
 
-          <form onSubmit={handleSubmit}>
-            {/* ================= 01. DADOS DA TURMA ================= */}
-            <Box sx={{ mb: 4 }}>
-              <SectionHeader number="01" title="Dados da Turma" />
+        <form onSubmit={handleSubmit}>
+          {/* ================= 01. DADOS DA TURMA ================= */}
+          <Box sx={{ mb: 4 }}>
+            <SectionHeader number="01" title="Dados da Turma" />
 
-              <Grid container spacing={2}>
-                <Grid size={12}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
-                    NOME DA TURMA
-                  </Typography>
-                  <TextField
-                    required
-                    fullWidth
-                    variant="outlined"
-                    size="small"
-                    placeholder="EX: Turma 2026.1 - Algoritmos I"
-                    value={nomeTurma}
-                    onChange={(e) => setNomeTurma(e.target.value)}
-                    sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
-                    NOME DA DISCIPLINA
-                  </Typography>
-                  <TextField
-                    required
-                    fullWidth
-                    size="small"
-                    placeholder="EX: Algoritmos e Programação I"
-                    value={nomeDisciplina}
-                    onChange={(e) => setNomeDisciplina(e.target.value)}
-                    sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
-                    CARGA HORÁRIA (HORAS)
-                  </Typography>
-                  <TextField
-                    required
-                    fullWidth
-                    size="small"
-                    placeholder="60"
-                    value={cargaHoraria}
-                    onChange={(e) => setCargaHoraria(e.target.value)}
-                    sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
-                    DATA DE ÍNICIO
-                  </Typography>
-                  <TextField
-                    required
-                    type="date"
-                    fullWidth
-                    size="small"
-                    value={dataInicio}
-                    onChange={(e) => setDataInicio(e.target.value)}
-                    sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
-                    DATA DE FIM
-                  </Typography>
-                  <TextField
-                    required
-                    type="date"
-                    fullWidth
-                    size="small"
-                    value={dataFim}
-                    onChange={(e) => setDataFim(e.target.value)}
-                    sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
-                  />
-                </Grid>
-              </Grid>
-            </Box>
-
-            {/* ================= 02. PROBLEMAS TRABALHADOS ================= */}
-            <Box sx={{ mb: 4 }}>
-              <SectionHeader number="02" title="Problemas trabalhados" />
-
-              {problemas.map((problema) => (
-                <ProblemaCard
-                  key={problema.id}
-                  problema={problema}
-                  podeRemover={problemas.length > 1}
-                  onRemover={handleRemoveProblema}
-                  onAlterar={handleAlterarProblema}
+            <Grid container spacing={2}>
+              <Grid size={12}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                  NOME DA TURMA
+                </Typography>
+                <TextField
+                  required
+                  fullWidth
+                  variant="outlined"
+                  size="small"
+                  placeholder="EX: Turma 2026.1 - Algoritmos I"
+                  value={nomeTurma}
+                  onChange={(e) => setNomeTurma(e.target.value)}
+                  sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
                 />
-              ))}
+              </Grid>
 
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<AddIcon />}
-                type="button"
-                onClick={handleAbrirDialogProblema}
-                sx={{
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                  NOME DA DISCIPLINA
+                </Typography>
+                <TextField
+                  required
+                  fullWidth
+                  size="small"
+                  placeholder="EX: Algoritmos e Programação I"
+                  value={nomeDisciplina}
+                  onChange={(e) => setNomeDisciplina(e.target.value)}
+                  sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                  CARGA HORÁRIA (HORAS)
+                </Typography>
+                <TextField
+                  required
+                  fullWidth
+                  size="small"
+                  placeholder="60"
+                  value={cargaHoraria}
+                  onChange={(e) => setCargaHoraria(e.target.value)}
+                  sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                  DATA DE ÍNICIO
+                </Typography>
+                <TextField
+                  required
+                  type="date"
+                  fullWidth
+                  size="small"
+                  value={dataInicio}
+                  onChange={(e) => setDataInicio(e.target.value)}
+                  sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                />
+              </Grid>
+
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                  DATA DE FIM
+                </Typography>
+                <TextField
+                  required
+                  type="date"
+                  fullWidth
+                  size="small"
+                  value={dataFim}
+                  onChange={(e) => setDataFim(e.target.value)}
+                  sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                />
+              </Grid>
+            </Grid>
+          </Box>
+
+          {/* ================= 02. PROBLEMAS TRABALHADOS ================= */}
+          <Box sx={{ mb: 4 }}>
+            <SectionHeader number="02" title="Problemas trabalhados" />
+
+            {problemas.map((problema) => (
+              <ProblemaCard
+                key={problema.id}
+                problema={problema}
+                podeRemover={problemas.length > 1}
+                onRemover={handleRemoveProblema}
+                onAlterar={handleAlterarProblema}
+              />
+            ))}
+
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<AddIcon />}
+              type="button"
+              onClick={handleAbrirDialogProblema}
+              sx={{
+                borderStyle: 'dashed',
+                borderWidth: '2px',
+                borderColor: '#0066B3',
+                color: '#0066B3',
+                py: 1.2,
+                borderRadius: 3,
+                textTransform: 'none',
+                fontWeight: 700,
+                '&:hover': {
                   borderStyle: 'dashed',
                   borderWidth: '2px',
-                  borderColor: '#0066B3',
-                  color: '#0066B3',
-                  py: 1.2,
-                  borderRadius: 3,
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  '&:hover': {
-                    borderStyle: 'dashed',
-                    borderWidth: '2px',
-                    bgcolor: '#F0F7FF',
-                  },
-                }}
-              >
-                Adicionar problema
-              </Button>
+                  bgcolor: '#F0F7FF',
+                },
+              }}
+            >
+              Adicionar problema
+            </Button>
 
-              <Dialog
-                open={dialogProblemaAberto}
-                onClose={handleFecharDialogProblema}
-                fullWidth
-                maxWidth="sm"
-              >
-                <DialogTitle>Adicionar problema</DialogTitle>
-                <DialogContent>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-                    <TextField
-                      autoFocus
-                      fullWidth
-                      label="Nome do problema"
-                      value={novoProblema.nome}
-                      onChange={(e) =>
-                        setNovoProblema((atual) => ({ ...atual, nome: e.target.value }))
-                      }
-                      sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
-                    />
-                    <TextField
-                      fullWidth
-                      type="date"
-                      label="Data de início"
-                      value={novoProblema.inicio}
-                      onChange={(e) =>
-                        setNovoProblema((atual) => ({ ...atual, inicio: e.target.value }))
-                      }
-                      slotProps={{ inputLabel: { shrink: true } }}
-                      sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
-                    />
-                    <TextField
-                      fullWidth
-                      type="date"
-                      label="Data de fim"
-                      value={novoProblema.fim}
-                      onChange={(e) =>
-                        setNovoProblema((atual) => ({ ...atual, fim: e.target.value }))
-                      }
-                      slotProps={{ inputLabel: { shrink: true } }}
-                      sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
-                    />
-                  </Box>
-                </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2 }}>
-                  <Button onClick={handleFecharDialogProblema}>Cancelar</Button>
-                  <Button
-                    variant="contained"
-                    onClick={handleAdicionarProblema}
-                    disabled={!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim}
-                  >
-                    Adicionar
-                  </Button>
-                </DialogActions>
-              </Dialog>
-            </Box>
+            <Dialog
+              open={dialogProblemaAberto}
+              onClose={handleFecharDialogProblema}
+              fullWidth
+              maxWidth="sm"
+            >
+              <DialogTitle>Adicionar problema</DialogTitle>
+              <DialogContent>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+                  <TextField
+                    autoFocus
+                    fullWidth
+                    label="Nome do problema"
+                    value={novoProblema.nome}
+                    onChange={(e) =>
+                      setNovoProblema((atual) => ({ ...atual, nome: e.target.value }))
+                    }
+                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                  />
+                  <TextField
+                    fullWidth
+                    type="date"
+                    label="Data de início"
+                    value={novoProblema.inicio}
+                    onChange={(e) =>
+                      setNovoProblema((atual) => ({ ...atual, inicio: e.target.value }))
+                    }
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                  />
+                  <TextField
+                    fullWidth
+                    type="date"
+                    label="Data de fim"
+                    value={novoProblema.fim}
+                    onChange={(e) =>
+                      setNovoProblema((atual) => ({ ...atual, fim: e.target.value }))
+                    }
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                  />
+                </Box>
+              </DialogContent>
+              <DialogActions sx={{ px: 3, pb: 2 }}>
+                <Button onClick={handleFecharDialogProblema}>Cancelar</Button>
+                <Button
+                  variant="contained"
+                  onClick={handleAdicionarProblema}
+                  disabled={!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim}
+                >
+                  Adicionar
+                </Button>
+              </DialogActions>
+            </Dialog>
+          </Box>
 
-            {/* ================= 03. FÓRMULA DE NOTAS ================= */}
-            <Box sx={{ mb: 4 }}>
-              <SectionHeader number="03" title="Fórmula de notas" />
+         {/* ================= 03. FÓRMULA DE NOTAS ================= */}
+          <Box sx={{ mb: 4 }}>
+            <SectionHeader number="03" title="Fórmula de notas" />
 
-              <FormulaNotasCard
-                modeloBase={modeloBase}
-                pesos={pesos}
-                modelosDisponiveis={modelosDisponiveis}
-                onModeloBaseChange={setModeloBase}
-                onPesoChange={handleAlterarPeso}
+            <FormulaNotasCard
+              modeloBase={modeloBase}
+              pesos={pesos}
+              modelosDisponiveis={modelosDisponiveis}
+              onModeloBaseChange={handleModeloBaseChange}
+              onPesoChange={handleAlterarPeso}
+            />
+          </Box>
+
+          {/* ================= 04. AUTOAVALIAÇÃO E AVALIAÇÃO DE PARES ================= */}
+          <Box sx={{ mb: 4 }}>
+            <SectionHeader number="04" title="Autoavaliação e Avaliação por Pares" />
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+              <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
+                Autoavaliação Pessoal
+              </Typography>
+              <Switch
+                checked={autoavaliacao}
+                onChange={(e) => setAutoavaliacao(e.target.checked)}
+                color="primary"
               />
             </Box>
 
-            {/* ================= 04. AUTOAVALIAÇÃO E AVALIAÇÃO DE PARES ================= */}
-            <Box sx={{ mb: 4 }}>
-              <SectionHeader number="04" title="Autoavaliação e Avaliação por Pares" />
-
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
-                  Autoavaliação Pessoal
-                </Typography>
-                <Switch
-                  checked={autoavaliacao}
-                  onChange={(e) => setAutoavaliacao(e.target.checked)}
-                  color="primary"
-                />
-              </Box>
-
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
-                  Avaliação por Pares
-                </Typography>
-                <Switch
-                  checked={avaliacaoPares}
-                  onChange={(e) => setAvaliacaoPares(e.target.checked)}
-                  color="primary"
-                />
-              </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
+                Avaliação por Pares
+              </Typography>
+              <Switch
+                checked={avaliacaoPares}
+                onChange={(e) => setAvaliacaoPares(e.target.checked)}
+                color="primary"
+              />
             </Box>
+          </Box>
 
-            {/* ================= BOTÕES DE AÇÃO ================= */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 5 }}>
-              <Button
-                variant="outlined"
-                onClick={() => navigate(-1)}
-                disabled={loading}
-                sx={{
-                  borderRadius: 2,
-                  px: 4,
-                  py: 1,
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  borderColor: '#0066B3',
-                  color: '#0066B3',
-                }}
-              >
-                Cancelar
-              </Button>
-              <Button
-                type="submit"
-                variant="contained"
-                disabled={somaPesos !== 100 || loading}
-                sx={{
-                  borderRadius: 2,
-                  px: 4,
-                  py: 1,
-                  textTransform: 'none',
-                  fontWeight: 700,
-                  backgroundColor: '#0066B3',
-                }}
-              >
-                {loading ? <CircularProgress size={24} color="inherit" /> : 'Criar'}
-              </Button>
-            </Box>
-          </form>
-        </Paper>
+          {/* ================= BOTÕES DE AÇÃO ================= */}
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 5 }}>
+            <Button
+              variant="outlined"
+              onClick={() => navigate(-1)}
+              disabled={loading}
+              sx={{
+                borderRadius: 2,
+                px: 4,
+                py: 1,
+                textTransform: 'none',
+                fontWeight: 700,
+                borderColor: '#0066B3',
+                color: '#0066B3',
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={somaPesos !== 100 || loading}
+              sx={{
+                borderRadius: 2,
+                px: 4,
+                py: 1,
+                textTransform: 'none',
+                fontWeight: 700,
+                backgroundColor: '#0066B3',
+              }}
+            >
+              {loading ? <CircularProgress size={24} color="inherit" /> : 'Criar'}
+            </Button>
+          </Box>
+        </form>
+      </Paper>
 
-        {/* Feedback de Erro */}
-        <Snackbar
-          open={Boolean(errorMessage)}
-          autoHideDuration={6000}
-          onClose={() => setErrorMessage('')}
-        >
-          <Alert severity="error" onClose={() => setErrorMessage('')}>
-            {errorMessage}
-          </Alert>
-        </Snackbar>
-      </Container>
-    );
-  };
+      {/* Feedback de Erro */}
+      <Snackbar
+        open={Boolean(errorMessage)}
+        autoHideDuration={6000}
+        onClose={() => setErrorMessage('')}
+      >
+        <Alert severity="error" onClose={() => setErrorMessage('')}>
+          {errorMessage}
+        </Alert>
+      </Snackbar>
+    </Container>
+  );
+};
