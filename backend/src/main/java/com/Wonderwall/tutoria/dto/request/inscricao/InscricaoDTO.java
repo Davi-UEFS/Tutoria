@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 
 public record InscricaoDTO(
 
-        @NotBlank
+        @NotBlank(message = "O código não pode ser vazio")
         String codigoConvite
 
 ) {

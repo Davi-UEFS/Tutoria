@@ -13,6 +13,8 @@ import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +25,7 @@ import java.util.UUID;
 
 @Service
 @AllArgsConstructor
-class InscricaoService {
+public class InscricaoService {
 
     private final InscricaoRepository inscricaoRepository;
     private final TurmaRepository turmaRepository;
@@ -51,6 +53,7 @@ class InscricaoService {
         }
 
         Inscricao inscricao;
+        Inscricao inscricaoSalva;
 
         // Busca inscricao já existente nesta turma
         Optional<Inscricao> inscricaoExistente = inscricaoRepository
@@ -68,7 +71,7 @@ class InscricaoService {
             inscricao.setDataRemocao(null);
             inscricao.setDataIngresso(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
 
-            inscricaoRepository.save(inscricao);
+            inscricaoSalva = inscricaoRepository.save(inscricao);
 
         }
         else{
@@ -79,15 +82,11 @@ class InscricaoService {
             inscricao.setTurma(turma);
             inscricao.setAtiva(true);
 
-            inscricaoRepository.save(inscricao);
+            inscricaoSalva = inscricaoRepository.save(inscricao);
 
         }
 
-        return new InscricaoResponseDTO(
-                inscricao.getAluno().getId(),
-                inscricao.getTurma().getId(),
-                inscricao.getDataIngresso(),
-                inscricao.getAtiva());
+        return InscricaoResponseDTO.toDTO(inscricaoSalva);
     }
 
     // para remoção de alunos da turma por tutores
@@ -127,6 +126,34 @@ class InscricaoService {
 
         inscricaoRepository.save(inscricao);
     }
+
+    Page<InscricaoResponseDTO> listarTurmas(UUID alunoId, Boolean ativa, Pageable pageable) {
+
+        Page<Inscricao> inscricoes;
+
+        // Verificação do usuário
+        Usuario aluno = userRepository.findById(alunoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado"));
+
+        if (aluno.getTipo() != Role.ALUNO) {
+            throw new RegraDeNegocioException("Usuário não é um aluno");
+        }
+
+        if (ativa == null) {
+            inscricoes = inscricaoRepository
+                    .findByAluno_Id(alunoId, pageable);
+        }
+        else {
+            inscricoes = inscricaoRepository
+                    .findByAluno_IdAndAtiva(alunoId, ativa, pageable);
+        }
+
+        return inscricoes.map(InscricaoResponseDTO::toDTO);
+
+    }
+
+
+
 
 
 }
