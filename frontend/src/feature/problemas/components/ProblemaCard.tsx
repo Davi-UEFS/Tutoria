@@ -1,5 +1,5 @@
 import React from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Stack, Typography, IconButton, Divider } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -17,12 +17,21 @@ export interface ProblemaCardData {
 
 export interface ProblemaCardProps {
     data: ProblemaCardData;
+    onDelete?: (id: string) => void; // Callback para exclusão do problema
 }
 
-export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data }) => {
+export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete }) => {
     const navigate = useNavigate();
 
-    // TODO: Implement edit if data.num_sessoes is 0
+    const [canDelete, setCanDelete] = React.useState<boolean>(false);
+
+    useEffect(() => {
+        if (data.num_sessoes === 0) {
+            setCanDelete(true);
+        } else {
+            setCanDelete(false);
+        }
+    }, [])
 
     return (
         <Box
@@ -50,8 +59,9 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data }) => {
 
                     <IconButton
                         id="delete-problem-button"
-                        onClick={() => { }} // TODO: Implement delete functionality
-                        sx={{ color: "#DC2626" }}
+                        onClick={() => { onDelete?.(data.id); }}
+                        sx={{ color: "#DC2626", display: canDelete ? "block" : "none" }}
+                        disabled={!canDelete}
                     >
                         <DeleteIcon />
                     </IconButton>
