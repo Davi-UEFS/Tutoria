@@ -1,14 +1,14 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.inscricao.InscricaoDTO;
-import com.Wonderwall.tutoria.dto.response.Inscricao.InscricaoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.InscricaoResponseDTO;
 import com.Wonderwall.tutoria.service.InscricaoService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,8 +41,8 @@ class InscricaoController {
     @GetMapping("/minhas-turmas")
     public ResponseEntity<?> minhasTurmas(
 
-            @RequestParam(defaultValue = "false") boolean ativa, // Nova flag
-            @PageableDefault(sort = "nome", direction = Sort.Direction.ASC) Pageable pageable
+            @RequestParam(defaultValue = "false") Boolean ativa, // Nova flag
+            @PageableDefault Pageable pageable //!!!
     ){
 
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
@@ -51,6 +51,21 @@ class InscricaoController {
                 .listarTurmas(id, ativa,pageable);
 
         return ResponseEntity.ok(inscricoes);
+    }
+
+    @GetMapping("/turmas/{turmaId}/alunos")
+    public ResponseEntity<?> listarAlunosDaTurma(
+            @PathVariable UUID turmaId,
+            @PageableDefault Pageable pageable
+    ){
+
+        UUID id = SecurityUtil.getIdUsuarioAutenticado();
+
+        Page<AlunoTurmaDTO> alunos = inscricaoService
+                .listarAlunosDaTurma(turmaId, id, pageable);
+
+        return ResponseEntity.ok(alunos);
+
     }
 
     @DeleteMapping("/turmas/{turmaId}/alunos/{alunoId}")

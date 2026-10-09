@@ -1,8 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.inscricao.InscricaoDTO;
-import com.Wonderwall.tutoria.dto.response.Inscricao.InscricaoResponseDTO;
-import com.Wonderwall.tutoria.dto.response.usuario.UsuarioResponseDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.InscricaoResponseDTO;
 import com.Wonderwall.tutoria.entity.Inscricao;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
@@ -127,6 +126,7 @@ public class InscricaoService {
         inscricaoRepository.save(inscricao);
     }
 
+    @Transactional(readOnly = true)
     public Page<InscricaoResponseDTO> listarTurmas(UUID alunoId, Boolean ativa, Pageable pageable) {
 
         Page<Inscricao> inscricoes;
@@ -153,7 +153,55 @@ public class InscricaoService {
     }
 
 
+    @Transactional(readOnly = true)
+    public Page <AlunoTurmaDTO> listarAlunosDaTurma(UUID turmaId, UUID usuarioId, Pageable pageable){
 
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Turma não encontrada com id: " + turmaId
+                ));
+
+
+        boolean isTutor = turma.getProfessor()
+                .getId()
+                .equals(usuarioId);
+
+        boolean isAluno = inscricaoRepository
+                .existsByAluno_IdAndTurma_IdAndAtivaTrue(usuarioId, turmaId);
+
+        if (!isTutor && !isAluno) {
+            throw new RegraDeNegocioException(
+                    "Usuário não pertence a esta turma"
+            );
+        }
+
+        Page<Inscricao> inscricoesAlunos;
+        if (isAluno) {
+            inscricoesAlunos = inscricaoRepository
+                    .findByTurma_IdAndAtivaTrueAndAluno_IdNot(
+                            turmaId,
+                            usuarioId,
+                            pageable
+                    );
+        } else {
+            inscricoesAlunos = inscricaoRepository
+                    .findByTurma_IdAndAtivaTrue(
+                            turmaId,
+                            pageable
+                    );
+        }
+
+        Page<Usuario> alunos = inscricoesAlunos
+                .map(Inscricao::getAluno);
+
+
+        return alunos.map(aluno -> new AlunoTurmaDTO(
+                aluno.getId(),
+                aluno.getNome(),
+                aluno.getFotoPerfilUrl(),
+                aluno.getMatricula()
+        ));
+    }
 
 
 }

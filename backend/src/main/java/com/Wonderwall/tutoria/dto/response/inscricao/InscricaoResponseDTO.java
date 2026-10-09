@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria.dto.response.Inscricao;
+package com.Wonderwall.tutoria.dto.response.inscricao;
 
 import com.Wonderwall.tutoria.entity.Inscricao;
 
