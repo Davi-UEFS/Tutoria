@@ -19,6 +19,6 @@ public interface ProblemaMapper {
 
     ProblemaResponseDTO toResponseDTO(Problema entity);
 
-    List<ProblemaResponseDTO> toResponseDTOList(List<ProblemaResponseDTO> entities);
+    List<ProblemaResponseDTO> toResponseDTOList(List<Problema> entities);
 
 }
