@@ -80,4 +80,12 @@ public class GlobalExceptionHandler {
                 .body(Map.of("erro", "JSON inválido ou malformado"));
     }
 
+    @ExceptionHandler(AutorizacaoInvalidaException.class)
+    public ResponseEntity<?> handleAutorizacaoInvalida(
+            AutorizacaoInvalidaException ex) {
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(Map.of("erro", ex.getMessage()));
+    }
+
 }
