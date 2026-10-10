@@ -46,8 +46,8 @@ class InscricaoController {
     @GetMapping("/me/turmas")
     public ResponseEntity<Page<InscricaoResponseDTO>> minhasTurmas(
 
-            @RequestParam(defaultValue = "false") boolean ativa, // Nova flag
-            @PageableDefault(sort = "nome", direction = ASC) Pageable pageable //!!!
+            @RequestParam(defaultValue = "true") boolean ativa, // Nova flag
+            @PageableDefault(sort = "dataIngresso", direction = ASC) Pageable pageable //!!!
     ){
 
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
@@ -62,7 +62,7 @@ class InscricaoController {
     @GetMapping("/turmas/{turmaId}/alunos")
     public ResponseEntity<Page<AlunoTurmaDTO>> listarAlunosDaTurma(
             @PathVariable UUID turmaId,
-            @PageableDefault(sort = "nome", direction = ASC) Pageable pageable
+            @PageableDefault(sort = "dataIngresso", direction = ASC) Pageable pageable
     ){
 
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
