@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
+import static org.springframework.data.domain.Sort.Direction.ASC;
+
 @RestController
 @RequestMapping("/api")
 @AllArgsConstructor
@@ -26,7 +28,7 @@ class InscricaoController {
 
     @PreAuthorize("hasAnyRole('ALUNO')")
     @PostMapping("/turmas/inscricao")
-    public ResponseEntity<?> ingressarEmTurma(
+    public ResponseEntity<InscricaoResponseDTO> ingressarEmTurma(
             @Valid @RequestBody InscricaoDTO inscricao
             ){
 
@@ -42,10 +44,10 @@ class InscricaoController {
 
     @PreAuthorize("hasAnyRole('ALUNO')")
     @GetMapping("/me/turmas")
-    public ResponseEntity<?> minhasTurmas(
+    public ResponseEntity<Page<InscricaoResponseDTO>> minhasTurmas(
 
-            @RequestParam(defaultValue = "false") Boolean ativa, // Nova flag
-            @PageableDefault Pageable pageable //!!!
+            @RequestParam(defaultValue = "false") boolean ativa, // Nova flag
+            @PageableDefault(sort = "nome", direction = ASC) Pageable pageable //!!!
     ){
 
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
@@ -56,10 +58,11 @@ class InscricaoController {
         return ResponseEntity.ok(inscricoes);
     }
 
+    @PreAuthorize("hasAnyRole('TUTOR', 'ALUNO')")
     @GetMapping("/turmas/{turmaId}/alunos")
-    public ResponseEntity<?> listarAlunosDaTurma(
+    public ResponseEntity<Page<AlunoTurmaDTO>> listarAlunosDaTurma(
             @PathVariable UUID turmaId,
-            @PageableDefault Pageable pageable
+            @PageableDefault(sort = "nome", direction = ASC) Pageable pageable
     ){
 
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
@@ -73,7 +76,7 @@ class InscricaoController {
 
     @PreAuthorize("hasAnyRole('TUTOR')")
     @DeleteMapping("/turmas/{turmaId}/alunos/{alunoId}")
-    public ResponseEntity<?> expulsarDaTurma(
+    public ResponseEntity<Void> expulsarDaTurma(
             @PathVariable UUID turmaId,
             @PathVariable UUID alunoId
     ){
@@ -86,7 +89,7 @@ class InscricaoController {
 
     @PreAuthorize("hasAnyRole('ALUNO')")
     @DeleteMapping("/turmas/{turmaId}/inscricao")
-    public ResponseEntity<?> sairDaTurma(
+    public ResponseEntity<Void> sairDaTurma(
             @PathVariable UUID turmaId
     ){
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
