@@ -1,6 +1,6 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.usuario.AlunoRequestDTO;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.AlunoService;
@@ -14,7 +14,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;

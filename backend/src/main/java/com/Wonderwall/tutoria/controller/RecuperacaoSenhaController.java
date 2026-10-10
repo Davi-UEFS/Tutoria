@@ -1,7 +1,7 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.EmailDTO;
-import com.Wonderwall.tutoria.dto.request.NovaSenhaDTO;
+import com.Wonderwall.tutoria.dto.request.auth.EmailDTO;
+import com.Wonderwall.tutoria.dto.request.auth.NovaSenhaDTO;
 import com.Wonderwall.tutoria.service.RecuperacaoSenhaService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;

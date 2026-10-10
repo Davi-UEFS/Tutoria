@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { SubmitEvent } from "react";
 import { Box, Typography, CircularProgress } from "@mui/material";
 import { useNavigate } from "react-router-dom";
@@ -8,8 +8,15 @@ import CustomInput from "../../../shared/components/CustomInput";
 import TextButton from "../../../shared/components/TextButton";
 import LoginButton from "../components/LoginButton";
 import { authService, type LoginRequest } from "../services/authService";
+import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 
 export default function LoginPage() {
+    useEffect(() => {
+        if (localStorage.getItem("@token")) {
+            navigate("/home");
+        }
+    }, []);
+
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState<LoginRequest>({
@@ -73,6 +80,20 @@ export default function LoginPage() {
                     sx={{
                         display: "flex",
                         flexDirection: "column",
+                        justifyContent: "left",
+                        alignItems: "left",
+                        width: "100%",
+                        maxWidth: "340px",
+                    }}
+                >
+                    <AppScreenHeader title=""></AppScreenHeader>
+                </Box>
+
+                <Box
+                    component="div"
+                    sx={{
+                        display: "flex",
+                        flexDirection: "column",
                         justifyContent: "center",
                         alignItems: "center",
                         width: "100%",
@@ -93,7 +114,7 @@ export default function LoginPage() {
                 </Box>
 
                 {errorMessage && (
-                    <Typography
+                    <Typography data-testid="error-message"
                         sx={{
                             color: "error.main",
                             fontSize: "14px",

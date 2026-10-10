@@ -11,6 +11,7 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -30,6 +31,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -98,6 +100,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/turmas/*/problemas").hasAnyRole("TUTOR", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/problemas/*").hasAnyRole("TUTOR", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/problemas/*").hasAnyRole("TUTOR", "ADMIN")
+
+                        // Rota de check de health
+                        .requestMatchers("/actuator/health/**").permitAll()
+
+                        // Rotas do Swagger
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
                         // Permite ver o erro real no Postman (
                         .requestMatchers("/error").permitAll()

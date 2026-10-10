@@ -29,6 +29,14 @@ describe('LoginPage (integração)', () => {
         localStorage.clear();
     });
 
+    it('redireciona para a home se o token já estiver presente no localStorage', async () => {
+        localStorage.setItem('@token', 'token-existente');
+
+        renderPagina();
+        
+        expect(screen.getByTestId('pagina-home')).toBeInTheDocument();
+    });
+
     it('faz login com sucesso, salva o token e navega para a home', async () => {
         server.use(
             http.post('http://localhost:8080/api/auth/login', async () => {

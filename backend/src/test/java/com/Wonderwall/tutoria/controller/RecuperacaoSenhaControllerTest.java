@@ -1,12 +1,11 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.EmailDTO;
-import com.Wonderwall.tutoria.dto.request.NovaSenhaDTO;
+import com.Wonderwall.tutoria.dto.request.auth.EmailDTO;
+import com.Wonderwall.tutoria.dto.request.auth.NovaSenhaDTO;
 import com.Wonderwall.tutoria.exception.CodigoRecuperacaoInvalidoException;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.RecuperacaoSenhaService;
 import com.Wonderwall.tutoria.service.TokenService;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

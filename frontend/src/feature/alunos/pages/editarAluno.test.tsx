@@ -1,4 +1,4 @@
-import { render, screen} from '@testing-library/react';
+import { render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
 import {
@@ -9,14 +9,15 @@ import {
 
 import {EditarAluno} from './editarAluno';
 import { server } from '../../../mocks/server';
-import { erroAtualizacaoAluno } from '../../../mocks/handlers';
+import { erroAtualizacaoAluno, carregaDadosAluno } from '../../../mocks/handlers';
+import type {PerfilUsuario} from '../services/alunoService.ts'
 
-function renderPagina(id = 'aluno-123') {
+function renderPagina() {
     return render(
-        <MemoryRouter initialEntries={[`/editar/${id}`]}>
+        <MemoryRouter initialEntries={[`/editar`]}>
             <Routes>
                 <Route
-                    path="/editar/:id"
+                    path="/editar"
                     element={<EditarAluno />}
                 />
 
@@ -29,11 +30,20 @@ function renderPagina(id = 'aluno-123') {
     );
 }
 
+export const alunoExistente:PerfilUsuario = {
+    id: "550e8400-e29b-41d4-a716-446655440000",
+    nome: "João Silva",
+    email: "joaosilva@example.com",
+    matricula: "24111999",
+    fotoPerfilUrl: null,
+    ativo: true,
+}
+
 describe('EditarAluno (integração)', () => {
     it('atualiza os dados do aluno com sucesso', async () => {
         const user = userEvent.setup();
 
-        renderPagina('aluno-123');
+        renderPagina();
 
         const nome = screen.getByPlaceholderText('Ex: Rafael Silva Santos');
         const matricula = screen.getByPlaceholderText('24159805');
@@ -59,7 +69,7 @@ describe('EditarAluno (integração)', () => {
     it('atualiza os dados mantendo a foto atual quando nenhuma foto nova é escolhida', async () => {
         const user = userEvent.setup();
 
-        renderPagina('aluno-456');
+        renderPagina();
 
         await user.type(
             screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
@@ -85,10 +95,33 @@ describe('EditarAluno (integração)', () => {
         ).toBeInTheDocument();
     });
 
+    it('carrega dados do aluno existente', async () => {
+
+        server.use(
+            carregaDadosAluno(alunoExistente),
+        )
+        renderPagina();
+
+        await waitFor(() => {
+            expect(
+                screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
+            ).toHaveValue('João Silva');
+
+            expect(
+                screen.getByPlaceholderText('24159805'),
+            ).toHaveValue('24111999');
+
+            expect(
+                screen.getByPlaceholderText('nome@uefs.br'),
+            ).toHaveValue('joaosilva@example.com');
+        });
+
+    })
+
     it('envia uma nova foto quando o usuário seleciona um arquivo válido', async () => {
         const user = userEvent.setup();
 
-        renderPagina('aluno-789');
+        renderPagina();
 
         const input = document.querySelector(
             '#upload-foto',
@@ -140,7 +173,7 @@ describe('EditarAluno (integração)', () => {
     it('rejeita uma foto maior que 1 MB', async () => {
         const user = userEvent.setup();
 
-        renderPagina('aluno-999');
+        renderPagina();
 
         const arquivoGrande = new File(
             [new Uint8Array(2 * 1024 * 1024)],
@@ -171,7 +204,7 @@ describe('EditarAluno (integração)', () => {
 
         const user = userEvent.setup();
 
-        renderPagina('aluno-321');
+        renderPagina();
 
         await user.type(
             screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
@@ -199,45 +232,4 @@ describe('EditarAluno (integração)', () => {
         ).toBeInTheDocument();
     });
 
-    it('não envia a atualização quando a rota não possui id', async () => {
-        const user = userEvent.setup();
-
-        render(
-            <MemoryRouter initialEntries={['/editar']}>
-                <Routes>
-                    <Route
-                        path="/editar"
-                        element={<EditarAluno />}
-                    />
-                </Routes>
-            </MemoryRouter>,
-        );
-
-        await user.type(
-            screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
-            'Aluno sem id',
-        );
-
-        await user.type(
-            screen.getByPlaceholderText('24159805'),
-            '24111111',
-        );
-
-        await user.type(
-            screen.getByPlaceholderText('nome@uefs.br'),
-            'semid@uefs.br',
-        );
-
-        await user.click(
-            screen.getByRole('button', { name: /^salvar$/i }),
-        );
-
-        expect(
-            screen.queryByText('Dados atualizados com sucesso!'),
-        ).not.toBeInTheDocument();
-
-        expect(
-            screen.queryByText('Erro ao atualizar os dados.'),
-        ).not.toBeInTheDocument();
-    });
 });
