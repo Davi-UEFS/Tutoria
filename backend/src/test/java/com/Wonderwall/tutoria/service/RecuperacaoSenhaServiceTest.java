@@ -1,7 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.EmailDTO;
-import com.Wonderwall.tutoria.dto.request.NovaSenhaDTO;
+import com.Wonderwall.tutoria.dto.request.auth.EmailDTO;
+import com.Wonderwall.tutoria.dto.request.auth.NovaSenhaDTO;
 import com.Wonderwall.tutoria.entity.RecuperacaoSenha;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.CodigoRecuperacaoInvalidoException;

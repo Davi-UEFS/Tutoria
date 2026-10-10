@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria.dto.request;
+package com.Wonderwall.tutoria.dto.request.usuario;
 
 
 import jakarta.validation.constraints.Email;
