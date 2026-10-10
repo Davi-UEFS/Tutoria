@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.turma.AtualizarTurmaDTO;
+import com.Wonderwall.tutoria.dto.request.turma.ConfigurarCriterioTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
@@ -21,7 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -68,6 +74,13 @@ public class TurmaService {
             throw new IllegalArgumentException("A data final do período não pode ser anterior à data de início.");
         }
 
+        ModeloEstrutural modeloEstrutural = null;
+        if (dto.modeloEstruturalId() != null) {
+            modeloEstrutural = modeloEstruturalRepository.findById(dto.modeloEstruturalId())
+                    .orElseThrow(() -> new EntityNotFoundException("Modelo Estrutural informado não existe."));
+            validarPesosDosCriterios(modeloEstrutural, dto.criteriosConfigurados());
+        }
+
         String codigo;
         do {
             codigo = CodigoGenerator.gerarCodigoAlfanumerico(6);
@@ -94,8 +107,8 @@ public class TurmaService {
 
         // 6. NOVO: Se o frontend enviou um Modelo Estrutural, vincula e clona os
         // critérios/rubricas
-        if (dto.modeloEstruturalId() != null) {
-            vincularModeloEstrutural(salva, dto.modeloEstruturalId());
+        if (modeloEstrutural != null) {
+            vincularModeloEstrutural(salva, modeloEstrutural, dto.criteriosConfigurados());
         }
 
         return TurmaResponseDTO.daEntidade(salva);
@@ -116,30 +129,7 @@ public class TurmaService {
 
         // Limpa configurações anteriores da turma, se houver
         turmaCriterioConfigRepository.deleteByTurmaId(turmaId);
-
-        // Copia os critérios do modelo base para a configuração da turma
-        for (CriterioModelo cm : modelo.getCriterios()) {
-            if (!cm.isAtivo())
-                continue;
-
-            TurmaCriterioConfig tcc = new TurmaCriterioConfig();
-            tcc.setTurma(turma);
-            tcc.setCriterioModelo(cm);
-            tcc.setPeso(cm.getPesoPadrao());
-            tcc.setEhBonus(false);
-
-            for (RubricaModelo rm : cm.getRubricas()) {
-                TurmaRubricaConfig trc = new TurmaRubricaConfig();
-                trc.setRubricaModelo(rm);
-                trc.setNivelOrdem(rm.getNivelOrdem());
-                trc.setDescricaoCustomizada(rm.getDescricaoPadrao());
-                trc.setPercentual(rm.getPercentual());
-
-                tcc.adicionarRubrica(trc);
-            }
-
-            turmaCriterioConfigRepository.save(tcc);
-        }
+        vincularModeloEstrutural(turma, modelo, List.of());
     }
 
     // Listagem de turmas
@@ -245,10 +235,16 @@ public class TurmaService {
     }
 
     // Método auxiliar interno para clonar a estrutura
-    private void vincularModeloEstrutural(Turma turma, UUID modeloEstruturalId) {
-        ModeloEstrutural modelo = modeloEstruturalRepository.findById(modeloEstruturalId)
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Modelo Estrutural informado não existe: " + modeloEstruturalId));
+    private void vincularModeloEstrutural(
+            Turma turma,
+            ModeloEstrutural modelo,
+            List<ConfigurarCriterioTurmaDTO> criteriosConfigurados
+    ) {
+        Map<UUID, BigDecimal> pesosConfigurados = criteriosConfigurados.stream()
+                .collect(Collectors.toMap(
+                        ConfigurarCriterioTurmaDTO::criterioModeloId,
+                        ConfigurarCriterioTurmaDTO::peso
+                ));
 
         for (CriterioModelo cm : modelo.getCriterios()) {
             if (!cm.isAtivo())
@@ -257,7 +253,7 @@ public class TurmaService {
             TurmaCriterioConfig tcc = new TurmaCriterioConfig();
             tcc.setTurma(turma);
             tcc.setCriterioModelo(cm);
-            tcc.setPeso(cm.getPesoPadrao());
+            tcc.setPeso(pesosConfigurados.getOrDefault(cm.getId(), cm.getPesoPadrao()));
             tcc.setEhBonus(false);
 
             for (RubricaModelo rm : cm.getRubricas()) {
@@ -271,6 +267,34 @@ public class TurmaService {
             }
 
             turmaCriterioConfigRepository.save(tcc);
+        }
+    }
+
+    private void validarPesosDosCriterios(
+            ModeloEstrutural modelo,
+            List<ConfigurarCriterioTurmaDTO> criteriosConfigurados
+    ) {
+        if (criteriosConfigurados == null || criteriosConfigurados.isEmpty()) {
+            throw new IllegalArgumentException("Informe os pesos de todos os critérios do modelo selecionado.");
+        }
+
+        Set<UUID> idsEsperados = modelo.getCriterios().stream()
+                .filter(CriterioModelo::isAtivo)
+                .map(CriterioModelo::getId)
+                .collect(Collectors.toSet());
+        Set<UUID> idsRecebidos = criteriosConfigurados.stream()
+                .map(ConfigurarCriterioTurmaDTO::criterioModeloId)
+                .collect(Collectors.toSet());
+
+        if (idsRecebidos.size() != criteriosConfigurados.size() || !idsRecebidos.equals(idsEsperados)) {
+            throw new IllegalArgumentException("Informe exatamente uma vez o peso de cada critério do modelo.");
+        }
+
+        BigDecimal somaPesos = criteriosConfigurados.stream()
+                .map(ConfigurarCriterioTurmaDTO::peso)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
+            throw new IllegalArgumentException("A soma dos pesos dos critérios deve ser exatamente 100%.");
         }
     }
 }

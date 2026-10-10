@@ -4,8 +4,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 public record CriarTurmaDTO(
@@ -32,6 +34,8 @@ public record CriarTurmaDTO(
 
         // NOVO CAMPO: Opcional, enviado caso o professor selecione um modelo no frontend
         UUID modeloEstruturalId,
+
+        List<@Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados,
 
         @NotNull(message = "O peso da nota do tutor é obrigatório")
         @Min(value = 0, message = "O peso não pode ser negativo")
