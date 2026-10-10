@@ -6,6 +6,7 @@ import com.Wonderwall.tutoria.entity.Inscricao;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
@@ -23,16 +24,26 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class InscricaoServiceTest {
+
+    // O service grava as datas neste fuso. O teste precisa usar o mesmo: com LocalDate.now()
+    // puro, o assert falha em CI (UTC) entre 21h e 0h de Brasília.
+    private static final ZoneId SP = ZoneId.of("America/Sao_Paulo");
+
+    private static final String FOTO = "foto-teste.jpg";
+    private static final String MATRICULA = "MAT-001";
+    private static final String NOME_TUTOR = "Tutor Teste";
+    private static final String NOME_TURMA = "Turma de Teste";
+    private static final String NOME_DISCIPLINA = "MI - Engenharia de Software";
 
     @Mock
     private InscricaoRepository inscricaoRepository;
@@ -60,14 +71,43 @@ class InscricaoServiceTest {
         tutorId = UUID.randomUUID();
 
         aluno = criaAluno(alunoId, "Davi");
-        tutor = criaUsuario(tutorId, "Tutor Teste", Role.TUTOR);
+        tutor = criaUsuario(tutorId, NOME_TUTOR, Role.TUTOR);
         turma = criaTurma("123456", turmaId, tutor);
+    }
+
+    // =====================================================================
+    // ingressarEmTurma
+    // =====================================================================
+
+    @Test
+    void deveCriarNovaInscricaoQuandoNaoHaInscricaoAnterior() {
+        when(turmaRepository.findByCodigoConvite("123456"))
+                .thenReturn(Optional.of(turma));
+        when(userRepository.findById(alunoId))
+                .thenReturn(Optional.of(aluno));
+        when(inscricaoRepository.findByAluno_IdAndTurma_Id(alunoId, turmaId))
+                .thenReturn(Optional.empty());
+        when(inscricaoRepository.save(any(Inscricao.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        InscricaoResponseDTO response =
+                inscricaoService.ingressarEmTurma("123456", alunoId);
+
+        var captor = ArgumentCaptor.forClass(Inscricao.class);
+        verify(inscricaoRepository).save(captor.capture());
+
+        Inscricao salva = captor.getValue();
+        assertSame(aluno, salva.getAluno());
+        assertSame(turma, salva.getTurma());
+        assertTrue(salva.getAtiva());
+        assertMapeamento(salva, response);
+        assertTrue(response.ativa());
     }
 
     @Test
     void deveReingressarEmTurmaQuandoInscricaoAnteriorEstaInativa() {
         Inscricao existente = criaInscricao(aluno, turma, false);
-        existente.setDataRemocao(LocalDate.now().minusDays(2));
+        existente.setDataRemocao(LocalDate.now(SP).minusDays(2));
 
         when(turmaRepository.findByCodigoConvite("123456"))
                 .thenReturn(Optional.of(turma));
@@ -81,10 +121,13 @@ class InscricaoServiceTest {
         InscricaoResponseDTO response =
                 inscricaoService.ingressarEmTurma("123456", alunoId);
 
-        assertNotNull(response);
+        assertMapeamento(existente, response);
+        assertTrue(response.ativa());
+        assertEquals(LocalDate.now(SP), response.dataIngresso());
         assertTrue(existente.getAtiva());
         assertNull(existente.getDataRemocao());
-        assertEquals(LocalDate.now(), existente.getDataIngresso());
+        // criaInscricao() põe dataIngresso = hoje - 5 dias, então passar aqui prova que foi atualizada
+        assertEquals(LocalDate.now(SP), existente.getDataIngresso());
         verify(inscricaoRepository).save(existente);
     }
 
@@ -127,14 +170,14 @@ class InscricaoServiceTest {
 
     @Test
     void deveFalharQuandoUsuarioNaoEAluno() {
-        Usuario tutorPenetra = criaUsuario(alunoId, "Tutor Penetra", Role.TUTOR);
+        Usuario outroTutor = criaUsuario(alunoId, "Outro Tutor", Role.TUTOR);
 
         when(turmaRepository.findByCodigoConvite("123456"))
                 .thenReturn(Optional.of(turma));
         when(userRepository.findById(alunoId))
-                .thenReturn(Optional.of(tutorPenetra));
+                .thenReturn(Optional.of(outroTutor));
 
-        assertThrows(RegraDeNegocioException.class, () ->
+        assertThrows(AutorizacaoInvalidaException.class, () ->
                 inscricaoService.ingressarEmTurma("123456", alunoId));
 
         verifyNoInteractions(inscricaoRepository);
@@ -157,6 +200,10 @@ class InscricaoServiceTest {
         verify(inscricaoRepository, never()).save(any());
     }
 
+    // =====================================================================
+    // removerInscricao
+    // =====================================================================
+
     @Test
     void deveRemoverInscricaoAtiva() {
         Inscricao inscricao = criaInscricao(aluno, turma, true);
@@ -167,7 +214,7 @@ class InscricaoServiceTest {
         inscricaoService.removerInscricao(alunoId, turmaId);
 
         assertFalse(inscricao.getAtiva());
-        assertEquals(LocalDate.now(), inscricao.getDataRemocao());
+        assertEquals(LocalDate.now(SP), inscricao.getDataRemocao());
         verify(inscricaoRepository).save(inscricao);
     }
 
@@ -194,6 +241,10 @@ class InscricaoServiceTest {
 
         verify(inscricaoRepository, never()).save(any());
     }
+
+    // =====================================================================
+    // expulsarAluno
+    // =====================================================================
 
     @Test
     void tutorDeveExpulsarAlunoDaTurma() {
@@ -229,34 +280,18 @@ class InscricaoServiceTest {
         when(turmaRepository.findById(turmaId))
                 .thenReturn(Optional.of(turma));
 
-        assertThrows(RegraDeNegocioException.class, () ->
+        assertThrows(AutorizacaoInvalidaException.class, () ->
                 inscricaoService.expulsarAluno(alunoId, turmaId, outroUsuarioId));
 
         verifyNoInteractions(inscricaoRepository);
     }
 
-    @Test
-    void deveListarTodasAsTurmasQuandoFiltroAtivaForNulo() {
-        Inscricao inscricao = criaInscricao(aluno, turma, true);
-        Page<Inscricao> pagina = new PageImpl<>(List.of(inscricao));
-
-        when(userRepository.findById(alunoId))
-                .thenReturn(Optional.of(aluno));
-        when(inscricaoRepository.findByAluno_Id(eq(alunoId), any(Pageable.class)))
-                .thenReturn(pagina);
-
-        Page<InscricaoResponseDTO> response = inscricaoService
-                .listarTurmas(alunoId, null, Pageable.unpaged());
-
-        assertEquals(1, response.getTotalElements());
-        assertNotNull(response.getContent().get(0));
-        verify(inscricaoRepository).findByAluno_Id(alunoId, Pageable.unpaged());
-        verify(inscricaoRepository, never())
-                .findByAluno_IdAndAtiva(any(), anyBoolean(), any(Pageable.class));
-    }
+    // =====================================================================
+    // listarTurmas
+    // =====================================================================
 
     @Test
-    void deveListarTurmasFiltrandoPorAtiva() {
+    void deveListarApenasTurmasAtivasQuandoAtivaForTrue() {
         Inscricao inscricao = criaInscricao(aluno, turma, true);
         Page<Inscricao> pagina = new PageImpl<>(List.of(inscricao));
 
@@ -270,9 +305,35 @@ class InscricaoServiceTest {
                 .listarTurmas(alunoId, true, Pageable.unpaged());
 
         assertEquals(1, response.getTotalElements());
-        assertNotNull(response.getContent().get(0));
+        assertMapeamento(inscricao, response.getContent().get(0));
         verify(inscricaoRepository).findByAluno_IdAndAtiva(
                 alunoId, true, Pageable.unpaged());
+        verify(inscricaoRepository, never())
+                .findByAluno_Id(any(), any(Pageable.class));
+    }
+
+    @Test
+    void deveListarTodasAsTurmasQuandoAtivaForFalse() {
+        Inscricao ativa = criaInscricao(aluno, turma, true);
+        Inscricao inativa = criaInscricao(aluno, turma, false);
+        Page<Inscricao> pagina = new PageImpl<>(List.of(ativa, inativa));
+
+        when(userRepository.findById(alunoId))
+                .thenReturn(Optional.of(aluno));
+        when(inscricaoRepository.findByAluno_Id(eq(alunoId), any(Pageable.class)))
+                .thenReturn(pagina);
+
+        Page<InscricaoResponseDTO> response = inscricaoService
+                .listarTurmas(alunoId, false, Pageable.unpaged());
+
+        assertEquals(2, response.getTotalElements());
+        assertMapeamento(ativa, response.getContent().get(0));
+        assertMapeamento(inativa, response.getContent().get(1));
+        assertTrue(response.getContent().get(0).ativa());
+        assertFalse(response.getContent().get(1).ativa());
+        verify(inscricaoRepository).findByAluno_Id(alunoId, Pageable.unpaged());
+        verify(inscricaoRepository, never())
+                .findByAluno_IdAndAtiva(any(), anyBoolean(), any(Pageable.class));
     }
 
     @Test
@@ -281,34 +342,36 @@ class InscricaoServiceTest {
                 .thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () ->
-                inscricaoService.listarTurmas(alunoId, null, Pageable.unpaged()));
+                inscricaoService.listarTurmas(alunoId, false, Pageable.unpaged()));
 
         verifyNoInteractions(inscricaoRepository);
     }
 
     @Test
     void deveFalharAoListarTurmasQuandoUsuarioNaoEAluno() {
-        Usuario tutorPenetra = criaUsuario(alunoId, "Tutor Penetra", Role.TUTOR);
+        Usuario outroTutor = criaUsuario(alunoId, "Outro Tutor", Role.TUTOR);
 
         when(userRepository.findById(alunoId))
-                .thenReturn(Optional.of(tutorPenetra));
+                .thenReturn(Optional.of(outroTutor));
 
-        assertThrows(RegraDeNegocioException.class, () ->
-                inscricaoService.listarTurmas(alunoId, null, Pageable.unpaged()));
+        assertThrows(AutorizacaoInvalidaException.class, () ->
+                inscricaoService.listarTurmas(alunoId, false, Pageable.unpaged()));
 
         verifyNoInteractions(inscricaoRepository);
     }
 
+    // =====================================================================
+    // listarAlunosDaTurma
+    // =====================================================================
+
     @Test
     void tutorDeveListarTodosOsAlunosAtivosDaTurma() {
         Usuario alunoDaTurma = criaAluno(UUID.randomUUID(), "Outro Aluno");
-        Inscricao inscricao = criaInscricao(alunoDaTurma, turma, true);
-        Page<Inscricao> pagina = new PageImpl<>(List.of(inscricao));
+        Page<Inscricao> pagina = new PageImpl<>(
+                List.of(criaInscricao(alunoDaTurma, turma, true)));
 
         when(turmaRepository.findById(turmaId))
                 .thenReturn(Optional.of(turma));
-        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
-                tutorId, turmaId)).thenReturn(false);
         when(inscricaoRepository.findByTurma_IdAndAtivaTrue(
                 eq(turmaId), any(Pageable.class))).thenReturn(pagina);
 
@@ -316,7 +379,10 @@ class InscricaoServiceTest {
                 .listarAlunosDaTurma(turmaId, tutorId, Pageable.unpaged());
 
         assertEquals(1, response.getTotalElements());
-        assertNotNull(response.getContent().get(0));
+
+        assertEquals(
+                new AlunoTurmaDTO(alunoDaTurma.getId(), "Outro Aluno", FOTO, MATRICULA),
+                response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrue(
                 turmaId, Pageable.unpaged());
         verify(inscricaoRepository, never())
@@ -327,8 +393,8 @@ class InscricaoServiceTest {
     @Test
     void alunoDeveListarOsDemaisAlunosAtivosDaTurma() {
         Usuario outroAluno = criaAluno(UUID.randomUUID(), "Outro Aluno");
-        Inscricao inscricao = criaInscricao(outroAluno, turma, true);
-        Page<Inscricao> pagina = new PageImpl<>(List.of(inscricao));
+        Page<Inscricao> pagina = new PageImpl<>(
+                List.of(criaInscricao(outroAluno, turma, true)));
 
         when(turmaRepository.findById(turmaId))
                 .thenReturn(Optional.of(turma));
@@ -342,7 +408,9 @@ class InscricaoServiceTest {
                 .listarAlunosDaTurma(turmaId, alunoId, Pageable.unpaged());
 
         assertEquals(1, response.getTotalElements());
-        assertNotNull(response.getContent().get(0));
+        assertEquals(
+                new AlunoTurmaDTO(outroAluno.getId(), "Outro Aluno", FOTO, MATRICULA),
+                response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrueAndAluno_IdNot(
                 turmaId, alunoId, Pageable.unpaged());
         verify(inscricaoRepository, never())
@@ -370,7 +438,7 @@ class InscricaoServiceTest {
         when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
                 usuarioSemAcesso, turmaId)).thenReturn(false);
 
-        assertThrows(RegraDeNegocioException.class, () ->
+        assertThrows(AutorizacaoInvalidaException.class, () ->
                 inscricaoService.listarAlunosDaTurma(
                         turmaId, usuarioSemAcesso, Pageable.unpaged()));
 
@@ -381,13 +449,17 @@ class InscricaoServiceTest {
                         any(), any(), any(Pageable.class));
     }
 
+    // =====================================================================
+    // helpers
+    // =====================================================================
+
     private Turma criaTurma(String codigoConvite, UUID id, Usuario professor) {
         Turma turma = new Turma();
         turma.setId(id);
         turma.setCodigoConvite(codigoConvite);
         turma.setAtiva(true);
-        turma.setNome("Turma de Teste");
-        turma.setNomeDisciplina("MI - Engenharia de Software");
+        turma.setNome(NOME_TURMA);
+        turma.setNomeDisciplina(NOME_DISCIPLINA);
         turma.setProfessor(professor);
         return turma;
     }
@@ -401,9 +473,21 @@ class InscricaoServiceTest {
         usuario.setId(id);
         usuario.setNome(nome);
         usuario.setTipo(role);
-        usuario.setFotoPerfilUrl("foto-teste.jpg");
-        usuario.setMatricula("MAT-001");
+        usuario.setFotoPerfilUrl(FOTO);
+        usuario.setMatricula(MATRICULA);
         return usuario;
+    }
+
+    // Confere campo a campo o que InscricaoResponseDTO.toDTO deveria copiar da inscrição.
+    private void assertMapeamento(Inscricao origem, InscricaoResponseDTO dto) {
+        assertNotNull(dto);
+        assertEquals(origem.getAluno().getId(), dto.aluno_id());
+        assertEquals(origem.getTurma().getId(), dto.turma_id());
+        assertEquals(NOME_TUTOR, dto.tutorNome());
+        assertEquals(NOME_TURMA, dto.nomeTurma());
+        assertEquals(NOME_DISCIPLINA, dto.nomeDisciplina());
+        assertEquals(origem.getDataIngresso(), dto.dataIngresso());
+        assertEquals(origem.getAtiva(), dto.ativa());
     }
 
     private Inscricao criaInscricao(Usuario aluno, Turma turma, boolean ativa) {
@@ -411,7 +495,7 @@ class InscricaoServiceTest {
         inscricao.setAluno(aluno);
         inscricao.setTurma(turma);
         inscricao.setAtiva(ativa);
-        inscricao.setDataIngresso(LocalDate.now().minusDays(5));
+        inscricao.setDataIngresso(LocalDate.now(SP).minusDays(5));
         return inscricao;
     }
 }
