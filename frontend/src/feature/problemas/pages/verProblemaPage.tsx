@@ -1,20 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import {
-    Box,
-    Typography,
-    Stack,
-    IconButton,
-    Button,
-    CircularProgress
-} from "@mui/material";
+import { Box, Typography, Stack, IconButton, Button, CircularProgress } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import Header from "../../../shared/components/AppScreenHeader";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
-import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
-import { type Problema } from "../services/problemasService";
+import { type Problema, buscarProblemaPorId } from "../services/problemasService";
 import { SessaoCard } from "../components/SessaoCard";
 
 // --- Interfaces ---
@@ -27,27 +19,10 @@ export interface SessaoAtrelada {
     nomeProblema: string;
 }
 
-// --- Simulated Service ---
-const mockProblemaData: Problema = {
-    id: "1",
-    nome: "Problema 01: Sistema de Venda de Ingressos",
-    data_inicio: "01/01/2001",
-    data_fim: "31/12/2001",
-};
+// TODO: Implementar sessões
+interface Isessao {id: string, data: string};
+const sessoes: Isessao[] = []
 
-const sessoes = [
-    { id: "s1", data:"11-10-2026" },
-    { id: "s2", data: "16-10-2026" },
-    { id: "s3", data: "30-9-2026" },
-]
-
-const simularBuscaProblema = async (id: string): Promise<Problema> => {
-    return new Promise((resolve) => {
-        setTimeout(() => resolve({ ...mockProblemaData, id }), 800);
-    });
-};
-
-// --- Main Component ---
 export const VerProblemaPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
@@ -57,8 +32,11 @@ export const VerProblemaPage: React.FC = () => {
 
     useEffect(() => {
         if (id) {
-            simularBuscaProblema(id).then((data) => {
+            buscarProblemaPorId(id).then((data) => {
                 setProblema(data);
+            }).catch(error => {
+                console.error("Erro ao buscar detalhes", error);
+            }).finally(() => {
                 setLoading(false);
             });
         }
@@ -76,6 +54,7 @@ export const VerProblemaPage: React.FC = () => {
         return <Typography>Problema não encontrado.</Typography>;
     }
 
+    // TODO: Implementar feedback
     const canFeedback = false;
 
     return (
@@ -114,13 +93,13 @@ export const VerProblemaPage: React.FC = () => {
                     <Stack direction="row" sx={{ justifyContent: "flex-end", alignItems: "center" }} spacing={"5px"}>
                         <CalendarMonthIcon sx={{ fontSize: "16px", color: "#1E1E1E" }} />
                         <Typography sx={{ fontSize: "10px", color: "#000000" }}>
-                            {problema.data_inicio} a {problema.data_fim}
+                            {problema.dataInicio} a {problema.dataFim}
                         </Typography>
                     </Stack>
 
                     {/* Title */}
                     <Typography sx={{ fontWeight: 700, fontSize: "15px", lineHeight: "22px", color: "#000000", textAlign: "center" }}>
-                        {problema.nome}
+                        {problema.titulo}
                     </Typography>
 
                     {/* TODO: Métricas

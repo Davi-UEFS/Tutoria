@@ -30,7 +30,7 @@ export default function App() {
             />
             {/*linha para registrar a rota de edição com o parâmetro id */}
             <Route path="/editar/:id" element={<EditarAluno />} />
-            <Route path="/problemas" element={<ProblemasPage />} />
+            <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
             <Route path="/problemas/:id" element={<VerProblemaPage />} />
 
             <Route element={<LayoutComponent />}>

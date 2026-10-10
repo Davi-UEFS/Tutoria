@@ -1,5 +1,4 @@
-import React from 'react';
-import { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Stack, Typography, IconButton, Divider } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -7,15 +6,15 @@ import TextButton from '../../../shared/components/TextButton';
 
 export interface ProblemaCardData {
     id: string;
-    nome: string;
-    data_inicio: string;
-    data_fim: string;
+    titulo: string;
+    dataInicio: string;
+    dataFim: string;
 }
 
 export interface ProblemaCardProps {
     data: ProblemaCardData;
-    onDelete?: (id: string) => void; // Callback para exclusão do problema
-    onDetails?: (id: string) => void; // Callback para visualização dos detalhes do problema
+    onDelete?: (id: string) => void;
+    onDetails?: (id: string) => void;
 }
 
 export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete, onDetails }) => {
@@ -54,7 +53,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete, onDe
                     <Typography
                         sx={{ wordBreak: "break-word", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}
                     >
-                        {data.nome}
+                        {data.titulo}
                     </Typography>
 
                     <IconButton
@@ -83,7 +82,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete, onDe
                         <Typography
                             sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.secondary" }}
                         >
-                            {data.data_inicio}
+                            {data.dataInicio}
                         </Typography>
                     </Stack>
 
@@ -97,7 +96,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({ data, onDelete, onDe
                         <Typography
                             sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.secondary" }}
                         >
-                            {data.data_fim}
+                            {data.dataFim}
                         </Typography>
                     </Stack>
                 </Stack>

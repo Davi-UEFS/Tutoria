@@ -1,40 +1,35 @@
 import { useState, useEffect } from "react";
 import Header from "../../../shared/components/AppScreenHeader";
-import {
-    Alert, Box, Button, IconButton, Typography,
-    Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText
-} from "@mui/material";
+import { Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import FilterAltIcon from "@mui/icons-material/FilterAlt";
-import { Stack, CircularProgress } from "@mui/material";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import MenuIcon from "@mui/icons-material/Menu";
 import { ProblemaCard } from "../components/ProblemaCard";
-import { type Problema, excluirProblema, buscarProblemas, criarProblema } from "../services/problemasService";
+import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema } from "../services/problemasService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
+    const { turmaId } = useParams(); // Para uso futuro quando houver CRUD de turmas
+    const currentTurmaId = turmaId || "00000000-0000-0000-0000-000000000000"; // Mock do UUID da turma
 
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
 
-    // Estados do Dialog de Exclusão
     const [problemaExclusao, setProblemaExclusao] = useState<Problema | null>(null);
     const [excluindo, setExcluindo] = useState<boolean>(false);
     const [erroExclusao, setErroExclusao] = useState<string | null>(null);
     const [excluidoSucesso, setExcluidoSucesso] = useState<boolean>(false);
 
-    // Estados do Dialog de Criação
     const [problemaCriacao, setProblemaCriacao] = useState<boolean>(false);
     const [dataInicio, setDataInicio] = useState<string>('');
     const [dataFim, setDataFim] = useState<string>('');
     const [erroCriacao, setErroCriacao] = useState<string | null>(null);
     const [criando, setCriando] = useState<boolean>(false);
-    const [name, setName] = useState<string>('');
+    const [titulo, setTitulo] = useState<string>('');
 
 
     const handleCloseDialog = () => {
@@ -53,31 +48,25 @@ export default function ProblemasPage() {
             try {
                 setExcluindo(true);
                 setErroExclusao(null);
-
                 await excluirProblema(problemaExclusao.id);
-                setProblemaExclusao(null);
-                setErroExclusao(null);
-            } catch (err: unknown) {
-                if (err instanceof Error) {
-                    setErroExclusao(err.message);
-                } else {
-                    setErroExclusao("Ocorreu um erro inesperado ao excluir o problema.");
-                }
+                setProblemas(problemas.filter(p => p.id !== problemaExclusao.id));
+                setExcluidoSucesso(true);
+            } catch (err: any) {
+                setErroExclusao(err.message || "Ocorreu um erro ao excluir.");
             } finally {
                 setExcluindo(false);
+                setProblemaExclusao(null);
             }
         }
     }
 
     const handleDeleteProblem = (id: string) => {
         const problema = problemas.find(p => p.id === id);
-        if (problema) {
-            setProblemaExclusao(problema);
-        }
+        if (problema) setProblemaExclusao(problema);
     }
 
     const handleCriarProblema = async () => {
-        if (!dataInicio || !dataFim || !name) {
+        if (!dataInicio || !dataFim || !titulo) {
             setErroCriacao("Por favor, preencha todos os campos.");
             return;
         }
@@ -85,30 +74,23 @@ export default function ProblemasPage() {
             setErroCriacao("A data de início não pode ser maior que a data de fim.");
             return;
         }
-        if (problemas.filter(problema => problema.nome === name).length !== 0) {
-            setErroCriacao("O nome já é utilizado por outro problema.");
-            return;
-        }
 
         setErroCriacao(null);
         setCriando(true);
 
         try {
-            const novoProblema = await criarProblema({
-                nome: `Problema ${problemas.length + 1}`,
-                data_inicio: dataInicio,
-                data_fim: dataFim
+            const novoProblema = await criarProblema(currentTurmaId, {
+                titulo,
+                dataInicio,
+                dataFim
             });
             setProblemas([...problemas, novoProblema]);
             setProblemaCriacao(false);
             setDataInicio('');
             setDataFim('');
-        } catch (error) {
-            if (error instanceof Error) {
-                setErroCriacao(error.message);
-            } else {
-                setErroCriacao("Ocorreu um erro inesperado ao criar o problema.");
-            }
+            setTitulo('');
+        } catch (error: any) {
+            setErroCriacao(error.message || "Ocorreu um erro ao criar o problema.");
         } finally {
             setCriando(false);
         }
@@ -118,19 +100,19 @@ export default function ProblemasPage() {
         navigate(`/problemas/${id}`);
     }
 
-    // TODO: Carrega a lista de problemas
     useEffect(() => {
-        // Simulação de carregamento de problemas
-        // Pega da tabela de associação de problemas da turma
-
-        // TODO: Remover:
-        setProblemas([
-            { id: "1", nome: "Problema 1", data_inicio: "01/01/2023", data_fim: "01/01/2023" },
-            { id: "2", nome: "Problema 2", data_inicio: "02/01/2023", data_fim: "02/01/2023" },
-            { id: "3", nome: "Problema 3", data_inicio: "03/01/2023", data_fim: "03/01/2023" },
-        ]);
-        setCarregando(false);
-    }, []);
+        const carregarProblemas = async () => {
+            try {
+                const dados = await buscarProblemasPorTurma(currentTurmaId);
+                setProblemas(dados);
+            } catch (error) {
+                console.error("Erro ao carregar os problemas", error);
+            } finally {
+                setCarregando(false);
+            }
+        };
+        carregarProblemas();
+    }, [currentTurmaId]);
 
     return (
         <Box
@@ -155,8 +137,9 @@ export default function ProblemasPage() {
 
             <Stack sx={{ maxWidth: "450px", margin: "0 auto", padding: "1rem", justifyContent: "center", alignItems: "center" }}>
 
+                {/* TODO: Implementar com nome da turma */}
                 <Stack sx={{ width: "100%", justifyContent: "left" }}>
-                    <Header title="[Nome da turma]" onBack={() => navigate(-1)} />
+                    <Header title="" onBack={() => navigate(-1)} />
 
                 </Stack>
 
@@ -220,7 +203,7 @@ export default function ProblemasPage() {
                         <Stack spacing={2}>
                             {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
                             <DialogContentText>
-                                Tem certeza que deseja excluir o <strong>{problemaExclusao?.nome}</strong>? Esta ação não poderá ser desfeita.
+                                Tem certeza que deseja excluir o <strong>{problemaExclusao?.titulo}</strong>? Esta ação não poderá ser desfeita.
                             </DialogContentText>
                         </Stack>
                     </DialogContent>
@@ -291,7 +274,7 @@ export default function ProblemasPage() {
                             <Typography
                                 sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "text.secondary" }}
                             >
-                                <CustomInput type="name" onChange={(e) => setName(e.target.value)} />
+                                <CustomInput type="name" onChange={(e) => setTitulo(e.target.value)} />
                             </Typography>
                         </Stack>
 

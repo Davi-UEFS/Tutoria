@@ -3,9 +3,9 @@ import axios from "axios";
 
 export interface Problema {
     id: string;
-    nome: string;
-    data_inicio: string;
-    data_fim: string;
+    titulo: string;
+    dataInicio: string;
+    dataFim: string;
 }
 
 // Função Auxiliar para tratamento de erro retornado pela API
@@ -56,24 +56,33 @@ function extrairMensagemErro(error: unknown): string {
 
 export async function excluirProblema(id: string): Promise<void> {
     try {
-        await api.delete(`/problemas/${id}`);
+        await api.delete(`/api/problemas/${id}`);
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
 }
 
-export async function buscarProblemas(): Promise<Problema[]> {
+export async function buscarProblemasPorTurma(turmaId: string): Promise<Problema[]> {
     try {
-        const response = await api.get<Problema[]>('/problemas');
+        const response = await api.get<Problema[]>(`/api/turmas/${turmaId}/problemas`);
         return response.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
 }
 
-export async function criarProblema(problema: Omit<Problema, 'id'>): Promise<Problema> {
+export async function buscarProblemaPorId(id: string): Promise<Problema> {
     try {
-        const response = await api.post<Problema>('/problemas', problema);
+        const response = await api.get<Problema>(`/api/problemas/${id}`);
+        return response.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+export async function criarProblema(turmaId: string, problema: Omit<Problema, 'id'>): Promise<Problema> {
+    try {
+        const response = await api.post<Problema>(`/api/turmas/${turmaId}/problemas`, problema);
         return response.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
