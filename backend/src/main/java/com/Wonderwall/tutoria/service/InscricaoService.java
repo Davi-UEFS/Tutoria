@@ -6,6 +6,7 @@ import com.Wonderwall.tutoria.entity.Inscricao;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
@@ -48,7 +49,7 @@ public class InscricaoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado"));
 
         if(aluno.getTipo() != Role.ALUNO){
-            throw new RegraDeNegocioException("Usuário não é um aluno");
+            throw new AutorizacaoInvalidaException("Usuário não é um aluno");
         }
 
         Inscricao inscricao;
@@ -100,7 +101,7 @@ public class InscricaoService {
         Usuario tutorTurma = turma.getProfessor();
 
         if(!tutorTurma.getId().equals(tutorId)){
-            throw new RegraDeNegocioException("O usuário não é tutor da turma");
+            throw new AutorizacaoInvalidaException("O usuário não é tutor da turma");
         }
 
         removerInscricao(alunoId, turmaId);
@@ -127,7 +128,7 @@ public class InscricaoService {
     }
 
     @Transactional(readOnly = true)
-    public Page<InscricaoResponseDTO> listarTurmas(UUID alunoId, Boolean ativa, Pageable pageable) {
+    public Page<InscricaoResponseDTO> listarTurmas(UUID alunoId, boolean somenteAtivas, Pageable pageable) {
 
         Page<Inscricao> inscricoes;
 
@@ -136,16 +137,16 @@ public class InscricaoService {
                 .orElseThrow(() -> new ResourceNotFoundException("Aluno não encontrado"));
 
         if (aluno.getTipo() != Role.ALUNO) {
-            throw new RegraDeNegocioException("Usuário não é um aluno");
+            throw new AutorizacaoInvalidaException("Usuário não é um aluno");
         }
 
-        if (ativa == null) {
+        if (somenteAtivas) {
             inscricoes = inscricaoRepository
-                    .findByAluno_Id(alunoId, pageable);
+                    .findByAluno_IdAndAtiva(alunoId, true, pageable);
         }
         else {
             inscricoes = inscricaoRepository
-                    .findByAluno_IdAndAtiva(alunoId, ativa, pageable);
+                    .findByAluno_Id(alunoId, pageable);
         }
 
         return inscricoes.map(InscricaoResponseDTO::toDTO);
@@ -170,7 +171,7 @@ public class InscricaoService {
                 .existsByAluno_IdAndTurma_IdAndAtivaTrue(usuarioId, turmaId);
 
         if (!isTutor && !isAluno) {
-            throw new RegraDeNegocioException(
+            throw new AutorizacaoInvalidaException(
                     "Usuário não pertence a esta turma"
             );
         }
