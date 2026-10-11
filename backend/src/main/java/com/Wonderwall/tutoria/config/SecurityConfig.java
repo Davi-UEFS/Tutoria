@@ -92,15 +92,6 @@ public class SecurityConfig {
                         // Rotas de operacoes sobre qualquer usuario para admin
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 
-                        // Rotas de Leitura (GET) de Problemas liberadas para todos
-                        .requestMatchers(HttpMethod.GET, "/api/turmas/*/problemas").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/problemas/*").permitAll()
-
-                        // Rotas de Criacao, Atualizacao e Delecao de Problemas restritas a Tutores e Admins
-                        .requestMatchers(HttpMethod.POST, "/api/turmas/*/problemas").hasAnyRole("TUTOR", "ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/problemas/*").hasAnyRole("TUTOR", "ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/problemas/*").hasAnyRole("TUTOR", "ADMIN")
-
                         // Rota de check de health
                         .requestMatchers("/actuator/health/**").permitAll()
 
