@@ -13,8 +13,8 @@ import { Delete } from "@mui/icons-material";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
-    const { turmaId } = useParams(); // Para uso futuro quando houver CRUD de turmas
-    const currentTurmaId = turmaId || "00000000-0000-0000-0000-000000000000"; // Mock do UUID da turma
+    const { turmaId } = useParams<{ turmaId: string }>();
+    const currentTurmaId = turmaId;
 
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
@@ -66,10 +66,16 @@ export default function ProblemasPage() {
     }
 
     const handleCriarProblema = async () => {
+        if (!currentTurmaId) {
+            setErroCriacao("ID da turma não encontrado. Impossível criar o problema.");
+            return;
+        }
+
         if (!dataInicio || !dataFim || !titulo) {
             setErroCriacao("Por favor, preencha todos os campos.");
             return;
         }
+
         if (new Date(dataInicio) > new Date(dataFim)) {
             setErroCriacao("A data de início não pode ser maior que a data de fim.");
             return;
@@ -79,10 +85,14 @@ export default function ProblemasPage() {
         setCriando(true);
 
         try {
+            // Garante o formato seguro YYYY-MM-DD extraindo apenas os 10 primeiros caracteres, 
+            const formatacaoSeguraInicio = dataInicio.substring(0, 10);
+            const formatacaoSeguraFim = dataFim.substring(0, 10);
+
             const novoProblema = await criarProblema(currentTurmaId, {
                 titulo,
-                dataInicio,
-                dataFim
+                dataInicio: formatacaoSeguraInicio,
+                dataFim: formatacaoSeguraFim
             });
             setProblemas([...problemas, novoProblema]);
             setProblemaCriacao(false);
@@ -102,6 +112,10 @@ export default function ProblemasPage() {
 
     useEffect(() => {
         const carregarProblemas = async () => {
+            if (!currentTurmaId) {
+                setCarregando(false);
+                return; // Impede a chamada à API se não houver turmaId na URL
+            }
             try {
                 const dados = await buscarProblemasPorTurma(currentTurmaId);
                 setProblemas(dados);
@@ -194,8 +208,8 @@ export default function ProblemasPage() {
                     maxWidth="xs"
                 >
                     <DialogTitle sx={{ fontWeight: 'bold' }}>
-                        <Stack direction = "row" sx={{alignItems:"center", justifyContent:"space-around"}}>
-                            <Delete sx={{color:"secondary.dark"}}></Delete>
+                        <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-around" }}>
+                            <Delete sx={{ color: "secondary.dark" }}></Delete>
                             Confirmar exclusão
                         </Stack>
                     </DialogTitle>
@@ -218,7 +232,7 @@ export default function ProblemasPage() {
                             onClick={handleConfirmDelete}
                             variant="contained"
                             disabled={excluindo}
-                            sx={{backgroundColor:"secondary.dark"}}
+                            sx={{ backgroundColor: "secondary.dark" }}
                         >
                             {excluindo ? 'Excluindo...' : 'Excluir'}
                         </Button>

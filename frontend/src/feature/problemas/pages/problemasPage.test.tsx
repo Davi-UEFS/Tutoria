@@ -14,9 +14,9 @@ vi.mock('../services/problemasService', () => ({
 
 const renderPagina = () => {
     return render(
-        <MemoryRouter initialEntries={['/problemas']}>
+        <MemoryRouter initialEntries={['/turmas/123e4567-e89b-12d3-a456-426614174000/problemas']}>
             <Routes>
-                <Route path="/problemas" element={<ProblemasPage />} />
+                <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
             </Routes>
         </MemoryRouter>
     );
