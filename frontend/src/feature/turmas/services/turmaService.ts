@@ -10,6 +10,11 @@ export interface CriarTurmaPayload {
   cargaHoraria: number;
   professorId?: string | null;
   modeloEstruturalId?: string | null;
+  criteriosConfigurados?: Array<{
+    criterioModeloId: string;
+    peso: number;
+    ehBonus: boolean;
+  }>;
   pesoTutor: number;
   pesoAutovaliacao: number;
   pesoAvaliacaoPares: number;
