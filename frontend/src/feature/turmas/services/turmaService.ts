@@ -1,6 +1,7 @@
 // src/feature/turmas/services/turmaService.ts
 
 import { api } from "../../../shared/services/api";
+import axios from "axios";
 
 export interface CriarTurmaPayload {
   nome: string;
@@ -41,6 +42,44 @@ export interface TurmaResponseDTO {
   criacao: string;
 }
 
+function extrairMensagemErro(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return 'Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.';
+    }
+
+    const dadosErro: unknown = error.response.data;
+
+    if (dadosErro && typeof dadosErro === 'object') {
+      const camposErro = dadosErro as Record<string, unknown>;
+
+      if (typeof camposErro.erro === 'string' && camposErro.erro.trim() !== '') {
+        return camposErro.erro;
+      }
+
+      const chavesReservadas = ['timestamp', 'status', 'error', 'message', 'path'];
+      for (const [chave, valor] of Object.entries(camposErro)) {
+        if (!chavesReservadas.includes(chave) && typeof valor === 'string' && valor.trim() !== '') {
+          return valor;
+        }
+      }
+
+      if (typeof camposErro.message === 'string' && camposErro.message.trim() !== '') {
+        return camposErro.message;
+      }
+      if (typeof camposErro.error === 'string' && camposErro.error.trim() !== '') {
+        return camposErro.error;
+      }
+    }
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return 'Ocorreu um erro inesperado.';
+}
+
 
 const getHeaders = () => {
   const token = localStorage.getItem('@token') || localStorage.getItem('token');
@@ -53,13 +92,16 @@ const getHeaders = () => {
 export const turmaService = {
   // POST /api/turmas
   criarTurma: async (payload: CriarTurmaPayload): Promise<TurmaResponseDTO> => {
-    // Correção: O segundo argumento é o payload (objeto direto, sem JSON.stringify)
-    // O terceiro argumento contém a propriedade headers
-    const response = await api.post('/api/turmas', payload, {
-      headers: getHeaders(),
-    });
+    try {
+      // O segundo argumento é o payload (objeto direto, sem JSON.stringify).
+      const response = await api.post('/api/turmas', payload, {
+        headers: getHeaders(),
+      });
 
-    return response.data;
+      return response.data;
+    } catch (error) {
+      throw new Error(extrairMensagemErro(error));
+    }
   },
 
   // GET /api/turmas/minhas-turmas
