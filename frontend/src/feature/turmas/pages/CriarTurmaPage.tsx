@@ -24,7 +24,7 @@ import type { ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCar
 import { ProblemaCard } from '../components/ProblemaCard';
 import type { Problema } from '../components/ProblemaCard';
 import { textFieldSx } from '../components/textFieldSx';
-import { turmaService } from '../services/turmaService';
+import { turmaService, TurmaApiError } from '../services/turmaService';
 // ... (demais imports que você já tem)
 import { modeloService } from '../services/modeloService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
@@ -60,6 +60,7 @@ export const CriarTurmaPage: React.FC = () => {
   // Estados de Controle HTTP
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // 2. Estados: Problemas
   const [problemas, setProblemas] = useState<Problema[]>([]);
@@ -155,6 +156,7 @@ export const CriarTurmaPage: React.FC = () => {
 
     setLoading(true);
     setErrorMessage('');
+    setFieldErrors({});
 
     // Tratamento e Sanitização da Carga Horária (Ex: "60h" -> 60)
     const cargaHorariaNumerica = parseInt(cargaHoraria.replace(/\D/g, ''), 10) || 0;
@@ -186,11 +188,21 @@ export const CriarTurmaPage: React.FC = () => {
     try {
       await turmaService.criarTurma(payload);
       navigate('/home-tutor');
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Ocorreu um erro ao cadastrar a turma.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Ocorreu um erro ao cadastrar a turma.');
+      setFieldErrors(err instanceof TurmaApiError ? err.fieldErrors : {});
     } finally {
       setLoading(false);
     }
+  };
+
+  const limparErroCampo = (campo: string) => {
+    setFieldErrors((errosAtuais) => {
+      if (!errosAtuais[campo]) return errosAtuais;
+      const novosErros = { ...errosAtuais };
+      delete novosErros[campo];
+      return novosErros;
+    });
   };
 
   return (
@@ -233,7 +245,12 @@ export const CriarTurmaPage: React.FC = () => {
                   size="small"
                   placeholder="EX: Turma 2026.1 - Algoritmos I"
                   value={nomeTurma}
-                  onChange={(e) => setNomeTurma(e.target.value)}
+                  onChange={(e) => {
+                    setNomeTurma(e.target.value);
+                    limparErroCampo('nome');
+                  }}
+                  error={Boolean(fieldErrors.nome)}
+                  helperText={fieldErrors.nome}
                   sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
                 />
               </Grid>
@@ -248,7 +265,12 @@ export const CriarTurmaPage: React.FC = () => {
                   size="small"
                   placeholder="EX: Algoritmos e Programação I"
                   value={nomeDisciplina}
-                  onChange={(e) => setNomeDisciplina(e.target.value)}
+                  onChange={(e) => {
+                    setNomeDisciplina(e.target.value);
+                    limparErroCampo('nomeDisciplina');
+                  }}
+                  error={Boolean(fieldErrors.nomeDisciplina)}
+                  helperText={fieldErrors.nomeDisciplina}
                   sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
                 />
               </Grid>
@@ -263,7 +285,12 @@ export const CriarTurmaPage: React.FC = () => {
                   size="small"
                   placeholder="60"
                   value={cargaHoraria}
-                  onChange={(e) => setCargaHoraria(e.target.value)}
+                  onChange={(e) => {
+                    setCargaHoraria(e.target.value);
+                    limparErroCampo('cargaHoraria');
+                  }}
+                  error={Boolean(fieldErrors.cargaHoraria)}
+                  helperText={fieldErrors.cargaHoraria}
                   sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
                 />
               </Grid>
@@ -278,7 +305,12 @@ export const CriarTurmaPage: React.FC = () => {
                   fullWidth
                   size="small"
                   value={dataInicio}
-                  onChange={(e) => setDataInicio(e.target.value)}
+                  onChange={(e) => {
+                    setDataInicio(e.target.value);
+                    limparErroCampo('dataInicioPeriodo');
+                  }}
+                  error={Boolean(fieldErrors.dataInicioPeriodo)}
+                  helperText={fieldErrors.dataInicioPeriodo}
                   sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
                 />
               </Grid>
@@ -293,7 +325,12 @@ export const CriarTurmaPage: React.FC = () => {
                   fullWidth
                   size="small"
                   value={dataFim}
-                  onChange={(e) => setDataFim(e.target.value)}
+                  onChange={(e) => {
+                    setDataFim(e.target.value);
+                    limparErroCampo('dataFimPeriodo');
+                  }}
+                  error={Boolean(fieldErrors.dataFimPeriodo)}
+                  helperText={fieldErrors.dataFimPeriodo}
                   sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
                 />
               </Grid>

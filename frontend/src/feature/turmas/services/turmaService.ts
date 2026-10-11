@@ -42,42 +42,64 @@ export interface TurmaResponseDTO {
   criacao: string;
 }
 
-function extrairMensagemErro(error: unknown): string {
+export class TurmaApiError extends Error {
+  fieldErrors: Record<string, string>;
+
+  constructor(message: string, fieldErrors: Record<string, string> = {}) {
+    super(message);
+    this.name = 'TurmaApiError';
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+function extrairDetalhesErro(error: unknown): {
+  message: string;
+  fieldErrors: Record<string, string>;
+} {
   if (axios.isAxiosError(error)) {
     if (!error.response) {
-      return 'Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.';
+      return {
+        message: 'Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.',
+        fieldErrors: {},
+      };
     }
 
     const dadosErro: unknown = error.response.data;
+    const fieldErrors: Record<string, string> = {};
 
     if (dadosErro && typeof dadosErro === 'object') {
       const camposErro = dadosErro as Record<string, unknown>;
 
       if (typeof camposErro.erro === 'string' && camposErro.erro.trim() !== '') {
-        return camposErro.erro;
+        return { message: camposErro.erro, fieldErrors };
       }
 
       const chavesReservadas = ['timestamp', 'status', 'error', 'message', 'path'];
       for (const [chave, valor] of Object.entries(camposErro)) {
         if (!chavesReservadas.includes(chave) && typeof valor === 'string' && valor.trim() !== '') {
-          return valor;
+          fieldErrors[chave] = valor;
         }
       }
 
       if (typeof camposErro.message === 'string' && camposErro.message.trim() !== '') {
-        return camposErro.message;
+        return { message: camposErro.message, fieldErrors };
       }
       if (typeof camposErro.error === 'string' && camposErro.error.trim() !== '') {
-        return camposErro.error;
+        return { message: camposErro.error, fieldErrors };
+      }
+
+      const primeiraMensagem = Object.values(fieldErrors)[0];
+      if (primeiraMensagem) {
+        return { message: primeiraMensagem, fieldErrors };
       }
     }
   }
 
   if (error instanceof Error) {
-    return error.message;
+    return { message: error.message, fieldErrors: {} };
   }
 
-  return 'Ocorreu um erro inesperado.';
+  return { message: 'Ocorreu um erro inesperado.', fieldErrors: {} };
 }
 
 
@@ -100,7 +122,8 @@ export const turmaService = {
 
       return response.data;
     } catch (error) {
-      throw new Error(extrairMensagemErro(error));
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
     }
   },
 
