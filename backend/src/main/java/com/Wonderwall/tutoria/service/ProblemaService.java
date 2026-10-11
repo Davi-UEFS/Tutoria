@@ -34,9 +34,9 @@ public class ProblemaService {
 
     private void validarPertencimentoATurma(Turma turma, UUID usuarioAutenticadoId){
         boolean isTutor = turma.getProfessor().getId().equals(usuarioAutenticadoId);
-        boolean isAluno = inscricaoRepository.existsByAluno_IdAndTurma_Id(usuarioAutenticadoId, turma.getId());
+        boolean isAluno = inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(usuarioAutenticadoId, turma.getId());
 
-        if(!isTutor & !isAluno){
+        if(!isTutor && !isAluno){
             throw new AutorizacaoInvalidaException("Usuário não pertence à esta turma");
         }
     }
@@ -46,7 +46,8 @@ public class ProblemaService {
         Turma turma = turmaRepository.findById(turmaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Turma nao encontrada com ID: " + turmaId));
 
-        validarPertencimentoATurma(turma, usuarioAutenticadoId);
+        // Somente tutor pode cadastrar
+        validarSeETutorDaTurma(turma, usuarioAutenticadoId);
 
         Problema problema = problemaMapper.toEntity(dto);
 
