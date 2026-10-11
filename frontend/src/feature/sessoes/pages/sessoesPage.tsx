@@ -1,17 +1,21 @@
 import React, { useState, useEffect } from "react";
-import { Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
+import {
+    Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText,
+    Stack, CircularProgress
+} from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import SettingsIcon from "@mui/icons-material/Settings";
-import FilterAltIcon from "@mui/icons-material/FilterAlt";
+//import SettingsIcon from "@mui/icons-material/Settings";
+//import FilterAltIcon from "@mui/icons-material/FilterAlt";
 import { useNavigate, useParams } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
 import DeleteIcon from "@mui/icons-material/Delete";
-import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 
-// Simulando os componentes compartilhados baseando-se no problemasPage.tsx
 import Header from "../../../shared/components/AppScreenHeader";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CustomInput from "../../../shared/components/CustomInput";
+import { SessaoCard } from "../../../shared/components/SessaoCard";
+import { SessaoStatusSelect } from "../components/SessaoStatusSelect";
 
 // TODO: Trocar mock por implementação
 export interface Sessao {
@@ -74,14 +78,19 @@ export default function SessoesPage() {
     const [erroCriacao, setErroCriacao] = useState<string | null>(null);
     const [criando, setCriando] = useState<boolean>(false);
 
+    const [sessaoEdicao, setSessaoEdicao] = useState<Sessao | null>(null);
+    const [editando, setEditando] = useState<boolean>(false);
+
     const handleCloseDialog = () => {
-        if (!excluindo && !criando) {
+        if (!excluindo && !criando && !editando) {
             setSessaoExclusao(null);
             setErroExclusao(null);
             setData('');
             setObservacaoGeral('');
             setErroCriacao(null);
             setSessaoCriacao(false);
+            setSessaoEdicao(null);
+            setEditando(false);
         }
     }
 
@@ -143,20 +152,12 @@ export default function SessoesPage() {
         carregarSessoes();
     }, [currentProblemaId]);
 
-    const renderDateBox = (dateString: string) => {
-        const date = new Date(dateString);
-        // Garantindo consistência de fuso usando UTC no dia, caso queira
-        // const month = date.toLocaleString('pt-BR', { month: 'short', timeZone: 'UTC' }).toUpperCase();
-        // const day = date.getUTCDate().toString().padStart(2, '0');
-        const month = date.toLocaleString('pt-BR', { month: 'short' }).toUpperCase();
-        const day = date.getDate().toString().padStart(2, '0');
+    const handleOnDelete = (sessao: Sessao) => {
+        if (sessao) setSessaoExclusao(sessao);
+    }
 
-        return (
-            <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", width: 44, height: 44, backgroundColor: "#DCE9FF", borderRadius: "12px" }}>
-                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "10.4px", lineHeight: "10px", color: "#006194", textTransform: "uppercase" }}>{month}</Typography>
-                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "18.4px", lineHeight: "18px", color: "#006194", mt: 0.5 }}>{day}</Typography>
-            </Box>
-        );
+    const handleOnEdit = (sessao: Sessao) => {
+        if (sessao) setSessaoEdicao(sessao);
     }
 
     // Ordenar as sessões por data do mais antigo para o mais novo
@@ -174,29 +175,31 @@ export default function SessoesPage() {
             <Stack sx={{ maxWidth: "450px", margin: "0 auto", padding: "1rem", alignItems: "center" }}>
 
                 <Stack sx={{ width: "100%", alignItems: "center", position: "relative" }}>
-                    <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "20px", color: "#046BB5", mb: 3 }}>
-                        Engenharia de Software
-                    </Typography>
+                    <Header title="Sessões" onBack={() => navigate(-1)} />
                 </Stack>
 
                 <Button fullWidth variant="contained" sx={{ backgroundColor: "#056AB5", borderRadius: "15px", height: "42px", mb: 2, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: "14px" }} startIcon={<AddIcon />} onClick={() => setSessaoCriacao(true)}>
                     Criar Nova Sessão
                 </Button>
 
+                {/* TODO: Verificar se esse botão realmente existe
                 <Button fullWidth variant="outlined" sx={{ borderColor: "#056AB5", color: "#056AB5", borderRadius: "12px", height: "42px", mb: 4, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px" }} startIcon={<SettingsIcon />}>
                     Editar PBL Atual
                 </Button>
+                */}
 
                 <Stack direction="row" sx={{ width: "100%", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
                     <Stack direction="row" sx={{ alignItems: "center", gap: "8px" }}>
-                        <Box sx={{ width: "15px", height: "16px", backgroundColor: "#006194", borderRadius: "2px" }} />
+                        <CalendarMonthIcon />
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>
                             Todas as Sessões
                         </Typography>
                     </Stack>
+                    {/* TODO: Implementar filter
                     <IconButton size="small">
                         <FilterAltIcon sx={{ color: "#1E1E1E", fontSize: "20px" }} />
                     </IconButton>
+                    */}
                 </Stack>
 
                 {carregando ? (
@@ -208,33 +211,14 @@ export default function SessoesPage() {
                         {sessoesOrdenadas.map((sessao, index) => {
                             const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
                             return (
-                            <Box key={sessao.id} sx={{ backgroundColor: "#F2F2F2", borderRadius: "12px", p: 2, boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.05)", position: "relative" }}>
-                                <IconButton
-                                    size="small"
-                                    onClick={() => setSessaoExclusao(sessao)}
-                                    sx={{ position: "absolute", top: 8, right: 8, color: "#3F4850" }}
-                                >
-                                    <DeleteIcon fontSize="small" />
-                                </IconButton>
-                                <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
-                                    {renderDateBox(sessao.data)}
-                                    <Stack>
-                                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>{tituloSessao}</Typography>
-                                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400, fontSize: "13px", color: "#3F4850" }}>Problema 2</Typography>
-                                        <Box sx={{ display: "inline-flex", px: 1, py: 0.2, mt: 0.5, backgroundColor: sessao.status === "Concluída" ? "#DCE9FF" : "#FFDBCA", borderRadius: "9999px" }}>
-                                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "11px", color: sessao.status === "Concluída" ? "#006947" : "#341100", letterSpacing: "0.66px", textTransform: "uppercase" }}>
-                                                {sessao.status}
-                                            </Typography>
-                                        </Box>
-                                    </Stack>
-                                </Stack>
-
-                                <Stack direction="row" sx={{ justifyContent: "flex-end", alignItems: "center", borderTop: "1px solid #E0E0E0", pt: 1.5 }}>
-                                    <Button size="small" endIcon={<ArrowForwardIosIcon sx={{ fontSize: "10px" }} />} sx={{ color: "#006194", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "13px" }}>
-                                        Detalhe
-                                    </Button>
-                                </Stack>
-                            </Box>
+                                <SessaoCard
+                                    key={sessao.id}
+                                    sessao={sessao}
+                                    titulo={tituloSessao}
+                                    nomeProblema="Problema 2"
+                                    onDelete={handleOnDelete}
+                                    onEdit={handleOnEdit}
+                                />
                             )
                         })}
                     </Stack>
@@ -284,8 +268,8 @@ export default function SessoesPage() {
                         </Stack>
 
                         <Stack direction="column" sx={{ mb: 2 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Status:</Typography>
-                            <CustomInput type="text" onChange={(e: any) => setStatus(e.target.value)} placeholder="Andamento / Concluída" />
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Status:</Typography>
+                            <SessaoStatusSelect onChange={setStatus} status={status}/>
                         </Stack>
 
                         <Stack direction="column" sx={{ mb: 2 }}>
