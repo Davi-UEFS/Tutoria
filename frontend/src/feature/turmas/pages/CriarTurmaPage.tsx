@@ -84,11 +84,10 @@ export const CriarTurmaPage: React.FC = () => {
   const [avaliacaoPares, setAvaliacaoPares] = useState(true);
 
   // Soma de pesos
-  const somaPesos =
-    Number(pesos.assiduidade) +
-    Number(pesos.discussao) +
-    Number(pesos.contribuicao) +
-    Number(pesos.progresso);
+  const somaPesos = Object.values(pesos).reduce(
+    (soma, peso) => soma + Number(peso || 0),
+    0
+  );
 
   // Manipulação de Problemas
   const handleAbrirDialogProblema = () => {
@@ -175,9 +174,11 @@ export const CriarTurmaPage: React.FC = () => {
             ehBonus: false,
           }))
         : undefined,
-      pesoTutor: Number(pesos.assiduidade),
-      pesoAutovaliacao: Number(pesos.discussao),
-      pesoAvaliacaoPares: Number(pesos.contribuicao),
+      // Esses pesos são campos legados obrigatórios no DTO da API. A fórmula
+      // do modelo selecionado é enviada separadamente em criteriosConfigurados.
+      pesoTutor: Number(pesos.assiduidade ?? 60),
+      pesoAutovaliacao: Number(pesos.discussao ?? 20),
+      pesoAvaliacaoPares: Number(pesos.contribuicao ?? 20),
       autoavaliacao,
       avaliacaoPares,
     };
