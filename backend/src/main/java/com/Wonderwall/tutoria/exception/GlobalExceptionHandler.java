@@ -1,5 +1,6 @@
 package com.Wonderwall.tutoria.exception;
 
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -85,6 +86,16 @@ public class GlobalExceptionHandler {
             AutorizacaoInvalidaException ex) {
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
+                .body(Map.of("erro", ex.getMessage()));
+    }
+
+    // Quando algum usuario pede um sort ou qualquer filtro que use campos de Entidades.
+    // Por exemplo, usar sort = nome em listarAlunos e o campo nao existe.
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<?> handlePropertyReferenceException(
+            PropertyReferenceException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("erro", ex.getMessage()));
     }
 
