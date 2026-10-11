@@ -168,6 +168,13 @@ export const CriarTurmaPage: React.FC = () => {
       cargaHoraria: cargaHorariaNumerica,
       professorId: null, // Omitido para professores logados
       modeloEstruturalId: modeloBase || null,
+      criteriosConfigurados: modeloBase
+        ? Object.entries(pesos).map(([criterioModeloId, peso]) => ({
+            criterioModeloId,
+            peso: Number(peso),
+            ehBonus: false,
+          }))
+        : undefined,
       pesoTutor: Number(pesos.assiduidade),
       pesoAutovaliacao: Number(pesos.discussao),
       pesoAvaliacaoPares: Number(pesos.contribuicao),
