@@ -5,6 +5,7 @@ import com.Wonderwall.tutoria.dto.request.turma.ConfigurarCriterioTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
 import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
@@ -51,13 +52,13 @@ public class TurmaService {
         if (Role.ADMIN.equals(usuarioAutenticado.getTipo())) {
             // ADMIN pode criar para qualquer professor informado no DTO
             if (dto.professorId() == null) {
-                throw new IllegalArgumentException("Administradores devem informar o ID do professor.");
+                throw new RegraDeNegocioException("Administradores devem informar o ID do professor.");
             }
             professorAtribuido = usuarioRepository.findById(dto.professorId())
                     .orElseThrow(() -> new EntityNotFoundException("Professor informado não encontrado."));
 
             if (!Role.TUTOR.equals(professorAtribuido.getTipo())) {
-                throw new IllegalArgumentException("O usuário informado não possui o perfil de professor.");
+                throw new RegraDeNegocioException("O usuário informado não possui o perfil de professor.");
             }
         } else if (Role.TUTOR.equals(usuarioAutenticado.getTipo())) {
             // PROFESSOR só pode criar turmas para si mesmo
@@ -71,7 +72,7 @@ public class TurmaService {
 
         // Validação das datas do período
         if (dto.dataFimPeriodo().isBefore(dto.dataInicioPeriodo())) {
-            throw new IllegalArgumentException("A data final do período não pode ser anterior à data de início.");
+            throw new RegraDeNegocioException("A data final do período não pode ser anterior à data de início.");
         }
 
         ModeloEstrutural modeloEstrutural = null;
@@ -275,7 +276,7 @@ public class TurmaService {
             List<ConfigurarCriterioTurmaDTO> criteriosConfigurados
     ) {
         if (criteriosConfigurados == null || criteriosConfigurados.isEmpty()) {
-            throw new IllegalArgumentException("Informe os pesos de todos os critérios do modelo selecionado.");
+            throw new RegraDeNegocioException("Informe os pesos de todos os critérios do modelo selecionado.");
         }
 
         Set<UUID> idsEsperados = modelo.getCriterios().stream()
@@ -287,14 +288,14 @@ public class TurmaService {
                 .collect(Collectors.toSet());
 
         if (idsRecebidos.size() != criteriosConfigurados.size() || !idsRecebidos.equals(idsEsperados)) {
-            throw new IllegalArgumentException("Informe exatamente uma vez o peso de cada critério do modelo.");
+            throw new RegraDeNegocioException("Informe exatamente uma vez o peso de cada critério do modelo.");
         }
 
         BigDecimal somaPesos = criteriosConfigurados.stream()
                 .map(ConfigurarCriterioTurmaDTO::peso)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
-            throw new IllegalArgumentException("A soma dos pesos dos critérios deve ser exatamente 100%.");
+            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
         }
     }
 }
