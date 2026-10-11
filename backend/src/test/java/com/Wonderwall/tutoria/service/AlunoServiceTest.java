@@ -1,7 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.request.AlunoRequestDTO;
-import com.Wonderwall.tutoria.dto.response.AlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.request.usuario.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.response.usuario.AlunoResponseDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;

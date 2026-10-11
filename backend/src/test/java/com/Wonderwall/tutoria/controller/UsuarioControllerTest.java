@@ -1,7 +1,7 @@
 
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.AtualizacaoUsuarioDTO;
+import com.Wonderwall.tutoria.dto.request.usuario.AtualizacaoUsuarioDTO;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.UserRepository;

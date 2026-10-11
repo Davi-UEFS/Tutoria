@@ -1,6 +1,6 @@
 package com.Wonderwall.tutoria.controller;
 
-import com.Wonderwall.tutoria.dto.request.LoginDTO;
+import com.Wonderwall.tutoria.dto.request.auth.LoginDTO;
 import com.Wonderwall.tutoria.dto.response.AuthResponseDTO;
 import com.Wonderwall.tutoria.service.AuthService;
 import jakarta.validation.Valid;
