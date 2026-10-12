@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.sessao.*;
+import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.service.SessaoService;
 import com.Wonderwall.tutoria.util.SecurityUtil;

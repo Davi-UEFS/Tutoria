@@ -2,7 +2,7 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoAtualizarDTO;
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoRequestDTO;
-import com.Wonderwall.tutoria.dto.request.sessao.SessaoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
 import com.Wonderwall.tutoria.entity.Problema;
 import com.Wonderwall.tutoria.entity.Sessao;
 import com.Wonderwall.tutoria.entity.StatusSessao;

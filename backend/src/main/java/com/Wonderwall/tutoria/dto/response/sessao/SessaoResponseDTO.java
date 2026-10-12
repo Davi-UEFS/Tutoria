@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria.dto.request.sessao;
+package com.Wonderwall.tutoria.dto.response.sessao;
 
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import java.time.LocalDate;

@@ -2,7 +2,7 @@ package com.Wonderwall.tutoria.mapper;
 
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoAtualizarDTO;
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoRequestDTO;
-import com.Wonderwall.tutoria.dto.request.sessao.SessaoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
 import com.Wonderwall.tutoria.entity.Sessao;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
