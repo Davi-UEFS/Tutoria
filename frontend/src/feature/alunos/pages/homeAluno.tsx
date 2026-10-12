@@ -18,6 +18,7 @@ import EntrarSalaModal from '../components/EntrarSalaModal';
 import NotificacaoCard from '../components/NotificacaoCard';
 import PrimeiroAcessoView from '../components/PrimeiroAcessoView';
 import type { Turma, Notificacao } from '../types';
+import { PerfilPage } from '../../users/pages/PerfilPage';
 
 // Dados iniciais baseados na referência visual do Tutoria
 const TURMAS_INICIAIS: Turma[] = [
@@ -271,19 +272,8 @@ export default function HomeAlunoPage() {
                     )}
 
                     {/* VISUALIZAÇÃO: PERFIL (Placeholder elegante) */}
-                    {activeTab === 'perfil' && (
-                        <Stack spacing={3} alignItems="center" sx={{ py: 6, textAlign: 'center' }}>
-                            <Typography
-                                variant="h5"
-                                sx={{ color: '#056AB5', fontWeight: 800, fontFamily: 'Poppins, sans-serif' }}
-                            >
-                                Perfil do Aluno
-                            </Typography>
-                            <Typography sx={{ color: '#64748B', maxWidth: 400, fontFamily: 'Poppins, sans-serif' }}>
-                                {usuarioLogado.nome} — {usuarioLogado.role}
-                            </Typography>
-                        </Stack>
-                    )}
+                    {activeTab === 'perfil' && (<PerfilPage />)}
+                    
                 </Container>
             </Box>
 
