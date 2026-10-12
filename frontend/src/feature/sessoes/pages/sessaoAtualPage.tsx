@@ -73,6 +73,7 @@ export default function verSessaoPage() {
 
     useEffect(() => {
         // TODO: Implementar pegar sessão atual
+        setProblemas(mockProblemas);
     }, []);
 
     if (sessao) {
@@ -135,7 +136,7 @@ export default function verSessaoPage() {
 
                     <Stack direction="column" sx={{ mb: 2 }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Problema:</Typography>
-                        <ProblemaDropdown problemas={mockProblemas} value={problemaId} onChange={(id) => setProblemaId(id)} />
+                        <ProblemaDropdown problemas={problemas} value={problemaId} onChange={(id) => setProblemaId(id)} />
                     </Stack>
                     
                     <Stack direction="column" sx={{ mb: 2 }}>
