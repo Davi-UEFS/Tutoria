@@ -8,20 +8,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../services/problemasService";
 import { SessaoCard } from "../components/SessaoCard";
-
-// --- Interfaces ---
-export interface SessaoAtrelada {
-    id: string;
-    dia: string;
-    mes: string;
-    titulo: string;
-    concluida: boolean;
-    nomeProblema: string;
-}
-
-// TODO: Implementar sessões
-interface Isessao {id: string, data: string};
-const sessoes: Isessao[] = []
+import { type Sessao, listarSessoesPorProblema } from "../services/sessaoService";
 
 export const VerProblemaPage: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -29,16 +16,27 @@ export const VerProblemaPage: React.FC = () => {
 
     const [problema, setProblema] = useState<Problema | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
+    const [sessoes, setSessoes] = useState<Sessao[]>([]);
 
     useEffect(() => {
         if (id) {
-            buscarProblemaPorId(id).then((data) => {
-                setProblema(data);
-            }).catch(error => {
-                console.error("Erro ao buscar detalhes", error);
-            }).finally(() => {
-                setLoading(false);
-            });
+            // Torne a função interna async para podermos usar await nas sessões
+            const carregarDados = async () => {
+                try {
+                    const problemaData = await buscarProblemaPorId(id);
+                    setProblema(problemaData);
+                    
+                    // Agora aguardamos a Promise resolver
+                    const listaSessoes = await listarSessoesPorProblema(id);
+                    setSessoes(listaSessoes);
+                } catch (error) {
+                    console.error("Erro ao buscar detalhes", error);
+                } finally {
+                    setLoading(false);
+                }
+            };
+            
+            carregarDados();
         }
     }, [id]);
 
@@ -224,11 +222,17 @@ export const VerProblemaPage: React.FC = () => {
 
                 {/* Sessions List */}
                 <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "center" }}>
-                    {sessoes.map((sessao) => (
-                        <SessaoCard
-                        sessao={sessao}
-                        />
-                    ))}
+                    {sessoes.map((sessao, index) => {
+                        const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
+                        return (
+                            <SessaoCard
+                                key={sessao.id}
+                                sessao={sessao}
+                                titulo={tituloSessao}
+                                nomeProblema={problema.titulo}
+                            />
+                        );
+                    })}
                 </Stack>
             </Stack>
         </Box>

@@ -8,8 +8,10 @@ import VerticalLogo from "../../../shared/components/VerticalLogo";
 import MenuIcon from "@mui/icons-material/Menu";
 import { ProblemaCard } from "../components/ProblemaCard";
 import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema } from "../services/problemasService";
+import { turmaService } from "../services/turmaService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
+import { listarSessoesPorProblema, type Sessao } from "../services/sessaoService";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
@@ -30,6 +32,10 @@ export default function ProblemasPage() {
     const [erroCriacao, setErroCriacao] = useState<string | null>(null);
     const [criando, setCriando] = useState<boolean>(false);
     const [titulo, setTitulo] = useState<string>('');
+
+    const [nomeTurma, setNomeTurma] = useState<string>('');
+
+    const [contagemSessoes, setContagemSessoes] = useState<Record<string, { concluidas: number, totais: number }>>({});
 
 
     const handleCloseDialog = () => {
@@ -111,21 +117,48 @@ export default function ProblemasPage() {
     }
 
     useEffect(() => {
-        const carregarProblemas = async () => {
+        const carregarDados = async () => {
             if (!currentTurmaId) {
                 setCarregando(false);
-                return; // Impede a chamada à API se não houver turmaId na URL
+                return;
             }
             try {
-                const dados = await buscarProblemasPorTurma(currentTurmaId);
-                setProblemas(dados);
+                // 1. Busca os problemas e os detalhes da turma
+                const [dadosProblemas, dadosTurma] = await Promise.all([
+                    buscarProblemasPorTurma(currentTurmaId),
+                    turmaService.buscarPorId(currentTurmaId)
+                ]);
+
+                setProblemas(dadosProblemas);
+                setNomeTurma(dadosTurma.nome);
+
+                // 2. Busca as sessões de todos os problemas simultaneamente
+                const sessoesPromises = dadosProblemas.map(async (p) => {
+                    const sessoes = await listarSessoesPorProblema(p.id);
+
+                    // Prevenção: caso a API retorne um Page do Spring Boot, pegamos o .content. Se for Array, usamos direto.
+                    const arraySessoes = Array.isArray(sessoes) ? sessoes : (sessoes as any).content || [];
+
+                    const concluidas = arraySessoes.filter((s: Sessao) => s.status === 'CONCLUIDA').length;
+                    return { problemaId: p.id, totais: arraySessoes.length, concluidas };
+                });
+
+                const resultadosSessoes = await Promise.all(sessoesPromises);
+
+                // 3. Monta o dicionário e atualiza o estado
+                const mapaContagem: Record<string, { concluidas: number, totais: number }> = {};
+                resultadosSessoes.forEach(res => {
+                    mapaContagem[res.problemaId] = { concluidas: res.concluidas, totais: res.totais };
+                });
+                setContagemSessoes(mapaContagem);
+
             } catch (error) {
-                console.error("Erro ao carregar os problemas", error);
+                console.error("Erro ao carregar os dados", error);
             } finally {
                 setCarregando(false);
             }
         };
-        carregarProblemas();
+        carregarDados();
     }, [currentTurmaId]);
 
     return (
@@ -151,10 +184,9 @@ export default function ProblemasPage() {
 
             <Stack sx={{ maxWidth: "450px", margin: "0 auto", padding: "1rem", justifyContent: "center", alignItems: "center" }}>
 
-                {/* TODO: Implementar com nome da turma */}
+                {/* Nome da turma integrado no Header */}
                 <Stack sx={{ width: "100%", justifyContent: "left" }}>
-                    <Header title="" onBack={() => navigate(-1)} />
-
+                    <Header title={nomeTurma || "Carregando..."} onBack={() => navigate(-1)} />
                 </Stack>
 
                 <Button
@@ -348,9 +380,19 @@ export default function ProblemasPage() {
                         Nenhum problema encontrado.
                     </Typography>
                 ) : (
-                    problemas.map((problema) => (
-                        <ProblemaCard key={problema.id} data={problema} onDelete={handleDeleteProblem} onDetails={handleViewDetails} />
-                    ))
+                    problemas.map((problema) => {
+                        const contagem = contagemSessoes[problema.id] || { concluidas: 0, totais: 0 };
+                        return (
+                            <ProblemaCard
+                                key={problema.id}
+                                problema={problema}
+                                sessoesConcluidas={contagem.concluidas}
+                                sessoesTotais={contagem.totais}
+                                onDelete={handleDeleteProblem}
+                                onDetails={handleViewDetails}
+                            />
+                        );
+                    })
                 )}
             </Stack>
         </Box>
