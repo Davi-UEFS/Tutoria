@@ -19,10 +19,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
   const user = JSON.parse(rawUser);
 
   // Normaliza o papel vindo do backend
-  const userRole: 'tutor' | 'aluno' =
-    user.tipo === 'TUTOR' || user.papel === 'tutor' || user.tipo === 'PROFESSOR'
-      ? 'tutor'
-      : 'aluno';
+  const userRole: 'tutor' | 'aluno' | 'admin' =
+    user.tipo === 'ADMIN' || user.papel === 'admin'
+      ? 'admin'
+      : user.tipo === 'TUTOR' || user.papel === 'tutor' || user.tipo === 'PROFESSOR'
+        ? 'tutor'
+        : 'aluno';
 
   // 2. Se o papel do usuário não estiver na lista de papéis permitidos, bloqueia
   if (!allowedRoles.includes(userRole)) {
