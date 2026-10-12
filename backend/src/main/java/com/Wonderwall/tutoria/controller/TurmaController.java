@@ -97,7 +97,7 @@ public class TurmaController {
     @PreAuthorize("hasAnyRole('ADMIN', 'TUTOR')") // So tutores e Admins podem inativar turmas
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> inativar(@PathVariable UUID id) {
-        //turmaService.inativar(id);
+        turmaService.inativar(id);
         return ResponseEntity.noContent().build();
     }
 
@@ -107,7 +107,7 @@ public class TurmaController {
     @PreAuthorize("hasAnyRole('ADMIN')") // So Admins podem deletar turmas
     @DeleteMapping("/hard-delete/{id}")
     public ResponseEntity<Void> deletar(@PathVariable UUID id) {
-       // turmaService.deletar(id);
+        turmaService.deletar(id);
         return ResponseEntity.noContent().build();
     }
 }

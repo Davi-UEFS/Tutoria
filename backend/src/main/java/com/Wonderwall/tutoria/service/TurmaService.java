@@ -30,6 +30,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.Wonderwall.tutoria.util.LinkAcessoBuilder;
+
 @Service
 @AllArgsConstructor
 public class TurmaService {
@@ -37,6 +39,7 @@ public class TurmaService {
     private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
     private final ModeloEstruturalRepository modeloEstruturalRepository;
     private final UserRepository usuarioRepository;
+    private final LinkAcessoBuilder linkAcessoBuilder;
 
     @Transactional
     public TurmaResponseDTO criar(@Valid CriarTurmaDTO dto) {
@@ -112,7 +115,7 @@ public class TurmaService {
             vincularModeloEstrutural(salva, modeloEstrutural, dto.criteriosConfigurados());
         }
 
-        return TurmaResponseDTO.daEntidade(salva);
+        return paraDTO(salva);
     }
 
     // Método para aplicar o modelo estrutural em uma turma
@@ -144,7 +147,7 @@ public class TurmaService {
             turmas = turmaRepository.findByAtivaTrue(pageable);
         }
 
-        return turmas.map(TurmaResponseDTO::daEntidade);
+        return turmas.map(this::paraDTO);
     }
 
     // Busca de turma por ID
@@ -152,7 +155,7 @@ public class TurmaService {
     public TurmaResponseDTO buscarPorId(UUID id) {
         Turma turma = turmaRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
-        return TurmaResponseDTO.daEntidade(turma);
+        return paraDTO(turma);
     }
 
     // Listagem das turmas do professor logado
@@ -167,7 +170,7 @@ public class TurmaService {
             turmas = turmaRepository.findByProfessorIdAndAtivaTrue(idProfessorLogado, pageable);
         }
 
-        return turmas.map(TurmaResponseDTO::daEntidade);
+        return turmas.map(this::paraDTO);
     }
 
     @Transactional
@@ -221,10 +224,57 @@ public class TurmaService {
         turma.setAtiva(dto.ativa());
 
         Turma atualizada = turmaRepository.save(turma);
-        return TurmaResponseDTO.daEntidade(atualizada);
+        return paraDTO(atualizada);
+    }
+
+    // Inativacao de turma (soft delete)
+    @Transactional
+    public void inativar(UUID id) {
+        UUID idLogado = SecurityUtil.getIdUsuarioAutenticado();
+
+        Usuario logado = usuarioRepository.findById(idLogado)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
+
+        Turma turma = turmaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+
+        boolean admin = Role.ADMIN.equals(logado.getTipo());
+        boolean dono = turma.getProfessor().getId().equals(idLogado);
+        if (!admin && !dono) {
+            throw new AccessDeniedException("Turma não encontrada.");
+        }
+
+        if (Boolean.FALSE.equals(turma.getAtiva())) {
+            throw new RegraDeNegocioException("A turma já está inativa.");
+        }
+
+        turma.setAtiva(false);
+        turmaRepository.save(turma);
+    }
+
+
+    // Exclusao definitiva de turma (hard delete)
+    @Transactional
+    public void deletar(UUID id) {
+        Turma turma = turmaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+
+        // A turma precisa estar inativa antes da exclusão definitiva
+        if (Boolean.TRUE.equals(turma.getAtiva())) {
+            throw new RegraDeNegocioException("Inative a turma antes de excluí-la definitivamente.");
+        }
+
+        // Remove primeiro os critérios/rubricas configurados (as rubricas saem em cascata)
+        turmaCriterioConfigRepository.deleteByTurmaId(id);
+
+        turmaRepository.delete(turma);
     }
 
     // Metodos privados
+
+    private TurmaResponseDTO paraDTO(Turma turma) {
+        return TurmaResponseDTO.daEntidade(turma, linkAcessoBuilder.montar(turma.getCodigoConvite()));
+    }
 
     private void validarSomaPesos(Double pesoTutor, Double pesoAuto, Double pesoPares) {
         BigDecimal bTutor = BigDecimal.valueOf(pesoTutor != null ? pesoTutor : 0.0);
