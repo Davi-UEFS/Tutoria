@@ -14,7 +14,7 @@ public record SessaoAtualizarDTO(
         @NotNull(message = "O ID do problema não pode ser nulo")
         UUID problema,
 
-        @NotNull(message = "A data planejada ser nula")
+        @NotNull(message = "A data planejada não pode ser nula")
         LocalDate dataPlanejada,
 
         @NotNull(message = "O status não pode ser vazio")
