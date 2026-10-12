@@ -359,25 +359,48 @@ export const PerfilPage: React.FC = () => {
 
             <Divider sx={{ my: 2.5, borderColor: '#EEF2F6' }} />
 
-            {/* Link de Alteração de Senha */}
-            <Typography variant="body2" color="text.secondary">
-              Precisa alterar sua senha?{' '}
-              <Box
-                component="span"
-                onClick={() => navigate('/recuperar-senha')}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
+              <Button
+                variant="contained"
+                onClick={() => navigate('/redefinir-senha')}
                 sx={{
-                  color: '#0066B3',
+                  backgroundColor: '#0066B3',
+                  color: '#FFFFFF',
+                  textTransform: 'none',
+                  borderRadius: 2,
+                  px: 2.5,
+                  py: 1,
                   fontWeight: 700,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
+                  fontSize: '13px',
+                  boxShadow: 'none',
                   '&:hover': {
-                    color: '#004070',
+                    backgroundColor: '#005290',
+                    boxShadow: 'none',
                   },
                 }}
               >
-                Recuperar senha
-              </Box>
-            </Typography>
+                Trocar senha
+              </Button>
+
+              <Typography variant="body2" color="text.secondary">
+                Precisa alterar sua senha?{' '}
+                <Box
+                  component="span"
+                  onClick={() => navigate('/recuperar-senha')}
+                  sx={{
+                    color: '#0066B3',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    '&:hover': {
+                      color: '#004070',
+                    },
+                  }}
+                >
+                  Recuperar senha
+                </Box>
+              </Typography>
+            </Box>
           </Paper>
         </Grid>
       </Grid>

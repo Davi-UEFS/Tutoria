@@ -34,9 +34,7 @@ export default function App() {
                 path="/redefinir-senha"
                 element={<RedefinirSenhaPage />}
             />
-            {/*linha para registrar a rota de edição com o parâmetro id */}
-            <Route path="/editar" element={<EditarAluno />} />
-
+          
             <Route element={<LayoutComponent />}>
                 {/*Páginas Relacionados com o Tutor (Admin)*/}
                 <Route path={"/admin/tutores"} element={<TutorListPage />} />
@@ -51,9 +49,16 @@ export default function App() {
 
             {/*Páginas Logadas*/}
             <Route element={<LayoutComponentLogado />}>
+                {/*Páginas Relacionados com o login*/}
+
+                  {/*linha para registrar a rota de edição com o parâmetro id */}
+                
+
+
                 <Route element={<ProtectedRoute allowedRoles={['tutor', 'aluno']} />}>
                     {/*Páginas Relacionados com o Perfil do Usuário*/}
                     <Route path="/perfil" element={<PerfilPage />} />
+                    <Route path="/editar" element={<EditarAluno />} />
                 </Route>
 
                 {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
