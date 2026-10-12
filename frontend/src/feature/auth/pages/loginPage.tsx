@@ -38,7 +38,11 @@ export default function LoginPage() {
             rawRole === "docente" ||
             rawRole === "mentor";
 
-        return isTutor ? "/home-tutor" : "/home";
+        const isAdmin =
+            rawRole === "administrador" ||
+            rawRole === "admin";
+
+        return isAdmin ? "/admin/tutores" : isTutor ? "/home-tutor" : "/home";
     };
 
 
