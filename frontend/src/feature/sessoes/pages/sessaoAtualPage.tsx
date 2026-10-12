@@ -12,11 +12,6 @@ import { type Problema, criarSessao } from '../services/sessaoService';
 import { ProblemaDropdown } from '../components/ProblemaDropdown';
 import { SessaoHeader } from '../components/SessaoHeader';
 
-let mockProblemas: Problema[] =[
-    { id: 'prob-1', titulo: 'Problema 1', dataInicio: '2026-01-01', dataFim: '2026-12-31'},
-    { id: 'prob-2', titulo: 'Problema 2', dataInicio: '2026-01-01', dataFim: '2026-12-31'}
-]
-
 export default function verSessaoPage() {
     const navigate = useNavigate();
 
@@ -53,13 +48,16 @@ export default function verSessaoPage() {
             const mm: string = String(dataNow.getMonth() + 1).padStart(2, '0');
             const dd: string = String(dataNow.getDate()).padStart(2, '0');
 
-            const data: string = `${yyyy}-${mm}-${dd}`;
+            const dataFormatada: string = `${yyyy}-${mm}-${dd}`;
 
-            const novaSessao = await criarSessao(problemaId, {
-                problemaId: problemaId,
-                data: data,
-                status: 'Em andamento',
-                observacaoGeral: ''
+            // Adaptado para o novo SessaoRequest do service
+            const novaSessao = await criarSessao({
+                problema: problemaId, // Java espera "problema" no request DTO
+                dataPlanejada: dataFormatada, // Atualizado de 'data' para 'dataPlanejada'
+                status: 'EM_ANDAMENTO', // Formato Enum do Java
+                autoavaliacao: fazAutoavaliacao,
+                avaliacaoPares: fazAvaliacaoPar,
+                observacaoGeral: '' // Lembre-se de adicionar isso no DTO do Java
             });
 
             setSessao(novaSessao);
@@ -73,7 +71,6 @@ export default function verSessaoPage() {
 
     useEffect(() => {
         // TODO: Implementar pegar sessão atual
-        setProblemas(mockProblemas);
     }, []);
 
     if (sessao) {
@@ -91,7 +88,7 @@ export default function verSessaoPage() {
                         <Header title="Sessão Atual" onBack={() => navigate(-1)} />
                     </Stack>
 
-                    <SessaoHeader titulo='Sessão Aberta' data={sessao.data} hora='(horas)' onIniciarAvaliacao={() => {}} />
+                    <SessaoHeader titulo='Sessão Aberta' data={sessao.dataPlanejada} hora='(horas)' onIniciarAvaliacao={() => { }} />
 
                 </Stack>
             </Box>
@@ -138,7 +135,7 @@ export default function verSessaoPage() {
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Problema:</Typography>
                         <ProblemaDropdown problemas={problemas} value={problemaId} onChange={(id) => setProblemaId(id)} />
                     </Stack>
-                    
+
                     <Stack direction="column" sx={{ mb: 2 }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Habilitar Autoavaliação:</Typography>
                         <SwitchComponent checked={fazAutoavaliacao} onChange={(e) => setFazAutoavaliacao(e.target.checked)} />

@@ -48,18 +48,24 @@ export const SessaoStatusSelect: React.FC<SessaoStatusSelectProps> = ({
                 }
             }}
         >
-            <MenuItem value="Planejada" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+            {/* O value deve ser exatamente igual ao Enum do Java */}
+            <MenuItem value="PLANEJADA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
                 Planejada
             </MenuItem>
             <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
 
-            <MenuItem value="Em andamento" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+            <MenuItem value="EM_ANDAMENTO" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
                 Em andamento
             </MenuItem>
             <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
 
-            <MenuItem value="Concluída" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+            <MenuItem value="CONCLUIDA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
                 Concluída
+            </MenuItem>
+            <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
+
+            <MenuItem value="ARQUIVADA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+                Arquivada
             </MenuItem>
         </Select>
     )

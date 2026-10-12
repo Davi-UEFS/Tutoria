@@ -1,16 +1,8 @@
 import React from "react";
 import { Box, Stack, Typography, Button } from "@mui/material";
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
-import { SessaoOptionsMenu } from "./SessaoOptionsMenu";
-
-// TODO: Implementar com sesão
-export interface Sessao {
-    id: string;
-    problemaId: string;
-    status: string;
-    observacaoGeral: string;
-    data: string;
-}
+import { SessaoOptionsMenu } from "../../../shared/components/SessaoOptionsMenu";
+import { type Sessao } from "../services/sessaoService";
 
 interface SessaoCardProps {
     sessao: Sessao;
@@ -27,7 +19,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     nomeProblema = "Problema", // Valor padrão ou passe via props
     onEdit,
     onDelete,
-    onDetails
+    //onDetails
 }) => {
     const renderDateBox = (dateString: string) => {
         const date = new Date(dateString);
@@ -53,7 +45,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
             </Box>
             
             <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
-                {renderDateBox(sessao.data)}
+                {renderDateBox(sessao.dataPlanejada)}
                 <Stack>
                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>{titulo}</Typography>
                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400, fontSize: "13px", color: "#3F4850" }}>{nomeProblema}</Typography>

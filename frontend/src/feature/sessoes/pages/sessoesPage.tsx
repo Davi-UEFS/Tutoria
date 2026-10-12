@@ -14,53 +14,17 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import Header from "../../../shared/components/AppScreenHeader";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CustomInput from "../../../shared/components/CustomInput";
-import { SessaoCard } from "../../../shared/components/SessaoCard";
+import { SessaoCard } from "../components/SessaoCard";
 import { SessaoStatusSelect } from "../components/SessaoStatusSelect";
-import { type Sessao, type Problema, criarSessao } from "../services/sessaoService";
+import { type Sessao, type Problema, criarSessao, excluirSessao, atualizarSessao, listarSessoesPorProblema } from "../services/sessaoService";
 
 // TODO: Trocar mock por implementação
 let mockSessoes: Sessao[] = [
-    { id: "1", problemaId: "prob-2", status: "Concluída", observacaoGeral: "Obs geral", data: "2026-10-11" },
-    { id: "2", problemaId: "prob-2", status: "Concluída", observacaoGeral: "Obs geral", data: "2026-10-07" },
-    { id: "3", problemaId: "prob-2", status: "Concluída", observacaoGeral: "Obs geral", data: "2026-10-04" },
-    { id: "4", problemaId: "prob-2", status: "Em andamento", observacaoGeral: "Obs geral", data: "2026-10-13" }
+    { id: "1", problemaId: "prob-2", status: "CONCLUIDA", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-11", autoavaliacao: false, avaliacaoPares: false },
+    { id: "2", problemaId: "prob-2", status: "CONCLUIDA", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-07", autoavaliacao: false, avaliacaoPares: false },
+    { id: "3", problemaId: "prob-2", status: "CONCLUIDA", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-04", autoavaliacao: false, avaliacaoPares: false },
+    { id: "4", problemaId: "prob-2", status: "EM_ANDAMENTO", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-13", autoavaliacao: true, avaliacaoPares: true }
 ];
-
-// TODO: Trocar mock por implementação
-const buscarSessoesMock = async (problemaId: string): Promise<Sessao[]> => {
-    return new Promise((resolve) => setTimeout(() => resolve(mockSessoes.filter(s => s.problemaId === problemaId || problemaId === "mock")), 500));
-};
-
-// TODO: Trocar mock por implementação
-const excluirSessaoMock = async (id: string): Promise<void> => {
-    mockSessoes = mockSessoes.filter(s => s.id !== id);
-    return new Promise((resolve) => setTimeout(resolve, 500));
-};
-
-// TODO: Trocar mock por implementação
-export const editarSessaoMock = async (id: string, dadosAtualizados: Partial<Sessao>): Promise<Sessao> => {
-    return new Promise((resolve, reject) => {
-        setTimeout(() => {
-            const index = mockSessoes.findIndex(s => s.id === id);
-
-            if (index === -1) {
-                reject(new Error("Sessão não encontrada."));
-                return;
-            }
-
-            // Cria um novo objeto mesclando os dados antigos com os novos
-            const sessaoAtualizada: Sessao = {
-                ...mockSessoes[index],
-                ...dadosAtualizados
-            };
-
-            // Atualiza o "banco de dados" mock
-            mockSessoes[index] = sessaoAtualizada;
-
-            resolve(sessaoAtualizada);
-        }, 500);
-    });
-};
 
 export default function SessoesPage() {
     const navigate = useNavigate();
@@ -76,9 +40,9 @@ export default function SessoesPage() {
     const [excluidoSucesso, setExcluidoSucesso] = useState<boolean>(false);
 
     const [sessaoCriacao, setSessaoCriacao] = useState<boolean>(false);
-    const [data, setData] = useState<string>('');
+    const [data, setData] = useState<string>(''); 
     const [observacaoGeral, setObservacaoGeral] = useState<string>('');
-    const [status, setStatus] = useState<string>('Andamento');
+    const [status, setStatus] = useState<string>('EM_ANDAMENTO'); // Usando Enum
     const [erroCriacao, setErroCriacao] = useState<string | null>(null);
     const [criando, setCriando] = useState<boolean>(false);
 
@@ -104,7 +68,7 @@ export default function SessoesPage() {
             try {
                 setExcluindo(true);
                 setErroExclusao(null);
-                await excluirSessaoMock(sessaoExclusao.id);
+                await excluirSessao(sessaoExclusao.id);
                 setSessoes(sessoes.filter(s => s.id !== sessaoExclusao.id));
                 setExcluidoSucesso(true);
             } catch (err: any) {
@@ -127,11 +91,13 @@ export default function SessoesPage() {
 
         try {
             const formatacaoSegura = data.substring(0, 10);
-            const novaSessao = await criarSessao(currentProblemaId, {
-                problemaId: currentProblemaId,
-                data: formatacaoSegura,
-                observacaoGeral,
-                status
+            const novaSessao = await criarSessao({
+                problema: currentProblemaId,
+                dataPlanejada: formatacaoSegura,
+                observacaoGeral: observacaoGeral,
+                status: status,
+                autoavaliacao: false, // Adicione os campos default se não existirem no form
+                avaliacaoPares: false
             });
             mockSessoes = [novaSessao, ...mockSessoes];
 
@@ -155,10 +121,17 @@ export default function SessoesPage() {
             setEditando(true);
 
             try {
-                const sessaoEditada = await editarSessaoMock(sessaoEdicao.id, {
+                const formatacaoSegura = data.substring(0, 10);
+                
+                // Agora passando todos os dados necessários pelo SessaoAtualizarRequest
+                const sessaoEditada = await atualizarSessao(sessaoEdicao.id, {
+                    sessao: sessaoEdicao.id,
+                    problema: sessaoEdicao.problemaId || currentProblemaId, 
+                    dataPlanejada: formatacaoSegura,
                     status: status,
                     observacaoGeral: observacaoGeral,
-                    data: data
+                    autoavaliacao: sessaoEdicao.autoavaliacao,
+                    avaliacaoPares: sessaoEdicao.avaliacaoPares
                 });
 
                 setSessoes(sessoesAtuais =>
@@ -176,7 +149,7 @@ export default function SessoesPage() {
     useEffect(() => {
         const carregarSessoes = async () => {
             try {
-                const dados = await buscarSessoesMock(currentProblemaId);
+                const dados = await listarSessoesPorProblema(currentProblemaId);
                 setSessoes(dados);
             } catch (error) {
                 console.error("Erro ao carregar as sessões", error);
@@ -193,15 +166,15 @@ export default function SessoesPage() {
 
     const handleOnEdit = (sessao: Sessao) => {
         if (sessao) {
-            setData(sessao.data);
+            setData(sessao.dataPlanejada);
             setStatus(sessao.status);
-            setObservacaoGeral(sessao.observacaoGeral);
+            setObservacaoGeral(sessao.observacaoGeral || '');
             setSessaoEdicao(sessao);
         }
     }
 
     // Ordenar as sessões por data do mais antigo para o mais novo
-    const sessoesOrdenadas = [...sessoes].sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+    const sessoesOrdenadas = [...sessoes].sort((a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime());
 
     return (
         <Box sx={{ minHeight: "100vh", backgroundColor: "#FFFFFF" }}>
