@@ -20,6 +20,8 @@ import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
 import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
 
+import SalaGeralPage from "../feature/turmas/pages/SalaGeralPage.tsx";
+
 
 export default function App() {
     return (
@@ -55,6 +57,7 @@ export default function App() {
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
                     <Route path="/home-tutor" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
+                    <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                 </Route>
             </Route>
 

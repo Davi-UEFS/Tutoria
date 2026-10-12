@@ -40,6 +40,7 @@ export interface TurmaResponseDTO {
   autoavaliacao: boolean;
   avaliacaoPares: boolean;
   criacao: string;
+  linkAcesso?: string | null; 
 }
 
 export class TurmaApiError extends Error {
@@ -146,4 +147,18 @@ export const turmaService = {
 
     return response.data;
   },
+
+    // GET /api/turmas/{id}
+  buscarPorId: async (id: string): Promise<TurmaResponseDTO> => {
+    try {
+      const response = await api.get(`/api/turmas/${id}`, {
+        headers: getHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
+    }
+  },
+
 };
