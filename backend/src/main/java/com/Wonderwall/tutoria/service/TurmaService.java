@@ -190,14 +190,19 @@ public class TurmaService {
             }
         }
 
+        // Verifica se o professor é dono da turma
+        if (idProfessorLogado != turma.getProfessor().getId()) {
+            throw new RegraDeNegocioException("Apenas o professor dono da turma pode modifica-lá");
+        }
+
         // valida disponibilidade de nome
         if (turmaRepository.existsByNomeAndIdNot(dto.nome(), id)) {
-            throw new IllegalArgumentException("Esse nome já existe em outra tabela");
+            throw new RegraDeNegocioException("Esse nome já existe em outra tabela");
         }
 
         // Validação das datas do período
         if (dto.dataFimPeriodo().isBefore(dto.dataInicioPeriodo())) {
-            throw new IllegalArgumentException("A data final do período não pode ser anterior à data de início.");
+            throw new RegraDeNegocioException("A data final do período não pode ser anterior à data de início.");
         }
 
         // valida pesos
@@ -230,7 +235,7 @@ public class TurmaService {
 
         // Compara se a soma é igual a 100.00 com margem para 2 casas decimais
         if (soma.compareTo(new BigDecimal("100.00")) != 0) {
-            throw new IllegalArgumentException(
+            throw new RegraDeNegocioException(
                     "A soma dos pesos (Tutor, Autoavaliação e Pares) deve ser exatamente 100%. Soma atual: " + soma);
         }
     }
