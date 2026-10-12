@@ -1,0 +1,20 @@
+package com.Wonderwall.tutoria.dto.request.sessao;
+
+import com.Wonderwall.tutoria.entity.StatusSessao;
+import java.time.LocalDate;
+import java.util.UUID;
+
+public record SessaoResponseDTO(
+        UUID id,
+
+        UUID problemaId,
+
+        LocalDate dataPlanejada,
+
+        StatusSessao status,
+
+        boolean autoavaliacao,
+
+        boolean avaliacaoPares
+) {
+}

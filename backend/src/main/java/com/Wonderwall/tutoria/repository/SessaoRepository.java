@@ -2,6 +2,8 @@ package com.Wonderwall.tutoria.repository;
 
 import com.Wonderwall.tutoria.entity.Sessao;
 import com.Wonderwall.tutoria.entity.StatusSessao;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;
@@ -9,4 +11,11 @@ import java.util.UUID;
 public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
 
     boolean existsByStatus(StatusSessao status);
+
+    boolean existsByProblemaIdAndStatus(UUID problemaId, StatusSessao status);
+
+    Page<Sessao> findByProblema_Turma_IdAndStatus(UUID problemaTurmaId, StatusSessao status,
+                                                  Pageable pageable);
+
+    Page<Sessao> findByProblema_Turma_Id(UUID problemaTurmaId, Pageable pageable);
 }
