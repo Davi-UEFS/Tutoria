@@ -65,6 +65,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                 </Stack>
             </Stack>
 
+            {/* TODO: Verificar se esse botão existe
             <Stack direction="row" sx={{ justifyContent: "flex-end", alignItems: "center", borderTop: "1px solid #E0E0E0", pt: 1.5 }}>
                 <Button 
                     size="small" 
@@ -75,6 +76,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                     Detalhe
                 </Button>
             </Stack>
+            */}
         </Box>
     );
 };

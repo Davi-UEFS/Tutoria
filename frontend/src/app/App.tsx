@@ -9,7 +9,8 @@ import RecuperarSenhaPage from "../feature/auth/pages/RecuperarSenhaPage.tsx";
 import RedefinirSenhaPage from "../feature/auth/pages/redefinirSenhaPage.tsx";
 import LandingPage from "../feature/landing/LandingPage/page.tsx";
 import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
-import SessoesPage from "../feature/sessoes/pages/sessoesPage.tsx"
+import SessoesPage from "../feature/sessoes/pages/sessoesPage.tsx";
+import SessaoAtualPage from "../feature/sessoes/pages/sessaoAtualPage.tsx";
 
 {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/ }
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="/editar" element={<EditarAluno />} />
 
             <Route path="/sessoes" element={<SessoesPage />} />
+            <Route path="/sessao-atual" element={<SessaoAtualPage />} />
 
             <Route element={<LayoutComponent />}>
                 {/*Páginas Relacionados com o Tutor (Admin)*/}

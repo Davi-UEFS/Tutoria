@@ -16,15 +16,7 @@ import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CustomInput from "../../../shared/components/CustomInput";
 import { SessaoCard } from "../../../shared/components/SessaoCard";
 import { SessaoStatusSelect } from "../components/SessaoStatusSelect";
-
-// TODO: Trocar mock por implementação
-export interface Sessao {
-    id: string;
-    problemaId: string;
-    status: string;
-    observacaoGeral: string;
-    data: string;
-}
+import { type Sessao, type Problema, criarSessao } from "../services/sessaoService";
 
 // TODO: Trocar mock por implementação
 let mockSessoes: Sessao[] = [
@@ -37,19 +29,6 @@ let mockSessoes: Sessao[] = [
 // TODO: Trocar mock por implementação
 const buscarSessoesMock = async (problemaId: string): Promise<Sessao[]> => {
     return new Promise((resolve) => setTimeout(() => resolve(mockSessoes.filter(s => s.problemaId === problemaId || problemaId === "mock")), 500));
-};
-
-// TODO: Trocar mock por implementação
-const criarSessaoMock = async (novaSessao: Partial<Sessao>): Promise<Sessao> => {
-    const sessao: Sessao = {
-        id: Math.random().toString(36).substring(2, 9),
-        problemaId: novaSessao.problemaId || "mock-prob-id",
-        status: novaSessao.status || "Andamento",
-        observacaoGeral: novaSessao.observacaoGeral || "",
-        data: novaSessao.data || new Date().toISOString()
-    };
-    mockSessoes = [sessao, ...mockSessoes];
-    return new Promise((resolve) => setTimeout(() => resolve(sessao), 500));
 };
 
 // TODO: Trocar mock por implementação
@@ -148,12 +127,13 @@ export default function SessoesPage() {
 
         try {
             const formatacaoSegura = data.substring(0, 10);
-            const novaSessao = await criarSessaoMock({
+            const novaSessao = await criarSessao(currentProblemaId, {
                 problemaId: currentProblemaId,
                 data: formatacaoSegura,
                 observacaoGeral,
                 status
             });
+            mockSessoes = [novaSessao, ...mockSessoes];
 
             setSessoes([novaSessao, ...sessoes]);
             handleCloseDialog();
