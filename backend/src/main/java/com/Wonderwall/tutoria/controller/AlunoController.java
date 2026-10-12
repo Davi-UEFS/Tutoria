@@ -18,7 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/usuarios/alunos")
 @AllArgsConstructor
-public class AlunoController {
+public class    AlunoController {
 
     private final AlunoService alunoService;
 
