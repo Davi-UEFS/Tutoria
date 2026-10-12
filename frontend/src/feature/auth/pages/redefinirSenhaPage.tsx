@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Button } from "@mui/material";
+import { Box, Button, Paper } from "@mui/material";
 import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 import CustomInput from "../../../shared/components/CustomInput";
 import { useNavigate } from "react-router-dom";
@@ -89,193 +89,198 @@ export default function RedefinirSenhaPage() {
     return (
         <main
             style={{
-                minHeight: "100vh",
-                backgroundColor: "#FFFFFF",
-                fontFamily: "Poppins, sans-serif",
-                display: "flex",
-                flexDirection: "column",
+                minHeight: '100vh',
+                backgroundColor: '#F8FAFC',
+                fontFamily: 'Poppins, sans-serif',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '24px 16px',
             }}
         >
-            <Box
-                sx={{
-                    width: "100%",
-                    maxWidth: "340px",
-                    margin: "0 auto",
-                    display: "flex",
-                    flexDirection: "column",
-                }}
-            >
-                <AppScreenHeader
-                    title="Redefinir senha"
+            <Box sx={{ width: '100%', maxWidth: '460px' }}>
+                <Paper
+                    elevation={0}
                     sx={{
-                        py: 2.5,
-                        "& .MuiTypography-root": {
-                            fontSize: 20,
-                        },
-                    }}
-                />
-
-                {/* Código de redefinição */}
-                <CustomInput
-                    variantType="text"
-                    question="CÓDIGO DE REDEFINIÇÃO"
-                    placeholder="512207"
-                    value={codigo}
-                    onChange={(e) => setCodigo(e.target.value)}
-                    questionSx={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 500,
-                        fontSize: "11px",
-                        lineHeight: "14.8px",
-                        letterSpacing: "0.49px",
-                        color: "#64748B",
-                    }}
-                    sx={{
-                        "& .MuiOutlinedInput-root": {
-                            height: "42px",
-                            backgroundColor: "#F8FAFC",
-                            borderRadius: "11.83px",
-
-                            "& fieldset": {
-                                borderColor: "#E2E8F0",
-                            },
-
-                            "&:hover fieldset": {
-                                borderColor: "#E2E8F0",
-                            },
-
-                            "&.Mui-focused fieldset": {
-                                borderColor: "#E2E8F0",
-                            },
-                        },
-
-                        "& .MuiOutlinedInput-input": {
-                            fontFamily: "Poppins, sans-serif",
-                            fontSize: "12px",
-                            fontWeight: 600,
-                            color: "#62718B",
-                        },
-                    }}
-                />
-
-                {/* Reenviar código */}
-                <Button
-                    variant="contained"
-                    fullWidth
-                    onClick={handleResendCode}
-                    sx={{
-                        width: "340px",
-                        height: "48px",
-                        marginTop: "8px",
-                        borderRadius: "10px",
-                        backgroundColor: "primary.main",
-                        fontFamily: "Poppins, sans-serif",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        textTransform: "none",
-                        boxShadow: "none",
+                        p: { xs: 2.5, md: 4 },
+                        borderRadius: 4,
+                        border: '1px solid #E0E0E0',
+                        backgroundColor: '#FFFFFF',
+                        boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
                     }}
                 >
-                    Reenviar código
-                </Button>
-
-                {/* Feedback do reenvio */}
-                {successMessage && (
-                    <Box
+                    <AppScreenHeader
+                        title="Redefinir senha"
+                        onBack={() => navigate('/login')}
                         sx={{
-                            color: "#16A34A",
-                            fontFamily: "Poppins, sans-serif",
-                            fontSize: "12px",
-                            marginTop: "4px",
+                            py: 0,
+                            mb: 2,
+                            '& .MuiTypography-root': {
+                                fontSize: 20,
+                            },
                         }}
-                    >
-                        {successMessage}
+                    />
+
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
+                        <CustomInput
+                            variantType="text"
+                            question="CÓDIGO DE REDEFINIÇÃO"
+                            placeholder="512207"
+                            value={codigo}
+                            onChange={(e) => setCodigo(e.target.value)}
+                            questionSx={{
+                                fontFamily: 'Poppins, sans-serif',
+                                fontWeight: 600,
+                                fontSize: '12px',
+                                lineHeight: '14.8px',
+                                letterSpacing: '0.49px',
+                                color: '#475569',
+                            }}
+                            sx={{
+                                width: '100%',
+                                '& .MuiOutlinedInput-root': {
+                                    height: '52px',
+                                    backgroundColor: '#F8FAFC',
+                                    borderRadius: '12px',
+
+                                    '& fieldset': {
+                                        borderColor: '#E2E8F0',
+                                        borderWidth: '1.5px',
+                                    },
+
+                                    '&:hover fieldset': {
+                                        borderColor: '#CBD5E1',
+                                    },
+
+                                    '&.Mui-focused fieldset': {
+                                        borderColor: '#0066B3',
+                                    },
+                                },
+
+                                '& .MuiOutlinedInput-input': {
+                                    fontFamily: 'Poppins, sans-serif',
+                                    fontSize: '14px',
+                                    fontWeight: 600,
+                                    color: '#334155',
+                                },
+                            }}
+                        />
+
+                        <Button
+                            variant="contained"
+                            fullWidth
+                            onClick={handleResendCode}
+                            sx={{
+                                width: '100%',
+                                height: '48px',
+                                borderRadius: '10px',
+                                backgroundColor: '#0066B3',
+                                fontFamily: 'Poppins, sans-serif',
+                                fontSize: '14px',
+                                fontWeight: 700,
+                                textTransform: 'none',
+                                boxShadow: 'none',
+                                '&:hover': {
+                                    backgroundColor: '#005290',
+                                    boxShadow: 'none',
+                                },
+                            }}
+                        >
+                            Reenviar código
+                        </Button>
+
+                        {successMessage && (
+                            <Box
+                                sx={{
+                                    color: '#16A34A',
+                                    fontFamily: 'Poppins, sans-serif',
+                                    fontSize: '12px',
+                                }}
+                            >
+                                {successMessage}
+                            </Box>
+                        )}
+
+                        <CustomInput
+                            variantType="password"
+                            question="NOVA SENHA"
+                            placeholder="Digite sua nova senha"
+                            value={novaSenha}
+                            onChange={(e) => setNovaSenha(e.target.value)}
+                            questionSx={{
+                                fontFamily: 'Poppins, sans-serif',
+                                fontWeight: 600,
+                                fontSize: '12px',
+                                lineHeight: '14.8px',
+                                letterSpacing: '0.49px',
+                                color: '#475569',
+                            }}
+                            sx={{
+                                width: '100%',
+                                '& .MuiOutlinedInput-root': {
+                                    height: '52px',
+                                    backgroundColor: '#F8FAFC',
+                                    borderRadius: '12px',
+
+                                    '& fieldset': {
+                                        borderColor: '#E2E8F0',
+                                        borderWidth: '1.5px',
+                                    },
+
+                                    '&:hover fieldset': {
+                                        borderColor: '#CBD5E1',
+                                    },
+
+                                    '&.Mui-focused fieldset': {
+                                        borderColor: '#0066B3',
+                                    },
+                                },
+
+                                '& .MuiOutlinedInput-input': {
+                                    fontFamily: 'Poppins, sans-serif',
+                                    fontSize: '14px',
+                                    fontWeight: 600,
+                                    color: '#334155',
+                                },
+                            }}
+                        />
+
+                        {errorMessage && (
+                            <Box
+                                sx={{
+                                    color: '#DC2626',
+                                    fontFamily: 'Poppins, sans-serif',
+                                    fontSize: '12px',
+                                }}
+                            >
+                                {errorMessage}
+                            </Box>
+                        )}
+
+                        <Button
+                            variant="contained"
+                            fullWidth
+                            onClick={handleSubmit}
+                            sx={{
+                                width: '100%',
+                                height: '48px',
+                                borderRadius: '10px',
+                                backgroundColor: '#0066B3',
+                                fontFamily: 'Poppins, sans-serif',
+                                fontSize: '14px',
+                                fontWeight: 700,
+                                textTransform: 'none',
+                                boxShadow: 'none',
+                                '&:hover': {
+                                    backgroundColor: '#005290',
+                                    boxShadow: 'none',
+                                },
+                            }}
+                        >
+                            Redefinir
+                        </Button>
                     </Box>
-                )}
-            </Box>
-
-            {/* Parte inferior */}
-            <Box
-                sx={{
-                    width: "100%",
-                    maxWidth: "340px",
-                    margin: "auto auto 20px auto",
-                }}
-            >
-                <CustomInput
-                    variantType="password"
-                    question="NOVA SENHA"
-                    placeholder="Digite sua nova senha"
-                    value={novaSenha}
-                    onChange={(e) => setNovaSenha(e.target.value)}
-                    questionSx={{
-                        fontFamily: "Poppins, sans-serif",
-                        fontWeight: 500,
-                        fontSize: "11px",
-                        lineHeight: "14.8px",
-                        letterSpacing: "0.49px",
-                        color: "#64748B",
-                    }}
-                    sx={{
-                        "& .MuiOutlinedInput-root": {
-                            height: "42px",
-                            backgroundColor: "#F8FAFC",
-                            borderRadius: "11.83px",
-
-                            "& fieldset": {
-                                borderColor: "#E2E8F0",
-                            },
-
-                            "&:hover fieldset": {
-                                borderColor: "#E2E8F0",
-                            },
-
-                            "&.Mui-focused fieldset": {
-                                borderColor: "#E2E8F0",
-                            },
-                        },
-
-                        "& .MuiOutlinedInput-input": {
-                            fontFamily: "Poppins, sans-serif",
-                            fontSize: "12px",
-                            fontWeight: 600,
-                            color: "#62718B",
-                        },
-                    }}
-                />
-
-                {errorMessage && (
-                    <Box
-                        sx={{
-                            color: "#DC2626",
-                            fontFamily: "Poppins, sans-serif",
-                            fontSize: "12px",
-                            marginTop: "4px",
-                        }}
-                    >
-                        {errorMessage}
-                    </Box>
-                )}
-
-                <Button
-                    variant="contained"
-                    fullWidth
-                    onClick={handleSubmit}
-                    sx={{
-                        width: "340px",
-                        height: "48px",
-                        marginTop: "8px",
-                        borderRadius: "10px",
-                        backgroundColor: "primary.main",
-                        fontFamily: "Poppins, sans-serif",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        textTransform: "none",
-                        boxShadow: "none",
-                    }}
-                >
-                    Redefinir
-                </Button>
+                </Paper>
             </Box>
         </main>
     );

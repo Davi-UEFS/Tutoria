@@ -29,7 +29,7 @@ export default function App() {
             <Route path="/home" element={<HomeAlunoPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
-           
+            <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
             
 
             {/*Páginas Relacionados com o Admin*/}
@@ -55,7 +55,7 @@ export default function App() {
                     {/*Páginas Relacionados com o Perfil do Usuário e suas funcionalidades */}
                     <Route path="/perfil" element={<PerfilPage />} />
                     <Route path="/editar" element={<EditarAluno />} />
-                    <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
+                    
                     <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
                 </Route>
 
