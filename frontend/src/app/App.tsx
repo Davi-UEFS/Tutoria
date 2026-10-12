@@ -19,6 +19,7 @@ import LayoutComponentLogado from "../shared/components/LayoutComponentLogado.ts
 import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
 import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
+import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
 
 
 export default function App() {
@@ -50,6 +51,11 @@ export default function App() {
 
             {/*Páginas Logadas*/}
             <Route element={<LayoutComponentLogado />}>
+                <Route element={<ProtectedRoute allowedRoles={['tutor', 'aluno']} />}>
+                    {/*Páginas Relacionados com o Perfil do Usuário*/}
+                    <Route path="/perfil" element={<PerfilPage />} />
+                </Route>
+
                 {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
                 <Route path="/teste" element={<HomeAlunoPage />} />
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
