@@ -8,6 +8,7 @@ import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.TurmaCriterioConfig;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
 import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
@@ -87,7 +88,7 @@ class TurmaServiceTest {
         ModeloEstrutural modelo = modeloComDoisCriterios();
         prepararCriacao(tutor, modelo);
 
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () ->
                 turmaService.criar(criarTurmaDTO(modelo, "30.00", "30.00"))
         );
 
@@ -103,7 +104,7 @@ class TurmaServiceTest {
 
         CriarTurmaDTO dados = criarTurmaDTO(modelo, "100.00", null);
 
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> turmaService.criar(dados));
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () -> turmaService.criar(dados));
 
         assertEquals("Informe exatamente uma vez o peso de cada critério do modelo.", exception.getMessage());
         verify(turmaRepository, never()).save(any());
