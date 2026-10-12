@@ -5,11 +5,9 @@ import com.Wonderwall.tutoria.dto.request.turma.ConfigurarCriterioTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
+import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
-import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
-import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.repository.*;
 import com.Wonderwall.tutoria.util.CodigoGenerator;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.persistence.EntityNotFoundException;
@@ -40,9 +38,11 @@ public class TurmaService {
     private final ModeloEstruturalRepository modeloEstruturalRepository;
     private final UserRepository usuarioRepository;
     private final LinkAcessoBuilder linkAcessoBuilder;
+    private final InscricaoRepository inscricaoRepository;
+
 
     @Transactional
-    public TurmaResponseDTO criar(@Valid CriarTurmaDTO dto) {
+    public TurmaResponseDTO criar(CriarTurmaDTO dto) {
         // 1. Obter usuário autenticado a partir do Spring Security
         UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
 
@@ -121,11 +121,30 @@ public class TurmaService {
     // Método para aplicar o modelo estrutural em uma turma
     @Transactional
     public void aplicarModeloEstruturalEmTurma(UUID turmaId, UUID modeloEstruturalId) {
+        // verifica se o usuario logado é ADMIN ou o professor dono da turma
+        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+        Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
+
+        if (!Role.ADMIN.equals(usuarioLogado.getTipo()) && !usuarioLogado.getTipo().equals(Role.TUTOR)) {
+            throw new AutorizacaoInvalidaException("Acesso negado.");
+        }
+
+        // Se for professor, verifica se ele é o dono da turma
+        if (Role.TUTOR.equals(usuarioLogado.getTipo())) {
+            Turma turma = turmaRepository.findById(turmaId)
+                    .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+            if (!turma.getProfessor().getId().equals(idUsuarioLogado)) {
+                throw new AutorizacaoInvalidaException("Acesso negado.");
+            }
+        }
+
+        // Verifica se a turma existe e não está bloqueada
         Turma turma = turmaRepository.findById(turmaId)
                 .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
 
         if (Boolean.TRUE.equals(turma.getBloqueada())) {
-            throw new IllegalStateException("A configuração da turma está bloqueada.");
+            throw new RegraDeNegocioException("A configuração da turma está bloqueada.");
         }
 
         ModeloEstrutural modelo = modeloEstruturalRepository.findById(modeloEstruturalId)
@@ -153,8 +172,34 @@ public class TurmaService {
     // Busca de turma por ID
     @Transactional(readOnly = true)
     public TurmaResponseDTO buscarPorId(UUID id) {
+        // Verifica se o usuário logado tem permissão para acessar a turma
+        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+        Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
+
+        // Verifica se o usuário logado é ADMIN ou o professor dono da turma
+        if (Role.TUTOR.equals(usuarioLogado.getTipo())) {
+            Turma turma = turmaRepository.findById(id)
+                    .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+            if (!turma.getProfessor().getId().equals(idUsuarioLogado)) {
+                throw new AutorizacaoInvalidaException("Turma não encontrada.");
+            }
+        }
+        if (Role.ALUNO.equals(usuarioLogado.getTipo())) {
         Turma turma = turmaRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+
+        boolean inscrito = inscricaoRepository
+                .existsByTurmaIdAndAlunoId(turma.getId(), idUsuarioLogado);
+
+        if (!inscrito) {
+            throw new AutorizacaoInvalidaException("Turma não encontrada.");
+        }
+        }
+
+        Turma turma = turmaRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+
         return paraDTO(turma);
     }
 
@@ -189,18 +234,13 @@ public class TurmaService {
         if (!Role.ADMIN.equals(usuarioLogado.getTipo())) {
 
             if (!turma.getProfessor().getId().equals(idProfessorLogado)) {
-                throw new AccessDeniedException("Turma não encontrada.");
+                throw new AutorizacaoInvalidaException("Turma não encontrada.");
             }
         }
 
         // Verifica se o professor é dono da turma
         if (idProfessorLogado != turma.getProfessor().getId()) {
             throw new RegraDeNegocioException("Apenas o professor dono da turma pode modifica-lá");
-        }
-
-        // valida disponibilidade de nome
-        if (turmaRepository.existsByNomeAndIdNot(dto.nome(), id)) {
-            throw new RegraDeNegocioException("Esse nome já existe em outra tabela");
         }
 
         // Validação das datas do período
@@ -241,7 +281,7 @@ public class TurmaService {
         boolean admin = Role.ADMIN.equals(logado.getTipo());
         boolean dono = turma.getProfessor().getId().equals(idLogado);
         if (!admin && !dono) {
-            throw new AccessDeniedException("Turma não encontrada.");
+            throw new AutorizacaoInvalidaException("Acesso negado.");
         }
 
         if (Boolean.FALSE.equals(turma.getAtiva())) {

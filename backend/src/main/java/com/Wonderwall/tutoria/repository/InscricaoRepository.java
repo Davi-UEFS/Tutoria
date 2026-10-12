@@ -28,4 +28,6 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, UUID> {
             UUID alunoId,
             Pageable pageable
     );
+
+    boolean existsByTurmaIdAndAlunoId(UUID id, UUID idUsuarioLogado);
 }
