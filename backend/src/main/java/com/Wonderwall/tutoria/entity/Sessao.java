@@ -28,8 +28,9 @@ public class Sessao {
     @Column(name = "horario_chamada_realizada")
     private LocalDateTime horarioChamadaRealizada;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private String status;
+    private StatusSessao status;
 
     @Column(name = "observacao_geral")
     private String observacaoGeral;
