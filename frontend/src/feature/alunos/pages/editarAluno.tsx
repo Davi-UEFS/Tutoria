@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { Box, Button, Typography, Paper, Avatar, Link, IconButton } from '@mui/material';
+import { Box, Button, Typography, Paper, Avatar, Link } from '@mui/material';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import MenuIcon from '@mui/icons-material/Menu';
 import { alunoService } from '../services/alunoService';
 import { useNavigate } from 'react-router-dom';
-import VerticalLogo from '../../../shared/components/VerticalLogo';
 import CustomInput from '../../../shared/components/CustomInput';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
@@ -73,9 +71,8 @@ export const EditarAluno: React.FC = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: '#fff' }}>
-     
-      <Box sx={{ maxWidth: '450px', margin: '0 auto' }}>
+    <Box sx={{ minHeight: '100vh', width: '100%', backgroundColor: '#fff', px: { xs: 0, sm: 0 } }}>
+      <Box sx={{ width: '100%', maxWidth: '100%', margin: 0, px: { xs: 2, sm: 3 }, pb: 4 }}>
         <AppScreenHeader title="Editar Perfil" onBack={() => navigate(-1)} />
 
         {mensagem && (
