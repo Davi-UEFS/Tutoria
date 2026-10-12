@@ -74,21 +74,7 @@ export const EditarAluno: React.FC = () => {
 
   return (
     <Box sx={{ minHeight: '100vh', backgroundColor: '#fff' }}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '1rem 1.25rem',
-          borderBottom: '1px solid #f0f0f0'
-        }}
-      >
-        <VerticalLogo height={28} width={130} />
-        <IconButton edge="end">
-          <MenuIcon sx={{ color: '#004d80' }} />
-        </IconButton>
-      </Box>
-
+     
       <Box sx={{ maxWidth: '450px', margin: '0 auto', padding: '1.5rem' }}>
         <AppScreenHeader title="Editar Perfil" onBack={() => navigate(-1)} />
 
