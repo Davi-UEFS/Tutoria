@@ -18,14 +18,6 @@ import { SessaoCard } from "../components/SessaoCard";
 import { SessaoStatusSelect } from "../components/SessaoStatusSelect";
 import { type Sessao, type Problema, criarSessao, excluirSessao, atualizarSessao, listarSessoesPorProblema } from "../services/sessaoService";
 
-// TODO: Trocar mock por implementação
-let mockSessoes: Sessao[] = [
-    { id: "1", problemaId: "prob-2", status: "CONCLUIDA", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-11", autoavaliacao: false, avaliacaoPares: false },
-    { id: "2", problemaId: "prob-2", status: "CONCLUIDA", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-07", autoavaliacao: false, avaliacaoPares: false },
-    { id: "3", problemaId: "prob-2", status: "CONCLUIDA", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-04", autoavaliacao: false, avaliacaoPares: false },
-    { id: "4", problemaId: "prob-2", status: "EM_ANDAMENTO", observacaoGeral: "Obs geral", dataPlanejada: "2026-10-13", autoavaliacao: true, avaliacaoPares: true }
-];
-
 export default function SessoesPage() {
     const navigate = useNavigate();
     const { problemaId } = useParams<{ problemaId: string }>();
@@ -99,7 +91,6 @@ export default function SessoesPage() {
                 autoavaliacao: false, // Adicione os campos default se não existirem no form
                 avaliacaoPares: false
             });
-            mockSessoes = [novaSessao, ...mockSessoes];
 
             setSessoes([novaSessao, ...sessoes]);
             handleCloseDialog();
