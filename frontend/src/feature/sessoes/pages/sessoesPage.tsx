@@ -31,7 +31,7 @@ let mockSessoes: Sessao[] = [
     { id: "1", problemaId: "prob-2", status: "Concluída", observacaoGeral: "Obs geral", data: "2026-10-11" },
     { id: "2", problemaId: "prob-2", status: "Concluída", observacaoGeral: "Obs geral", data: "2026-10-07" },
     { id: "3", problemaId: "prob-2", status: "Concluída", observacaoGeral: "Obs geral", data: "2026-10-04" },
-    { id: "4", problemaId: "prob-2", status: "Andamento", observacaoGeral: "Obs geral", data: "2026-10-13" }
+    { id: "4", problemaId: "prob-2", status: "Em andamento", observacaoGeral: "Obs geral", data: "2026-10-13" }
 ];
 
 // TODO: Trocar mock por implementação
@@ -58,6 +58,31 @@ const excluirSessaoMock = async (id: string): Promise<void> => {
     return new Promise((resolve) => setTimeout(resolve, 500));
 };
 
+// TODO: Trocar mock por implementação
+export const editarSessaoMock = async (id: string, dadosAtualizados: Partial<Sessao>): Promise<Sessao> => {
+    return new Promise((resolve, reject) => {
+        setTimeout(() => {
+            const index = mockSessoes.findIndex(s => s.id === id);
+
+            if (index === -1) {
+                reject(new Error("Sessão não encontrada."));
+                return;
+            }
+
+            // Cria um novo objeto mesclando os dados antigos com os novos
+            const sessaoAtualizada: Sessao = {
+                ...mockSessoes[index],
+                ...dadosAtualizados
+            };
+
+            // Atualiza o "banco de dados" mock
+            mockSessoes[index] = sessaoAtualizada;
+
+            resolve(sessaoAtualizada);
+        }, 500);
+    });
+};
+
 export default function SessoesPage() {
     const navigate = useNavigate();
     const { problemaId } = useParams<{ problemaId: string }>();
@@ -80,6 +105,7 @@ export default function SessoesPage() {
 
     const [sessaoEdicao, setSessaoEdicao] = useState<Sessao | null>(null);
     const [editando, setEditando] = useState<boolean>(false);
+    const [erroEdicao, setErroEdicao] = useState<string | null>(null);
 
     const handleCloseDialog = () => {
         if (!excluindo && !criando && !editando) {
@@ -138,6 +164,35 @@ export default function SessoesPage() {
         }
     }
 
+    const handleEditarSessao = async () => {
+        if (sessaoEdicao) {
+            if (!data || !status) {
+                setErroEdicao("Por favor, preencha os campos obrigatórios (Data e Status).");
+                return;
+            }
+
+            setErroEdicao(null);
+            setEditando(true);
+
+            try {
+                const sessaoEditada = await editarSessaoMock(sessaoEdicao.id, {
+                    status: status,
+                    observacaoGeral: observacaoGeral,
+                    data: data
+                });
+
+                setSessoes(sessoesAtuais =>
+                    sessoesAtuais.map(s => s.id === sessaoEditada.id ? sessaoEditada : s)
+                );
+                handleCloseDialog();
+            } catch (error: any) {
+                setErroEdicao(error.message || "Ocorreu um erro ao editar a sessão.");
+            } finally {
+                setEditando(false);
+            }
+        }
+    }
+
     useEffect(() => {
         const carregarSessoes = async () => {
             try {
@@ -157,7 +212,12 @@ export default function SessoesPage() {
     }
 
     const handleOnEdit = (sessao: Sessao) => {
-        if (sessao) setSessaoEdicao(sessao);
+        if (sessao) {
+            setData(sessao.data);
+            setStatus(sessao.status);
+            setObservacaoGeral(sessao.observacaoGeral);
+            setSessaoEdicao(sessao);
+        }
     }
 
     // Ordenar as sessões por data do mais antigo para o mais novo
@@ -224,7 +284,7 @@ export default function SessoesPage() {
                     </Stack>
                 )}
 
-                {/* Estrutura de Dialogs */}
+                {/* Dialog de escluir sessão */}
                 <Dialog open={Boolean(sessaoExclusao)} onClose={handleCloseDialog} fullWidth maxWidth="xs">
                     <DialogTitle sx={{ fontWeight: 'bold' }}>
                         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-around" }}>
@@ -247,6 +307,7 @@ export default function SessoesPage() {
                     </DialogActions>
                 </Dialog>
 
+                {/* Dialog de sessão excluída com sucesso */}
                 <Dialog open={Boolean(excluidoSucesso)} fullWidth maxWidth="xs">
                     <DialogTitle sx={{ fontWeight: 'bold' }}>Sessão excluída</DialogTitle>
                     <DialogContent>
@@ -257,6 +318,7 @@ export default function SessoesPage() {
                     </DialogActions>
                 </Dialog>
 
+                {/* Dialog de criar sessão */}
                 <Dialog open={Boolean(sessaoCriacao)} fullWidth maxWidth="xs">
                     <DialogTitle sx={{ fontWeight: 'bold' }}>Criar nova sessão</DialogTitle>
                     <DialogContent>
@@ -269,7 +331,7 @@ export default function SessoesPage() {
 
                         <Stack direction="column" sx={{ mb: 2 }}>
                             <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Status:</Typography>
-                            <SessaoStatusSelect onChange={setStatus} status={status}/>
+                            <SessaoStatusSelect onChange={setStatus} status={status} />
                         </Stack>
 
                         <Stack direction="column" sx={{ mb: 2 }}>
@@ -280,6 +342,36 @@ export default function SessoesPage() {
                         <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2, gap: 1 }}>
                             <Button onClick={handleCloseDialog}>Cancelar</Button>
                             <Button onClick={handleCriarSessao} color="primary" variant="contained">
+                                {criando ? 'Salvando...' : 'Salvar'}
+                            </Button>
+                        </Stack>
+                    </DialogContent>
+                </Dialog>
+
+                {/* Dialog de editar sessão */}
+                <Dialog open={Boolean(sessaoEdicao)} fullWidth maxWidth="xs">
+                    <DialogTitle sx={{ fontWeight: 'bold' }}>Editar sessão</DialogTitle>
+                    <DialogContent>
+                        {erroEdicao && <Alert severity="error" sx={{ mb: 2 }}>{erroEdicao}</Alert>}
+
+                        <Stack direction="column" sx={{ mb: 2, mt: 1 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data:</Typography>
+                            <CustomInput type="date" value={data} onChange={(e: any) => setData(e.target.value)} />
+                        </Stack>
+
+                        <Stack direction="column" sx={{ mb: 2 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Status:</Typography>
+                            <SessaoStatusSelect onChange={setStatus} status={status} />
+                        </Stack>
+
+                        <Stack direction="column" sx={{ mb: 2 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Observação Geral:</Typography>
+                            <CustomInput type="text" value={observacaoGeral} onChange={(e: any) => setObservacaoGeral(e.target.value)} />
+                        </Stack>
+
+                        <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2, gap: 1 }}>
+                            <Button onClick={handleCloseDialog}>Cancelar</Button>
+                            <Button onClick={handleEditarSessao} color="primary" variant="contained">
                                 {criando ? 'Salvando...' : 'Salvar'}
                             </Button>
                         </Stack>

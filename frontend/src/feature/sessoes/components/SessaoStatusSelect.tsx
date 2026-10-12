@@ -58,8 +58,8 @@ export const SessaoStatusSelect: React.FC<SessaoStatusSelectProps> = ({
             </MenuItem>
             <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
 
-            <MenuItem value="Realizada" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
-                Realizada
+            <MenuItem value="Concluída" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+                Concluída
             </MenuItem>
         </Select>
     )
