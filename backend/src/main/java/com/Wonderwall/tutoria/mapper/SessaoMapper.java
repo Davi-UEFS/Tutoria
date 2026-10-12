@@ -1,5 +1,6 @@
 package com.Wonderwall.tutoria.mapper;
 
+import com.Wonderwall.tutoria.dto.request.sessao.SessaoAtualizarDTO;
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoResponseDTO;
 import com.Wonderwall.tutoria.entity.Sessao;
@@ -21,4 +22,10 @@ public interface SessaoMapper {
     @Mapping(target = "autoavaliacao",source = "habilitaAutoavaliacao")
     @Mapping(target = "avaliacaoPares",source = "habilitaAvaliacaoPares")
     SessaoResponseDTO toResponse(Sessao sessao);
+
+    @Mapping(target = "problema", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(source = "autoavaliacao",target = "habilitaAutoavaliacao")
+    @Mapping(source = "avaliacaoPares",target = "habilitaAvaliacaoPares")
+    Sessao toEntity(SessaoAtualizarDTO dto);
 }
