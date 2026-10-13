@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Button, Paper } from "@mui/material";
+import { Box, Button } from "@mui/material";
 import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 import CustomInput from "../../../shared/components/CustomInput";
 import { useNavigate } from "react-router-dom";
@@ -89,32 +89,32 @@ export default function RedefinirSenhaPage() {
     return (
         <main
             style={{
-                minHeight: '100vh',
-                backgroundColor: '#F8FAFC',
+                minHeight: "100vh",
+                backgroundColor: "#FFFFFF",
                 fontFamily: 'Poppins, sans-serif',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '24px 16px',
+                flexDirection: "column",
+                width: "100%",
+                margin: 0,
+                padding: 0,
             }}
         >
-            <Box sx={{ width: '100%', maxWidth: '460px' }}>
-                <Paper
-                    elevation={0}
-                    sx={{
-                        p: { xs: 2.5, md: 4 },
-                        borderRadius: 4,
-                        border: '1px solid #E0E0E0',
-                        backgroundColor: '#FFFFFF',
-                        boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
-                    }}
-                >
+            <Box
+                sx={{
+                    width: "100%",
+                    maxWidth: "340px",
+                    margin: "0 auto",
+                    alignSelf: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                }}
+            >
                     <AppScreenHeader
                         title="Redefinir senha"
-                        onBack={() => navigate('/login')}
+                        onBack={() => navigate('/perfil')}
                         sx={{
-                            py: 0,
-                            mb: 2,
+                            py: 2.5,
+                            marginLeft: 0,
                             '& .MuiTypography-root': {
                                 fontSize: 20,
                             },
@@ -280,7 +280,6 @@ export default function RedefinirSenhaPage() {
                             Redefinir
                         </Button>
                     </Box>
-                </Paper>
             </Box>
         </main>
     );

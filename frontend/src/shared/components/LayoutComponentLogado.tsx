@@ -40,6 +40,7 @@ export interface UserProfile {
 export default function LayoutComponentLogado() {
   const navigate = useNavigate();
   const location = useLocation();
+  const isPasswordResetPage = location.pathname === '/redefinir-senha';
 
   const usuario = useMemo<UserProfile>(() => {
     try {
@@ -128,7 +129,7 @@ export default function LayoutComponentLogado() {
         display: 'flex',
         flexDirection: 'column',
         minHeight: '100vh',
-        bgcolor: '#F8FAFC',
+        bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
       }}
     >
       {/* HEADER / TOOLBAR */}
@@ -403,11 +404,21 @@ export default function LayoutComponentLogado() {
         sx={{
           flexGrow: 1,
           minHeight: 'calc(100vh - 73px)',
-          py: { xs: 0, sm: 3 },
-          bgcolor: '#F8FAFC',
+          py: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
+          bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
+          width: isPasswordResetPage ? '100vw' : 'auto',
         }}
       >
-        <Container maxWidth="lg" sx={{ px: { xs: 0, sm: 3 } }}>
+        <Container
+          maxWidth={isPasswordResetPage ? false : 'lg'}
+          disableGutters={isPasswordResetPage}
+          sx={{
+            px: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
+            width: isPasswordResetPage ? '100%' : undefined,
+            maxWidth: isPasswordResetPage ? 'none' : undefined,
+            margin: isPasswordResetPage ? 0 : undefined,
+          }}
+        >
           <Outlet />
         </Container>
       </Box>
