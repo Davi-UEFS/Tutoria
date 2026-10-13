@@ -208,6 +208,7 @@ export default function RedefinirSenhaPage() {
                             value={novaSenha}
                             onChange={(e) => setNovaSenha(e.target.value)}
                             questionSx={{
+                                marginTop: 10,
                                 fontFamily: 'Poppins, sans-serif',
                                 fontWeight: 600,
                                 fontSize: '12px',
@@ -217,6 +218,7 @@ export default function RedefinirSenhaPage() {
                             }}
                             sx={{
                                 width: '100%',
+                                marginTop: 1,
                                 '& .MuiOutlinedInput-root': {
                                     height: '52px',
                                     backgroundColor: '#F8FAFC',
