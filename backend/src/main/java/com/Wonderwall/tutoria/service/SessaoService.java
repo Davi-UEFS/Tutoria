@@ -92,8 +92,8 @@ public class SessaoService {
                     turmaId, statusSessao, pageable);
         }
         else{
-            pageSessao = sessaoRepository.findByProblema_Turma_Id(
-                    turmaId, pageable);
+            pageSessao = sessaoRepository.findByProblema_Turma_IdAndStatusNot(
+                    turmaId, StatusSessao.ARQUIVADA, pageable); // não retorna arquivadas
         }
 
         return pageSessao.map(sessaoMapper::toResponse);
@@ -118,8 +118,8 @@ public class SessaoService {
                     problemaId, statusSessao, pageable);
         }
         else{
-            pageSessao = sessaoRepository.findByProblema_Id(
-                    problemaId, pageable);
+            pageSessao = sessaoRepository.findByProblema_IdAndStatusNot(
+                    problemaId, StatusSessao.ARQUIVADA, pageable); // não retorna arquivadas
         }
 
         return pageSessao.map(sessaoMapper::toResponse);

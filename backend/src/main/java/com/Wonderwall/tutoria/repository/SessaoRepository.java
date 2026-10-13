@@ -28,4 +28,14 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
     Page<Sessao> findByProblema_IdAndStatus(UUID problemaId, StatusSessao status, Pageable pageable);
 
     Page<Sessao> findByProblema_Id(UUID problemaId, Pageable pageable);
+
+    Page<Sessao> findByProblema_Turma_IdAndStatusNot(
+            UUID turmaId,
+            StatusSessao status,
+            Pageable pageable);
+
+    Page<Sessao> findByProblema_IdAndStatusNot(
+            UUID problemaId,
+            StatusSessao status,
+            Pageable pageable);
 }
