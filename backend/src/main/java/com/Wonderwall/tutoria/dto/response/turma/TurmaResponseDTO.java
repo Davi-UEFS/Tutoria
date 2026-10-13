@@ -26,7 +26,7 @@ public record TurmaResponseDTO(
         LocalDateTime criacao,
         String linkAcesso
 ) {
-    public static TurmaResponseDTO daEntidade(Turma turma) {
+    public static TurmaResponseDTO daEntidade(Turma turma, boolean exibirCodigo) {
         return new TurmaResponseDTO(
                 turma.getId(),
                 turma.getNome(),
@@ -36,7 +36,7 @@ public record TurmaResponseDTO(
                 turma.getDataInicioPeriodo(),
                 turma.getDataFimPeriodo(),
                 turma.getCargaHoraria(),
-                turma.getCodigoConvite(),
+                exibirCodigo ? turma.getCodigoConvite() : null,
                 turma.getAtiva(),
                 turma.getBloqueada(),
                 turma.getAutoavaliacao(),
@@ -49,8 +49,8 @@ public record TurmaResponseDTO(
         );
     }
 
-    public static TurmaResponseDTO daEntidade(Turma turma, String linkAcesso) {
-        TurmaResponseDTO base = daEntidade(turma);
+    public static TurmaResponseDTO daEntidade(Turma turma, String linkAcesso, boolean exibirCodigo) {
+        TurmaResponseDTO base = daEntidade(turma, exibirCodigo);
         return new TurmaResponseDTO(
                 base.id(), base.nome(), base.nomeDisciplina(),
                 base.professorId(), base.professorNome(),
@@ -58,7 +58,7 @@ public record TurmaResponseDTO(
                 base.codigoConvite(), base.ativa(), base.bloqueada(),
                 base.autoavaliacao(), base.avaliacaoPares(),
                 base.pesoTutor(), base.pesoAutovaliacao(), base.pesoAvaliacaoPares(),
-                base.criacao(), linkAcesso
+                base.criacao(), exibirCodigo ? linkAcesso : null
         );
     }
 }

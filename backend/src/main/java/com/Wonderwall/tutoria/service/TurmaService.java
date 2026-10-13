@@ -308,7 +308,18 @@ public class TurmaService {
     // Metodos privados
 
     private TurmaResponseDTO paraDTO(Turma turma) {
-        return TurmaResponseDTO.daEntidade(turma, linkAcessoBuilder.montar(turma.getCodigoConvite()));
+        UUID idLogado = SecurityUtil.getIdUsuarioAutenticado();
+        Usuario usuario = usuarioRepository.findById(idLogado).orElse(null);
+
+        // só vê o código quem for ADMIN ou o DONO da turma
+        boolean exibirCodigo = false;
+        if (usuario != null) {
+            boolean isAdmin = Role.ADMIN.equals(usuario.getTipo());
+            boolean isDono = turma.getProfessor().getId().equals(idLogado);
+            exibirCodigo = isAdmin || isDono;
+        }
+
+        return TurmaResponseDTO.daEntidade(turma, linkAcessoBuilder.montar(turma.getCodigoConvite()), exibirCodigo);
     }
 
     private void validarSomaPesos(Double pesoTutor, Double pesoAuto, Double pesoPares) {
