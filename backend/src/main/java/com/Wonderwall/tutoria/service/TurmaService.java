@@ -299,6 +299,9 @@ public class TurmaService {
         // Remove primeiro os critérios/rubricas configurados (as rubricas saem em cascata)
         turmaCriterioConfigRepository.deleteByTurmaId(id);
 
+        // Remove as inscrições
+        inscricaoRepository.deleteByTurma_Id(id);
+
         turmaRepository.delete(turma);
     }
 

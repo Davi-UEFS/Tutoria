@@ -6,7 +6,6 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -16,9 +15,6 @@ public class Turma {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
-
-    @OneToMany(mappedBy = "turma", cascade = CascadeType.REMOVE)
-    private List<Inscricao> inscricoes;
 
     @ManyToOne
     @JoinColumn(name = "professor_id", nullable = false)
