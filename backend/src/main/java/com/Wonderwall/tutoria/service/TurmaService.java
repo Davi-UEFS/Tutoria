@@ -228,16 +228,11 @@ public class TurmaService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
 
         // verifica autenticacao
-        if (!Role.ADMIN.equals(usuarioLogado.getTipo())) {
+        boolean isAdmin = Role.ADMIN.equals(usuarioLogado.getTipo());
+        boolean isDonoDaTurma = turma.getProfessor().getId().equals(idProfessorLogado);
 
-            if (!turma.getProfessor().getId().equals(idProfessorLogado)) {
-                throw new AutorizacaoInvalidaException("Turma não encontrada.");
-            }
-        }
-
-        // Verifica se o professor é dono da turma
-        if (idProfessorLogado != turma.getProfessor().getId()) {
-            throw new RegraDeNegocioException("Apenas o professor dono da turma pode modifica-lá");
+        if (!isAdmin && !isDonoDaTurma) {
+            throw new AutorizacaoInvalidaException("Apenas o professor dono da turma ou um Admin podem modificá-la.");
         }
 
         // Validação das datas do período
