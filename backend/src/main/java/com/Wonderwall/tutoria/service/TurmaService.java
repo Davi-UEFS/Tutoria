@@ -123,22 +123,12 @@ public class TurmaService {
         Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
 
-        if (!Role.ADMIN.equals(usuarioLogado.getTipo()) && !usuarioLogado.getTipo().equals(Role.TUTOR)) {
-            throw new AutorizacaoInvalidaException("Acesso negado.");
-        }
-
-        // Se for professor, verifica se ele é o dono da turma
-        if (Role.TUTOR.equals(usuarioLogado.getTipo())) {
-            Turma turma = turmaRepository.findById(turmaId)
-                    .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
-            if (!turma.getProfessor().getId().equals(idUsuarioLogado)) {
-                throw new AutorizacaoInvalidaException("Acesso negado.");
-            }
-        }
-
-        // Verifica se a turma existe e não está bloqueada
+        // Verifica se a turma existe
         Turma turma = turmaRepository.findById(turmaId)
                 .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+
+        // Valida a permissão usando o metodo auxiliar
+        validarPermissaoAdminOuDono(turma, usuarioLogado);
 
         if (Boolean.TRUE.equals(turma.getBloqueada())) {
             throw new RegraDeNegocioException("A configuração da turma está bloqueada.");
@@ -227,13 +217,8 @@ public class TurmaService {
         Usuario usuarioLogado = usuarioRepository.findById(idProfessorLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
 
-        // verifica autenticacao
-        boolean isAdmin = Role.ADMIN.equals(usuarioLogado.getTipo());
-        boolean isDonoDaTurma = turma.getProfessor().getId().equals(idProfessorLogado);
-
-        if (!isAdmin && !isDonoDaTurma) {
-            throw new AutorizacaoInvalidaException("Apenas o professor dono da turma ou um Admin podem modificá-la.");
-        }
+        // verifica autenticacao usando o metodo auxiliar
+        validarPermissaoAdminOuDono(turma, usuarioLogado);
 
         // Validação das datas do período
         if (dto.dataFimPeriodo().isBefore(dto.dataInicioPeriodo())) {
@@ -270,11 +255,8 @@ public class TurmaService {
         Turma turma = turmaRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
 
-        boolean admin = Role.ADMIN.equals(logado.getTipo());
-        boolean dono = turma.getProfessor().getId().equals(idLogado);
-        if (!admin && !dono) {
-            throw new AutorizacaoInvalidaException("Acesso negado.");
-        }
+        // verifica autenticacao usando o metodo auxiliar
+        validarPermissaoAdminOuDono(turma, logado);
 
         if (Boolean.FALSE.equals(turma.getAtiva())) {
             throw new RegraDeNegocioException("A turma já está inativa.");
@@ -397,6 +379,15 @@ public class TurmaService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
             throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
+        }
+    }
+
+    private void validarPermissaoAdminOuDono(Turma turma, Usuario usuarioLogado) {
+        boolean isAdmin = Role.ADMIN.equals(usuarioLogado.getTipo());
+        boolean isDonoDaTurma = turma.getProfessor().getId().equals(usuarioLogado.getId());
+
+        if (!isAdmin && !isDonoDaTurma) {
+            throw new AutorizacaoInvalidaException("Apenas o professor dono da turma ou um Admin podem realizar esta ação.");
         }
     }
 }
