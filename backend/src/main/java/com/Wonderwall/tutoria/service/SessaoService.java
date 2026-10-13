@@ -154,16 +154,24 @@ public class SessaoService {
     @Transactional
     public SessaoResponseDTO atualizarSessao(SessaoAtualizarDTO dto, UUID tutorId){
 
+        if(dto.status().equals(StatusSessao.ARQUIVADA)){
+            throw new RegraDeNegocioException("Uma sessão não pode ser editada para Arquivada");
+        }
+
         Sessao sessao = sessaoRepository.findById(dto.sessao())
                 .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
 
         validarSeETutordoProblema(sessao.getProblema().getTurma(), tutorId);
 
-        if (sessao.getStatus().equals(StatusSessao.ARQUIVADA) &&
-        dto.status().equals(StatusSessao.ARQUIVADA)){
+        if (sessao.getStatus().equals(StatusSessao.CONCLUIDA) &&
+        dto.status().equals(StatusSessao.CONCLUIDA)){
 
+            throw new RegraDeNegocioException("Uma sessão concluída só pode voltar para planejada ou em andamento");
+
+        }
+
+        if(sessao.getStatus().equals(StatusSessao.ARQUIVADA)){
             throw new RegraDeNegocioException("Uma sessão arquivada não pode ser alterada");
-
         }
 
         Problema problema = problemaRepository.findById(dto.problema())
