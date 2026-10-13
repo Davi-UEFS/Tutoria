@@ -220,6 +220,10 @@ public class TurmaService {
         // verifica autenticacao usando o metodo auxiliar
         validarPermissaoAdminOuDono(turma, usuarioLogado);
 
+        if (Boolean.TRUE.equals(turma.getBloqueada())) {
+            throw new RegraDeNegocioException("A configuração da turma está bloqueada.");
+        }
+
         // Validação das datas do período
         if (dto.dataFimPeriodo().isBefore(dto.dataInicioPeriodo())) {
             throw new RegraDeNegocioException("A data final do período não pode ser anterior à data de início.");
