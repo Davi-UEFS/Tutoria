@@ -171,6 +171,7 @@
 
 .convite__info {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -457,14 +458,29 @@
 
 /* ---------- Responsivo ---------- */
 
+/* Tablet e telas menores que desktop */
 @media (max-width: 900px) {
   .titulo-linha {
     flex-direction: column;
     align-items: flex-start;
+    gap: 16px;
   }
 
+  /* abas rolam na horizontal em vez de quebrar linha */
   .abas {
-    flex-wrap: wrap;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .abas::-webkit-scrollbar {
+    display: none;
+  }
+
+  .aba {
+    flex: 0 0 auto;
   }
 
   .banner {
@@ -477,7 +493,190 @@
     flex-wrap: wrap;
   }
 
+  .stat {
+    padding: 16px 18px;
+  }
+
+  .stat__valor {
+    font-size: 34px;
+  }
+}
+
+/* Mobile (ex.: 360 x 640). 599px acompanha o breakpoint "sm" do MUI usado no layout */
+@media (max-width: 599px) {
+  /* no mobile o Container do layout não tem padding lateral */
+  .sala__conteudo {
+    padding: 16px 16px 40px;
+  }
+
+  .titulo-linha {
+    padding-bottom: 16px;
+  }
+
+  .titulo-linha__nome {
+    font-size: 22px;
+  }
+
+  .aba {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  /* banner */
+  .banner {
+    margin-top: 20px;
+    min-height: 0;
+    padding: 20px 16px;
+    gap: 16px;
+    border-radius: 16px;
+  }
+
+  .banner__semestre {
+    font-size: 11px;
+  }
+
+  .banner__nome {
+    margin-top: 8px;
+    font-size: 18px;
+  }
+
+  .banner__direita {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .banner__status {
+    align-self: flex-start;
+  }
+
+  .convite {
+    min-width: 0;
+    width: 100%;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .convite__codigo {
+    font-size: 24px;
+  }
+
+  .convite__botao {
+    height: 40px;
+  }
+
+  .convite__botao--copiar {
+    padding: 0 12px;
+  }
+
+  .convite__botao--icone {
+    width: 40px;
+  }
+
+  .convite__aviso {
+    left: 0;
+    right: 0;
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* indicadores: 3 colunas compactas */
   .stats {
-    grid-template-columns: 1fr;
+    margin-top: 20px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .stat {
+    min-height: 96px;
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .stat__icone {
+    width: 14px;
+    height: 14px;
+    margin-bottom: 2px;
+  }
+
+  .stat__valor {
+    font-size: 26px;
+  }
+
+  .stat__rotulo {
+    font-size: 9.5px;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+  }
+
+  /* cards empilhados em largura total */
+  .paineis {
+    margin-top: 20px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .card {
+    width: 100%;
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .card__cabecalho {
+    flex-wrap: wrap;
+  }
+
+  .card__titulo {
+    font-size: 13px;
+  }
+
+  .card__subtitulo {
+    font-size: 11px;
+  }
+
+  .legenda {
+    gap: 6px 12px;
+    font-size: 11px;
+  }
+
+  /* ações: botão principal em cima, largura total */
+  .acoes {
+    margin-top: 24px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .acoes__relatorio {
+    width: 100%;
+    height: 46px;
+    justify-content: center;
+  }
+
+  .acoes__config {
+    justify-content: center;
+    height: 44px;
+  }
+}
+
+/* Telas bem estreitas (≤ 340px) */
+@media (max-width: 340px) {
+  .banner__nome {
+    font-size: 16px;
+  }
+
+  .convite__codigo {
+    font-size: 21px;
+  }
+
+  .stat__valor {
+    font-size: 22px;
+  }
+
+  .stat__rotulo {
+    font-size: 9px;
   }
 }

@@ -80,7 +80,7 @@ export const HomeTutorPage: React.FC = () => {
   }
 
   return (
-    <>
+    <Box sx={{ width: '100%', minWidth: 0, px: { xs: 2, sm: 0 }, boxSizing: 'border-box' }}>
       {/* Alerta em caso de erro no backend */}
       {error && (
         <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
@@ -95,16 +95,19 @@ export const HomeTutorPage: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            minHeight: 'calc(100vh - 140px)',
+            minHeight: { xs: 'auto', sm: 'calc(100vh - 140px)' },
             width: '100%',
+            boxSizing: 'border-box',
+            py: { xs: 3, sm: 0 },
           }}
         >
           <Grid
             container
-            spacing={4}
+            spacing={{ xs: 2, sm: 4 }}
             sx={{
               alignItems: 'center',
               justifyContent: 'center',
+              width: '100%',
               maxWidth: '1000px',
               mx: 'auto',
             }}
@@ -114,12 +117,21 @@ export const HomeTutorPage: React.FC = () => {
                 component="img"
                 src={MascotImage}
                 alt="Mascote Tutoria"
-                sx={{ maxWidth: '80%', height: 'auto' }}
+                sx={{ maxWidth: { xs: '65%', sm: '80%' }, height: 'auto' }}
               />
             </Grid>
 
             <Grid size={{ xs: 12, md: 6 }}>
-              <Typography variant="h3" sx={{ color: '#0066B3', mb: 2, fontWeight: 'bold' }}>
+              <Typography
+                variant="h3"
+                sx={{
+                  color: '#0066B3',
+                  mb: 2,
+                  fontWeight: 'bold',
+                  fontSize: { xs: '2rem', sm: '3rem' },
+                  lineHeight: 1.2,
+                }}
+              >
                 Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{nomeProfessor}!</Box>
               </Typography>
 
@@ -138,7 +150,8 @@ export const HomeTutorPage: React.FC = () => {
                   px: 3,
                   py: 1.2,
                   fontWeight: 'bold',
-                  mb: 4,
+                  mb: { xs: 3, sm: 4 },
+                  width: { xs: '100%', sm: 'auto' },
                 }}
               >
                 Criar nova sala
@@ -146,7 +159,15 @@ export const HomeTutorPage: React.FC = () => {
 
               <Paper
                 variant="outlined"
-                sx={{ p: 2.5, borderRadius: 3, borderColor: '#E0E0E0', display: 'flex', gap: 2 }}
+                sx={{
+                  p: { xs: 2, sm: 2.5 },
+                  borderRadius: 3,
+                  borderColor: '#E0E0E0',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: { xs: 1.5, sm: 2 },
+                  textAlign: 'left',
+                }}
               >
                 <Box
                   sx={{
@@ -157,7 +178,7 @@ export const HomeTutorPage: React.FC = () => {
                     flexShrink: 0,
                   }}
                 />
-                <Box>
+                <Box sx={{ minWidth: 0 }}>
                   <Typography variant="subtitle2" sx={{ color: '#1B2A4A', fontWeight: 'bold' }}>
                     Acompanhe cada turma PBL
                   </Typography>
@@ -178,16 +199,26 @@ export const HomeTutorPage: React.FC = () => {
             sx={{
               backgroundColor: '#0066B3',
               color: '#FFFFFF',
-              p: 4,
+              p: { xs: 2, sm: 3, md: 4 },
               borderRadius: 3,
-              mb: 4,
+              mb: { xs: 3, sm: 4 },
               display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
               justifyContent: 'space-between',
-              alignItems: 'center',
+              alignItems: { xs: 'stretch', sm: 'center' },
+              gap: { xs: 2, sm: 3 },
             }}
           >
             <Box>
-              <Typography variant="h4" sx={{ mb: 1, fontWeight: 'bold' }}>
+              <Typography
+                variant="h4"
+                sx={{
+                  mb: 1,
+                  fontWeight: 'bold',
+                  fontSize: { xs: '1.75rem', sm: '2.125rem' },
+                  lineHeight: 1.2,
+                }}
+              >
                 Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{nomeProfessor}!</Box>
               </Typography>
               <Typography variant="body1" sx={{ opacity: 0.9 }}>
@@ -206,6 +237,7 @@ export const HomeTutorPage: React.FC = () => {
                 borderRadius: 2,
                 textAlign: 'center',
                 minWidth: 100,
+                alignSelf: { xs: 'flex-start', sm: 'auto' },
               }}
             >
               <Typography sx={{ fontWeight: 'bold' }} variant="h4">
@@ -218,12 +250,20 @@ export const HomeTutorPage: React.FC = () => {
           </Paper>
 
           {/* Título da Seção */}
-          <Typography sx={{ color: '#1B2A4A', mb: 3, fontWeight: 'bold' }} variant="h5">
+          <Typography
+            sx={{
+              color: '#1B2A4A',
+              mb: { xs: 2, sm: 3 },
+              fontWeight: 'bold',
+              fontSize: { xs: '1.25rem', sm: '1.5rem' },
+            }}
+            variant="h5"
+          >
             Minhas Turmas
           </Typography>
 
           {/* Grid de Turmas */}
-          <Grid container spacing={3}>
+          <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ minWidth: 0 }}>
             {turmas.map((turma) => (
               <Grid size={{ xs: 12, sm: 6, md: 4 }} key={turma.id}>
                 <TurmaCardComponent turma={turma} onVerSala={handleVerSala} />
@@ -237,6 +277,6 @@ export const HomeTutorPage: React.FC = () => {
           </Grid>
         </Box>
       )}
-    </>
+    </Box>
   );
 };
