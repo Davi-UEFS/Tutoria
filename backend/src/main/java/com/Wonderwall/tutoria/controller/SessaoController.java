@@ -25,7 +25,7 @@ public class SessaoController {
     private final SessaoService sessaoService;
 
     // Apenas tutores (ou admins) podem criar sessões
-    @PreAuthorize("hasAnyRole('TUTOR', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('TUTOR')")
     @PostMapping("/api/sessoes")
     public ResponseEntity<SessaoResponseDTO> criarSessao(
             @RequestBody @Valid SessaoRequestDTO dto) {
