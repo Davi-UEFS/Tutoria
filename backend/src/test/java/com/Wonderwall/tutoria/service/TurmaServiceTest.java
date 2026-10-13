@@ -10,9 +10,11 @@ import com.Wonderwall.tutoria.entity.TurmaCriterioConfig;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.util.LinkAcessoBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +53,12 @@ class TurmaServiceTest {
     @Mock
     private UserRepository usuarioRepository;
 
+    @Mock
+    private LinkAcessoBuilder linkAcessoBuilder;
+
+    @Mock
+    private InscricaoRepository inscricaoRepository;
+
     @InjectMocks
     private TurmaService turmaService;
 
@@ -64,6 +72,7 @@ class TurmaServiceTest {
         Usuario tutor = autenticarTutor();
         ModeloEstrutural modelo = modeloComDoisCriterios();
         prepararCriacao(tutor, modelo);
+        when(linkAcessoBuilder.montar(any())).thenReturn("http://localhost/entrar/ABC123");
         when(turmaRepository.existsByCodigoConvite(any())).thenReturn(false);
         when(turmaRepository.save(any())).thenAnswer(invocacao -> {
             Turma turma = invocacao.getArgument(0);
