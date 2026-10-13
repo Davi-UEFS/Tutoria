@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+
 import {
     Box,
     Container,
@@ -8,37 +9,30 @@ import {
     Stack,
     Snackbar,
     Alert,
+    CircularProgress,
 } from '@mui/material';
+
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+
 import AppHeader from '../../../shared/components/AppHeader';
-import AppSidebar, { type SidebarTab } from '../../../shared/components/AppSidebar';
+import AppSidebar, {
+    type SidebarTab,
+} from '../../../shared/components/AppSidebar';
+
 import SaudacaoUsuario from '../components/SaudacaoUsuario';
 import TurmaCard from '../components/TurmaCard';
 import EntrarSalaModal from '../components/EntrarSalaModal';
 import NotificacaoCard from '../components/NotificacaoCard';
 import PrimeiroAcessoView from '../components/PrimeiroAcessoView';
+
 import type { Turma, Notificacao } from '../types';
+import {
+    inscricaoService,
+    type InscricaoResponse,
+} from '../services/inscricaoService';
 
-// Dados iniciais baseados na referência visual do Tutoria
-const TURMAS_INICIAIS: Turma[] = [
-    {
-        id: '1',
-        nome: 'ENGENHARIA DE SOFTWARE',
-        tutor: 'Bianca Santana',
-        problemaAtual: 'Problema 1',
-        status: 'ativo',
-        codigo: 'ES2026A',
-    },
-    {
-        id: '2',
-        nome: 'MI - ESTRUTURA DE DADOS',
-        tutor: 'Paulo Freire',
-        problemaAtual: 'Problema 3',
-        status: 'finalizado',
-        codigo: 'ED2025B',
-    },
-];
-
+// As notificações ainda são demonstrativas, pois o controller informado
+// não possui endpoints para listar notificações.
 const NOTIFICACOES_INICIAIS: Notificacao[] = [
     {
         id: '1',
@@ -47,7 +41,7 @@ const NOTIFICACOES_INICIAIS: Notificacao[] = [
         tempo: 'Há 15 min',
         titulo: 'Autoavaliação Disponível · Sessão 03',
         descricao:
-            'A sessão de acompanhamento do Problema 2 foi concluída. Registre sua autoavaliação e avaliação por pares até 23:59.',
+            'A sessão de acompanhamento foi concluída. Registre sua autoavaliação e avaliação por pares.',
         acaoLabel: 'Avaliar agora',
     },
     {
@@ -57,21 +51,80 @@ const NOTIFICACOES_INICIAIS: Notificacao[] = [
         tempo: 'Hoje, 10:30',
         titulo: 'Nota do Problema 1 Publicada',
         descricao:
-            'O tutor Dr. Antônio Coutinho validou as notas finais do ciclo de Requisitos. Sua nota foi:',
+            'Uma nova nota foi publicada. Consulte seu boletim e feedback.',
         notaValor: '8,35 / 10',
         acaoLabel: 'Ver boletim e feedback',
     },
 ];
 
+/**
+ * Converte a resposta da API para o formato esperado pelo TurmaCard.
+ * O backend não fornece problemaAtual, então esse campo fica temporário.
+ */
+function mapearInscricaoParaTurma(
+    inscricao: InscricaoResponse,
+): Turma {
+    return {
+        id: inscricao.turma_id,
+        nome: inscricao.nomeDisciplina || inscricao.nomeTurma,
+        tutor: inscricao.tutorNome,
+        problemaAtual: 'Não disponível',
+        status: inscricao.ativa ? 'ativo' : 'finalizado',
+    };
+}
+
+function obterMensagemErro(erro: unknown): string {
+    if (
+        typeof erro === 'object' &&
+        erro !== null &&
+        'response' in erro
+    ) {
+        const response = erro.response;
+
+        if (
+            typeof response === 'object' &&
+            response !== null &&
+            'data' in response
+        ) {
+            const data = response.data;
+
+            if (
+                typeof data === 'object' &&
+                data !== null &&
+                'message' in data &&
+                typeof data.message === 'string'
+            ) {
+                return data.message;
+            }
+
+            if (
+                typeof data === 'object' &&
+                data !== null &&
+                'mensagem' in data &&
+                typeof data.mensagem === 'string'
+            ) {
+                return data.mensagem;
+            }
+        }
+    }
+
+    return 'Não foi possível concluir a operação. Tente novamente.';
+}
+
 export default function HomeAlunoPage() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [modalEntrarOpen, setModalEntrarOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<SidebarTab>('turmas');
-    const [turmas, setTurmas] = useState<Turma[]>(TURMAS_INICIAIS);
-    //const [turmas, setTurmas] = useState<Turma[]>([]);
-    const [notificacoes] = useState<Notificacao[]>(NOTIFICACOES_INICIAIS);
 
-    // Mensagem de feedback (Snackbar)
+    // Turmas carregadas do backend
+    const [turmas, setTurmas] = useState<Turma[]>([]);
+    const [carregando, setCarregando] = useState(true);
+
+    // Notificações temporárias, ainda sem integração com o backend
+    const [notificacoes] = useState<Notificacao[]>(
+        NOTIFICACOES_INICIAIS,
+    );
+
     const [snackbar, setSnackbar] = useState<{
         open: boolean;
         message: string;
@@ -82,79 +135,141 @@ export default function HomeAlunoPage() {
         severity: 'success',
     });
 
-    // Obter dados dinâmicos do aluno da sessão (localStorage)
+    // Dados do usuário autenticado armazenados no localStorage
     const usuarioLogado = useMemo(() => {
         try {
             const rawUser = localStorage.getItem('@user');
+
             if (rawUser) {
                 const parsed = JSON.parse(rawUser);
+
                 return {
-                    nome: parsed.nome || 'João Silva',
-                    role: parsed.tipo === 'TUTOR' ? 'Tutor' : 'Estudante',
-                    fotoPerfilUrl: parsed.fotoPerfilUrl || undefined,
+                    nome: parsed.nome || 'Estudante',
+                    role:
+                        parsed.tipo === 'TUTOR'
+                            ? 'Tutor'
+                            : 'Estudante',
+                    fotoPerfilUrl:
+                        parsed.fotoPerfilUrl || undefined,
                 };
             }
         } catch {
-            // Ignora erro no parse e usa valores padrão
+            // Usa os valores padrão se os dados estiverem inválidos.
         }
+
         return {
-            nome: 'João Silva',
+            nome: 'Estudante',
             role: 'Estudante',
             fotoPerfilUrl: undefined,
         };
     }, []);
 
-    const primeiroNome = usuarioLogado.nome.trim().split(' ')[0] || 'João';
+    const primeiroNome =
+        usuarioLogado.nome.trim().split(' ')[0] || 'Estudante';
 
-    // Ação ao entrar com código (via Primeiro Acesso ou Modal)
-    const handleEntrarComCodigo = (codigo: string) => {
-        const novaTurma: Turma = {
-            id: String(Date.now()),
-            nome: `NOVA TURMA (${codigo.toUpperCase()})`,
-            tutor: 'Tutor Responsável',
-            problemaAtual: 'Problema 1',
-            status: 'ativo',
-            codigo: codigo.toUpperCase(),
-        };
-        setTurmas((prev) => [novaTurma, ...prev]);
+    const mostrarSnackbar = (
+        message: string,
+        severity: 'success' | 'info' | 'error',
+    ) => {
         setSnackbar({
             open: true,
-            message: `Você entrou na turma com o código ${codigo.toUpperCase()}!`,
-            severity: 'success',
+            message,
+            severity,
         });
     };
 
-    // Ação ao entrar com link
+    // Busca as turmas reais do aluno na API
+    const carregarTurmas = useCallback(async () => {
+        setCarregando(true);
+
+        try {
+            const inscricoes =
+                await inscricaoService.listarMinhasTurmas();
+
+            const turmasMapeadas =
+                inscricoes.map(mapearInscricaoParaTurma);
+
+            setTurmas(turmasMapeadas);
+        } catch (erro) {
+            mostrarSnackbar(
+                obterMensagemErro(erro),
+                'error',
+            );
+        } finally {
+            setCarregando(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        void carregarTurmas();
+    }, [carregarTurmas]);
+
+    // Entrada real em uma turma usando o código de convite
+    const handleEntrarComCodigo = async (
+        codigo: string,
+    ): Promise<void> => {
+        const codigoLimpo = codigo.trim();
+
+        if (!codigoLimpo) {
+            mostrarSnackbar(
+                'Informe o código de convite da turma.',
+                'error',
+            );
+            return;
+        }
+
+        try {
+            const inscricao =
+                await inscricaoService.entrarEmTurma(codigoLimpo);
+
+            const novaTurma =
+                mapearInscricaoParaTurma(inscricao);
+
+            setTurmas((turmasAtuais) => [
+                novaTurma,
+                ...turmasAtuais.filter(
+                    (turma) => turma.id !== novaTurma.id,
+                ),
+            ]);
+
+            setModalEntrarOpen(false);
+
+            mostrarSnackbar(
+                `Você entrou na turma ${novaTurma.nome}!`,
+                'success',
+            );
+        } catch (erro) {
+            mostrarSnackbar(
+                obterMensagemErro(erro),
+                'error',
+            );
+        }
+    };
+
+    // O backend informado ainda não possui endpoint de entrada por link.
     const handleEntrarComLink = (_link: string) => {
-        const novaTurma: Turma = {
-            id: String(Date.now()),
-            nome: 'TURMA VIA LINK',
-            tutor: 'Tutor Responsável',
-            problemaAtual: 'Problema 1',
-            status: 'ativo',
-        };
-        setTurmas((prev) => [novaTurma, ...prev]);
-        setSnackbar({
-            open: true,
-            message: 'Você entrou na turma com sucesso via link!',
-            severity: 'success',
-        });
+        mostrarSnackbar(
+            'A entrada por link ainda não está integrada. Utilize o código de convite.',
+            'info',
+        );
     };
 
+    // O controller informado ainda não possui endpoint para abrir a sala.
     const handleVerSala = (turma: Turma) => {
-        setSnackbar({
-            open: true,
-            message: `Acessando sala de ${turma.nome}...`,
-            severity: 'info',
-        });
+        mostrarSnackbar(
+            `A sala de ${turma.nome} ainda não está integrada.`,
+            'info',
+        );
     };
 
-    const handleNotificacaoAction = (notif: Notificacao) => {
-        setSnackbar({
-            open: true,
-            message: `Abrindo: ${notif.titulo}`,
-            severity: 'info',
-        });
+    // As ações das notificações também aguardam integração com o backend.
+    const handleNotificacaoAction = (
+        notificacao: Notificacao,
+    ) => {
+        mostrarSnackbar(
+            `A ação "${notificacao.acaoLabel}" ainda não está integrada.`,
+            'info',
+        );
     };
 
     return (
@@ -166,56 +281,103 @@ export default function HomeAlunoPage() {
                 backgroundColor: '#F8FAFC',
             }}
         >
-            {/* Header Autenticado Reutilizável */}
-            <AppHeader onMenuClick={() => setSidebarOpen(true)} />
+            {/* Cabeçalho das páginas autenticadas */}
+            <AppHeader
+                onMenuClick={() => setSidebarOpen(true)}
+            />
 
-            {/* Menu Lateral / Drawer Reutilizável */}
+            {/* Menu lateral */}
             <AppSidebar
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
                 activeTab={activeTab}
-                onSelectTab={(tab) => setActiveTab(tab)}
+                onSelectTab={(tab) => {
+                    setActiveTab(tab);
+                    setSidebarOpen(false);
+                }}
                 onAddTurma={() => setModalEntrarOpen(true)}
                 userName={usuarioLogado.nome}
                 userRole={usuarioLogado.role}
                 userAvatarUrl={usuarioLogado.fotoPerfilUrl}
             />
 
-            {/* Conteúdo Principal */}
-            <Box component="main" sx={{ flex: 1, py: { xs: 3, sm: 4, md: 5 } }}>
+            {/* Conteúdo principal */}
+            <Box
+                component="main"
+                sx={{
+                    flex: 1,
+                    py: { xs: 3, sm: 4, md: 5 },
+                }}
+            >
                 <Container maxWidth="md">
-                    {/* VISUALIZAÇÃO: MINHAS TURMAS */}
+                    {/* MINHAS TURMAS */}
                     {activeTab === 'turmas' && (
-                        turmas.length === 0 ? (
+                        carregando ? (
+                            <Stack
+                                alignItems="center"
+                                justifyContent="center"
+                                spacing={2}
+                                sx={{ py: 10 }}
+                            >
+                                <CircularProgress
+                                    sx={{ color: '#056AB5' }}
+                                />
+
+                                <Typography
+                                    sx={{
+                                        color: '#64748B',
+                                        fontFamily:
+                                            'Poppins, sans-serif',
+                                    }}
+                                >
+                                    Carregando suas turmas...
+                                </Typography>
+                            </Stack>
+                        ) : turmas.length === 0 ? (
                             <PrimeiroAcessoView
                                 nomeAluno={primeiroNome}
                                 onEntrarCodigo={handleEntrarComCodigo}
                             />
                         ) : (
                             <Stack spacing={3}>
-                                {/* Saudação */}
-                                <SaudacaoUsuario nome={primeiroNome} />
+                                {/* Saudação do aluno */}
+                                <SaudacaoUsuario
+                                    nome={primeiroNome}
+                                />
 
-                                {/* Título da Seção */}
-                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                {/* Título */}
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                    }}
+                                >
                                     <Typography
                                         variant="h6"
                                         component="h2"
                                         sx={{
                                             color: '#475569',
                                             fontWeight: 600,
-                                            fontSize: { xs: '1rem', sm: '1.1rem' },
-                                            fontFamily: 'Poppins, sans-serif',
+                                            fontSize: {
+                                                xs: '1rem',
+                                                sm: '1.1rem',
+                                            },
+                                            fontFamily:
+                                                'Poppins, sans-serif',
                                         }}
                                     >
                                         Minhas turmas
                                     </Typography>
                                 </Box>
 
-                                {/* Grid de Cards de Turmas */}
+                                {/* Cards das turmas */}
                                 <Grid container spacing={2.5}>
                                     {turmas.map((turma) => (
-                                        <Grid size={{ xs: 12, sm: 6 }} key={turma.id}>
+                                        <Grid
+                                            size={{ xs: 12, sm: 6 }}
+                                            key={turma.id}
+                                        >
                                             <TurmaCard
                                                 turma={turma}
                                                 onVerSala={handleVerSala}
@@ -227,7 +389,7 @@ export default function HomeAlunoPage() {
                         )
                     )}
 
-                    {/* VISUALIZAÇÃO: NOTIFICAÇÕES */}
+                    {/* NOTIFICAÇÕES */}
                     {activeTab === 'notificacoes' && (
                         <Stack spacing={3}>
                             <Typography
@@ -236,81 +398,142 @@ export default function HomeAlunoPage() {
                                 sx={{
                                     color: '#056AB5',
                                     fontWeight: 800,
-                                    fontSize: { xs: '1.35rem', sm: '1.6rem' },
-                                    fontFamily: 'Poppins, sans-serif',
+                                    fontSize: {
+                                        xs: '1.35rem',
+                                        sm: '1.6rem',
+                                    },
+                                    fontFamily:
+                                        'Poppins, sans-serif',
                                 }}
                             >
                                 Notificações
                             </Typography>
 
                             <Stack spacing={2.5}>
-                                {notificacoes.map((notificacao) => (
-                                    <NotificacaoCard
-                                        key={notificacao.id}
-                                        notificacao={notificacao}
-                                        onAction={handleNotificacaoAction}
-                                    />
-                                ))}
+                                {notificacoes.map(
+                                    (notificacao) => (
+                                        <NotificacaoCard
+                                            key={notificacao.id}
+                                            notificacao={notificacao}
+                                            onAction={
+                                                handleNotificacaoAction
+                                            }
+                                        />
+                                    ),
+                                )}
                             </Stack>
                         </Stack>
                     )}
 
-                    {/* VISUALIZAÇÃO: DESEMPENHO (Placeholder elegante) */}
+                    {/* DESEMPENHO */}
                     {activeTab === 'desempenho' && (
-                        <Stack spacing={3} alignItems="center" sx={{ py: 6, textAlign: 'center' }}>
+                        <Stack
+                            spacing={3}
+                            alignItems="center"
+                            sx={{
+                                py: 6,
+                                textAlign: 'center',
+                            }}
+                        >
                             <Typography
                                 variant="h5"
-                                sx={{ color: '#056AB5', fontWeight: 800, fontFamily: 'Poppins, sans-serif' }}
+                                sx={{
+                                    color: '#056AB5',
+                                    fontWeight: 800,
+                                    fontFamily:
+                                        'Poppins, sans-serif',
+                                }}
                             >
                                 Desempenho
                             </Typography>
-                            <Typography sx={{ color: '#64748B', maxWidth: 400, fontFamily: 'Poppins, sans-serif' }}>
-                                Aqui você poderá acompanhar seus critérios de avaliação, notas de problemas e gráficos de evolução.
+
+                            <Typography
+                                sx={{
+                                    color: '#64748B',
+                                    maxWidth: 400,
+                                    fontFamily:
+                                        'Poppins, sans-serif',
+                                }}
+                            >
+                                Aqui você poderá acompanhar seus
+                                critérios de avaliação, notas de
+                                problemas e gráficos de evolução.
                             </Typography>
                         </Stack>
                     )}
 
-                    {/* VISUALIZAÇÃO: PERFIL (Placeholder elegante) */}
+                    {/* PERFIL */}
                     {activeTab === 'perfil' && (
-                        <Stack spacing={3} alignItems="center" sx={{ py: 6, textAlign: 'center' }}>
+                        <Stack
+                            spacing={3}
+                            alignItems="center"
+                            sx={{
+                                py: 6,
+                                textAlign: 'center',
+                            }}
+                        >
                             <Typography
                                 variant="h5"
-                                sx={{ color: '#056AB5', fontWeight: 800, fontFamily: 'Poppins, sans-serif' }}
+                                sx={{
+                                    color: '#056AB5',
+                                    fontWeight: 800,
+                                    fontFamily:
+                                        'Poppins, sans-serif',
+                                }}
                             >
                                 Perfil do Aluno
                             </Typography>
-                            <Typography sx={{ color: '#64748B', maxWidth: 400, fontFamily: 'Poppins, sans-serif' }}>
-                                {usuarioLogado.nome} — {usuarioLogado.role}
+
+                            <Typography
+                                sx={{
+                                    color: '#64748B',
+                                    maxWidth: 400,
+                                    fontFamily:
+                                        'Poppins, sans-serif',
+                                }}
+                            >
+                                {usuarioLogado.nome} ·{' '}
+                                {usuarioLogado.role}
                             </Typography>
                         </Stack>
                     )}
                 </Container>
             </Box>
 
-            {/* Botão Flutuante (FAB) de Adicionar Turma */}
-            {activeTab === 'turmas' && turmas.length > 0 && (
-                <Fab
-                    color="secondary"
-                    aria-label="Adicionar turma"
-                    onClick={() => setModalEntrarOpen(true)}
-                    sx={{
-                        position: 'fixed',
-                        bottom: { xs: 24, sm: 32 },
-                        right: { xs: 20, sm: 32 },
-                        width: 58,
-                        height: 58,
-                        backgroundColor: '#FC5020',
-                        boxShadow: '0 8px 24px rgba(252, 80, 32, 0.38)',
-                        '&:hover': {
-                            backgroundColor: '#D93D13',
-                        },
-                    }}
-                >
-                    <AddRoundedIcon sx={{ fontSize: 32, color: '#FFFFFF' }} />
-                </Fab>
-            )}
+            {/* Botão flutuante para adicionar turma */}
+            {activeTab === 'turmas' &&
+                !carregando &&
+                turmas.length > 0 && (
+                    <Fab
+                        color="secondary"
+                        aria-label="Adicionar turma"
+                        onClick={() =>
+                            setModalEntrarOpen(true)
+                        }
+                        sx={{
+                            position: 'fixed',
+                            bottom: { xs: 24, sm: 32 },
+                            right: { xs: 20, sm: 32 },
+                            width: 58,
+                            height: 58,
+                            backgroundColor: '#FC5020',
+                            boxShadow:
+                                '0 8px 24px rgba(252, 80, 32, 0.38)',
+                            '&:hover': {
+                                backgroundColor: '#D93D13',
+                            },
+                        }}
+                    >
+                        <AddRoundedIcon
+                            sx={{
+                                fontSize: 32,
+                                color: '#FFFFFF',
+                            }}
+                        />
+                    </Fab>
+                )}
 
-            {/* Modal Reutilizável "Entrar em sala" */}
+            {/* Modal de entrada em sala */}
             <EntrarSalaModal
                 open={modalEntrarOpen}
                 onClose={() => setModalEntrarOpen(false)}
@@ -318,20 +541,34 @@ export default function HomeAlunoPage() {
                 onEntrarLink={handleEntrarComLink}
             />
 
-            {/* Snackbar de Feedback */}
+            {/* Feedback das operações */}
             <Snackbar
                 open={snackbar.open}
                 autoHideDuration={4000}
-                onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                onClose={() =>
+                    setSnackbar((anterior) => ({
+                        ...anterior,
+                        open: false,
+                    }))
+                }
+                anchorOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'center',
+                }}
             >
                 <Alert
                     severity={snackbar.severity}
-                    onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+                    onClose={() =>
+                        setSnackbar((anterior) => ({
+                            ...anterior,
+                            open: false,
+                        }))
+                    }
                     sx={{
                         borderRadius: '14px',
                         fontFamily: 'Poppins, sans-serif',
-                        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)',
+                        boxShadow:
+                            '0 6px 20px rgba(0, 0, 0, 0.12)',
                     }}
                 >
                     {snackbar.message}
