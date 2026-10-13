@@ -1,327 +1,242 @@
-import React, { useState, useEffect } from "react";
+
+import React, { useEffect, useState } from "react";
 import {
     Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText,
-    Stack, CircularProgress
+    Stack, CircularProgress, Switch, FormControlLabel, Select, MenuItem
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-//import SettingsIcon from "@mui/icons-material/Settings";
-//import FilterAltIcon from "@mui/icons-material/FilterAlt";
-import { useNavigate, useParams } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-
+import { useNavigate, useParams } from "react-router-dom";
 import Header from "../../../shared/components/AppScreenHeader";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CustomInput from "../../../shared/components/CustomInput";
 import { SessaoCard } from "../components/SessaoCard";
-import { SessaoStatusSelect } from "../components/SessaoStatusSelect";
-import { type Sessao, type Problema, criarSessao, excluirSessao, atualizarSessao, listarSessoesPorProblema } from "../services/sessaoService";
+import { ProblemaDropdown, type ProblemaOption } from "../components/ProblemaDropdown";
+import {
+    type Sessao, criarSessao, arquivarSessao,
+    atualizarSessao, listarSessoesPorTurma
+} from "../services/sessaoService";
+import { type Problema, buscarProblemasPorTurma } from "../services/problemaService";
 
 export default function SessoesPage() {
     const navigate = useNavigate();
-    const { problemaId } = useParams<{ problemaId: string }>();
-    const currentProblemaId = problemaId || "mock";
-
+    const { turmaId } = useParams<{ turmaId: string }>();
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
-    const [carregando, setCarregando] = useState<boolean>(true);
-
-    const [sessaoExclusao, setSessaoExclusao] = useState<Sessao | null>(null);
-    const [excluindo, setExcluindo] = useState<boolean>(false);
-    const [erroExclusao, setErroExclusao] = useState<string | null>(null);
-    const [excluidoSucesso, setExcluidoSucesso] = useState<boolean>(false);
-
-    const [sessaoCriacao, setSessaoCriacao] = useState<boolean>(false);
-    const [data, setData] = useState<string>(''); 
-    const [observacaoGeral, setObservacaoGeral] = useState<string>('');
-    const [status, setStatus] = useState<string>('EM_ANDAMENTO'); // Usando Enum
-    const [erroCriacao, setErroCriacao] = useState<string | null>(null);
-    const [criando, setCriando] = useState<boolean>(false);
-
+    const [problemas, setProblemas] = useState<ProblemaOption[]>([]);
+    const [carregando, setCarregando] = useState(true);
+    const [erro, setErro] = useState<string | null>(null);
+    const [filtroProblema, setFiltroProblema] = useState("");
+    const [sessaoCriacao, setSessaoCriacao] = useState(false);
     const [sessaoEdicao, setSessaoEdicao] = useState<Sessao | null>(null);
-    const [editando, setEditando] = useState<boolean>(false);
-    const [erroEdicao, setErroEdicao] = useState<string | null>(null);
+    const [sessaoArquivamento, setSessaoArquivamento] = useState<Sessao | null>(null);
+    const [data, setData] = useState("");
+    const [problemaId, setProblemaId] = useState("");
+    const [autoavaliacao, setAutoavaliacao] = useState(false);
+    const [avaliacaoPares, setAvaliacaoPares] = useState(false);
+    const [salvando, setSalvando] = useState(false);
+    const [arquivando, setArquivando] = useState(false);
+    const [sucesso, setSucesso] = useState("");
+    const [erroFormulario, setErroFormulario] = useState<string | null>(null);
 
-    const handleCloseDialog = () => {
-        if (!excluindo && !criando && !editando) {
-            setSessaoExclusao(null);
-            setErroExclusao(null);
-            setData('');
-            setObservacaoGeral('');
-            setErroCriacao(null);
-            setSessaoCriacao(false);
-            setSessaoEdicao(null);
-            setEditando(false);
-        }
-    }
-
-    const handleConfirmDelete = async () => {
-        if (sessaoExclusao) {
-            try {
-                setExcluindo(true);
-                setErroExclusao(null);
-                await excluirSessao(sessaoExclusao.id);
-                setSessoes(sessoes.filter(s => s.id !== sessaoExclusao.id));
-                setExcluidoSucesso(true);
-            } catch (err: any) {
-                setErroExclusao(err.message || "Ocorreu um erro ao excluir.");
-            } finally {
-                setExcluindo(false);
-                setSessaoExclusao(null);
-            }
-        }
-    }
-
-    const handleCriarSessao = async () => {
-        if (!data || !status) {
-            setErroCriacao("Por favor, preencha os campos obrigatórios (Data e Status).");
+    const carregarDados = async () => {
+        if (!turmaId) {
+            setErro("Turma não informada.");
+            setCarregando(false);
             return;
         }
-
-        setErroCriacao(null);
-        setCriando(true);
-
         try {
-            const formatacaoSegura = data.substring(0, 10);
-            const novaSessao = await criarSessao({
-                problema: currentProblemaId,
-                dataPlanejada: formatacaoSegura,
-                observacaoGeral: observacaoGeral,
-                status: status,
-                autoavaliacao: false, // Adicione os campos default se não existirem no form
-                avaliacaoPares: false
-            });
+            const [pagina, dadosProblemas] = await Promise.all([
+                listarSessoesPorTurma(turmaId),
+                buscarProblemasPorTurma(turmaId)
+            ]);
 
-            setSessoes([novaSessao, ...sessoes]);
-            handleCloseDialog();
-        } catch (error: any) {
-            setErroCriacao(error.message || "Ocorreu um erro ao criar a sessão.");
+            setSessoes(pagina.content);
+            setProblemas(dadosProblemas.map(p => ({
+                id: p.id,
+                titulo: p.titulo
+            })));
+        } catch (e) {
+            setErro(e instanceof Error ? e.message : "Erro ao carregar as sessões.");
         } finally {
-            setCriando(false);
+            setCarregando(false);
         }
-    }
+    };
 
-    const handleEditarSessao = async () => {
-        if (sessaoEdicao) {
-            if (!data || !status) {
-                setErroEdicao("Por favor, preencha os campos obrigatórios (Data e Status).");
-                return;
-            }
+    useEffect(() => { void carregarDados(); }, [turmaId]);
 
-            setErroEdicao(null);
-            setEditando(true);
+    const abrirCriacao = () => {
+        setSessaoEdicao(null);
+        setData("");
+        setProblemaId("");
+        setAutoavaliacao(false);
+        setAvaliacaoPares(false);
+        setErroFormulario(null);
+        setSessaoCriacao(true);
+    };
 
-            try {
-                const formatacaoSegura = data.substring(0, 10);
-                
-                // Agora passando todos os dados necessários pelo SessaoAtualizarRequest
-                const sessaoEditada = await atualizarSessao(sessaoEdicao.id, {
-                    sessao: sessaoEdicao.id,
-                    problema: sessaoEdicao.problemaId || currentProblemaId, 
-                    dataPlanejada: formatacaoSegura,
-                    status: status,
-                    observacaoGeral: observacaoGeral,
-                    autoavaliacao: sessaoEdicao.autoavaliacao,
-                    avaliacaoPares: sessaoEdicao.avaliacaoPares
-                });
+    const abrirEdicao = (sessao: Sessao) => {
+        if (sessao.status !== "PLANEJADA") return;
+        setSessaoEdicao(sessao);
+        setData(sessao.dataPlanejada.slice(0, 10));
+        setProblemaId(sessao.problemaId);
+        setAutoavaliacao(sessao.autoavaliacao);
+        setAvaliacaoPares(sessao.avaliacaoPares);
+        setErroFormulario(null);
+    };
 
-                setSessoes(sessoesAtuais =>
-                    sessoesAtuais.map(s => s.id === sessaoEditada.id ? sessaoEditada : s)
-                );
-                handleCloseDialog();
-            } catch (error: any) {
-                setErroEdicao(error.message || "Ocorreu um erro ao editar a sessão.");
-            } finally {
-                setEditando(false);
-            }
+    const fecharFormulario = () => {
+        if (salvando) return;
+        setSessaoCriacao(false);
+        setSessaoEdicao(null);
+        setErroFormulario(null);
+    };
+
+    const salvarSessao = async () => {
+        if (!problemaId || !data) {
+            setErroFormulario("Selecione o problema e a data planejada.");
+            return;
         }
-    }
-
-    useEffect(() => {
-        const carregarSessoes = async () => {
-            try {
-                const dados = await listarSessoesPorProblema(currentProblemaId);
-                setSessoes(dados);
-            } catch (error) {
-                console.error("Erro ao carregar as sessões", error);
-            } finally {
-                setCarregando(false);
+        setSalvando(true);
+        setErroFormulario(null);
+        try {
+            const dados = {
+                problema: problemaId, dataPlanejada: data,
+                status: sessaoEdicao?.status ?? "PLANEJADA",
+                autoavaliacao, avaliacaoPares
+            };
+            if (sessaoEdicao) {
+                await atualizarSessao({ ...dados, sessao: sessaoEdicao.id });
+            } else {
+                await criarSessao(dados);
             }
-        };
-        carregarSessoes();
-    }, [currentProblemaId]);
-
-    const handleOnDelete = (sessao: Sessao) => {
-        if (sessao) setSessaoExclusao(sessao);
-    }
-
-    const handleOnEdit = (sessao: Sessao) => {
-        if (sessao) {
-            setData(sessao.dataPlanejada);
-            setStatus(sessao.status);
-            setObservacaoGeral(sessao.observacaoGeral || '');
-            setSessaoEdicao(sessao);
+            fecharFormulario();
+            await carregarDados();
+        } catch (e) {
+            setErroFormulario(e instanceof Error ? e.message : "Erro ao salvar a sessão.");
+        } finally {
+            setSalvando(false);
         }
-    }
+    };
 
-    // Ordenar as sessões por data do mais antigo para o mais novo
-    const sessoesOrdenadas = [...sessoes].sort((a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime());
+    const confirmarArquivamento = async () => {
+        if (!sessaoArquivamento) return;
+        setArquivando(true);
+        try {
+            await arquivarSessao(sessaoArquivamento.id);
+            setSessoes(atual => atual.filter(s => s.id !== sessaoArquivamento.id));
+            setSessaoArquivamento(null);
+            setSucesso("Sessão arquivada com sucesso.");
+        } catch (e) {
+            setErro(e instanceof Error ? e.message : "Erro ao arquivar a sessão.");
+        } finally {
+            setArquivando(false);
+        }
+    };
+
+    const sessoesOrdenadas = sessoes
+        .filter(s => !filtroProblema || s.problemaId === filtroProblema)
+        .sort((a, b) => a.dataPlanejada.localeCompare(b.dataPlanejada));
 
     return (
         <Box sx={{ minHeight: "100vh", backgroundColor: "#FFFFFF" }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', borderBottom: '1px solid #f0f0f0' }}>
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "1rem 1.25rem", borderBottom: "1px solid #f0f0f0" }}>
                 <VerticalLogo height={28} width={130} />
-                <IconButton edge="end">
-                    <MenuIcon sx={{ color: '#004d80' }} />
-                </IconButton>
+                <IconButton edge="end"><MenuIcon sx={{ color: "#004d80" }} /></IconButton>
             </Box>
 
             <Stack sx={{ maxWidth: "450px", margin: "0 auto", padding: "1rem", alignItems: "center" }}>
-
                 <Stack sx={{ width: "100%", alignItems: "center", position: "relative" }}>
                     <Header title="Sessões" onBack={() => navigate(-1)} />
                 </Stack>
 
-                <Button fullWidth variant="contained" sx={{ backgroundColor: "#056AB5", borderRadius: "15px", height: "42px", mb: 2, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: "14px" }} startIcon={<AddIcon />} onClick={() => setSessaoCriacao(true)}>
-                    Criar Nova Sessão
-                </Button>
+                {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
 
-                {/* TODO: Verificar se esse botão realmente existe
-                <Button fullWidth variant="outlined" sx={{ borderColor: "#056AB5", color: "#056AB5", borderRadius: "12px", height: "42px", mb: 4, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px" }} startIcon={<SettingsIcon />}>
-                    Editar PBL Atual
+                <Button fullWidth variant="contained" sx={{ backgroundColor: "#056AB5", borderRadius: "15px", height: "42px", mb: 2, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: "14px" }} startIcon={<AddIcon />} onClick={abrirCriacao}>
+                    Planejar Sessão
                 </Button>
-                */}
 
                 <Stack direction="row" sx={{ width: "100%", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
                     <Stack direction="row" sx={{ alignItems: "center", gap: "8px" }}>
                         <CalendarMonthIcon />
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>
-                            Todas as Sessões
-                        </Typography>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>Todas as Sessões</Typography>
                     </Stack>
-                    {/* TODO: Implementar filter
-                    <IconButton size="small">
-                        <FilterAltIcon sx={{ color: "#1E1E1E", fontSize: "20px" }} />
-                    </IconButton>
-                    */}
                 </Stack>
 
-                {carregando ? (
-                    <CircularProgress />
-                ) : sessoesOrdenadas.length === 0 ? (
+                <Select
+                    fullWidth displayEmpty value={filtroProblema}
+                    onChange={e => setFiltroProblema(e.target.value)}
+                    sx={{ mb: 2, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850" }}
+                >
+                    <MenuItem value="">Todos os problemas</MenuItem>
+                    {problemas.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
+                </Select>
+
+                {carregando ? <CircularProgress /> : sessoesOrdenadas.length === 0 ? (
                     <Typography>Nenhuma sessão encontrada.</Typography>
                 ) : (
                     <Stack spacing={2} sx={{ width: "100%" }}>
-                        {sessoesOrdenadas.map((sessao, index) => {
-                            const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
-                            return (
-                                <SessaoCard
-                                    key={sessao.id}
-                                    sessao={sessao}
-                                    titulo={tituloSessao}
-                                    nomeProblema="Problema 2"
-                                    onDelete={handleOnDelete}
-                                    onEdit={handleOnEdit}
-                                />
-                            )
-                        })}
+                        {sessoesOrdenadas.map((sessao, index) => (
+                            <SessaoCard
+                                key={sessao.id}
+                                sessao={sessao}
+                                titulo={`Sessão ${String(index + 1).padStart(2, "0")}`}
+                                nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
+                                onEdit={abrirEdicao}
+                                onDelete={setSessaoArquivamento}
+                            />
+                        ))}
                     </Stack>
                 )}
 
-                {/* Dialog de escluir sessão */}
-                <Dialog open={Boolean(sessaoExclusao)} onClose={handleCloseDialog} fullWidth maxWidth="xs">
-                    <DialogTitle sx={{ fontWeight: 'bold' }}>
+                <Dialog open={Boolean(sessaoArquivamento)} onClose={() => !arquivando && setSessaoArquivamento(null)} fullWidth maxWidth="xs">
+                    <DialogTitle sx={{ fontWeight: "bold" }}>
                         <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-around" }}>
-                            <DeleteIcon sx={{ color: "secondary.dark" }} /> Confirmar exclusão
+                            <DeleteIcon sx={{ color: "secondary.dark" }} /> Arquivar sessão
                         </Stack>
                     </DialogTitle>
                     <DialogContent>
-                        <Stack spacing={2}>
-                            {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
-                            <DialogContentText>
-                                Tem certeza que deseja excluir esta sessão? Esta ação não poderá ser desfeita.
-                            </DialogContentText>
-                        </Stack>
+                        <DialogContentText>Tem certeza de que deseja arquivar esta sessão? Ela deixará de aparecer na lista.</DialogContentText>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={handleCloseDialog} disabled={excluindo}>Cancelar</Button>
-                        <Button onClick={handleConfirmDelete} variant="contained" disabled={excluindo} sx={{ backgroundColor: "secondary.dark" }}>
-                            {excluindo ? 'Excluindo...' : 'Excluir'}
+                        <Button onClick={() => setSessaoArquivamento(null)} disabled={arquivando}>Cancelar</Button>
+                        <Button onClick={confirmarArquivamento} variant="contained" disabled={arquivando} sx={{ backgroundColor: "secondary.dark" }}>
+                            {arquivando ? "Arquivando..." : "Arquivar"}
                         </Button>
                     </DialogActions>
                 </Dialog>
 
-                {/* Dialog de sessão excluída com sucesso */}
-                <Dialog open={Boolean(excluidoSucesso)} fullWidth maxWidth="xs">
-                    <DialogTitle sx={{ fontWeight: 'bold' }}>Sessão excluída</DialogTitle>
+                <Dialog open={Boolean(sessaoCriacao || sessaoEdicao)} onClose={fecharFormulario} fullWidth maxWidth="xs">
+                    <DialogTitle sx={{ fontWeight: "bold" }}>{sessaoEdicao ? "Editar sessão planejada" : "Planejar sessão"}</DialogTitle>
                     <DialogContent>
-                        <DialogContentText>A sessão foi excluída com sucesso.</DialogContentText>
+                        {erroFormulario && <Alert severity="error" sx={{ mb: 2 }}>{erroFormulario}</Alert>}
+                        <Stack direction="column" sx={{ mb: 2, mt: 1 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Problema:</Typography>
+                            <ProblemaDropdown problemas={problemas} value={problemaId} onChange={setProblemaId} />
+                        </Stack>
+                        <Stack direction="column" sx={{ mb: 2 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data planejada:</Typography>
+                            <CustomInput type="date" value={data} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData(e.target.value)} />
+                        </Stack>
+                        <Stack sx={{ mb: 1 }}>
+                            <FormControlLabel control={<Switch checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />} label="Autoavaliação" />
+                            <FormControlLabel control={<Switch checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />} label="Avaliação em pares" />
+                        </Stack>
                     </DialogContent>
-                    <DialogActions>
-                        <Button onClick={() => setExcluidoSucesso(false)}>OK</Button>
+                    <DialogActions sx={{ px: 3, pb: 2 }}>
+                        <Button onClick={fecharFormulario} disabled={salvando}>Cancelar</Button>
+                        <Button onClick={salvarSessao} color="primary" variant="contained" disabled={salvando}>
+                            {salvando ? "Salvando..." : "Salvar"}
+                        </Button>
                     </DialogActions>
                 </Dialog>
 
-                {/* Dialog de criar sessão */}
-                <Dialog open={Boolean(sessaoCriacao)} fullWidth maxWidth="xs">
-                    <DialogTitle sx={{ fontWeight: 'bold' }}>Criar nova sessão</DialogTitle>
-                    <DialogContent>
-                        {erroCriacao && <Alert severity="error" sx={{ mb: 2 }}>{erroCriacao}</Alert>}
-
-                        <Stack direction="column" sx={{ mb: 2, mt: 1 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data:</Typography>
-                            <CustomInput type="date" onChange={(e: any) => setData(e.target.value)} />
-                        </Stack>
-
-                        <Stack direction="column" sx={{ mb: 2 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Status:</Typography>
-                            <SessaoStatusSelect onChange={setStatus} status={status} />
-                        </Stack>
-
-                        <Stack direction="column" sx={{ mb: 2 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Observação Geral:</Typography>
-                            <CustomInput type="text" onChange={(e: any) => setObservacaoGeral(e.target.value)} />
-                        </Stack>
-
-                        <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2, gap: 1 }}>
-                            <Button onClick={handleCloseDialog}>Cancelar</Button>
-                            <Button onClick={handleCriarSessao} color="primary" variant="contained">
-                                {criando ? 'Salvando...' : 'Salvar'}
-                            </Button>
-                        </Stack>
-                    </DialogContent>
+                <Dialog open={Boolean(sucesso)} onClose={() => setSucesso("")} fullWidth maxWidth="xs">
+                    <DialogTitle sx={{ fontWeight: "bold" }}>Sucesso</DialogTitle>
+                    <DialogContent><DialogContentText>{sucesso}</DialogContentText></DialogContent>
+                    <DialogActions><Button onClick={() => setSucesso("")}>OK</Button></DialogActions>
                 </Dialog>
-
-                {/* Dialog de editar sessão */}
-                <Dialog open={Boolean(sessaoEdicao)} fullWidth maxWidth="xs">
-                    <DialogTitle sx={{ fontWeight: 'bold' }}>Editar sessão</DialogTitle>
-                    <DialogContent>
-                        {erroEdicao && <Alert severity="error" sx={{ mb: 2 }}>{erroEdicao}</Alert>}
-
-                        <Stack direction="column" sx={{ mb: 2, mt: 1 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data:</Typography>
-                            <CustomInput type="date" value={data} onChange={(e: any) => setData(e.target.value)} />
-                        </Stack>
-
-                        <Stack direction="column" sx={{ mb: 2 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Status:</Typography>
-                            <SessaoStatusSelect onChange={setStatus} status={status} />
-                        </Stack>
-
-                        <Stack direction="column" sx={{ mb: 2 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Observação Geral:</Typography>
-                            <CustomInput type="text" value={observacaoGeral} onChange={(e: any) => setObservacaoGeral(e.target.value)} />
-                        </Stack>
-
-                        <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2, gap: 1 }}>
-                            <Button onClick={handleCloseDialog}>Cancelar</Button>
-                            <Button onClick={handleEditarSessao} color="primary" variant="contained">
-                                {criando ? 'Salvando...' : 'Salvar'}
-                            </Button>
-                        </Stack>
-                    </DialogContent>
-                </Dialog>
-
             </Stack>
         </Box>
     );

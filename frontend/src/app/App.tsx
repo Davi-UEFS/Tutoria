@@ -33,8 +33,8 @@ export default function App() {
             {/*linha para registrar a rota de edição com o parâmetro id */}
             <Route path="/editar" element={<EditarAluno />} />
 
-            <Route path="/sessoes" element={<SessoesPage />} />
-            <Route path="/sessao-atual" element={<SessaoAtualPage />} />
+            <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
+            <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
 
             <Route element={<LayoutComponent />}>
                 {/*Páginas Relacionados com o Tutor (Admin)*/}

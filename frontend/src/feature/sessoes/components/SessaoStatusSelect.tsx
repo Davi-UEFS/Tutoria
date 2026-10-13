@@ -63,10 +63,6 @@ export const SessaoStatusSelect: React.FC<SessaoStatusSelectProps> = ({
                 Concluída
             </MenuItem>
             <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
-
-            <MenuItem value="ARQUIVADA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
-                Arquivada
-            </MenuItem>
         </Select>
     )
 }

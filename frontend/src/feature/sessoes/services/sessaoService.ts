@@ -1,7 +1,6 @@
-import { api } from '../../../shared/services/api';
+
+import { api } from "../../../shared/services/api";
 import axios from "axios";
-
-
 
 // Alinhado com SessaoResponseDTO.java
 export interface Sessao {
@@ -11,7 +10,6 @@ export interface Sessao {
     status: string;
     autoavaliacao: boolean;
     avaliacaoPares: boolean;
-    observacaoGeral?: string;
 }
 
 // Alinhado com SessaoRequestDTO.java
@@ -21,7 +19,6 @@ export interface SessaoRequest {
     status: string;
     autoavaliacao: boolean;
     avaliacaoPares: boolean;
-    observacaoGeral?: string;
 }
 
 // Alinhado com SessaoAtualizarDTO.java
@@ -29,66 +26,162 @@ export interface SessaoAtualizarRequest extends SessaoRequest {
     sessao: string;
 }
 
-export interface Problema {
-    id: string;
-    titulo: string;
-    dataInicio: string;
-    dataFim: string;
+// Resposta paginada do Spring Data
+export interface Pagina<T> {
+    content: T[];
+    pageable: {
+        pageNumber: number;
+        pageSize: number;
+        [key: string]: unknown;
+    };
+    totalElements: number;
+    totalPages: number;
+    number: number;
+    size: number;
+    first: boolean;
+    last: boolean;
+    empty: boolean;
 }
 
 function extrairMensagemErro(error: unknown): string {
     if (axios.isAxiosError(error)) {
-        if (!error.response) return 'Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.';
-        const dadosErro = error.response.data;
-        if (dadosErro && typeof dadosErro == 'object') {
-            if (typeof dadosErro.erro === 'string' && dadosErro.erro.trim() !== '') return dadosErro.erro;
+        if (!error.response) {
+            return "Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.";
         }
-        const chavesReservadas = ['timestamp', 'status', 'error', 'message', 'path'];
-        for (const chave of Object.keys(dadosErro)) {
-            if (!chavesReservadas.includes(chave)) {
-                const valor = dadosErro[chave];
-                if (typeof valor === 'string' && valor.trim() !== '') return valor;
+
+        const dadosErro: unknown = error.response.data;
+
+        if (dadosErro && typeof dadosErro === "object") {
+            const dados = dadosErro as Record<string, unknown>;
+
+            if (
+                typeof dados.erro === "string" &&
+                dados.erro.trim() !== ""
+            ) {
+                return dados.erro;
+            }
+
+            const chavesReservadas = [
+                "timestamp",
+                "status",
+                "error",
+                "message",
+                "path",
+            ];
+
+            for (const chave of Object.keys(dados)) {
+                if (!chavesReservadas.includes(chave)) {
+                    const valor = dados[chave];
+
+                    if (
+                        typeof valor === "string" &&
+                        valor.trim() !== ""
+                    ) {
+                        return valor;
+                    }
+                }
+            }
+
+            if (
+                typeof dados.message === "string" &&
+                dados.message.trim() !== ""
+            ) {
+                return dados.message;
+            }
+
+            if (
+                typeof dados.error === "string" &&
+                dados.error.trim() !== ""
+            ) {
+                return dados.error;
             }
         }
-        if (typeof dadosErro.message === 'string' && dadosErro.message.trim() !== '') return dadosErro.message;
-        if (typeof dadosErro.error === 'string' && dadosErro.error.trim() !== '') return dadosErro.error;
     }
-    if (error instanceof Error) return error.message;
-    return 'Ocorreu um erro inesperado.';
+
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    return "Ocorreu um erro inesperado.";
 }
 
-// ENDPOINTS PREPARADOS
-
-export async function listarSessoesPorProblema(problemaId: string): Promise<Sessao[]> {
+// Listar sessões de um problema
+export async function listarSessoesPorProblema(
+    problemaId: string
+): Promise<Pagina<Sessao>> {
     try {
-        const response = await api.get<Sessao[]>(`/api/sessoes/problema/${problemaId}`);
+        const response = await api.get<Pagina<Sessao>>(
+            `/api/problemas/${problemaId}/sessoes`
+        );
+
         return response.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
 }
 
-export async function criarSessao(dados: SessaoRequest): Promise<Sessao> {
+// Criar sessão
+export async function criarSessao(
+    dados: SessaoRequest
+): Promise<Sessao> {
     try {
-        const response = await api.post<Sessao>('/api/sessoes', dados);
+        const response = await api.post<Sessao>(
+            "/api/sessoes",
+            dados
+        );
+
         return response.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
 }
 
-export async function atualizarSessao(id: string, dados: SessaoAtualizarRequest): Promise<Sessao> {
+// Atualizar sessão: o ID deve estar no corpo da requisição
+export async function atualizarSessao(
+    dados: SessaoAtualizarRequest
+): Promise<Sessao> {
     try {
-        const response = await api.put<Sessao>(`/api/sessoes/${id}`, dados);
+        const response = await api.put<Sessao>(
+            "/api/sessoes",
+            dados
+        );
+
         return response.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
 }
 
-export async function excluirSessao(id: string): Promise<void> {
+// Arquivar sessão
+export async function arquivarSessao(
+    id: string
+): Promise<void> {
     try {
-        await api.delete(`/api/sessoes/${id}`);
+        await api.patch(`/api/sessoes/${id}/arquivar`);
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+// Buscar uma sessão específica
+export async function buscarSessao(
+    id: string
+): Promise<Sessao> {
+    try {
+        const response = await api.get<Sessao>(
+            `/api/sessoes/${id}`
+        );
+
+        return response.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+export async function listarSessoesPorTurma(turmaId: string): Promise<Pagina<Sessao>> {
+    try {
+        const response = await api.get<Pagina<Sessao>>(`/api/turmas/${turmaId}/sessoes`);
+        return response.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
