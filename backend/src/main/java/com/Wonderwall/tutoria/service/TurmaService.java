@@ -9,9 +9,9 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.*;
 import com.Wonderwall.tutoria.util.CodigoGenerator;
+import com.Wonderwall.tutoria.util.LinkAcessoBuilder;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,10 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
-
-import com.Wonderwall.tutoria.util.LinkAcessoBuilder;
 
 @Service
 @AllArgsConstructor
@@ -190,7 +187,7 @@ public class TurmaService {
                 .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
 
         boolean inscrito = inscricaoRepository
-                .existsByTurmaIdAndAlunoId(turma.getId(), idUsuarioLogado);
+                .existsByAluno_IdAndTurma_IdAndAtivaTrue(idUsuarioLogado, turma.getId());
 
         if (!inscrito) {
             throw new AutorizacaoInvalidaException("Turma não encontrada.");
