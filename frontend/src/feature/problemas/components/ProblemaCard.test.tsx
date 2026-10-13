@@ -12,18 +12,21 @@ describe('ProblemaCard', () => {
     };
 
     it('renderiza os dados do problema corretamente', () => {
-        render(<ProblemaCard data={mockData} />);
+        // Alterado de 'data' para 'problema' e mockando as novas props de contagem
+        render(<ProblemaCard problema={mockData} sessoesConcluidas={1} sessoesTotais={3} />);
 
         expect(screen.getByText('Problema de Teste')).toBeInTheDocument();
         expect(screen.getByText('2023-10-01')).toBeInTheDocument();
         expect(screen.getByText('2023-10-15')).toBeInTheDocument();
+        expect(screen.getByText('1/3 sessões concluídas')).toBeInTheDocument();
     });
 
     it('chama onDetails ao clicar em Ver detalhes', async () => {
         const handleDetails = vi.fn();
         const user = userEvent.setup();
         
-        render(<ProblemaCard data={mockData} onDetails={handleDetails} />);
+        // Alterado de 'data' para 'problema'
+        render(<ProblemaCard problema={mockData} onDetails={handleDetails} />);
         
         const btnDetalhes = screen.getByRole('button', { name: /ver detalhes/i });
         await user.click(btnDetalhes);
@@ -35,10 +38,9 @@ describe('ProblemaCard', () => {
         const handleDelete = vi.fn();
         const user = userEvent.setup();
         
-        render(<ProblemaCard data={mockData} onDelete={handleDelete} />);
+        // Alterado de 'data' para 'problema'
+        render(<ProblemaCard problema={mockData} onDelete={handleDelete} />);
         
-        // O botão não tem texto, apenas o ícone, mas testamos pelo clique no botão geral que o envolve
-        // Como não há aria-label, buscamos pelo id configurado no componente
         const btnDelete = document.getElementById('delete-problem-button');
         if (btnDelete) {
             await user.click(btnDelete);
