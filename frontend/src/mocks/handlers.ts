@@ -34,6 +34,72 @@ export const handlers = [
             { status: 200 },
         );
     }),
+
+    // Listagem de turmas do aluno
+    http.get(`${API_BASE}/api/me/turmas`, ({ request }) => {
+        const url = new URL(request.url);
+        const ativa = url.searchParams.get('ativa') === 'true';
+
+        if (ativa) {
+            return HttpResponse.json({
+                content: [
+                    {
+                        aluno_id: '00000000-0000-0000-0000-000000000001',
+                        turma_id: '1',
+                        tutorNome: 'Bianca Santana',
+                        nomeTurma: 'Turma A',
+                        nomeDisciplina: 'ENGENHARIA DE SOFTWARE',
+                        dataIngresso: '2026-03-01',
+                        ativa: true,
+                        problema: 'Problema 1',
+                    },
+                ],
+                totalPages: 1,
+                totalElements: 1,
+                number: 0,
+                size: 100,
+            });
+        }
+
+        return HttpResponse.json({
+            content: [
+                {
+                    aluno_id: '00000000-0000-0000-0000-000000000001',
+                    turma_id: '2',
+                    tutorNome: 'Paulo Freire',
+                    nomeTurma: 'Turma B',
+                    nomeDisciplina: 'MI - ESTRUTURA DE DADOS',
+                    dataIngresso: '2025-08-01',
+                    ativa: false,
+                    problema: 'Problema 3',
+                },
+            ],
+            totalPages: 1,
+            totalElements: 1,
+            number: 0,
+            size: 100,
+        });
+    }),
+
+    // Ingressar em turma por código
+    http.post(`${API_BASE}/api/turmas/inscricao`, async ({ request }) => {
+        const body = (await request.json()) as { codigoConvite?: string };
+        const codigo = (body?.codigoConvite || 'ABC123').toUpperCase();
+
+        return HttpResponse.json(
+            {
+                aluno_id: '00000000-0000-0000-0000-000000000001',
+                turma_id: '3',
+                tutorNome: 'Tutor Responsável',
+                nomeTurma: 'Turma Adicionada',
+                nomeDisciplina: `NOVA TURMA (${codigo})`,
+                dataIngresso: '2026-10-13',
+                ativa: true,
+                problema: 'Problema 1',
+            },
+            { status: 201 },
+        );
+    }),
 ];
 
 export const carregaDadosAluno = (
