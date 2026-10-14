@@ -9,6 +9,8 @@ export interface InscricaoResponse {
     nomeDisciplina: string;
     dataIngresso: string;
     ativa: boolean;
+    problema?: string;
+    problemaAtual?: string;
 }
 
 export interface AlunoTurmaResponse {
@@ -37,10 +39,17 @@ export const inscricaoService = {
             }),
         ]);
 
-        return [
-            ...ativas.data.content,
-            ...inativas.data.content,
-        ];
+        const turmasAtivas = ativas.data?.content ?? [];
+        const turmasInativas = inativas.data?.content ?? [];
+
+        const turmasMap = new Map<string, InscricaoResponse>();
+        for (const inscricao of [...turmasAtivas, ...turmasInativas]) {
+            if (!turmasMap.has(inscricao.turma_id)) {
+                turmasMap.set(inscricao.turma_id, inscricao);
+            }
+        }
+
+        return Array.from(turmasMap.values());
     },
 
     async entrarEmTurma(codigoConvite: string): Promise<InscricaoResponse> {
