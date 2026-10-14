@@ -18,7 +18,7 @@ import {
     type Sessao, criarSessao, arquivarSessao,
     atualizarSessao, listarSessoesPorTurma
 } from "../services/sessaoService";
-import { type Problema, buscarProblemasPorTurma } from "../services/problemaService";
+import { buscarProblemasPorTurma } from "../services/problemaService";
 
 export default function SessoesPage() {
     const navigate = useNavigate();
