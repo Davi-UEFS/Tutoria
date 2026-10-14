@@ -1,6 +1,6 @@
 import React from "react";
-import { Box, Stack, Typography, Button } from "@mui/material";
-import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import { Box, Stack, Typography } from "@mui/material";
+//import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import { SessaoOptionsMenu } from "../../../shared/components/SessaoOptionsMenu";
 import { type Sessao } from "../services/sessaoService";
 
