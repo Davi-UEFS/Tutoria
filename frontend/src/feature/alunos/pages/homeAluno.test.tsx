@@ -17,7 +17,7 @@ describe('HomeAlunoPage (integração)', () => {
     localStorage.clear();
   });
 
-  it('renderiza o cabeçalho, saudação ao aluno e cards de turmas', () => {
+  it('renderiza o cabeçalho, saudação ao aluno e cards de turmas', async () => {
     renderHome();
 
     // Saudação padrão
@@ -28,15 +28,17 @@ describe('HomeAlunoPage (integração)', () => {
     expect(screen.getByText('Minhas turmas')).toBeInTheDocument();
 
     // Cards iniciais de turmas
-    expect(screen.getByText('ENGENHARIA DE SOFTWARE')).toBeInTheDocument();
-    expect(screen.getByText('Bianca Santana')).toBeInTheDocument();
-    expect(screen.getByText('Problema 1')).toBeInTheDocument();
-    expect(screen.getByText('Ativo')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('ENGENHARIA DE SOFTWARE')).toBeInTheDocument();
+      expect(screen.getByText('Bianca Santana')).toBeInTheDocument();
+      expect(screen.getByText('Problema 1')).toBeInTheDocument();
+      expect(screen.getByText('Ativo')).toBeInTheDocument();
 
-    expect(screen.getByText('MI - ESTRUTURA DE DADOS')).toBeInTheDocument();
-    expect(screen.getByText('Paulo Freire')).toBeInTheDocument();
-    expect(screen.getByText('Problema 3')).toBeInTheDocument();
-    expect(screen.getByText('Finalizado')).toBeInTheDocument();
+      expect(screen.getByText('MI - ESTRUTURA DE DADOS')).toBeInTheDocument();
+      expect(screen.getByText('Paulo Freire')).toBeInTheDocument();
+      expect(screen.getByText('Problema 3')).toBeInTheDocument();
+      expect(screen.getByText('Finalizado')).toBeInTheDocument();
+    });
 
     // Botão FAB de adicionar turma
     expect(screen.getByRole('button', { name: /adicionar turma/i })).toBeInTheDocument();
