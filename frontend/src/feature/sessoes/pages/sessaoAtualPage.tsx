@@ -12,6 +12,7 @@ import Header from '../../../shared/components/AppScreenHeader';
 import { SwitchComponent } from '../../../shared/components/SwitchComponent';
 import { ProblemaDropdown } from '../components/ProblemaDropdown';
 import { SessaoHeader } from '../components/SessaoHeader';
+import { SessaoAlunoCard, type Aluno } from '../components/SessaoAlunoCard'; // Importação do AlunoCard
 
 import {
     criarSessao,
@@ -22,6 +23,7 @@ import {
     buscarProblemasPorTurma,
     type Problema
 } from '../services/problemaService';
+import { api } from '../../../shared/services/api'; // Para fazer a chamada dos alunos
 
 export default function VerSessaoPage() {
     const navigate = useNavigate();
@@ -30,6 +32,7 @@ export default function VerSessaoPage() {
     const [sessao, setSessao] = useState<Sessao | null>(null);
     const [numeroSessao, setNumeroSessao] = useState(0);
     const [problemas, setProblemas] = useState<Problema[]>([]);
+    const [alunos, setAlunos] = useState<Aluno[]>([]); // Estado para os alunos
     const [problemaId, setProblemaId] = useState('');
     const [sessaoCriacao, setSessaoCriacao] = useState(false);
     const [fazAutoavaliacao, setFazAutoavaliacao] = useState(false);
@@ -38,6 +41,18 @@ export default function VerSessaoPage() {
     const [criando, setCriando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
 
+    // Função auxiliar para buscar alunos vinculados à turma
+    const buscarAlunosPorTurma = async (id: string) => {
+        try {
+            // Ajuste a rota para a correta da sua API de listagem de alunos da turma
+            const response = await api.get<Aluno[]>(`/api/turmas/${id}/alunos`);
+            return response.data;
+        } catch (error) {
+            console.error("Erro ao buscar alunos da turma", error);
+            return [];
+        }
+    };
+
     useEffect(() => {
         if (!turmaId) {
             setErro('Não foi possível identificar a turma.');
@@ -45,7 +60,7 @@ export default function VerSessaoPage() {
             return;
         }
 
-        async function carregarSessaoAtual() {
+        async function carregarDados() {
             try {
                 setCarregando(true);
                 setErro(null);
@@ -53,16 +68,21 @@ export default function VerSessaoPage() {
                 const listaProblemas = await buscarProblemasPorTurma(turmaId!);
                 setProblemas(listaProblemas);
 
-                const resultados = await Promise.all(
-                    listaProblemas.map(async (problema) => {
-                        const pagina = await listarSessoesPorProblema(problema.id);
-
-                        return {
-                            problema,
-                            sessoes: pagina.content
-                        };
-                    })
-                );
+                // Busca paralela para resolver as sessoes do problema e os alunos da turma
+                const [resultados, listaAlunos] = await Promise.all([
+                    Promise.all(
+                        listaProblemas.map(async (problema) => {
+                            const pagina = await listarSessoesPorProblema(problema.id);
+                            return {
+                                problema,
+                                sessoes: pagina.content
+                            };
+                        })
+                    ),
+                    buscarAlunosPorTurma(turmaId!)
+                ]);
+                
+                setAlunos(listaAlunos);
 
                 const atual = resultados
                     .flatMap(({ problema, sessoes }) =>
@@ -102,7 +122,7 @@ export default function VerSessaoPage() {
             }
         }
 
-        carregarSessaoAtual();
+        carregarDados();
     }, [turmaId]);
 
     const handleCloseDialog = () => {
@@ -168,7 +188,6 @@ export default function VerSessaoPage() {
 
     const formatarData = (data: string) => {
         const [ano, mes, dia] = data.split('-').map(Number);
-
         return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
     };
 
@@ -218,6 +237,28 @@ export default function VerSessaoPage() {
                             hora="Em andamento"
                             onIniciarAvaliacao={() => {}}
                         />
+                        
+                        {/* Listagem de Alunos */}
+                        <Box sx={{ mt: 3, width: '100%' }}>
+                            <Typography sx={{
+                                fontFamily: "'Poppins', sans-serif",
+                                fontWeight: 600,
+                                fontSize: '14px',
+                                mb: 2
+                            }}>
+                                Alunos da Turma
+                            </Typography>
+
+                            {alunos.length > 0 ? (
+                                alunos.map(aluno => (
+                                    <SessaoAlunoCard key={aluno.id} aluno={aluno} />
+                                ))
+                            ) : (
+                                <Typography sx={{ color: 'text.secondary', fontSize: '14px' }}>
+                                    Nenhum aluno encontrado para esta turma.
+                                </Typography>
+                            )}
+                        </Box>
                     </Box>
                 ) : (
                     <Stack sx={{ width: '100%', alignItems: 'center', mt: 2 }}>
