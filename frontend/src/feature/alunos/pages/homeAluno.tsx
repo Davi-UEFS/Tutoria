@@ -26,10 +26,8 @@ import NotificacaoCard from '../components/NotificacaoCard';
 import PrimeiroAcessoView from '../components/PrimeiroAcessoView';
 
 import type { Turma, Notificacao } from '../types';
-import {
-    inscricaoService,
-    type InscricaoResponse,
-} from '../services/inscricaoService';
+import { inscricaoService } from '../services/inscricaoService';
+import { mapearInscricaoParaTurma } from '../services/mapearInscricaoParaTurma';
 
 // As notificações ainda são demonstrativas, pois o controller informado
 // não possui endpoints para listar notificações.
@@ -57,21 +55,7 @@ const NOTIFICACOES_INICIAIS: Notificacao[] = [
     },
 ];
 
-/**
- * Converte a resposta da API para o formato esperado pelo TurmaCard.
- * O backend não fornece problemaAtual, então esse campo fica temporário.
- */
-function mapearInscricaoParaTurma(
-    inscricao: InscricaoResponse,
-): Turma {
-    return {
-        id: inscricao.turma_id,
-        nome: inscricao.nomeDisciplina || inscricao.nomeTurma,
-        tutor: inscricao.tutorNome,
-        problemaAtual: 'Não disponível',
-        status: inscricao.ativa ? 'ativo' : 'finalizado',
-    };
-}
+
 
 function obterMensagemErro(erro: unknown): string {
     if (
@@ -105,6 +89,14 @@ function obterMensagemErro(erro: unknown): string {
             ) {
                 return data.mensagem;
             }
+            if (
+                typeof data === 'object' &&
+                data !== null &&
+                'erro' in data &&
+                typeof (data as { erro?: unknown }).erro === 'string'
+            ) {
+                return (data as { erro: string }).erro;
+            }
         }
     }
 
@@ -119,6 +111,7 @@ export default function HomeAlunoPage() {
     // Turmas carregadas do backend
     const [turmas, setTurmas] = useState<Turma[]>([]);
     const [carregando, setCarregando] = useState(true);
+    const [erroCarregamento, setErroCarregamento] = useState<string | null>(null);
 
     // Notificações temporárias, ainda sem integração com o backend
     const [notificacoes] = useState<Notificacao[]>(
@@ -144,7 +137,7 @@ export default function HomeAlunoPage() {
                 const parsed = JSON.parse(rawUser);
 
                 return {
-                    nome: parsed.nome || 'Estudante',
+                    nome: parsed.nome || 'João Silva',
                     role:
                         parsed.tipo === 'TUTOR'
                             ? 'Tutor'
@@ -158,14 +151,14 @@ export default function HomeAlunoPage() {
         }
 
         return {
-            nome: 'Estudante',
+            nome: 'João Silva',
             role: 'Estudante',
             fotoPerfilUrl: undefined,
         };
     }, []);
 
     const primeiroNome =
-        usuarioLogado.nome.trim().split(' ')[0] || 'Estudante';
+        usuarioLogado.nome.trim().split(' ')[0] || 'João';
 
     const mostrarSnackbar = (
         message: string,
@@ -181,6 +174,7 @@ export default function HomeAlunoPage() {
     // Busca as turmas reais do aluno na API
     const carregarTurmas = useCallback(async () => {
         setCarregando(true);
+        setErroCarregamento(null);
 
         try {
             const inscricoes =
@@ -191,10 +185,9 @@ export default function HomeAlunoPage() {
 
             setTurmas(turmasMapeadas);
         } catch (erro) {
-            mostrarSnackbar(
-                obterMensagemErro(erro),
-                'error',
-            );
+            const mensagem = obterMensagemErro(erro);
+            setErroCarregamento(mensagem);
+            mostrarSnackbar(mensagem, 'error');
         } finally {
             setCarregando(false);
         }
@@ -205,6 +198,7 @@ export default function HomeAlunoPage() {
     }, [carregarTurmas]);
 
     // Entrada real em uma turma usando o código de convite
+
     const handleEntrarComCodigo = async (
         codigo: string,
     ): Promise<void> => {
@@ -222,15 +216,16 @@ export default function HomeAlunoPage() {
             const inscricao =
                 await inscricaoService.entrarEmTurma(codigoLimpo);
 
-            const novaTurma =
-                mapearInscricaoParaTurma(inscricao);
+            const novaTurma = mapearInscricaoParaTurma(inscricao);
 
-            setTurmas((turmasAtuais) => [
-                novaTurma,
-                ...turmasAtuais.filter(
+            // Atualiza a interface com a inscrição retornada pela API.
+            setTurmas((atuais) => {
+                const semDuplicatas = atuais.filter(
                     (turma) => turma.id !== novaTurma.id,
-                ),
-            ]);
+                );
+
+                return [novaTurma, ...semDuplicatas];
+            });
 
             setModalEntrarOpen(false);
 
@@ -238,13 +233,28 @@ export default function HomeAlunoPage() {
                 `Você entrou na turma ${novaTurma.nome}!`,
                 'success',
             );
+
+            // Sincroniza a listagem com os dados mais recentes do backend.
+            try {
+                const inscricoes =
+                    await inscricaoService.listarMinhasTurmas();
+
+                setTurmas(
+                    inscricoes.map(mapearInscricaoParaTurma),
+                );
+            } catch (erroAtualizacao) {
+                // O ingresso já foi confirmado. Não informe que ele falhou
+                // apenas porque a atualização posterior da lista falhou.
+                console.error(
+                    'Não foi possível atualizar a lista de turmas:',
+                    erroAtualizacao,
+                );
+            }
         } catch (erro) {
-            mostrarSnackbar(
-                obterMensagemErro(erro),
-                'error',
-            );
+            mostrarSnackbar(obterMensagemErro(erro), 'error');
         }
     };
+
 
     // O backend informado ainda não possui endpoint de entrada por link.
     const handleEntrarComLink = (_link: string) => {
@@ -313,25 +323,93 @@ export default function HomeAlunoPage() {
                     {/* MINHAS TURMAS */}
                     {activeTab === 'turmas' && (
                         carregando ? (
-                            <Stack
-                                alignItems="center"
-                                justifyContent="center"
-                                spacing={2}
-                                sx={{ py: 10 }}
-                            >
-                                <CircularProgress
-                                    sx={{ color: '#056AB5' }}
+                            <Stack spacing={3}>
+                                {/* Saudação do aluno */}
+                                <SaudacaoUsuario
+                                    nome={primeiroNome}
                                 />
 
-                                <Typography
+                                {/* Título */}
+                                <Box
                                     sx={{
-                                        color: '#64748B',
-                                        fontFamily:
-                                            'Poppins, sans-serif',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
                                     }}
                                 >
-                                    Carregando suas turmas...
-                                </Typography>
+                                    <Typography
+                                        variant="h6"
+                                        component="h2"
+                                        sx={{
+                                            color: '#475569',
+                                            fontWeight: 600,
+                                            fontSize: {
+                                                xs: '1rem',
+                                                sm: '1.1rem',
+                                            },
+                                            fontFamily:
+                                                'Poppins, sans-serif',
+                                        }}
+                                    >
+                                        Minhas turmas
+                                    </Typography>
+                                </Box>
+
+                                <Stack
+                                    alignItems="center"
+                                    justifyContent="center"
+                                    spacing={2}
+                                    sx={{ py: 8 }}
+                                >
+                                    <CircularProgress
+                                        sx={{ color: '#056AB5' }}
+                                    />
+
+                                    <Typography
+                                        sx={{
+                                            color: '#64748B',
+                                            fontFamily:
+                                                'Poppins, sans-serif',
+                                        }}
+                                    >
+                                        Carregando suas turmas...
+                                    </Typography>
+                                </Stack>
+                            </Stack>
+                        ) : erroCarregamento && turmas.length === 0 ? (
+                            <Stack spacing={3}>
+                                <SaudacaoUsuario
+                                    nome={primeiroNome}
+                                />
+
+                                <Box
+                                    sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                    }}
+                                >
+                                    <Typography
+                                        variant="h6"
+                                        component="h2"
+                                        sx={{
+                                            color: '#475569',
+                                            fontWeight: 600,
+                                            fontSize: {
+                                                xs: '1rem',
+                                                sm: '1.1rem',
+                                            },
+                                            fontFamily:
+                                                'Poppins, sans-serif',
+                                        }}
+                                    >
+                                        Minhas turmas
+                                    </Typography>
+                                </Box>
+
+                                <Alert severity="error">
+                                    {erroCarregamento}
+                                </Alert>
                             </Stack>
                         ) : turmas.length === 0 ? (
                             <PrimeiroAcessoView
@@ -501,37 +579,35 @@ export default function HomeAlunoPage() {
             </Box>
 
             {/* Botão flutuante para adicionar turma */}
-            {activeTab === 'turmas' &&
-                !carregando &&
-                turmas.length > 0 && (
-                    <Fab
-                        color="secondary"
-                        aria-label="Adicionar turma"
-                        onClick={() =>
-                            setModalEntrarOpen(true)
-                        }
+            {activeTab === 'turmas' && (
+                <Fab
+                    color="secondary"
+                    aria-label="Adicionar turma"
+                    onClick={() =>
+                        setModalEntrarOpen(true)
+                    }
+                    sx={{
+                        position: 'fixed',
+                        bottom: { xs: 24, sm: 32 },
+                        right: { xs: 20, sm: 32 },
+                        width: 58,
+                        height: 58,
+                        backgroundColor: '#FC5020',
+                        boxShadow:
+                            '0 8px 24px rgba(252, 80, 32, 0.38)',
+                        '&:hover': {
+                            backgroundColor: '#D93D13',
+                        },
+                    }}
+                >
+                    <AddRoundedIcon
                         sx={{
-                            position: 'fixed',
-                            bottom: { xs: 24, sm: 32 },
-                            right: { xs: 20, sm: 32 },
-                            width: 58,
-                            height: 58,
-                            backgroundColor: '#FC5020',
-                            boxShadow:
-                                '0 8px 24px rgba(252, 80, 32, 0.38)',
-                            '&:hover': {
-                                backgroundColor: '#D93D13',
-                            },
+                            fontSize: 32,
+                            color: '#FFFFFF',
                         }}
-                    >
-                        <AddRoundedIcon
-                            sx={{
-                                fontSize: 32,
-                                color: '#FFFFFF',
-                            }}
-                        />
-                    </Fab>
-                )}
+                    />
+                </Fab>
+            )}
 
             {/* Modal de entrada em sala */}
             <EntrarSalaModal
