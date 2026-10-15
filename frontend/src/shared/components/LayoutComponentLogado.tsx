@@ -87,7 +87,7 @@ export default function LayoutComponentLogado() {
   const menuItems = isTutor
     ? [
         { label: 'Início', path: '/home-tutor' },
-        { label: 'Minhas Turmas', path: '/turmas' },
+        { label: 'Minhas Turmas', path: '/home-tutor' },
         { label: 'Modelos', path: '/modelos' },
         { label: 'Ajuda', path: '/ajuda' },
       ]
@@ -100,7 +100,7 @@ export default function LayoutComponentLogado() {
   // 2. Itens do Drawer Lateral adaptados ao papel
   const drawerItems = isTutor
     ? [
-        { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
+        { label: 'Minhas turmas', path: '/home-tutor', icon: <HomeOutlinedIcon /> },
         { label: 'Modelos de Avaliações', path: '/modelos', icon: <CheckBoxOutlinedIcon /> },
         { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
         { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
