@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import Header from "../../../shared/components/AppScreenHeader";
+// O Header antigo foi removido
 import { Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, Link } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import MenuIcon from "@mui/icons-material/Menu";
@@ -12,11 +12,21 @@ import { turmaService } from "../services/turmaService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
 import { listarSessoesPorProblema, type Sessao } from "../services/sessaoService";
+import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
+
+const ABAS = [
+    { rotulo: 'Geral', caminho: '' },
+    { rotulo: 'Problemas', caminho: '/problemas' },
+    { rotulo: 'Sessões', caminho: '/sessoes' },
+    { rotulo: 'Sessão Atual', caminho: '/sessao-atual' },
+    { rotulo: 'Turma', caminho: '/turma' },
+];
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
     const currentTurmaId = turmaId;
+    const base = `/turmas/${turmaId}`;
 
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
@@ -91,7 +101,6 @@ export default function ProblemasPage() {
         setCriando(true);
 
         try {
-            // Garante o formato seguro YYYY-MM-DD extraindo apenas os 10 primeiros caracteres, 
             const formatacaoSeguraInicio = dataInicio.substring(0, 10);
             const formatacaoSeguraFim = dataFim.substring(0, 10);
 
@@ -113,7 +122,8 @@ export default function ProblemasPage() {
     }
 
     const handleViewDetails = (id: string) => {
-        navigate(`/problemas/${id}`);
+        // Agora navegando com o turmaId na URL
+        navigate(`/turmas/${currentTurmaId}/problemas/${id}`);
     }
 
     useEffect(() => {
@@ -123,7 +133,6 @@ export default function ProblemasPage() {
                 return;
             }
             try {
-                // 1. Busca os problemas e os detalhes da turma
                 const [dadosProblemas, dadosTurma] = await Promise.all([
                     buscarProblemasPorTurma(currentTurmaId),
                     turmaService.buscarPorId(currentTurmaId)
@@ -132,20 +141,15 @@ export default function ProblemasPage() {
                 setProblemas(dadosProblemas);
                 setNomeTurma(dadosTurma.nome);
 
-                // 2. Busca as sessões de todos os problemas simultaneamente
                 const sessoesPromises = dadosProblemas.map(async (p) => {
                     const sessoes = await listarSessoesPorProblema(p.id);
-
-                    // Prevenção: caso a API retorne um Page do Spring Boot, pegamos o .content. Se for Array, usamos direto.
                     const arraySessoes = Array.isArray(sessoes) ? sessoes : (sessoes as any).content || [];
-
                     const concluidas = arraySessoes.filter((s: Sessao) => s.status === 'CONCLUIDA').length;
                     return { problemaId: p.id, totais: arraySessoes.length, concluidas };
                 });
 
                 const resultadosSessoes = await Promise.all(sessoesPromises);
 
-                // 3. Monta o dicionário e atualiza o estado
                 const mapaContagem: Record<string, { concluidas: number, totais: number }> = {};
                 resultadosSessoes.forEach(res => {
                     mapaContagem[res.problemaId] = { concluidas: res.concluidas, totais: res.totais };
@@ -162,11 +166,7 @@ export default function ProblemasPage() {
     }, [currentTurmaId]);
 
     return (
-        <Box
-            sx={{
-                minHeight: "100vh"
-            }}
-        >
+        <Box sx={{ minHeight: "100vh" }}>
             <Box
                 sx={{
                     display: 'flex',
@@ -182,12 +182,26 @@ export default function ProblemasPage() {
                 </IconButton>
             </Box>
 
-            <Stack sx={{ maxWidth: "450px", margin: "0 auto", padding: "1rem", justifyContent: "center", alignItems: "center" }}>
+            <Stack sx={{ maxWidth: "700px", margin: "0 auto", padding: "1rem", justifyContent: "center", alignItems: "center" }}>
 
-                {/* Nome da turma integrado no Header */}
-                <Stack sx={{ width: "100%", justifyContent: "left" }}>
-                    <Header title={nomeTurma || "Carregando..."} onBack={() => navigate(-1)} />
-                </Stack>
+                {/* Novo Header em formato de Abas */}
+                <Box sx={{ width: "100%", mb: 3 }}>
+                    <div className="titulo-linha" style={{ margin: 0 }}>
+                        <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
+                        <nav className="abas" aria-label="Seções da turma">
+                            {ABAS.map((aba) => (
+                                <Link
+                                    key={aba.rotulo}
+                                    to={`${base}${aba.caminho}`}
+                                    className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
+                                    aria-current={aba.caminho === '/problemas' ? 'page' : undefined}
+                                >
+                                    {aba.rotulo}
+                                </Link>
+                            ))}
+                        </nav>
+                    </div>
+                </Box>
 
                 <Button
                     id="create-problem-button"
@@ -196,39 +210,20 @@ export default function ProblemasPage() {
                     color={"primary"}
                     startIcon={<AddIcon />}
                     onClick={() => setProblemaCriacao(true)}
-                    sx={{ maxWidth: "360px" }}
+                    sx={{ maxWidth: "450px" }}
                 >
-                    <Typography
-                        sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 14, color: "white" }}
-                    >
+                    <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 14, color: "white" }}>
                         Criar novo problema
                     </Typography>
                 </Button>
 
-
-                <Stack direction="row" sx={{ width: "100%", maxWidth: "sm", justifyContent: "space-between", alignItems: "center", mt: 2 }}>
-
+                <Stack direction="row" sx={{ width: "100%", maxWidth: "450px", justifyContent: "space-between", alignItems: "center", mt: 2 }}>
                     <Stack direction="row" sx={{ justifyContent: "left", alignItems: "center" }}>
-
-                        <CalendarMonthIcon />
-
-                        <Typography
-                            sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}
-                        >
+                        <CalendarMonthIcon sx={{ mr: 1 }} />
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}>
                             Todos os problemas
                         </Typography>
                     </Stack>
-
-                    {/* TODO: Implementar filtro de problemas
-                    <IconButton
-                        id="filter-button"
-                        onClick={() => {  }}
-                        color="primary"
-                    >
-                        <FilterAltIcon />
-                    </IconButton>
-                    */}
-
                 </Stack>
 
 
