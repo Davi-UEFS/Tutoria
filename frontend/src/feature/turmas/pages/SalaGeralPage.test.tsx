@@ -20,6 +20,31 @@ function renderPagina() {
 }
 
 describe('SalaGeralPage configurações da turma', () => {
+  it('não exibe métricas fictícias e informa que o conteúdo será adicionado depois', async () => {
+    server.use(
+      http.get(`${API_BASE}/api/turmas/123`, () =>
+        HttpResponse.json({
+          id: '123',
+          nome: 'Turma de teste',
+          dataInicioPeriodo: '2026-01-01',
+          ativa: true,
+          codigoConvite: null,
+        })
+      )
+    );
+
+    renderPagina();
+    await screen.findByRole('heading', { name: 'Turma de teste' });
+
+    expect(screen.getByRole('region', { name: 'Conteúdo futuro da sala' })).toHaveTextContent(
+      'Indicadores, gráficos de evolução e distribuição de desempenho serão adicionados posteriormente.'
+    );
+    expect(screen.queryByText('8,4')).not.toBeInTheDocument();
+    expect(screen.queryByText('96%')).not.toBeInTheDocument();
+    expect(screen.queryByText('12')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /gerar relatório/i })).not.toBeInTheDocument();
+  });
+
   it('exibe ações para editar e excluir a turma', async () => {
     server.use(
       http.get(`${API_BASE}/api/turmas/123`, () =>

@@ -134,7 +134,7 @@ export const HomeTutorPage: React.FC = () => {
                   color: '#0066B3',
                   mb: 2,
                   fontWeight: 'bold',
-                  fontSize: { xs: '2rem', sm: '3rem' },
+                  fontSize: { xs: '1.5rem', sm: '2.5rem' },
                   lineHeight: 1.2,
                 }}
               >

@@ -1,5 +1,4 @@
-// Dados da tela "Sala Geral" do professor.
-// `TurmaSala` vem do back (TurmaResponseDTO). `MetricasSala` ainda é mock (ver services/salaGeralService.ts).
+// Dados reais da tela "Sala Geral" do professor, carregados de TurmaResponseDTO.
 
 export interface TurmaSala {
   id: string;
@@ -12,27 +11,26 @@ export interface TurmaSala {
 }
 
 export interface PontoEvolucao {
-  rotulo: string; // ex.: "P1"
-  nota: number;   // ex.: 8.1
+  rotulo: string;
+  nota: number;
 }
 
 export interface MetricasSala {
   mediaTurma: number;
-  presenca: number; // 0 a 100
+  presenca: number;
   sessoesConcluidas: number;
   evolucao: {
-    ordemProblemas: string[]; // ex.: ["P1", "P2", "P3"]
-    pontos: PontoEvolucao[];  // só os problemas que já têm nota
+    ordemProblemas: string[];
+    pontos: PontoEvolucao[];
   };
   distribuicao: {
     totalAlunos: number;
-    altaQtd: number;  // nota >= 8,5
-    mediaQtd: number; // 7,0 a 8,4
-    baixaQtd: number; // < 7,0
+    altaQtd: number;
+    mediaQtd: number;
+    baixaQtd: number;
   };
 }
 
 export interface SalaGeralData {
   turma: TurmaSala;
-  metricas: MetricasSala;
 }

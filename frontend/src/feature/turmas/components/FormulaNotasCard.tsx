@@ -1,5 +1,7 @@
 import React from 'react';
-import { Box, Divider, MenuItem, TextField, Typography } from '@mui/material';
+import { Box, Divider, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import { textFieldSx } from './textFieldSx';
 
 export interface CriterioOption {
@@ -52,6 +54,65 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
     onModeloBaseChange(idSelecionado, encontrado);
   };
 
+  const renderCampoPeso = (chave: string, rotulo: string, valor: number) => {
+    const atualizarPeso = (novoPeso: number) => {
+      onPesoChange(chave, Math.min(100, Math.max(0, novoPeso)));
+    };
+
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <TextField
+          size="small"
+          type="number"
+          value={valor}
+          onChange={(e) => {
+            const valorDigitado = e.target.value;
+            if (valorDigitado === '') {
+              onPesoChange(chave, 0);
+              return;
+            }
+            const novoPeso = Number(valorDigitado);
+            if (Number.isFinite(novoPeso) && novoPeso >= 0 && novoPeso <= 100) {
+              onPesoChange(chave, novoPeso);
+            }
+          }}
+          slotProps={{
+            htmlInput: {
+              min: 0,
+              max: 100,
+              step: 'any',
+              'aria-label': `Peso ${rotulo}`,
+            },
+          }}
+          sx={[textFieldSx, { width: '70px', bgcolor: '#F7FAFC' }]}
+        />
+        <Stack sx={{ height: 40, justifyContent: 'center' }}>
+          <IconButton
+            size="small"
+            aria-label={`Aumentar peso ${rotulo}`}
+            disabled={valor >= 100}
+            onClick={() => atualizarPeso(valor + 1)}
+            sx={{ p: 0, height: 20 }}
+          >
+            <ArrowDropUpIcon />
+          </IconButton>
+          <IconButton
+            size="small"
+            aria-label={`Diminuir peso ${rotulo}`}
+            disabled={valor <= 0}
+            onClick={() => atualizarPeso(valor - 1)}
+            sx={{ p: 0, height: 20 }}
+          >
+            <ArrowDropDownIcon />
+          </IconButton>
+        </Stack>
+        <Typography variant="body2" color="text.secondary">
+          %
+        </Typography>
+      </Box>
+    );
+  };
+
   return (
     <>
       <Box sx={{ mb: 3 }}>
@@ -98,18 +159,7 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
                 {criterio.descricao}
               </Typography>
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <TextField
-                size="small"
-                type="number"
-                value={pesos[criterio.id] ?? criterio.pesoPadrao}
-                onChange={(e) => onPesoChange(criterio.id, Number(e.target.value))}
-                sx={[textFieldSx, { width: '70px', bgcolor: '#F7FAFC' }]}
-              />
-              <Typography variant="body2" color="text.secondary">
-                %
-              </Typography>
-            </Box>
+            {renderCampoPeso(criterio.id, criterio.nome, pesos[criterio.id] ?? criterio.pesoPadrao)}
           </Box>
         ))
       ) : (
@@ -126,18 +176,7 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
             <Typography variant="body1" sx={{ fontWeight: 600, color: '#1B2A4A' }}>
               {item.label}
             </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <TextField
-                size="small"
-                type="number"
-                value={pesos[item.key] ?? 0}
-                onChange={(e) => onPesoChange(item.key, Number(e.target.value))}
-                sx={[textFieldSx, { width: '70px', bgcolor: '#F7FAFC' }]}
-              />
-              <Typography variant="body2" color="text.secondary">
-                %
-              </Typography>
-            </Box>
+            {renderCampoPeso(item.key, item.label, pesos[item.key] ?? 0)}
           </Box>
         ))
       )}

@@ -3,12 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Stack, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CodigoConvite from '../components/CodigoConvite';
-import DistribuicaoDesempenhoCard from '../components/DistribuicaoDesempenhoCard';
-import EvolucaoPorProblemaCard from '../components/EvolucaoPorProblemaCard';
-import { IconBook, IconGraduationCap, IconSettings, IconTrendingUp } from '../components/icons';
+import { IconGraduationCap, IconSettings } from '../components/icons';
 import { useSalaGeral } from '../hooks/useSalaGeral';
 import { turmaService } from '../services/turmaService';
-import { formatarNota } from '../utils/formatar';
 import './SalaGeralPage.css';
 
 // TODO: ajustar os caminhos das outras abas quando as telas existirem.
@@ -79,28 +76,11 @@ export default function SalaGeralPage() {
               </div>
             </section>
 
-            <section className="stats" aria-label="Indicadores da turma">
-              <article className="stat">
-                <IconTrendingUp className="stat__icone" width={16} height={16} />
-                <strong className="stat__valor">{formatarNota(data.metricas.mediaTurma)}</strong>
-                <span className="stat__rotulo">Média turma</span>
-              </article>
-              <article className="stat">
-                <strong className="stat__valor">{data.metricas.presenca}%</strong>
-                <span className="stat__rotulo">Presença</span>
-              </article>
-              <article className="stat">
-                <strong className="stat__valor">{data.metricas.sessoesConcluidas}</strong>
-                <span className="stat__rotulo">Sessões concluídas</span>
-              </article>
-            </section>
-
-            <section className="paineis">
-              <EvolucaoPorProblemaCard
-                ordemProblemas={data.metricas.evolucao.ordemProblemas}
-                pontos={data.metricas.evolucao.pontos}
-              />
-              <DistribuicaoDesempenhoCard distribuicao={data.metricas.distribuicao} />
+            <section className="sala__placeholder" aria-label="Conteúdo futuro da sala">
+              <h2 className="sala__placeholder-titulo">Conteúdo da turma</h2>
+              <p className="sala__placeholder-texto">
+                Indicadores, gráficos de evolução e distribuição de desempenho serão adicionados posteriormente.
+              </p>
             </section>
 
             <div className="acoes">
@@ -111,11 +91,6 @@ export default function SalaGeralPage() {
               >
                 <IconSettings width={17} height={17} />
                 Configurações
-              </button>
-              {/* TODO: ligar à geração de relatório */}
-              <button type="button" className="acoes__relatorio">
-                <IconBook width={18} height={18} />
-                Gerar Relatório
               </button>
             </div>
 
@@ -129,14 +104,15 @@ export default function SalaGeralPage() {
               <DialogTitle id="configuracoes-turma-titulo">Configurações da turma</DialogTitle>
               <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
                 <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
-                    <Stack spacing={0.3}>
+                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                    <Stack spacing={0.3} sx={{ flex: '1 1 180px', minWidth: 0 }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Editar turma</Typography>
                       <Typography variant="caption" color="textSecondary">Alterar os dados cadastrados da turma.</Typography>
                     </Stack>
                     <Button
                       variant="outlined"
                       size="small"
+                      sx={{ width: 100, minWidth: 100, height: 36, flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto' }}
                       onClick={() => navigate(`${base}/editar`)}
                     >
                       Editar
@@ -144,8 +120,8 @@ export default function SalaGeralPage() {
                   </CardContent>
                 </Card>
                 <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
-                    <Stack spacing={0.3}>
+                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                    <Stack spacing={0.3} sx={{ flex: '1 1 180px', minWidth: 0 }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Excluir turma</Typography>
                       <Typography variant="caption" color="textSecondary">Arquivar a turma e impedir novos acessos.</Typography>
                     </Stack>
@@ -154,6 +130,7 @@ export default function SalaGeralPage() {
                       variant="contained"
                       size="small"
                       startIcon={<DeleteIcon />}
+                      sx={{ width: 100, minWidth: 100, height: 36, flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto' }}
                       onClick={() => {
                         setConfiguracoesAbertas(false);
                         setConfirmarArquivamento(true);

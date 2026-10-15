@@ -236,52 +236,26 @@
 
 /* ---------- Indicadores ---------- */
 
-.stats {
+.sala__placeholder {
   margin-top: 30px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  padding: 36px 24px;
+  border: 1px dashed var(--borda);
+  border-radius: 18px;
+  background: #fff;
+  text-align: center;
 }
 
-.stat {
-  min-height: 121px;
-  padding: 18px 26px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  border-radius: 20px;
-  background: #eef3fd;
-}
-
-.stat__icone {
-  margin-bottom: 4px;
-  color: #0e7c66;
-}
-
-.stat__valor {
-  color: var(--azul);
-  font-size: 42px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.stat__rotulo {
-  margin-top: 4px;
+.sala__placeholder-titulo {
+  margin: 0;
   color: var(--azul-escuro);
-  font-size: 11.5px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 
-/* ---------- Cards ---------- */
-
-.paineis {
-  margin-top: 30px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 32px;
+.sala__placeholder-texto {
+  margin: 8px 0 0;
+  color: var(--cinza);
+  font-size: 14px;
 }
 
 .card {
@@ -493,13 +467,6 @@
     flex-wrap: wrap;
   }
 
-  .stat {
-    padding: 16px 18px;
-  }
-
-  .stat__valor {
-    font-size: 34px;
-  }
 }
 
 /* Mobile (ex.: 360 x 640). 599px acompanha o breakpoint "sm" do MUI usado no layout */
@@ -581,35 +548,6 @@
     white-space: normal;
   }
 
-  /* indicadores: 3 colunas compactas */
-  .stats {
-    margin-top: 20px;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .stat {
-    min-height: 96px;
-    padding: 12px;
-    border-radius: 16px;
-  }
-
-  .stat__icone {
-    width: 14px;
-    height: 14px;
-    margin-bottom: 2px;
-  }
-
-  .stat__valor {
-    font-size: 26px;
-  }
-
-  .stat__rotulo {
-    font-size: 9.5px;
-    line-height: 1.3;
-    letter-spacing: 0.02em;
-  }
-
   /* cards empilhados em largura total */
   .paineis {
     margin-top: 20px;
@@ -650,12 +588,6 @@
     gap: 8px;
   }
 
-  .acoes__relatorio {
-    width: 100%;
-    height: 46px;
-    justify-content: center;
-  }
-
   .acoes__config {
     justify-content: center;
     height: 44px;
@@ -672,11 +604,4 @@
     font-size: 21px;
   }
 
-  .stat__valor {
-    font-size: 22px;
-  }
-
-  .stat__rotulo {
-    font-size: 9px;
-  }
 }

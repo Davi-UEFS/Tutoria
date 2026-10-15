@@ -61,4 +61,26 @@ describe('FormulaNotasCard', () => {
 
     expect(onPesoChangeMock).toHaveBeenCalledWith('assiduidade', 50);
   });
+
+  it('bloqueia pesos fora do intervalo, preserva decimais e oferece setas de um em um', () => {
+    const onPesoChangeMock = vi.fn();
+    render(<FormulaNotasCard {...defaultProps} onPesoChange={onPesoChangeMock} />);
+
+    const inputPeso = screen.getByRole('spinbutton', { name: 'Peso Assiduidade' });
+    expect(inputPeso).toHaveAttribute('min', '0');
+    expect(inputPeso).toHaveAttribute('max', '100');
+    expect(inputPeso).toHaveAttribute('step', 'any');
+
+    fireEvent.change(inputPeso, { target: { value: '-1' } });
+    fireEvent.change(inputPeso, { target: { value: '101' } });
+    expect(onPesoChangeMock).not.toHaveBeenCalled();
+
+    fireEvent.change(inputPeso, { target: { value: '12.5' } });
+    expect(onPesoChangeMock).toHaveBeenCalledWith('assiduidade', 12.5);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar peso Assiduidade' }));
+    expect(onPesoChangeMock).toHaveBeenLastCalledWith('assiduidade', 61);
+    fireEvent.click(screen.getByRole('button', { name: 'Diminuir peso Assiduidade' }));
+    expect(onPesoChangeMock).toHaveBeenLastCalledWith('assiduidade', 59);
+  });
 });
