@@ -9,20 +9,15 @@ import {
   Switch,
   Divider,
   TextField,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Snackbar,
   Alert,
   CircularProgress,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FormulaNotasCard } from '../components/FormulaNotasCard';
 import type { ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
-import { ProblemaCard } from '../components/ProblemaCard';
-import type { Problema } from '../components/ProblemaCard';
+
+
 import { textFieldSx } from '../components/textFieldSx';
 import { turmaService, TurmaApiError } from '../services/turmaService';
 // ... (demais imports que você já tem)
@@ -66,14 +61,7 @@ export const CriarTurmaPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // 2. Estados: Problemas
-  const [problemas, setProblemas] = useState<Problema[]>([]);
-  const [dialogProblemaAberto, setDialogProblemaAberto] = useState(false);
-  const [novoProblema, setNovoProblema] = useState({
-    nome: '',
-    inicio: '',
-    fim: '',
-  });
+
 
   // 3. Estados: Fórmula de Notas / Pesos (DTO exige: pesoTutor, pesoAutovaliacao, pesoAvaliacaoPares)
   const [modeloBase, setModeloBase] = useState('');
@@ -141,15 +129,15 @@ export const CriarTurmaPage: React.FC = () => {
     0
   );
 
-  // Manipulação de Problemas
-  const handleAbrirDialogProblema = () => {
-    setNovoProblema({ nome: '', inicio: '', fim: '' });
-    setDialogProblemaAberto(true);
-  };
+  // // Manipulação de Problemas
+  // const handleAbrirDialogProblema = () => {
+  //   setNovoProblema({ nome: '', inicio: '', fim: '' });
+  //   setDialogProblemaAberto(true);
+  // };
 
-  const handleFecharDialogProblema = () => {
-    setDialogProblemaAberto(false);
-  };
+  // const handleFecharDialogProblema = () => {
+  //   setDialogProblemaAberto(false);
+  // };
 
   // Manipulação de Modelo Base e Pesos
   const handleModeloBaseChange = (modeloId: string, modeloSelecionado?: ModeloOption) => {
@@ -168,29 +156,29 @@ export const CriarTurmaPage: React.FC = () => {
     }
   };
 
-  const handleAdicionarProblema = () => {
-    if (!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim) {
-      return;
-    }
+  // const handleAdicionarProblema = () => {
+  //   if (!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim) {
+  //     return;
+  //   }
 
-    setProblemas((problemasAtuais) => [
-      ...problemasAtuais,
-      { id: Date.now(), ...novoProblema, nome: novoProblema.nome.trim() },
-    ]);
-    handleFecharDialogProblema();
-  };
+  //   setProblemas((problemasAtuais) => [
+  //     ...problemasAtuais,
+  //     { id: Date.now(), ...novoProblema, nome: novoProblema.nome.trim() },
+  //   ]);
+  //   handleFecharDialogProblema();
+  // };
 
-  const handleRemoveProblema = (id: number) => {
-    setProblemas(problemas.filter((p) => p.id !== id));
-  };
+  // const handleRemoveProblema = (id: number) => {
+  //   setProblemas(problemas.filter((p) => p.id !== id));
+  // };
 
-  const handleAlterarProblema = (id: number, campo: 'inicio' | 'fim', valor: string) => {
-    setProblemas((problemasAtuais) =>
-      problemasAtuais.map((problema) =>
-        problema.id === id ? { ...problema, [campo]: valor } : problema
-      )
-    );
-  };
+  // const handleAlterarProblema = (id: number, campo: 'inicio' | 'fim', valor: string) => {
+  //   setProblemas((problemasAtuais) =>
+  //     problemasAtuais.map((problema) =>
+  //       problema.id === id ? { ...problema, [campo]: valor } : problema
+  //     )
+  //   );
+  // };
 
   const handleAlterarPeso = (chave: string, valor: number) => {
     setPesos((pesosAtuais) => ({ ...pesosAtuais, [chave as PesoKey]: valor }));
@@ -415,10 +403,104 @@ export const CriarTurmaPage: React.FC = () => {
             </Grid>
           </Box>
 
-          
-         {/* ================= FÓRMULA DE NOTAS ================= */}
+          {/* ================= 02. PROBLEMAS TRABALHADOS =================
           <Box sx={{ mb: 4 }}>
-            <SectionHeader number={'02'} title="Fórmula de notas" />
+            <SectionHeader number="02" title="Problemas trabalhados" />
+
+            {problemas.map((problema) => (
+              <ProblemaCard
+                key={problema.id}
+                problema={problema}
+                podeRemover={problemas.length > 1}
+                onRemover={handleRemoveProblema}
+                onAlterar={handleAlterarProblema}
+              />
+            ))}
+
+            <Button
+              fullWidth
+              variant="outlined"
+              startIcon={<AddIcon />}
+              type="button"
+              onClick={handleAbrirDialogProblema}
+              sx={{
+                borderStyle: 'dashed',
+                borderWidth: '2px',
+                borderColor: '#0066B3',
+                color: '#0066B3',
+                py: 1.2,
+                borderRadius: 3,
+                textTransform: 'none',
+                fontWeight: 700,
+                '&:hover': {
+                  borderStyle: 'dashed',
+                  borderWidth: '2px',
+                  bgcolor: '#F0F7FF',
+                },
+              }}
+            >
+              Adicionar problema
+            </Button>
+
+            <Dialog
+              open={dialogProblemaAberto}
+              onClose={handleFecharDialogProblema}
+              fullWidth
+              maxWidth="sm"
+            >
+              <DialogTitle>Adicionar problema</DialogTitle>
+              <DialogContent>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+                  <TextField
+                    autoFocus
+                    fullWidth
+                    label="Nome do problema"
+                    value={novoProblema.nome}
+                    onChange={(e) =>
+                      setNovoProblema((atual) => ({ ...atual, nome: e.target.value }))
+                    }
+                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                  />
+                  <TextField
+                    fullWidth
+                    type="date"
+                    label="Data de início"
+                    value={novoProblema.inicio}
+                    onChange={(e) =>
+                      setNovoProblema((atual) => ({ ...atual, inicio: e.target.value }))
+                    }
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                  />
+                  <TextField
+                    fullWidth
+                    type="date"
+                    label="Data de fim"
+                    value={novoProblema.fim}
+                    onChange={(e) =>
+                      setNovoProblema((atual) => ({ ...atual, fim: e.target.value }))
+                    }
+                    slotProps={{ inputLabel: { shrink: true } }}
+                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                  />
+                </Box>
+              </DialogContent>
+              <DialogActions sx={{ px: 3, pb: 2 }}>
+                <Button onClick={handleFecharDialogProblema}>Cancelar</Button>
+                <Button
+                  variant="contained"
+                  onClick={handleAdicionarProblema}
+                  disabled={!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim}
+                >
+                  Adicionar
+                </Button>
+              </DialogActions>
+            </Dialog>
+          </Box> */}
+
+         {/* ================= 03. FÓRMULA DE NOTAS ================= */}
+          <Box sx={{ mb: 4 }}>
+            <SectionHeader number="02" title="Fórmula de notas" />
 
             <FormulaNotasCard
               modeloBase={modeloBase}

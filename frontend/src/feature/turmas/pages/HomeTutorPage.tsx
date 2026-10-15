@@ -221,7 +221,7 @@ export const HomeTutorPage: React.FC = () => {
               >
                 Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{nomeProfessor}!</Box>
               </Typography>
-              <Typography variant="body1" sx={{ opacity: 0.9 }}>
+              <Typography variant="body1" sx={{ opacity: 0.9, display: { xs: 'none', sm: 'block' } }}>
                 Gerencie suas turmas de Aprendizagem Baseada em Problemas (PBL) e acompanhe o progresso de cada grupo.
               </Typography>
             </Box>
