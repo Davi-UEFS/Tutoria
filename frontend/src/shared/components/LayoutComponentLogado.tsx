@@ -20,6 +20,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 // Ícones MUI
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
+import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import AddIcon from '@mui/icons-material/Add';
@@ -106,6 +107,7 @@ export default function LayoutComponentLogado() {
       ]
     : [
         { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
+        { label: 'Desempenho', path: '/home', icon: <BarChartOutlinedIcon /> },
         { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
         { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
       ];
