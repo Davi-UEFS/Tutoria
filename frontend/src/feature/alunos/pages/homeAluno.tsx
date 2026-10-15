@@ -18,7 +18,6 @@ import EntrarSalaModal from '../components/EntrarSalaModal';
 import NotificacaoCard from '../components/NotificacaoCard';
 import PrimeiroAcessoView from '../components/PrimeiroAcessoView';
 import type { Turma, Notificacao } from '../types';
-import { PerfilPage } from '../../users/pages/PerfilPage';
 
 // Dados iniciais baseados na referência visual do Tutoria
 const TURMAS_INICIAIS: Turma[] = [
@@ -175,7 +174,13 @@ export default function HomeAlunoPage() {
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
                 activeTab={activeTab}
-                onSelectTab={(tab) => setActiveTab(tab)}
+                onSelectTab={(tab) => {
+                    if (tab === 'perfil') {
+                        window.location.href = '/perfil';
+                        return;
+                    }
+                    setActiveTab(tab);
+                }}
                 onAddTurma={() => setModalEntrarOpen(true)}
                 userName={usuarioLogado.nome}
                 userRole={usuarioLogado.role}
@@ -271,9 +276,6 @@ export default function HomeAlunoPage() {
                         </Stack>
                     )}
 
-                    {/* VISUALIZAÇÃO: PERFIL (Placeholder elegante) */}
-                    {activeTab === 'perfil' && (<PerfilPage />)}
-                    
                 </Container>
             </Box>
 
