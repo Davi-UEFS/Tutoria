@@ -56,8 +56,9 @@ export default function AppScreenHeader({
       </IconButton>
 
       <Typography
-        variant="h5"
-        sx={{ fontWeight: 800, color: 'primary.main', lineHeight: 1, fontFamily: 'Poppins, sans-serif', fontSize: 30 }}
+      //  variant="h5"
+      //   sx={{ fontWeight: 800, color: 'primary.main', lineHeight: 1, fontFamily: 'Poppins, sans-serif', fontSize: 30 }}
+        variant="h4" sx={{ fontWeight: 800, color: 'primary.main', mb: 0, lineHeight: 1, fontFamily: 'Poppins, sans-serif'}}
       >
         {title}
       </Typography>
