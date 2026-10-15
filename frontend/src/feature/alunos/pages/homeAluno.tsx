@@ -29,33 +29,6 @@ import type { Turma, Notificacao } from '../types';
 import { inscricaoService } from '../services/inscricaoService';
 import { mapearInscricaoParaTurma } from '../services/mapearInscricaoParaTurma';
 
-// As notificações ainda são demonstrativas, pois o controller informado
-// não possui endpoints para listar notificações.
-const NOTIFICACOES_INICIAIS: Notificacao[] = [
-    {
-        id: '1',
-        tipo: 'pendente',
-        badgeLabel: 'PENDENTE',
-        tempo: 'Há 15 min',
-        titulo: 'Autoavaliação Disponível · Sessão 03',
-        descricao:
-            'A sessão de acompanhamento foi concluída. Registre sua autoavaliação e avaliação por pares.',
-        acaoLabel: 'Avaliar agora',
-    },
-    {
-        id: '2',
-        tipo: 'nota',
-        badgeLabel: 'NOTA LANÇADA',
-        tempo: 'Hoje, 10:30',
-        titulo: 'Nota do Problema 1 Publicada',
-        descricao:
-            'Uma nova nota foi publicada. Consulte seu boletim e feedback.',
-        notaValor: '8,35 / 10',
-        acaoLabel: 'Ver boletim e feedback',
-    },
-];
-
-
 
 function obterMensagemErro(erro: unknown): string {
     if (
@@ -114,9 +87,7 @@ export default function HomeAlunoPage() {
     const [erroCarregamento, setErroCarregamento] = useState<string | null>(null);
 
     // Notificações temporárias, ainda sem integração com o backend
-    const [notificacoes] = useState<Notificacao[]>(
-        NOTIFICACOES_INICIAIS,
-    );
+    const [notificacoes] = useState<Notificacao[]>([]);
 
     const [snackbar, setSnackbar] = useState<{
         open: boolean;
@@ -488,16 +459,18 @@ export default function HomeAlunoPage() {
                             </Typography>
 
                             <Stack spacing={2.5}>
-                                {notificacoes.map(
-                                    (notificacao) => (
+                                {notificacoes.length === 0 ? (
+                                    <Typography sx={{ color: '#64748B', py: 3 }}>
+                                        Você não possui notificações
+                                    </Typography>
+                                ) : (
+                                    notificacoes.map((notificacao) => (
                                         <NotificacaoCard
                                             key={notificacao.id}
                                             notificacao={notificacao}
-                                            onAction={
-                                                handleNotificacaoAction
-                                            }
+                                            onAction={handleNotificacaoAction}
                                         />
-                                    ),
+                                    ))
                                 )}
                             </Stack>
                         </Stack>
