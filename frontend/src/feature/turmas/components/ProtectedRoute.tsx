@@ -7,25 +7,6 @@ interface ProtectedRouteProps {
   allowedRoles: Array<'tutor' | 'aluno' | 'admin'>;
 }
 
-const normalizeUserRole = (user: any): 'tutor' | 'aluno' | 'admin' => {
-  const rawRole = [
-    user?.tipo,
-    user?.papel,
-    user?.role,
-    user?.perfil,
-    user?.cargo,
-  ]
-    .filter(Boolean)
-    .map((value) => String(value).trim().toLowerCase())
-    .find(Boolean);
-
-  if (!rawRole) return 'aluno';
-
-  if (['admin', 'administrador', 'adm'].includes(rawRole)) return 'admin';
-  if (['tutor', 'professor', 'docente', 'mentor'].includes(rawRole)) return 'tutor';
-
-  return 'aluno';
-};
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
   const token = localStorage.getItem('@token');
