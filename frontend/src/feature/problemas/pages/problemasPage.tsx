@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 // O Header antigo foi removido
-import { Alert, Box, Button, IconButton, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
+import { Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import VerticalLogo from "../../../shared/components/VerticalLogo";
-import MenuIcon from "@mui/icons-material/Menu";
 import { ProblemaCard } from "../components/ProblemaCard";
 import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema } from "../services/problemasService";
 import { turmaService } from "../services/turmaService";
@@ -167,20 +165,6 @@ export default function ProblemasPage() {
 
     return (
         <Box sx={{ minHeight: "100vh" }}>
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '1rem 1.25rem',
-                    borderBottom: '1px solid #f0f0f0'
-                }}
-            >
-                <VerticalLogo height={28} width={130} />
-                <IconButton edge="end">
-                    <MenuIcon sx={{ color: '#004d80' }} />
-                </IconButton>
-            </Box>
 
             <Stack sx={{ maxWidth: "700px", margin: "0 auto", padding: "1rem", justifyContent: "center", alignItems: "center" }}>
 

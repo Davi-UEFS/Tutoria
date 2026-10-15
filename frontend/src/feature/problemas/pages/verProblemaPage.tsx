@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Box, Typography, Stack, IconButton, Button, CircularProgress } from "@mui/material";
-import MenuIcon from "@mui/icons-material/Menu";
+import { Box, Typography, Stack, Button, CircularProgress } from "@mui/material";
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../services/problemasService";
@@ -71,20 +69,6 @@ export const VerProblemaPage: React.FC = () => {
 
     return (
         <Box sx={{ minHeight: "100vh", backgroundColor: "#FFFFFF", fontFamily: "'Poppins', sans-serif" }}>
-            <Box
-                sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "1rem 1.25rem",
-                    borderBottom: "1px solid #f0f0f0"
-                }}
-            >
-                <VerticalLogo height={28} width={130} />
-                <IconButton edge="end">
-                    <MenuIcon sx={{ color: "#004d80" }} />
-                </IconButton>
-            </Box>
 
             <Stack sx={{ maxWidth: "700px", width: "100%", boxSizing: "border-box", margin: "0 auto", padding: "1rem", alignItems: "stretch" }}>
 
