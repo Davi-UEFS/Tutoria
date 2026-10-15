@@ -1,9 +1,13 @@
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Stack, Typography } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/Delete';
 import CodigoConvite from '../components/CodigoConvite';
 import DistribuicaoDesempenhoCard from '../components/DistribuicaoDesempenhoCard';
 import EvolucaoPorProblemaCard from '../components/EvolucaoPorProblemaCard';
 import { IconBook, IconGraduationCap, IconSettings, IconTrendingUp } from '../components/icons';
 import { useSalaGeral } from '../hooks/useSalaGeral';
+import { turmaService } from '../services/turmaService';
 import { formatarNota } from '../utils/formatar';
 import './SalaGeralPage.css';
 
@@ -19,6 +23,11 @@ const ABAS = [
 export default function SalaGeralPage() {
   const { turmaId } = useParams<{ turmaId: string }>();
   const { data, loading, erro } = useSalaGeral(turmaId);
+  const navigate = useNavigate();
+  const [configuracoesAbertas, setConfiguracoesAbertas] = useState(false);
+  const [confirmarArquivamento, setConfirmarArquivamento] = useState(false);
+  const [arquivando, setArquivando] = useState(false);
+  const [erroAcao, setErroAcao] = useState('');
   const base = `/turmas/${turmaId}`;
 
   return (
@@ -95,8 +104,11 @@ export default function SalaGeralPage() {
             </section>
 
             <div className="acoes">
-              {/* TODO: ligar à tela/modal de configurações da turma */}
-              <button type="button" className="acoes__config">
+              <button
+                type="button"
+                className="acoes__config"
+                onClick={() => setConfiguracoesAbertas(true)}
+              >
                 <IconSettings width={17} height={17} />
                 Configurações
               </button>
@@ -106,6 +118,96 @@ export default function SalaGeralPage() {
                 Gerar Relatório
               </button>
             </div>
+
+            <Dialog
+              open={configuracoesAbertas}
+              onClose={() => setConfiguracoesAbertas(false)}
+              fullWidth
+              maxWidth="sm"
+              aria-labelledby="configuracoes-turma-titulo"
+            >
+              <DialogTitle id="configuracoes-turma-titulo">Configurações da turma</DialogTitle>
+              <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
+                <Card variant="outlined" sx={{ borderRadius: 2 }}>
+                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                    <Stack spacing={0.3}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Editar turma</Typography>
+                      <Typography variant="caption" color="textSecondary">Alterar os dados cadastrados da turma.</Typography>
+                    </Stack>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      onClick={() => navigate(`${base}/editar`)}
+                    >
+                      Editar
+                    </Button>
+                  </CardContent>
+                </Card>
+                <Card variant="outlined" sx={{ borderRadius: 2 }}>
+                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                    <Stack spacing={0.3}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Excluir turma</Typography>
+                      <Typography variant="caption" color="textSecondary">Arquivar a turma e impedir novos acessos.</Typography>
+                    </Stack>
+                    <Button
+                      color="error"
+                      variant="contained"
+                      size="small"
+                      startIcon={<DeleteIcon />}
+                      onClick={() => {
+                        setConfiguracoesAbertas(false);
+                        setConfirmarArquivamento(true);
+                      }}
+                    >
+                      Excluir
+                    </Button>
+                  </CardContent>
+                </Card>
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setConfiguracoesAbertas(false)}>Fechar</Button>
+              </DialogActions>
+            </Dialog>
+
+            <Dialog
+              open={confirmarArquivamento}
+              onClose={() => !arquivando && setConfirmarArquivamento(false)}
+              aria-labelledby="confirmar-arquivamento-titulo"
+            >
+              <DialogTitle id="confirmar-arquivamento-titulo">Arquivar turma?</DialogTitle>
+              <DialogContent>
+                Esta turma será arquivada e não será possível recuperá-la. Deseja continuar?
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setConfirmarArquivamento(false)} disabled={arquivando}>
+                  Cancelar
+                </Button>
+                <Button
+                  color="error"
+                  variant="contained"
+                  disabled={arquivando}
+                  onClick={async () => {
+                    if (!turmaId) return;
+                    setArquivando(true);
+                    setErroAcao('');
+                    try {
+                      await turmaService.arquivarTurma(turmaId);
+                      navigate('/home-tutor');
+                    } catch (error) {
+                      setErroAcao(error instanceof Error ? error.message : 'Não foi possível arquivar a turma.');
+                    } finally {
+                      setArquivando(false);
+                    }
+                  }}
+                >
+                  {arquivando ? 'Arquivando…' : 'Arquivar turma'}
+                </Button>
+              </DialogActions>
+            </Dialog>
+
+            <Snackbar open={Boolean(erroAcao)} autoHideDuration={6000} onClose={() => setErroAcao('')}>
+              <Alert severity="error" onClose={() => setErroAcao('')}>{erroAcao}</Alert>
+            </Snackbar>
           </>
         )}
       </div>

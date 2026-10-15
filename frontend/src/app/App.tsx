@@ -57,6 +57,7 @@ export default function App() {
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
                     <Route path="/home-tutor" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
+                    <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                 </Route>
             </Route>

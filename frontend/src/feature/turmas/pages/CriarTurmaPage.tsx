@@ -18,7 +18,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { FormulaNotasCard } from '../components/FormulaNotasCard';
 import type { ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
 import { ProblemaCard } from '../components/ProblemaCard';
@@ -41,6 +41,10 @@ const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, ti
 
 export const CriarTurmaPage: React.FC = () => {
   const navigate = useNavigate();
+  const { turmaId } = useParams<{ turmaId: string }>();
+  const editando = Boolean(turmaId);
+  const [carregandoTurma, setCarregandoTurma] = useState(editando);
+  const [turmaCarregada, setTurmaCarregada] = useState(false);
   // Estado para os modelos buscados da API
   const [modelosDisponiveis, setModelosDisponiveis] = useState<ModeloOption[]>([]);
 
@@ -83,6 +87,53 @@ export const CriarTurmaPage: React.FC = () => {
   // 4. Estado: Autoavaliação e Avaliação por Pares
   const [autoavaliacao, setAutoavaliacao] = useState(true);
   const [avaliacaoPares, setAvaliacaoPares] = useState(true);
+  const [turmaAtiva, setTurmaAtiva] = useState(true);
+
+  useEffect(() => {
+    if (!turmaId) return;
+
+    let cancelado = false;
+    setCarregandoTurma(true);
+    turmaService.buscarPorId(turmaId)
+      .then((turma) => {
+        if (cancelado) return;
+        setNomeTurma(turma.nome);
+        setNomeDisciplina(turma.nomeDisciplina);
+        setCargaHoraria(String(turma.cargaHoraria));
+        setDataInicio(turma.dataInicioPeriodo);
+        setDataFim(turma.dataFimPeriodo);
+        const pesosRecebidos = [
+          turma.pesoTutor,
+          turma.pesoAutovaliacao,
+          turma.pesoAvaliacaoPares,
+        ];
+        const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
+          && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
+        const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
+        setPesos({
+          assiduidade: converterPeso(turma.pesoTutor),
+          discussao: converterPeso(turma.pesoAutovaliacao),
+          contribuicao: converterPeso(turma.pesoAvaliacaoPares),
+          progresso: 0,
+        });
+        setAutoavaliacao(turma.autoavaliacao);
+        setAvaliacaoPares(turma.avaliacaoPares);
+        setTurmaAtiva(turma.ativa);
+        setTurmaCarregada(true);
+      })
+      .catch((err: unknown) => {
+        if (!cancelado) {
+          setErrorMessage(err instanceof Error ? err.message : 'Não foi possível carregar a turma.');
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setCarregandoTurma(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [turmaId]);
 
   // Soma de pesos
   const somaPesos = Object.values(pesos).reduce(
@@ -186,8 +237,25 @@ export const CriarTurmaPage: React.FC = () => {
     };
 
     try {
-      await turmaService.criarTurma(payload);
-      navigate('/home-tutor');
+      if (editando && turmaId) {
+        await turmaService.atualizarTurma(turmaId, {
+          nome: payload.nome,
+          nomeDisciplina: payload.nomeDisciplina,
+          dataInicioPeriodo: payload.dataInicioPeriodo,
+          dataFimPeriodo: payload.dataFimPeriodo,
+          cargaHoraria: payload.cargaHoraria,
+          pesoTutor: payload.pesoTutor,
+          pesoAutovaliacao: payload.pesoAutovaliacao,
+          pesoAvaliacaoPares: payload.pesoAvaliacaoPares,
+          autoavaliacao: payload.autoavaliacao,
+          avaliacaoPares: payload.avaliacaoPares,
+          ativa: turmaAtiva,
+        });
+        navigate(`/turmas/${turmaId}`);
+      } else {
+        await turmaService.criarTurma(payload);
+        navigate('/home-tutor');
+      }
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Ocorreu um erro ao cadastrar a turma.');
       setFieldErrors(err instanceof TurmaApiError ? err.fieldErrors : {});
@@ -224,10 +292,20 @@ export const CriarTurmaPage: React.FC = () => {
           backgroundColor: '#FFFFFF',
         }}
       >
-        <AppScreenHeader title='Criar nova turma'/>
+        <AppScreenHeader title={editando ? 'Editar turma' : 'Criar nova turma'}/>
 
         <Divider sx={{ mb: 4, borderColor: '#E0E0E0' }} />
 
+        {carregandoTurma ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+            <CircularProgress aria-label="Carregando turma" />
+          </Box>
+        ) : editando && !turmaCarregada ? (
+          <Alert severity="error">
+            {errorMessage || 'Não foi possível carregar os dados da turma.'}
+            <Button onClick={() => navigate(-1)} sx={{ ml: 1 }}>Voltar</Button>
+          </Alert>
+        ) : (
         <form onSubmit={handleSubmit}>
           {/* ================= 01. DADOS DA TURMA ================= */}
           <Box sx={{ mb: 4 }}>
@@ -337,104 +415,10 @@ export const CriarTurmaPage: React.FC = () => {
             </Grid>
           </Box>
 
-          {/* ================= 02. PROBLEMAS TRABALHADOS ================= */}
+          
+         {/* ================= FÓRMULA DE NOTAS ================= */}
           <Box sx={{ mb: 4 }}>
-            <SectionHeader number="02" title="Problemas trabalhados" />
-
-            {problemas.map((problema) => (
-              <ProblemaCard
-                key={problema.id}
-                problema={problema}
-                podeRemover={problemas.length > 1}
-                onRemover={handleRemoveProblema}
-                onAlterar={handleAlterarProblema}
-              />
-            ))}
-
-            <Button
-              fullWidth
-              variant="outlined"
-              startIcon={<AddIcon />}
-              type="button"
-              onClick={handleAbrirDialogProblema}
-              sx={{
-                borderStyle: 'dashed',
-                borderWidth: '2px',
-                borderColor: '#0066B3',
-                color: '#0066B3',
-                py: 1.2,
-                borderRadius: 3,
-                textTransform: 'none',
-                fontWeight: 700,
-                '&:hover': {
-                  borderStyle: 'dashed',
-                  borderWidth: '2px',
-                  bgcolor: '#F0F7FF',
-                },
-              }}
-            >
-              Adicionar problema
-            </Button>
-
-            <Dialog
-              open={dialogProblemaAberto}
-              onClose={handleFecharDialogProblema}
-              fullWidth
-              maxWidth="sm"
-            >
-              <DialogTitle>Adicionar problema</DialogTitle>
-              <DialogContent>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-                  <TextField
-                    autoFocus
-                    fullWidth
-                    label="Nome do problema"
-                    value={novoProblema.nome}
-                    onChange={(e) =>
-                      setNovoProblema((atual) => ({ ...atual, nome: e.target.value }))
-                    }
-                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
-                  />
-                  <TextField
-                    fullWidth
-                    type="date"
-                    label="Data de início"
-                    value={novoProblema.inicio}
-                    onChange={(e) =>
-                      setNovoProblema((atual) => ({ ...atual, inicio: e.target.value }))
-                    }
-                    slotProps={{ inputLabel: { shrink: true } }}
-                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
-                  />
-                  <TextField
-                    fullWidth
-                    type="date"
-                    label="Data de fim"
-                    value={novoProblema.fim}
-                    onChange={(e) =>
-                      setNovoProblema((atual) => ({ ...atual, fim: e.target.value }))
-                    }
-                    slotProps={{ inputLabel: { shrink: true } }}
-                    sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
-                  />
-                </Box>
-              </DialogContent>
-              <DialogActions sx={{ px: 3, pb: 2 }}>
-                <Button onClick={handleFecharDialogProblema}>Cancelar</Button>
-                <Button
-                  variant="contained"
-                  onClick={handleAdicionarProblema}
-                  disabled={!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim}
-                >
-                  Adicionar
-                </Button>
-              </DialogActions>
-            </Dialog>
-          </Box>
-
-         {/* ================= 03. FÓRMULA DE NOTAS ================= */}
-          <Box sx={{ mb: 4 }}>
-            <SectionHeader number="03" title="Fórmula de notas" />
+            <SectionHeader number={'02'} title="Fórmula de notas" />
 
             <FormulaNotasCard
               modeloBase={modeloBase}
@@ -445,9 +429,9 @@ export const CriarTurmaPage: React.FC = () => {
             />
           </Box>
 
-          {/* ================= 04. AUTOAVALIAÇÃO E AVALIAÇÃO DE PARES ================= */}
+          {/* ================= AUTOAVALIAÇÃO E AVALIAÇÃO DE PARES ================= */}
           <Box sx={{ mb: 4 }}>
-            <SectionHeader number="04" title="Autoavaliação e Avaliação por Pares" />
+            <SectionHeader number={'03'} title="Autoavaliação e Avaliação por Pares" />
 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
@@ -503,10 +487,11 @@ export const CriarTurmaPage: React.FC = () => {
                 backgroundColor: '#0066B3',
               }}
             >
-              {loading ? <CircularProgress size={24} color="inherit" /> : 'Criar'}
+              {loading ? <CircularProgress size={24} color="inherit" /> : (editando ? 'Salvar alterações' : 'Criar')}
             </Button>
           </Box>
         </form>
+        )}
       </Paper>
 
       {/* Feedback de Erro */}
