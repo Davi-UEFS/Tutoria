@@ -14,13 +14,14 @@ import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
 import ModeloCreatePage from '../feature/modelos/pages/ModeloCreatePage.tsx';
 import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
+
+import SalaGeralPage from "../feature/turmas/pages/SalaGeralPage.tsx";
 import { HomeTutorPage } from "../feature/turmas/pages/HomeTutorPage.tsx";
 import LayoutComponentLogado from "../shared/components/LayoutComponentLogado.tsx";
 import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
 import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
-
-import SalaGeralPage from "../feature/turmas/pages/SalaGeralPage.tsx";
+import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
 
 
 export default function App() {
@@ -31,29 +32,37 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
-            <Route
-                path="/redefinir-senha"
-                element={<RedefinirSenhaPage />}
-            />
-            {/*linha para registrar a rota de edição com o parâmetro id */}
-            <Route path="/editar" element={<EditarAluno />} />
-
-            <Route element={<LayoutComponent />}>
-                {/*Páginas Relacionados com o Tutor (Admin)*/}
-                <Route path={"/admin/tutores"} element={<TutorListPage />} />
-                <Route path={"/admin/tutores/novo"} element={<TutorCreatePage />} />
+            <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
 
 
-                {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/}
-                <Route path="/admin/modelos" element={<ModeloListPage />} />
-                <Route path="/admin/modelos/novo" element={<ModeloCreatePage />} />
-                <Route path="/admin/modelos/editar/:id" element={<ModeloEditPage />} />
+            {/*Páginas Relacionados com o Admin*/}
+            <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+                <Route element={<LayoutComponent />}>
+                    {/*Páginas Relacionados com o Tutor (Admin)*/}
+                    <Route path={"/admin/tutores"} element={<TutorListPage />} />
+                    <Route path={"/admin/tutores/novo"} element={<TutorCreatePage />} />
+
+
+                    {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/}
+                    <Route path="/admin/modelos" element={<ModeloListPage />} />
+                    <Route path="/admin/modelos/novo" element={<ModeloCreatePage />} />
+                    <Route path="/admin/modelos/editar/:id" element={<ModeloEditPage />} />
+                </Route>
             </Route>
+
 
             {/*Páginas Logadas*/}
             <Route element={<LayoutComponentLogado />}>
+                {/*Páginas Relacionados com o Perfil do Usuário*/}
+                <Route element={<ProtectedRoute allowedRoles={['tutor', 'aluno']} />}>
+                    {/*Páginas Relacionados com o Perfil do Usuário e suas funcionalidades */}
+                    <Route path="/perfil" element={<PerfilPage />} />
+                    <Route path="/editar" element={<EditarAluno />} />
+
+                </Route>
+
+
                 {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
-                <Route path="/teste" element={<HomeAlunoPage />} />
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
                     <Route path="/home-tutor" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />

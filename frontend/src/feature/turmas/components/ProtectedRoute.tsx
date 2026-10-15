@@ -7,6 +7,7 @@ interface ProtectedRouteProps {
   allowedRoles: Array<'tutor' | 'aluno' | 'admin'>;
 }
 
+
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
   const token = localStorage.getItem('@token');
   const rawUser = localStorage.getItem('@user');

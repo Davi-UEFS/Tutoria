@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { Box, Button, Typography, Paper, Avatar, Link, IconButton } from '@mui/material';
+import { Box, Button, Typography, Paper, Avatar, Link } from '@mui/material';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import MenuIcon from '@mui/icons-material/Menu';
 import { alunoService } from '../services/alunoService';
 import { useNavigate } from 'react-router-dom';
-import VerticalLogo from '../../../shared/components/VerticalLogo';
 import CustomInput from '../../../shared/components/CustomInput';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
@@ -73,45 +71,40 @@ export const EditarAluno: React.FC = () => {
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: '#fff' }}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '1rem 1.25rem',
-          borderBottom: '1px solid #f0f0f0'
-        }}
-      >
-        <VerticalLogo height={28} width={130} />
-        <IconButton edge="end">
-          <MenuIcon sx={{ color: '#004d80' }} />
-        </IconButton>
-      </Box>
+    <Box sx={{ minHeight: '100vh', width: '100%', backgroundColor: '#F8FAFC', py: { xs: 2, md: 4 }, px: { xs: 2, sm: 3 } }}>
+      <Box sx={{ width: '100%', maxWidth: '900px', mx: 'auto' }}>
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 2, md: 4 },
+            borderRadius: 4,
+            border: '1px solid #E0E0E0',
+            backgroundColor: '#FFFFFF',
+            boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
+          }}
+        >
+          <AppScreenHeader title="Editar Perfil" onBack={() => navigate(-1)} />
 
-      <Box sx={{ maxWidth: '450px', margin: '0 auto', padding: '1.5rem' }}>
-        <AppScreenHeader title="Editar Perfil" onBack={() => navigate(-1)} />
+          {mensagem && (
+            <Typography color={mensagem.tipo === 'sucesso' ? 'green' : 'error'} sx={{ mb: 2 }}>
+              {mensagem.texto}
+            </Typography>
+          )}
 
-        {mensagem && (
-          <Typography color={mensagem.tipo === 'sucesso' ? 'green' : 'error'} sx={{ mb: 2 }}>
-            {mensagem.texto}
-          </Typography>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <Paper
-            variant="outlined"
-            sx={{
-              border: '2px dashed #90caf9',
-              borderRadius: '16px',
-              padding: '1rem 1.25rem',
-              backgroundColor: '#f5faff',
-              mb: 3,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 2
-            }}
-          >
+          <form onSubmit={handleSubmit}>
+            <Paper
+              variant="outlined"
+              sx={{
+                border: '2px dashed #90caf9',
+                borderRadius: '16px',
+                padding: '1rem 1.25rem',
+                backgroundColor: '#f5faff',
+                mb: 3,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 2,
+              }}
+            >
             <Avatar
               src={previewUrl || undefined}
               sx={{ width: 56, height: 56, bgcolor: '#e3f2fd', flexShrink: 0 }}
@@ -195,28 +188,33 @@ export const EditarAluno: React.FC = () => {
             </Link>
           </Typography>
 
-          <Button
-            type="submit"
-            fullWidth
-            variant="contained"
-            color="primary"
-            disabled={carregando}
-            sx={{
-              width: '100%',
-              fontFamily: "'Poppins', sans-serif",
-              borderRadius: '15px',
-              padding: '0.85rem',
-              fontWeight: 600,
-              fontSize: '18px',
-              textTransform: 'none',
-              boxShadow: 'none',
-              height: '56px',
-              mt: 1,
-            }}
-          >
-            {carregando ? 'A salvar...' : 'Salvar'}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              fullWidth
+              variant="contained"
+              color="primary"
+              disabled={carregando}
+              sx={{
+                width: '100%',
+                fontFamily: "'Poppins', sans-serif",
+                borderRadius: '15px',
+                padding: '0.85rem',
+                fontWeight: 600,
+                fontSize: '18px',
+                textTransform: 'none',
+                boxShadow: 'none',
+                height: '56px',
+                mt: 1,
+                backgroundColor: '#0066B3',
+                '&:hover': {
+                  backgroundColor: '#005290',
+                },
+              }}
+            >
+              {carregando ? 'A salvar...' : 'Salvar'}
+            </Button>
+          </form>
+        </Paper>
       </Box>
     </Box>
   );
