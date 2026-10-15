@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ export interface EntrarSalaModalProps {
   open: boolean;
   onClose: () => void;
   onEntrarCodigo?: (codigo: string) => void;
-  onEntrarLink?: (link: string) => void;
+  initialCodigo?: string;
 }
 
 /**
@@ -24,20 +24,16 @@ export default function EntrarSalaModal({
   open,
   onClose,
   onEntrarCodigo,
-  onEntrarLink,
+    initialCodigo = ''
 }: EntrarSalaModalProps) {
   const [codigo, setCodigo] = useState('');
-  const [link, setLink] = useState('');
+    useEffect(() => {
+        setCodigo(initialCodigo);
+    }, [initialCodigo]);
 
   const handleEntrarCodigo = (cod: string) => {
     onEntrarCodigo?.(cod);
     setCodigo('');
-    onClose();
-  };
-
-  const handleEntrarLink = (lnk: string) => {
-    onEntrarLink?.(lnk);
-    setLink('');
     onClose();
   };
 
@@ -82,7 +78,7 @@ export default function EntrarSalaModal({
                 fontSize: '0.85rem',
               }}
             >
-              Encontre sua sala com um código ou link
+              Encontre sua sala com o código de acesso
             </Typography>
           </Box>
 
@@ -110,29 +106,6 @@ export default function EntrarSalaModal({
             />
           </Stack>
 
-          {/* Seção Link */}
-          <Stack spacing={1}>
-            <Typography
-              component="label"
-              sx={{
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                letterSpacing: '0.6px',
-                color: '#475569',
-                textTransform: 'uppercase',
-                fontFamily: 'Poppins, sans-serif',
-              }}
-            >
-              LINK:
-            </Typography>
-            <SalaCodeInput
-              placeholder="Insira aqui o link da turma"
-              buttonText="Entrar"
-              value={link}
-              onChange={setLink}
-              onSubmit={handleEntrarLink}
-            />
-          </Stack>
 
           {/* Botão Cancelar */}
           <Button

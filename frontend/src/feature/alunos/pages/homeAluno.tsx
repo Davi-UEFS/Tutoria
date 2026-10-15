@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import {
     Box,
@@ -77,6 +78,9 @@ function obterMensagemErro(erro: unknown): string {
 }
 
 export default function HomeAlunoPage() {
+    const { codigo } = useParams<{ codigo: string }>();
+    const navigate = useNavigate();
+
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [modalEntrarOpen, setModalEntrarOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<SidebarTab>('turmas');
@@ -168,6 +172,12 @@ export default function HomeAlunoPage() {
         void carregarTurmas();
     }, [carregarTurmas]);
 
+    useEffect(() => {
+        if (codigo) {
+            setModalEntrarOpen(true);
+        }
+    }, [codigo]);
+
     // Entrada real em uma turma usando o código de convite
 
     const handleEntrarComCodigo = async (
@@ -200,6 +210,8 @@ export default function HomeAlunoPage() {
 
             setModalEntrarOpen(false);
 
+            navigate('/home', { replace: true })
+
             mostrarSnackbar(
                 `Você entrou na turma ${novaTurma.nome}!`,
                 'success',
@@ -226,14 +238,14 @@ export default function HomeAlunoPage() {
         }
     };
 
+    const handleFecharModal = () => {
+        setModalEntrarOpen(false);
 
-    // O backend informado ainda não possui endpoint de entrada por link.
-    const handleEntrarComLink = (_link: string) => {
-        mostrarSnackbar(
-            'A entrada por link ainda não está integrada. Utilize o código de convite.',
-            'info',
-        );
+        if (codigo) {
+            navigate("/home", { replace: true });
+        }
     };
+
 
     // O controller informado ainda não possui endpoint para abrir a sala.
     const handleVerSala = (turma: Turma) => {
@@ -585,9 +597,9 @@ export default function HomeAlunoPage() {
             {/* Modal de entrada em sala */}
             <EntrarSalaModal
                 open={modalEntrarOpen}
-                onClose={() => setModalEntrarOpen(false)}
+                onClose={handleFecharModal}
                 onEntrarCodigo={handleEntrarComCodigo}
-                onEntrarLink={handleEntrarComLink}
+                initialCodigo={codigo ?? ''}
             />
 
             {/* Feedback das operações */}

@@ -31,6 +31,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
+            <Route path="/entrar/:codigo" element={<HomeAlunoPage />} />
             <Route
                 path="/redefinir-senha"
                 element={<RedefinirSenhaPage />}
