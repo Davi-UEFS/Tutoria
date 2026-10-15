@@ -20,7 +20,13 @@ export const HomeTutorPage: React.FC = () => {
   const [error, setError] = useState('');
 
   // Nome do professor vindo do usuário logado (pode adaptar para pegar de localStorage/Context)
-  const nomeProfessor = 'Paulo';
+  const extractName = () => {
+    const rawUser = localStorage.getItem('@user');
+    if (rawUser) {
+      const parsed = JSON.parse(rawUser);
+      return parsed.nome;
+    }
+  }
 
   // Buscar turmas na API ao montar o componente
   useEffect(() => {
@@ -132,7 +138,7 @@ export const HomeTutorPage: React.FC = () => {
                   lineHeight: 1.2,
                 }}
               >
-                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{nomeProfessor}!</Box>
+                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{extractName()}!</Box>
               </Typography>
 
               <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
@@ -219,7 +225,7 @@ export const HomeTutorPage: React.FC = () => {
                   lineHeight: 1.2,
                 }}
               >
-                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{nomeProfessor}!</Box>
+                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{extractName()}!</Box>
               </Typography>
               <Typography variant="body1" sx={{ opacity: 0.9, display: { xs: 'none', sm: 'block' } }}>
                 Gerencie suas turmas de Aprendizagem Baseada em Problemas (PBL) e acompanhe o progresso de cada grupo.
