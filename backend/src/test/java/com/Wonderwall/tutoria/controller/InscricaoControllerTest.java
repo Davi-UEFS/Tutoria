@@ -169,12 +169,12 @@ class InscricaoControllerTest {
                 .andExpect(jsonPath("$.content").isArray());
 
         var pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
-        verify(inscricaoService).listarTurmas(eq(USUARIO_ID), eq(false), pageableCaptor.capture());
+        verify(inscricaoService).listarTurmas(eq(USUARIO_ID), eq(true), pageableCaptor.capture());
 
-        // @PageableDefault sem argumentos = página 0, tamanho 10, por nome ASC
+        // @PageableDefault sem argumentos = página 0, tamanho 10, por data de ingresso ASC
         assertEquals(0, pageableCaptor.getValue().getPageNumber());
         assertEquals(10, pageableCaptor.getValue().getPageSize());
-        assertEquals(Sort.Direction.ASC, pageableCaptor.getValue().getSort().getOrderFor("nome").getDirection());
+        assertEquals(Sort.Direction.ASC, pageableCaptor.getValue().getSort().getOrderFor("dataIngresso").getDirection());
     }
 
     @Test
