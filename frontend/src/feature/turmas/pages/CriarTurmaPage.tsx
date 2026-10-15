@@ -348,11 +348,16 @@ export const CriarTurmaPage: React.FC = () => {
                 <TextField
                   required
                   fullWidth
+                  type="number"
+                  slotProps={{ htmlInput: { min: 1, step: 1 } }}
                   size="small"
                   placeholder="60"
                   value={cargaHoraria}
                   onChange={(e) => {
-                    setCargaHoraria(e.target.value);
+                    const valor = e.target.value;
+                    if (valor === '' || Number(valor) >= 0) {
+                      setCargaHoraria(valor);
+                    }
                     limparErroCampo('cargaHoraria');
                   }}
                   error={Boolean(fieldErrors.cargaHoraria)}
