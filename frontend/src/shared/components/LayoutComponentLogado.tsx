@@ -107,7 +107,7 @@ export default function LayoutComponentLogado() {
       ]
     : [
         { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
-        { label: 'Desempenho', path: '/home', icon: <BarChartOutlinedIcon /> },
+        { label: 'Desempenho', path: '/desempenho', icon: <BarChartOutlinedIcon /> },
         { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
         { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
       ];
