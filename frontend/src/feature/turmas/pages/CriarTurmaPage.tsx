@@ -9,20 +9,15 @@ import {
   Switch,
   Divider,
   TextField,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   Snackbar,
   Alert,
   CircularProgress,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { FormulaNotasCard } from '../components/FormulaNotasCard';
 import type { ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
-import { ProblemaCard } from '../components/ProblemaCard';
-import type { Problema } from '../components/ProblemaCard';
+
+
 import { textFieldSx } from '../components/textFieldSx';
 import { turmaService, TurmaApiError } from '../services/turmaService';
 // ... (demais imports que você já tem)
@@ -41,6 +36,10 @@ const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, ti
 
 export const CriarTurmaPage: React.FC = () => {
   const navigate = useNavigate();
+  const { turmaId } = useParams<{ turmaId: string }>();
+  const editando = Boolean(turmaId);
+  const [carregandoTurma, setCarregandoTurma] = useState(editando);
+  const [turmaCarregada, setTurmaCarregada] = useState(false);
   // Estado para os modelos buscados da API
   const [modelosDisponiveis, setModelosDisponiveis] = useState<ModeloOption[]>([]);
 
@@ -62,14 +61,7 @@ export const CriarTurmaPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // 2. Estados: Problemas
-  const [problemas, setProblemas] = useState<Problema[]>([]);
-  const [dialogProblemaAberto, setDialogProblemaAberto] = useState(false);
-  const [novoProblema, setNovoProblema] = useState({
-    nome: '',
-    inicio: '',
-    fim: '',
-  });
+
 
   // 3. Estados: Fórmula de Notas / Pesos (DTO exige: pesoTutor, pesoAutovaliacao, pesoAvaliacaoPares)
   const [modeloBase, setModeloBase] = useState('');
@@ -83,6 +75,53 @@ export const CriarTurmaPage: React.FC = () => {
   // 4. Estado: Autoavaliação e Avaliação por Pares
   const [autoavaliacao, setAutoavaliacao] = useState(true);
   const [avaliacaoPares, setAvaliacaoPares] = useState(true);
+  const [turmaAtiva, setTurmaAtiva] = useState(true);
+
+  useEffect(() => {
+    if (!turmaId) return;
+
+    let cancelado = false;
+    setCarregandoTurma(true);
+    turmaService.buscarPorId(turmaId)
+      .then((turma) => {
+        if (cancelado) return;
+        setNomeTurma(turma.nome);
+        setNomeDisciplina(turma.nomeDisciplina);
+        setCargaHoraria(String(turma.cargaHoraria));
+        setDataInicio(turma.dataInicioPeriodo);
+        setDataFim(turma.dataFimPeriodo);
+        const pesosRecebidos = [
+          turma.pesoTutor,
+          turma.pesoAutovaliacao,
+          turma.pesoAvaliacaoPares,
+        ];
+        const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
+          && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
+        const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
+        setPesos({
+          assiduidade: converterPeso(turma.pesoTutor),
+          discussao: converterPeso(turma.pesoAutovaliacao),
+          contribuicao: converterPeso(turma.pesoAvaliacaoPares),
+          progresso: 0,
+        });
+        setAutoavaliacao(turma.autoavaliacao);
+        setAvaliacaoPares(turma.avaliacaoPares);
+        setTurmaAtiva(turma.ativa);
+        setTurmaCarregada(true);
+      })
+      .catch((err: unknown) => {
+        if (!cancelado) {
+          setErrorMessage(err instanceof Error ? err.message : 'Não foi possível carregar a turma.');
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setCarregandoTurma(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [turmaId]);
 
   // Soma de pesos
   const somaPesos = Object.values(pesos).reduce(
@@ -90,15 +129,15 @@ export const CriarTurmaPage: React.FC = () => {
     0
   );
 
-  // Manipulação de Problemas
-  const handleAbrirDialogProblema = () => {
-    setNovoProblema({ nome: '', inicio: '', fim: '' });
-    setDialogProblemaAberto(true);
-  };
+  // // Manipulação de Problemas
+  // const handleAbrirDialogProblema = () => {
+  //   setNovoProblema({ nome: '', inicio: '', fim: '' });
+  //   setDialogProblemaAberto(true);
+  // };
 
-  const handleFecharDialogProblema = () => {
-    setDialogProblemaAberto(false);
-  };
+  // const handleFecharDialogProblema = () => {
+  //   setDialogProblemaAberto(false);
+  // };
 
   // Manipulação de Modelo Base e Pesos
   const handleModeloBaseChange = (modeloId: string, modeloSelecionado?: ModeloOption) => {
@@ -117,29 +156,29 @@ export const CriarTurmaPage: React.FC = () => {
     }
   };
 
-  const handleAdicionarProblema = () => {
-    if (!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim) {
-      return;
-    }
+  // const handleAdicionarProblema = () => {
+  //   if (!novoProblema.nome.trim() || !novoProblema.inicio || !novoProblema.fim) {
+  //     return;
+  //   }
 
-    setProblemas((problemasAtuais) => [
-      ...problemasAtuais,
-      { id: Date.now(), ...novoProblema, nome: novoProblema.nome.trim() },
-    ]);
-    handleFecharDialogProblema();
-  };
+  //   setProblemas((problemasAtuais) => [
+  //     ...problemasAtuais,
+  //     { id: Date.now(), ...novoProblema, nome: novoProblema.nome.trim() },
+  //   ]);
+  //   handleFecharDialogProblema();
+  // };
 
-  const handleRemoveProblema = (id: number) => {
-    setProblemas(problemas.filter((p) => p.id !== id));
-  };
+  // const handleRemoveProblema = (id: number) => {
+  //   setProblemas(problemas.filter((p) => p.id !== id));
+  // };
 
-  const handleAlterarProblema = (id: number, campo: 'inicio' | 'fim', valor: string) => {
-    setProblemas((problemasAtuais) =>
-      problemasAtuais.map((problema) =>
-        problema.id === id ? { ...problema, [campo]: valor } : problema
-      )
-    );
-  };
+  // const handleAlterarProblema = (id: number, campo: 'inicio' | 'fim', valor: string) => {
+  //   setProblemas((problemasAtuais) =>
+  //     problemasAtuais.map((problema) =>
+  //       problema.id === id ? { ...problema, [campo]: valor } : problema
+  //     )
+  //   );
+  // };
 
   const handleAlterarPeso = (chave: string, valor: number) => {
     setPesos((pesosAtuais) => ({ ...pesosAtuais, [chave as PesoKey]: valor }));
@@ -186,8 +225,25 @@ export const CriarTurmaPage: React.FC = () => {
     };
 
     try {
-      await turmaService.criarTurma(payload);
-      navigate('/home-tutor');
+      if (editando && turmaId) {
+        await turmaService.atualizarTurma(turmaId, {
+          nome: payload.nome,
+          nomeDisciplina: payload.nomeDisciplina,
+          dataInicioPeriodo: payload.dataInicioPeriodo,
+          dataFimPeriodo: payload.dataFimPeriodo,
+          cargaHoraria: payload.cargaHoraria,
+          pesoTutor: payload.pesoTutor,
+          pesoAutovaliacao: payload.pesoAutovaliacao,
+          pesoAvaliacaoPares: payload.pesoAvaliacaoPares,
+          autoavaliacao: payload.autoavaliacao,
+          avaliacaoPares: payload.avaliacaoPares,
+          ativa: turmaAtiva,
+        });
+        navigate(`/turmas/${turmaId}`);
+      } else {
+        await turmaService.criarTurma(payload);
+        navigate('/home-tutor');
+      }
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Ocorreu um erro ao cadastrar a turma.');
       setFieldErrors(err instanceof TurmaApiError ? err.fieldErrors : {});
@@ -224,10 +280,20 @@ export const CriarTurmaPage: React.FC = () => {
           backgroundColor: '#FFFFFF',
         }}
       >
-        <AppScreenHeader title='Criar nova turma'/>
+        <AppScreenHeader title={editando ? 'Editar turma' : 'Criar nova turma'}/>
 
         <Divider sx={{ mb: 4, borderColor: '#E0E0E0' }} />
 
+        {carregandoTurma ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+            <CircularProgress aria-label="Carregando turma" />
+          </Box>
+        ) : editando && !turmaCarregada ? (
+          <Alert severity="error">
+            {errorMessage || 'Não foi possível carregar os dados da turma.'}
+            <Button onClick={() => navigate(-1)} sx={{ ml: 1 }}>Voltar</Button>
+          </Alert>
+        ) : (
         <form onSubmit={handleSubmit}>
           {/* ================= 01. DADOS DA TURMA ================= */}
           <Box sx={{ mb: 4 }}>
@@ -282,11 +348,16 @@ export const CriarTurmaPage: React.FC = () => {
                 <TextField
                   required
                   fullWidth
+                  type="number"
+                  slotProps={{ htmlInput: { min: 1, step: 1 } }}
                   size="small"
                   placeholder="60"
                   value={cargaHoraria}
                   onChange={(e) => {
-                    setCargaHoraria(e.target.value);
+                    const valor = e.target.value;
+                    if (valor === '' || Number(valor) >= 0) {
+                      setCargaHoraria(valor);
+                    }
                     limparErroCampo('cargaHoraria');
                   }}
                   error={Boolean(fieldErrors.cargaHoraria)}
@@ -337,7 +408,7 @@ export const CriarTurmaPage: React.FC = () => {
             </Grid>
           </Box>
 
-          {/* ================= 02. PROBLEMAS TRABALHADOS ================= */}
+          {/* ================= 02. PROBLEMAS TRABALHADOS =================
           <Box sx={{ mb: 4 }}>
             <SectionHeader number="02" title="Problemas trabalhados" />
 
@@ -430,11 +501,11 @@ export const CriarTurmaPage: React.FC = () => {
                 </Button>
               </DialogActions>
             </Dialog>
-          </Box>
+          </Box> */}
 
          {/* ================= 03. FÓRMULA DE NOTAS ================= */}
           <Box sx={{ mb: 4 }}>
-            <SectionHeader number="03" title="Fórmula de notas" />
+            <SectionHeader number="02" title="Fórmula de notas" />
 
             <FormulaNotasCard
               modeloBase={modeloBase}
@@ -445,9 +516,9 @@ export const CriarTurmaPage: React.FC = () => {
             />
           </Box>
 
-          {/* ================= 04. AUTOAVALIAÇÃO E AVALIAÇÃO DE PARES ================= */}
+          {/* ================= AUTOAVALIAÇÃO E AVALIAÇÃO DE PARES ================= */}
           <Box sx={{ mb: 4 }}>
-            <SectionHeader number="04" title="Autoavaliação e Avaliação por Pares" />
+            <SectionHeader number={'03'} title="Autoavaliação e Avaliação por Pares" />
 
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
               <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
@@ -503,10 +574,11 @@ export const CriarTurmaPage: React.FC = () => {
                 backgroundColor: '#0066B3',
               }}
             >
-              {loading ? <CircularProgress size={24} color="inherit" /> : 'Criar'}
+              {loading ? <CircularProgress size={24} color="inherit" /> : (editando ? 'Salvar alterações' : 'Criar')}
             </Button>
           </Box>
         </form>
+        )}
       </Paper>
 
       {/* Feedback de Erro */}

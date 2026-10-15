@@ -40,6 +40,21 @@ export interface TurmaResponseDTO {
   autoavaliacao: boolean;
   avaliacaoPares: boolean;
   criacao: string;
+  linkAcesso?: string | null;
+}
+
+export interface AtualizarTurmaPayload {
+  nome: string;
+  nomeDisciplina: string;
+  dataInicioPeriodo: string;
+  dataFimPeriodo: string;
+  cargaHoraria: number;
+  pesoTutor: number;
+  pesoAutovaliacao: number;
+  pesoAvaliacaoPares: number;
+  autoavaliacao: boolean;
+  avaliacaoPares: boolean;
+  ativa: boolean;
 }
 
 export class TurmaApiError extends Error {
@@ -146,4 +161,41 @@ export const turmaService = {
 
     return response.data;
   },
+
+    // GET /api/turmas/{id}
+  buscarPorId: async (id: string): Promise<TurmaResponseDTO> => {
+    try {
+      const response = await api.get(`/api/turmas/${id}`, {
+        headers: getHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
+    }
+  },
+
+  atualizarTurma: async (id: string, payload: AtualizarTurmaPayload): Promise<TurmaResponseDTO> => {
+    try {
+      const response = await api.put(`/api/turmas/${id}`, payload, {
+        headers: getHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
+    }
+  },
+
+  arquivarTurma: async (id: string): Promise<void> => {
+    try {
+      await api.delete(`/api/turmas/${id}`, {
+        headers: getHeaders(),
+      });
+    } catch (error) {
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
+    }
+  },
+
 };

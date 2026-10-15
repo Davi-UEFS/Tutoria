@@ -14,6 +14,8 @@ import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
 import ModeloCreatePage from '../feature/modelos/pages/ModeloCreatePage.tsx';
 import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
+
+import SalaGeralPage from "../feature/turmas/pages/SalaGeralPage.tsx";
 import { HomeTutorPage } from "../feature/turmas/pages/HomeTutorPage.tsx";
 import LayoutComponentLogado from "../shared/components/LayoutComponentLogado.tsx";
 import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
@@ -31,10 +33,10 @@ export default function App() {
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
             <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
-            
+
 
             {/*Páginas Relacionados com o Admin*/}
-            <Route element={<ProtectedRoute allowedRoles={['admin']} />}> 
+            <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
                 <Route element={<LayoutComponent />}>
                     {/*Páginas Relacionados com o Tutor (Admin)*/}
                     <Route path={"/admin/tutores"} element={<TutorListPage />} />
@@ -64,6 +66,8 @@ export default function App() {
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
                     <Route path="/home-tutor" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
+                    <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
+                    <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                 </Route>
             </Route>
 
