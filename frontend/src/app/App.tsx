@@ -14,6 +14,13 @@ import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
 import ModeloCreatePage from '../feature/modelos/pages/ModeloCreatePage.tsx';
 import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
+import { HomeTutorPage } from "../feature/turmas/pages/HomeTutorPage.tsx";
+import LayoutComponentLogado from "../shared/components/LayoutComponentLogado.tsx";
+import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
+import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
+import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
+
+import SalaGeralPage from "../feature/turmas/pages/SalaGeralPage.tsx";
 
 
 export default function App() {
@@ -41,8 +48,23 @@ export default function App() {
                 <Route path="/admin/modelos" element={<ModeloListPage />} />
                 <Route path="/admin/modelos/novo" element={<ModeloCreatePage />} />
                 <Route path="/admin/modelos/editar/:id" element={<ModeloEditPage />} />
-
             </Route>
+
+            {/*Páginas Logadas*/}
+            <Route element={<LayoutComponentLogado />}>
+                {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
+                <Route path="/teste" element={<HomeAlunoPage />} />
+                <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
+                    <Route path="/home-tutor" element={<HomeTutorPage />} />
+                    <Route path="/turmas/criar" element={<CriarTurmaPage />} />
+                    <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
+                    <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
+                </Route>
+            </Route>
+
+
+            {/* Página de acesso não autorizado */}
+            <Route path="/nao-autorizado" element={<UnauthorizedPage />} />
         </Routes>
     );
 }

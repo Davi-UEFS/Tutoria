@@ -1,7 +1,6 @@
 package com.Wonderwall.tutoria.repository;
 
 import com.Wonderwall.tutoria.entity.Inscricao;
-import com.Wonderwall.tutoria.entity.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,4 +27,8 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, UUID> {
             UUID alunoId,
             Pageable pageable
     );
+
+    boolean existsByTurmaIdAndAlunoId(UUID id, UUID idUsuarioLogado);
+
+    void deleteByTurma_Id(UUID turmaId);
 }
