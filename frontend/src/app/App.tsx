@@ -39,8 +39,6 @@ export default function App() {
             />
             {/*linha para registrar a rota de edição com o parâmetro id */}
             <Route path="/editar" element={<EditarAluno />} />
-            <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
-            <Route path="/problemas/:id" element={<VerProblemaPage />} />
 
             <Route element={<LayoutComponent />}>
                 {/*Páginas Relacionados com o Tutor (Admin)*/}
@@ -63,6 +61,8 @@ export default function App() {
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
+                    <Route path="/problemas/:id" element={<VerProblemaPage />} />
                 </Route>
             </Route>
 
