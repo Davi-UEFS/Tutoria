@@ -172,7 +172,7 @@ export default function SessoesPage() {
                     </nav>
                 </div>
 
-                <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                <Stack sx={{ maxWidth: { xs: "450px", md: "900px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
                     {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
 
@@ -205,7 +205,13 @@ export default function SessoesPage() {
                             Nenhuma sessão encontrada.
                         </Typography>
                     ) : (
-                        <Stack spacing={2} sx={{ width: "100%", alignItems: "center" }}>
+                        <Box sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+                            gap: 2,
+                            width: "100%",
+                            justifyItems: "center"
+                        }}>
                             {sessoesOrdenadas.map((sessao, index) => (
                                 <SessaoCard
                                     key={sessao.id}
@@ -216,7 +222,7 @@ export default function SessoesPage() {
                                     onDelete={setSessaoArquivamento}
                                 />
                             ))}
-                        </Stack>
+                        </Box>
                     )}
 
                     <Dialog open={Boolean(sessaoArquivamento)} onClose={() => !arquivando && setSessaoArquivamento(null)} fullWidth maxWidth="xs">
@@ -239,20 +245,20 @@ export default function SessoesPage() {
 
                     <Dialog open={Boolean(sessaoCriacao || sessaoEdicao)} onClose={fecharFormulario} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: "bold" }}>
-                            {sessaoEdicao 
-                                ? (sessaoEdicao.status === "EM_ANDAMENTO" ? "Editar sessão em andamento" : "Editar sessão planejada") 
+                            {sessaoEdicao
+                                ? (sessaoEdicao.status === "EM_ANDAMENTO" ? "Editar sessão em andamento" : "Editar sessão planejada")
                                 : "Planejar sessão"
                             }
                         </DialogTitle>
                         <DialogContent>
                             {erroFormulario && <Alert severity="error" sx={{ mb: 2 }}>{erroFormulario}</Alert>}
-                            
+
                             <Stack direction="column" sx={{ mb: 2, mt: 1 }}>
                                 <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Problema:</Typography>
-                                <ProblemaDropdown 
-                                    problemas={problemas} 
-                                    value={problemaId} 
-                                    onChange={setProblemaId} 
+                                <ProblemaDropdown
+                                    problemas={problemas}
+                                    value={problemaId}
+                                    onChange={setProblemaId}
                                 />
                             </Stack>
 
@@ -260,14 +266,14 @@ export default function SessoesPage() {
                             {(!sessaoEdicao || sessaoEdicao.status === "PLANEJADA") && (
                                 <Stack direction="column" sx={{ mb: 2 }}>
                                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data planejada:</Typography>
-                                    <CustomInput 
-                                        type="date" 
-                                        value={data} 
-                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData(e.target.value)} 
+                                    <CustomInput
+                                        type="date"
+                                        value={data}
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData(e.target.value)}
                                     />
                                 </Stack>
                             )}
-                            
+
                             <Stack sx={{ mb: 1 }}>
                                 <FormControlLabel control={<Switch checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />} label="Autoavaliação" />
                                 <FormControlLabel control={<Switch checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />} label="Avaliação em pares" />

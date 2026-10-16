@@ -1,28 +1,23 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { SessaoStatusSelect } from './SessaoStatusSelect';
 
-describe('SessaoStatusSelect', () => {
-    it('renderiza o status recebido e emite a mudança ao selecionar um novo', async () => {
-        const onChangeMock = vi.fn();
-        const user = userEvent.setup();
+describe('SessaoStatusSelect Component', () => {
+    it('deve exibir o status atual selecionado', () => {
+        render(<SessaoStatusSelect status="EM_ANDAMENTO" onChange={vi.fn()} />);
+        // O MUI renderiza o valor textual no combobox
+        expect(screen.getByRole('combobox')).toHaveTextContent('Em andamento');
+    });
 
-        render(
-            <SessaoStatusSelect 
-                status="PLANEJADA" 
-                onChange={onChangeMock} 
-            />
-        );
+    it('deve chamar a função onChange com o novo status', () => {
+        const mockOnChange = vi.fn();
+        render(<SessaoStatusSelect status="PLANEJADA" onChange={mockOnChange} />);
 
-        const select = screen.getByRole('combobox');
-        expect(select).toHaveTextContent('Planejada');
-
-        await user.click(select);
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        const listbox = within(screen.getByRole('listbox'));
         
-        const option = screen.getByRole('option', { name: 'Concluída' });
-        await user.click(option);
+        fireEvent.click(listbox.getByText('Concluída'));
 
-        expect(onChangeMock).toHaveBeenCalledWith('CONCLUIDA');
+        expect(mockOnChange).toHaveBeenCalledWith('CONCLUIDA');
     });
 });

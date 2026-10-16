@@ -80,7 +80,7 @@ export default function VerSessaoPage() {
             const alunosFormatados = listaAlunos.map(a => ({
                 id: a.id,
                 nome: a.nome,
-                avatarUrl: a.fotoPerfilUrl || ''
+                fotoUrl: a.fotoPerfilUrl || ''
             }));
 
             setAlunos(alunosFormatados);
@@ -103,7 +103,7 @@ export default function VerSessaoPage() {
             } else {
                 setSessao(null);
                 setNumeroSessao(0);
-                
+
                 // VERIFICA SE EXISTE SESSÃO PLANEJADA PARA HOJE
                 const agora = new Date();
                 const dataAtual = [
@@ -112,7 +112,7 @@ export default function VerSessaoPage() {
                     String(agora.getDate()).padStart(2, '0')
                 ].join('-');
 
-                const sessaoParaHoje = sessoesTurma.content.find(s => 
+                const sessaoParaHoje = sessoesTurma.content.find(s =>
                     s.dataPlanejada === dataAtual && s.status === 'PLANEJADA'
                 );
 
@@ -254,7 +254,7 @@ export default function VerSessaoPage() {
                     </nav>
                 </div>
 
-                <Stack sx={{ maxWidth: '450px', margin: '0 auto', mt: 4, px: 2, alignItems: 'stretch' }}>
+                <Stack sx={{ maxWidth: '450px', alignItems: 'center', justifyContent: "center", margin: "0 auto" }}>
 
                     {erro && !sessaoCriacao && (
                         <Alert severity="error" sx={{ width: '100%', mb: 2 }}>{erro}</Alert>
@@ -265,7 +265,7 @@ export default function VerSessaoPage() {
                             <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                         </Box>
                     ) : sessao ? (
-                        <Box sx={{ width: '100%' }}>
+                        <Box sx={{ width: '100%', alignItems: "center", justifyContent: "center" }}>
                             <SessaoHeader
                                 titulo={`Sessão ${numeroSessao}`}
                                 data={formatarData(sessao.dataPlanejada)}
@@ -273,21 +273,30 @@ export default function VerSessaoPage() {
                                 onIniciarAvaliacao={() => { }}
                             />
 
-                            <Box sx={{ mt: 3, width: '100%' }}>
+                            <Stack spacing={2} sx={{ width: "100%", alignItems: "center" }}>
                                 <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: '14px', mb: 2 }}>
                                     Alunos da Turma
                                 </Typography>
 
                                 {alunos.length > 0 ? (
-                                    alunos.map(aluno => (
-                                        <SessaoAlunoCard key={aluno.id} aluno={aluno} />
-                                    ))
+                                    <Box sx={{
+                                        display: 'grid',
+                                        gridTemplateColumns: { xs: '1fr', md: 'auto auto' },
+                                        justifyContent: 'center',
+                                        justifyItems: 'center',
+                                        gap: 3,
+                                        width: '100%'
+                                    }}>
+                                        {alunos.map(aluno => (
+                                            <SessaoAlunoCard key={aluno.id} aluno={aluno} />
+                                        ))}
+                                    </Box>
                                 ) : (
-                                    <Typography sx={{ color: 'text.secondary', fontSize: '14px' }}>
+                                    <Typography sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center' }}>
                                         Nenhum aluno encontrado para esta turma.
                                     </Typography>
                                 )}
-                            </Box>
+                            </Stack>
                         </Box>
                     ) : (
                         <Stack sx={{ width: '100%', alignItems: 'center', mt: 2 }}>
@@ -337,7 +346,7 @@ export default function VerSessaoPage() {
                         <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 2, gap: 1 }}>
                             <Button onClick={handleCloseDialog} disabled={criando}>Cancelar</Button>
                             <Button onClick={handleCriarSessao} variant="contained" disabled={criando}>
-                                {criando ? 'Salvando...' :  'Abrir sessão'}
+                                {criando ? 'Salvando...' : 'Abrir sessão'}
                             </Button>
                         </Stack>
                     </DialogContent>

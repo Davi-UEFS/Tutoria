@@ -1,34 +1,30 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { ProblemaDropdown } from './ProblemaDropdown';
 
-describe('ProblemaDropdown', () => {
+describe('ProblemaDropdown Component', () => {
     const mockProblemas = [
-        { id: '1', titulo: 'Problema de Matemática' },
-        { id: '2', titulo: 'Problema de Física' }
+        { id: 'p1', titulo: 'Problema 1: Introdução' },
+        { id: 'p2', titulo: 'Problema 2: Avançado' }
     ];
 
-    it('renderiza o placeholder inicialmente e permite selecionar uma opção', async () => {
-        const onChangeMock = vi.fn();
-        const user = userEvent.setup();
+    it('deve exibir o placeholder quando nenhum valor está selecionado', () => {
+        render(<ProblemaDropdown problemas={mockProblemas} value="" onChange={vi.fn()} placeholder="Escolha algo" />);
+        expect(screen.getByText('Escolha algo')).toBeInTheDocument();
+    });
 
-        render(
-            <ProblemaDropdown 
-                problemas={mockProblemas} 
-                value="" 
-                onChange={onChangeMock} 
-            />
-        );
+    it('deve chamar onChange ao selecionar uma opção', () => {
+        const mockOnChange = vi.fn();
+        render(<ProblemaDropdown problemas={mockProblemas} value="" onChange={mockOnChange} />);
 
+        // Abre o dropdown (MUI usa combobox para o Select)
         const select = screen.getByRole('combobox');
-        expect(select).toHaveTextContent('Selecione um problema');
+        fireEvent.mouseDown(select);
 
-        await user.click(select);
-        
-        const option = screen.getByRole('option', { name: 'Problema de Física' });
-        await user.click(option);
+        // Busca e clica na opção do menu
+        const listbox = within(screen.getByRole('listbox'));
+        fireEvent.click(listbox.getByText('Problema 1: Introdução'));
 
-        expect(onChangeMock).toHaveBeenCalledWith('2');
+        expect(mockOnChange).toHaveBeenCalledWith('p1');
     });
 });

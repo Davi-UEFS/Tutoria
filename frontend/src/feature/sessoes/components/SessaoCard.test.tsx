@@ -3,35 +3,37 @@ import { describe, it, expect, vi } from 'vitest';
 import { SessaoCard } from './SessaoCard';
 import type { Sessao } from '../services/sessaoService';
 
-describe('SessaoCard', () => {
+// Mock do menu de opções, já que é um subcomponente
+vi.mock('../../../shared/components/SessaoOptionsMenu', () => ({
+    SessaoOptionsMenu: () => <div data-testid="options-menu-mock" />
+}));
+
+describe('SessaoCard Component', () => {
     const mockSessao: Sessao = {
-        id: '1',
-        problemaId: 'p-1',
-        dataPlanejada: '2026-10-14T14:00:00Z',
-        status: 'PLANEJADA',
-        autoavaliacao: true,
+        id: '123',
+        problemaId: 'p1',
+        dataPlanejada: '2026-10-16',
+        status: 'EM_ANDAMENTO',
+        autoavaliacao: false,
         avaliacaoPares: false
     };
 
-    it('renderiza os dados da sessão corretamente', () => {
-        const onEditMock = vi.fn();
-        const onDeleteMock = vi.fn();
-
+    it('deve exibir corretamente o título, problema e data formatada', () => {
         render(
             <SessaoCard 
                 sessao={mockSessao} 
-                titulo="Sessão 02" 
-                nomeProblema="Problema Complexo"
-                onEdit={onEditMock}
-                onDelete={onDeleteMock}
+                titulo="Sessão 01" 
+                nomeProblema="Problema de Teste" 
+                onEdit={vi.fn()} 
+                onDelete={vi.fn()} 
             />
         );
 
-        expect(screen.getByText('Sessão 02')).toBeInTheDocument();
-        expect(screen.getByText('Problema Complexo')).toBeInTheDocument();
-        expect(screen.getByText('PLANEJADA')).toBeInTheDocument();
-        // O mês deve ser formatado (Ex: OUT para Outubro)
-        expect(screen.getByText(/OUT/i)).toBeInTheDocument();
-        expect(screen.getByText('14')).toBeInTheDocument();
+        expect(screen.getByText('Sessão 01')).toBeInTheDocument();
+        expect(screen.getByText('Problema de Teste')).toBeInTheDocument();
+        expect(screen.getByText('EM_ANDAMENTO')).toBeInTheDocument();
+        // Verifica o dia extraído da data (no formato UTC)
+        expect(screen.getByText('16')).toBeInTheDocument(); 
+        expect(screen.getByTestId('options-menu-mock')).toBeInTheDocument();
     });
 });
