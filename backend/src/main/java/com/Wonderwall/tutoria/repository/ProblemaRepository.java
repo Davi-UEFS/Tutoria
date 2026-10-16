@@ -11,4 +11,5 @@ import java.util.UUID;
 public interface ProblemaRepository extends JpaRepository<Problema, UUID> {
 
     List<Problema> findByTurmaId(UUID turmaId);
+    List<Problema> findByTurmaIdAndAtivoTrue(UUID turmaId);
 }

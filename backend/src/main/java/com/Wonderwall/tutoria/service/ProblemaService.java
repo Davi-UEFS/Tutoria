@@ -3,13 +3,17 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.request.ProblemaRequestDTO;
 import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
 import com.Wonderwall.tutoria.entity.Problema;
+import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
+import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.ProblemaMapper;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
+import com.Wonderwall.tutoria.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +27,8 @@ public class ProblemaService {
     private final ProblemaRepository problemaRepository;
     private final TurmaRepository turmaRepository;
     private final ProblemaMapper problemaMapper;
-    private final InscricaoService inscricaoService;
     private final InscricaoRepository inscricaoRepository;
+    private final UserRepository userRepository;
 
     private void validarSeETutorDaTurma(Turma turma, UUID usuarioAutenticadoId){
         if(!turma.getProfessor().getId().equals(usuarioAutenticadoId)){
@@ -65,7 +69,7 @@ public class ProblemaService {
 
         validarPertencimentoATurma(turma, usuarioAutenticadoId);
 
-        List<Problema> problemas = problemaRepository.findByTurmaId(turmaId);
+        List<Problema> problemas = problemaRepository.findByTurmaIdAndAtivoTrue(turmaId);
         return problemaMapper.toResponseDTOList(problemas);
     }
 
@@ -73,6 +77,10 @@ public class ProblemaService {
     public ProblemaResponseDTO buscarPorId(UUID problemaId, UUID usuarioAutenticadoId) {
         Problema problema = problemaRepository.findById(problemaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId));
+
+        if (!problema.getAtivo()) {
+            throw new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId);
+        }
 
         validarPertencimentoATurma(problema.getTurma(), usuarioAutenticadoId);
 
@@ -83,6 +91,10 @@ public class ProblemaService {
     public ProblemaResponseDTO atualizarProblema(UUID problemaId, ProblemaRequestDTO dto, UUID usuarioAutenticadoId) {
         Problema problema = problemaRepository.findById(problemaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId));
+
+        if (!problema.getAtivo()) {
+            throw new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId);
+        }
 
         validarSeETutorDaTurma(problema.getTurma(), usuarioAutenticadoId); // Só o dono altera
 
@@ -95,12 +107,40 @@ public class ProblemaService {
     }
 
     @Transactional
-    public void deletarProblema(UUID problemaId, UUID usuarioAutenticadoId) {
+    public void inativar(UUID problemaId, UUID usuarioAutenticadoId) {
+
+        Usuario userLogado = userRepository.findById(usuarioAutenticadoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário logado não encontrado."));
+
         Problema problema = problemaRepository.findById(problemaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId));
 
-        validarSeETutorDaTurma(problema.getTurma(), usuarioAutenticadoId);
+        // verifica autenticacao usando o metodo auxiliar
+        validarPermissaoAdminOuDono(problema, userLogado);
+
+        if (Boolean.FALSE.equals(problema.getAtivo())) {
+            throw new RegraDeNegocioException("O problema já está inativo.");
+        }
+
+        problema.setAtivo(false);
+        problemaRepository.save(problema);
+    }
+
+    @Transactional
+    public void deletarProblema(UUID problemaId) {
+        Problema problema = problemaRepository.findById(problemaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId));
         problemaRepository.delete(problema);
+    }
+
+    //mét0do  auxiliar
+    private void validarPermissaoAdminOuDono(Problema problema, Usuario usuarioLogado) {
+        boolean isAdmin = Role.ADMIN.equals(usuarioLogado.getTipo());
+        boolean isDonoDaTurma = problema.getTurma().getProfessor().getId().equals(usuarioLogado.getId());
+
+        if (!isAdmin && !isDonoDaTurma) {
+            throw new AutorizacaoInvalidaException("Apenas o professor dono da turma ou um Admin podem realizar esta ação.");
+        }
     }
 
 }
