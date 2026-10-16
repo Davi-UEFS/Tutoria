@@ -90,7 +90,7 @@ export default function SessoesPage() {
     };
 
     const abrirEdicao = (sessao: Sessao) => {
-        if (sessao.status !== "PLANEJADA") return;
+        if (sessao.status !== "PLANEJADA" && sessao.status !== "EM_ANDAMENTO") return;
         setSessaoEdicao(sessao);
         setData(sessao.dataPlanejada.slice(0, 10));
         setProblemaId(sessao.problemaId);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
     Box, Stack, Button, Typography,
     Dialog, DialogTitle, DialogContent, Alert, CircularProgress
@@ -14,6 +14,8 @@ import { SessaoAlunoCard, type Aluno } from '../components/SessaoAlunoCard';
 import {
     criarSessao,
     listarSessoesPorProblema,
+    atualizarSessao,
+    listarSessoesPorTurma,
     type Sessao
 } from '../services/sessaoService';
 import {
@@ -48,80 +50,68 @@ export default function VerSessaoPage() {
     const [criando, setCriando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
 
-    useEffect(() => {
+    const carregarDados = useCallback(async () => {
         if (!turmaId || turmaId === "undefined") {
             setErro('Não foi possível identificar a turma.');
             setCarregando(false);
             return;
         }
 
-        async function carregarDados() {
-            try {
-                setCarregando(true);
-                setErro(null);
+        try {
+            setCarregando(true);
+            setErro(null);
 
-                const listaProblemas = await buscarProblemasPorTurma(turmaId!);
-                setProblemas(listaProblemas);
+            const listaProblemas = await buscarProblemasPorTurma(turmaId);
+            setProblemas(listaProblemas);
 
-                const [resultados, listaAlunos, turmaData] = await Promise.all([
-                    Promise.all(
-                        listaProblemas.map(async (problema) => {
-                            const pagina = await listarSessoesPorProblema(problema.id);
-                            return {
-                                problema,
-                                sessoes: pagina.content
-                            };
-                        })
-                    ),
-                    turmaService.listarAlunosDaTurma(turmaId!), // Usando a função corrigida
-                    turmaService.buscarPorId(turmaId!)
-                ]);
+            const [resultados, listaAlunos, turmaData] = await Promise.all([
+                Promise.all(
+                    listaProblemas.map(async (problema) => {
+                        const pagina = await listarSessoesPorProblema(problema.id);
+                        return { problema, sessoes: pagina.content };
+                    })
+                ),
+                turmaService.listarAlunosDaTurma(turmaId),
+                turmaService.buscarPorId(turmaId)
+            ]);
 
-                // Mapeia AlunoTurmaDTO para o formato Aluno esperado pelo componente
-                const alunosFormatados = listaAlunos.map(a => ({
-                    id: a.id,
-                    nome: a.nome,
-                    // Garante que não falha se faltar a foto
-                    avatarUrl: a.fotoPerfilUrl || '' 
-                }));
+            const alunosFormatados = listaAlunos.map(a => ({
+                id: a.id,
+                nome: a.nome,
+                avatarUrl: a.fotoPerfilUrl || ''
+            }));
 
-                setAlunos(alunosFormatados);
-                setNomeTurma(turmaData.nome);
+            setAlunos(alunosFormatados);
+            setNomeTurma(turmaData.nome);
 
-                const atual = resultados
-                    .flatMap(({ problema, sessoes }) =>
-                        sessoes
-                            .filter(s => s.status === 'EM_ANDAMENTO')
-                            .map(s => ({ sessao: s, problema }))
-                    )[0];
+            const atual = resultados
+                .flatMap(({ problema, sessoes }) =>
+                    sessoes
+                        .filter(s => s.status === 'EM_ANDAMENTO')
+                        .map(s => ({ sessao: s, problema }))
+                )[0];
 
-                if (atual) {
-                    setSessao(atual.sessao);
-
-                    const sessoesDoProblema = resultados
-                        .find(r => r.problema.id === atual.sessao.problemaId)
-                        ?.sessoes ?? [];
-
-                    const ordenadas = [...sessoesDoProblema].sort(
-                        (a, b) =>
-                            new Date(a.dataPlanejada).getTime() -
-                            new Date(b.dataPlanejada).getTime()
-                    );
-
-                    setNumeroSessao(ordenadas.findIndex(s => s.id === atual.sessao.id) + 1);
-                } else {
-                    setSessao(null);
-                    setNumeroSessao(0);
-                }
-            } catch (error) {
-                setErro(error instanceof Error ? error.message : 'Não foi possível carregar a sessão atual.');
-            } finally {
-                setCarregando(false);
+            if (atual) {
+                setSessao(atual.sessao);
+                const sessoesDoProblema = resultados.find(r => r.problema.id === atual.sessao.problemaId)?.sessoes ?? [];
+                const ordenadas = [...sessoesDoProblema].sort(
+                    (a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime()
+                );
+                setNumeroSessao(ordenadas.findIndex(s => s.id === atual.sessao.id) + 1);
+            } else {
+                setSessao(null);
+                setNumeroSessao(0);
             }
+        } catch (error) {
+            setErro(error instanceof Error ? error.message : 'Não foi possível carregar a sessão atual.');
+        } finally {
+            setCarregando(false);
         }
-
-        carregarDados();
     }, [turmaId]);
+
+    useEffect(() => {
+        carregarDados();
+    }, [carregarDados]);
 
     const handleCloseDialog = () => {
         if (criando) return;
@@ -131,6 +121,50 @@ export default function VerSessaoPage() {
         setFazAvaliacaoPar(false);
         setErro(null);
     };
+
+    const onClickCriar = async () => {
+        if (turmaId) {
+            setErro(null);
+            try {
+                const agora = new Date();
+                const dataAtual = [
+                    agora.getFullYear(),
+                    String(agora.getMonth() + 1).padStart(2, '0'),
+                    String(agora.getDate()).padStart(2, '0')
+                ].join('-');
+
+                // 1. Busca todas as sessões do problema selecionado
+                const pagina = await listarSessoesPorTurma(turmaId);
+                const sessoesDoProblema = pagina.content;
+
+                // 2. Verifica se já existe uma sessão para hoje que ainda não tenha começado
+                const sessaoExistente = sessoesDoProblema.find(s =>
+                    s.dataPlanejada === dataAtual && s.status === 'PLANEJADA'
+                );
+
+                if (sessaoExistente) {
+                    // Se já existir, apenas edita o status e as configs para Em Andamento
+                    const probId = sessaoExistente.problemaId
+                    setProblemaId(probId);
+                    const novaSessao = await atualizarSessao({
+                        sessao: sessaoExistente.id, // O DTO de atualizar exige o ID
+                        problema: probId,
+                        dataPlanejada: dataAtual,
+                        status: 'EM_ANDAMENTO',
+                        autoavaliacao: sessaoExistente.autoavaliacao,
+                        avaliacaoPares: sessaoExistente.avaliacaoPares
+                    });
+
+                    setSessao(novaSessao);
+                    await carregarDados();
+                } else {
+                    setSessaoCriacao(true);
+                }
+            } catch (error) {
+                setErro(error instanceof Error ? error.message : 'Ocorreu um erro ao iniciar a sessão.');
+            }
+        }
+    }
 
     const handleCriarSessao = async () => {
         if (!problemaId) {
@@ -159,8 +193,9 @@ export default function VerSessaoPage() {
 
             setSessao(novaSessao);
 
-            const pagina = await listarSessoesPorProblema(problemaId);
-            const ordenadas = [...pagina.content].sort(
+            // Re-busca as sessões atualizadas para calcular o número da sessão corretamente
+            const paginaAtualizada = await listarSessoesPorProblema(problemaId);
+            const ordenadas = [...paginaAtualizada.content].sort(
                 (a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime()
             );
 
@@ -168,7 +203,7 @@ export default function VerSessaoPage() {
             setSessaoCriacao(false);
             setProblemaId('');
         } catch (error) {
-            setErro(error instanceof Error ? error.message : 'Ocorreu um erro ao criar a sessão.');
+            setErro(error instanceof Error ? error.message : 'Ocorreu um erro ao iniciar a sessão.');
         } finally {
             setCriando(false);
         }
@@ -244,7 +279,7 @@ export default function VerSessaoPage() {
                                 fullWidth
                                 variant="contained"
                                 startIcon={<Add />}
-                                onClick={() => { setErro(null); setSessaoCriacao(true); }}
+                                onClick={() => { setErro(null); onClickCriar(); }}
                                 sx={{ maxWidth: '360px', fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
                             >
                                 Abrir nova sessão
