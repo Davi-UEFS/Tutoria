@@ -83,7 +83,7 @@ describe('ProblemasPage', () => {
 
         // Pega o Dialog de criação especificamente (o que está visível)
         const dialog = await screen.findByRole('dialog', { name: /criar novo problema/i });
-        const inputs = within(dialog).getAllByRole('textbox'); // Caso CustomInput renderize como textbox
+        //const inputs = within(dialog).getAllByRole('textbox'); // Caso CustomInput renderize como textbox
         // Se CustomInput usar type="date", eles não são 'textbox'. 
         // Alternativa segura buscando os inputs visíveis no dialog:
         const dialogInputs = dialog.querySelectorAll('input');
