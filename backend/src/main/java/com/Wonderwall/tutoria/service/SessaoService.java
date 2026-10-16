@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -48,14 +49,28 @@ public class SessaoService {
             throw new RegraDeNegocioException("A turma do problema está desativada");
         }
 
-        if(dto.status().equals(StatusSessao.EM_ANDAMENTO) &&
-                sessaoRepository.existsByProblemaIdAndStatus(problema.getId(),
-                        StatusSessao.EM_ANDAMENTO)){
-            throw new RegraDeNegocioException("Já há uma sessão deste problema em andamento");
+        if (dto.status() == StatusSessao.EM_ANDAMENTO &&
+                sessaoRepository.existsByProblemaIdAndStatus(
+                        problema.getId(),
+                        StatusSessao.EM_ANDAMENTO)) {
+
+            throw new RegraDeNegocioException(
+                    "Já há uma sessão deste problema em andamento"
+            );
         }
 
         if(dto.status().equals(StatusSessao.ARQUIVADA)){
             throw new RegraDeNegocioException("Sessão não pode ser criada arquivada");
+        }
+
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
+                problema.getId(),
+                dto.dataPlanejada(),
+                StatusSessao.ARQUIVADA
+        )) {
+            throw new RegraDeNegocioException(
+                    "Já existe uma sessão deste problema nesta data"
+            );
         }
 
 
@@ -134,6 +149,18 @@ public class SessaoService {
 
         validarSeETutordoProblema(sessao.getProblema().getTurma(), tutorId);
 
+        if (!sessao.getProblema().getTurma().getAtiva()) {
+            throw new RegraDeNegocioException(
+                    "A turma do problema está desativada"
+            );
+        }
+
+        if (sessao.getStatus().equals(StatusSessao.ARQUIVADA)) {
+            throw new RegraDeNegocioException(
+                    "A sessão já está arquivada"
+            );
+        }
+
         sessao.setStatus(StatusSessao.ARQUIVADA);
 
         sessaoRepository.save(sessao);
@@ -166,7 +193,7 @@ public class SessaoService {
         if (sessao.getStatus().equals(StatusSessao.CONCLUIDA) &&
         dto.status().equals(StatusSessao.CONCLUIDA)){
 
-            throw new RegraDeNegocioException("Uma sessão concluída só pode voltar para planejada ou em andamento");
+            throw new RegraDeNegocioException("Uma sessão já concluída deve ser alterada para planejada ou em andamento");
 
         }
 
@@ -179,12 +206,30 @@ public class SessaoService {
 
         validarSeETutordoProblema(problema.getTurma(), tutorId);
 
+        if (!sessao.getProblema().getTurma().getId()
+                .equals(problema.getTurma().getId())) {
+            throw new RegraDeNegocioException(
+                    "A sessão não pode ser movida para um problema de outra turma"
+            );
+        }
+
         if (dto.status().equals(StatusSessao.EM_ANDAMENTO)
                 && sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
                 problema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())) {
 
             throw new RegraDeNegocioException(
                     "Já há outra sessão deste problema em andamento"
+            );
+        }
+
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
+                problema.getId(),
+                dto.dataPlanejada(),
+                StatusSessao.ARQUIVADA,
+                sessao.getId()
+        )) {
+            throw new RegraDeNegocioException(
+                    "Já existe outra sessão deste problema nesta data"
             );
         }
 

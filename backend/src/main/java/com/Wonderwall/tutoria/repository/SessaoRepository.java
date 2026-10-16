@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
@@ -18,6 +20,30 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
             UUID problemaId,
             StatusSessao status,
             UUID sessaoId
+    );
+
+    boolean existsByProblemaIdAndDataPlanejada(
+            UUID problemaId,
+            LocalDate dataPlanejada
+    );
+
+    boolean existsByProblemaIdAndDataPlanejadaAndIdNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            UUID sessaoId
+    );
+
+    boolean existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            StatusSessao status,
+            UUID sessaoId
+    );
+
+    boolean existsByProblemaIdAndDataPlanejadaAndStatusNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            StatusSessao status
     );
 
     Page<Sessao> findByProblema_Turma_IdAndStatus(UUID problemaTurmaId, StatusSessao status,
