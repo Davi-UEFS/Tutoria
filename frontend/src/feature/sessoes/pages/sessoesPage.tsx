@@ -221,7 +221,7 @@ export default function SessoesPage() {
 
                     <Dialog open={Boolean(sessaoArquivamento)} onClose={() => !arquivando && setSessaoArquivamento(null)} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: "bold" }}>
-                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "left", gap:"10px" }}>
+                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "left", gap: "10px" }}>
                                 <DeleteIcon sx={{ color: "secondary.dark" }} />
                                 Arquivar sessão
                             </Stack>
@@ -238,17 +238,36 @@ export default function SessoesPage() {
                     </Dialog>
 
                     <Dialog open={Boolean(sessaoCriacao || sessaoEdicao)} onClose={fecharFormulario} fullWidth maxWidth="xs">
-                        <DialogTitle sx={{ fontWeight: "bold" }}>{sessaoEdicao ? "Editar sessão planejada" : "Planejar sessão"}</DialogTitle>
+                        <DialogTitle sx={{ fontWeight: "bold" }}>
+                            {sessaoEdicao 
+                                ? (sessaoEdicao.status === "EM_ANDAMENTO" ? "Editar sessão em andamento" : "Editar sessão planejada") 
+                                : "Planejar sessão"
+                            }
+                        </DialogTitle>
                         <DialogContent>
                             {erroFormulario && <Alert severity="error" sx={{ mb: 2 }}>{erroFormulario}</Alert>}
+                            
                             <Stack direction="column" sx={{ mb: 2, mt: 1 }}>
                                 <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Problema:</Typography>
-                                <ProblemaDropdown problemas={problemas} value={problemaId} onChange={setProblemaId} />
+                                <ProblemaDropdown 
+                                    problemas={problemas} 
+                                    value={problemaId} 
+                                    onChange={setProblemaId} 
+                                />
                             </Stack>
-                            <Stack direction="column" sx={{ mb: 2 }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data planejada:</Typography>
-                                <CustomInput type="date" value={data} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData(e.target.value)} />
-                            </Stack>
+
+                            {/* Só exibe o campo de alterar a data se estiver a criar uma nova sessão ou a editar uma PLANEJADA */}
+                            {(!sessaoEdicao || sessaoEdicao.status === "PLANEJADA") && (
+                                <Stack direction="column" sx={{ mb: 2 }}>
+                                    <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data planejada:</Typography>
+                                    <CustomInput 
+                                        type="date" 
+                                        value={data} 
+                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData(e.target.value)} 
+                                    />
+                                </Stack>
+                            )}
+                            
                             <Stack sx={{ mb: 1 }}>
                                 <FormControlLabel control={<Switch checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />} label="Autoavaliação" />
                                 <FormControlLabel control={<Switch checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />} label="Avaliação em pares" />
