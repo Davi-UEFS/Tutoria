@@ -49,6 +49,7 @@ export default function VerSessaoPage() {
     const [carregando, setCarregando] = useState(true);
     const [criando, setCriando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
+    const [planejada, setPlanejada] = useState<Sessao | null>(null);
 
     const carregarDados = useCallback(async () => {
         if (!turmaId || turmaId === "undefined") {
@@ -64,7 +65,7 @@ export default function VerSessaoPage() {
             const listaProblemas = await buscarProblemasPorTurma(turmaId);
             setProblemas(listaProblemas);
 
-            const [resultados, listaAlunos, turmaData] = await Promise.all([
+            const [resultados, listaAlunos, turmaData, sessoesTurma] = await Promise.all([
                 Promise.all(
                     listaProblemas.map(async (problema) => {
                         const pagina = await listarSessoesPorProblema(problema.id);
@@ -72,7 +73,8 @@ export default function VerSessaoPage() {
                     })
                 ),
                 turmaService.listarAlunosDaTurma(turmaId),
-                turmaService.buscarPorId(turmaId)
+                turmaService.buscarPorId(turmaId),
+                listarSessoesPorTurma(turmaId) // <-- Busca todas as sessões da turma para verificar as planejadas
             ]);
 
             const alunosFormatados = listaAlunos.map(a => ({
@@ -101,6 +103,24 @@ export default function VerSessaoPage() {
             } else {
                 setSessao(null);
                 setNumeroSessao(0);
+                
+                // VERIFICA SE EXISTE SESSÃO PLANEJADA PARA HOJE
+                const agora = new Date();
+                const dataAtual = [
+                    agora.getFullYear(),
+                    String(agora.getMonth() + 1).padStart(2, '0'),
+                    String(agora.getDate()).padStart(2, '0')
+                ].join('-');
+
+                const sessaoParaHoje = sessoesTurma.content.find(s => 
+                    s.dataPlanejada === dataAtual && s.status === 'PLANEJADA'
+                );
+
+                if (sessaoParaHoje) {
+                    setPlanejada(sessaoParaHoje);
+                } else {
+                    setPlanejada(null);
+                }
             }
         } catch (error) {
             setErro(error instanceof Error ? error.message : 'Não foi possível carregar a sessão atual.');
@@ -272,7 +292,7 @@ export default function VerSessaoPage() {
                     ) : (
                         <Stack sx={{ width: '100%', alignItems: 'center', mt: 2 }}>
                             <Typography sx={{ margin: "48px 0 24px", textAlign: "center", color: "#7c8a9c", fontFamily: "'Poppins', sans-serif" }}>
-                                Não há nenhuma sessão em andamento.
+                                {planejada ? 'Há uma sessão planejada para hoje!' : 'Não há nenhuma sessão planejada.'}
                             </Typography>
 
                             <Button
@@ -282,7 +302,7 @@ export default function VerSessaoPage() {
                                 onClick={() => { setErro(null); onClickCriar(); }}
                                 sx={{ maxWidth: '360px', fontFamily: "'Poppins', sans-serif", fontWeight: 500 }}
                             >
-                                Abrir nova sessão
+                                {planejada ? 'Abrir sessão planejada' : 'Criar nova sessão'}
                             </Button>
                         </Stack>
                     )}
@@ -317,7 +337,7 @@ export default function VerSessaoPage() {
                         <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 2, gap: 1 }}>
                             <Button onClick={handleCloseDialog} disabled={criando}>Cancelar</Button>
                             <Button onClick={handleCriarSessao} variant="contained" disabled={criando}>
-                                {criando ? 'Salvando...' : 'Abrir sessão'}
+                                {criando ? 'Salvando...' :  'Abrir sessão'}
                             </Button>
                         </Stack>
                     </DialogContent>
