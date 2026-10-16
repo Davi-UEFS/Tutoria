@@ -12,6 +12,7 @@ function renderPagina() {
     <MemoryRouter initialEntries={['/turmas/123']}>
       <Routes>
         <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
+        <Route path="/turmas/:turmaId/:secao" element={<SalaGeralPage />} />
         <Route path="/turmas/:turmaId/editar" element={<div data-testid="pagina-editar" />} />
         <Route path="/home-tutor" element={<div data-testid="pagina-home" />} />
       </Routes>
@@ -20,6 +21,33 @@ function renderPagina() {
 }
 
 describe('SalaGeralPage configurações da turma', () => {
+  it('destaca a aba correspondente à seção selecionada', async () => {
+    server.use(
+      http.get(`${API_BASE}/api/turmas/123`, () =>
+        HttpResponse.json({
+          id: '123',
+          nome: 'Turma de teste',
+          dataInicioPeriodo: '2026-01-01',
+          ativa: true,
+          codigoConvite: null,
+        })
+      )
+    );
+
+    renderPagina();
+    await screen.findByRole('heading', { name: 'Turma de teste' });
+
+    const abas = screen.getByRole('navigation', { name: 'Seções da turma' });
+    expect(within(abas).getByRole('link', { name: 'Geral' })).toHaveAttribute('aria-current', 'page');
+    expect(within(abas).getByRole('link', { name: 'Geral' })).toHaveClass('aba--ativa');
+
+    fireEvent.click(within(abas).getByRole('link', { name: 'Problemas' }));
+
+    expect(await within(abas).findByRole('link', { name: 'Problemas' })).toHaveAttribute('aria-current', 'page');
+    expect(within(abas).getByRole('link', { name: 'Problemas' })).toHaveClass('aba--ativa');
+    expect(within(abas).getByRole('link', { name: 'Geral' })).not.toHaveClass('aba--ativa');
+  });
+
   it('não exibe métricas fictícias e informa que o conteúdo será adicionado depois', async () => {
     server.use(
       http.get(`${API_BASE}/api/turmas/123`, () =>
