@@ -3,7 +3,6 @@ import CadastroAlunoPage from "../feature/alunos/pages/cadastroAlunoPage.tsx";
 import TutorCreatePage from '../feature/tutores/pages/TutorCreatePage.tsx';
 import TutorListPage from '../feature/tutores/pages/TutorListPage.tsx';
 import LoginPage from "../feature/auth/pages/loginPage.tsx";
-import LayoutComponent from '../shared/components/LayoutComponent.tsx';
 import { EditarAluno } from "../feature/alunos/pages/editarAluno.tsx";
 import RecuperarSenhaPage from "../feature/auth/pages/RecuperarSenhaPage.tsx";
 import RedefinirSenhaPage from "../feature/auth/pages/redefinirSenhaPage.tsx";
@@ -37,7 +36,7 @@ export default function App() {
 
             {/*Páginas Relacionados com o Admin*/}
             <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-                <Route element={<LayoutComponent />}>
+                <Route element={<LayoutComponentLogado />}>
                     {/*Páginas Relacionados com o Tutor (Admin)*/}
                     <Route path={"/admin/tutores"} element={<TutorListPage />} />
                     <Route path={"/admin/tutores/novo"} element={<TutorCreatePage />} />
