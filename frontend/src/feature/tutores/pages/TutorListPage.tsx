@@ -155,6 +155,13 @@ export default function TutorListPage() {
                 }}
             />
 
+            <Typography
+                component="h2"
+                sx={{ color: '#005FCC', fontWeight: 800, fontSize: 30 }}
+            >
+                Professores
+            </Typography>
+
             {/* RENDERIZAÇÃO CONDICIONAL DA LISTA */}
             {carregando ? (
                 <CircularProgress />
@@ -165,12 +172,29 @@ export default function TutorListPage() {
                     Nenhum tutor encontrado.
                 </Typography>
             ) : (
-                <Stack spacing={2}>
+                <Stack
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: {
+                            xs: 'minmax(0, 1fr)',
+                            md: 'repeat(4, minmax(0, 1fr))',
+                        },
+                        gap: 2,
+                        alignItems: 'stretch',
+                    }}
+                >
                     {tutores.map((tutor) => (
                         <TutorCardComponent
                             key={tutor.id}
                             tutor={tutor}
                             onDelete={handleDelete}
+                            onUpdated={(atualizado) => {
+                                setTutores((atuais) =>
+                                    atuais.map((item) =>
+                                        item.id === atualizado.id ? atualizado : item,
+                                    ),
+                                );
+                            }}
                         />
                     ))}
                 </Stack>

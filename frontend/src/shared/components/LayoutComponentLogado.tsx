@@ -26,6 +26,7 @@ import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined
 import AddIcon from '@mui/icons-material/Add';
 import LogoutIcon from '@mui/icons-material/Logout';
 import CloseIcon from '@mui/icons-material/Close';
+import AppSidebar, { type SidebarTab } from './AppSidebar';
 
 // Assets
 import logoSvg from '../../assets/vertical_logo.svg';
@@ -48,7 +49,7 @@ export default function LayoutComponentLogado() {
       const rawUser = localStorage.getItem('@user');
       if (rawUser) {
         const parsed = JSON.parse(rawUser);
-        
+
         // Verifica se é Tutor/Professor (ajuste 'TUTOR' ou 'PROFESSOR' conforme o retorno exato do seu backend)
         const isTutorRole =
           parsed.tipo === 'TUTOR' ||
@@ -81,36 +82,43 @@ export default function LayoutComponentLogado() {
   };
 
   const isTutor = usuario.papel === 'tutor';
-  const homePath = isTutor ? '/home-tutor' : '/home';
+  const homePath = isTutor ? '/professor/turmas' : '/aluno/turmas';
 
-  // 1. Links do menu horizontal (Desktop) adaptados ao papel
+  const caminhos: Record<SidebarTab, string> = {
+    turmas: isTutor ? '/professor/turmas' : '/aluno/turmas',
+    desempenho: isTutor
+      ? '/professor/desempenho'
+      : '/aluno/desempenho',
+    notificacoes: isTutor
+      ? '/professor/notificacoes'
+      : '/aluno/notificacoes',
+    perfil: '/perfil',
+    modelos: '/modelos',
+  };
+
+  const activeTab: SidebarTab | undefined =
+    location.pathname === '/perfil' ||
+      location.pathname === '/editar'
+      ? 'perfil'
+      : isTutor && location.pathname === caminhos.modelos
+        ? 'modelos'
+        : !isTutor && location.pathname === caminhos.desempenho
+          ? 'desempenho'
+          : location.pathname === caminhos.notificacoes
+            ? 'notificacoes'
+            : 'turmas';
+
   const menuItems = isTutor
     ? [
-        { label: 'Início', path: '/home-tutor' },
-        { label: 'Minhas Turmas', path: '/home-tutor' },
-        { label: 'Modelos', path: '/modelos' },
-        { label: 'Ajuda', path: '/ajuda' },
-      ]
+      { label: 'Minhas turmas', path: caminhos.turmas },
+      { label: 'Modelos', path: caminhos.modelos },
+      { label: 'Notificações', path: caminhos.notificacoes },
+    ]
     : [
-        { label: 'Início', path: '/home' },
-        { label: 'Minhas Turmas', path: '/turmas' },
-        { label: 'Ajuda', path: '/ajuda' },
-      ];
-
-  // 2. Itens do Drawer Lateral adaptados ao papel
-  const drawerItems = isTutor
-    ? [
-        { label: 'Minhas turmas', path: '/home-tutor', icon: <HomeOutlinedIcon /> },
-        { label: 'Modelos de Avaliações', path: '/modelos', icon: <CheckBoxOutlinedIcon /> },
-        { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
-        { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
-      ]
-    : [
-        { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
-        { label: 'Desempenho', path: '/desempenho', icon: <BarChartOutlinedIcon /> },
-        { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
-        { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
-      ];
+      { label: 'Minhas turmas', path: caminhos.turmas },
+      { label: 'Desempenho', path: caminhos.desempenho },
+      { label: 'Notificações', path: caminhos.notificacoes },
+    ];
 
   const handleNavigate = (path: string) => {
     navigate(path);
@@ -147,33 +155,42 @@ export default function LayoutComponentLogado() {
       >
         <Container maxWidth="xl">
           <Toolbar disableGutters sx={{ justifyContent: 'space-between', minHeight: '64px' }}>
-            
+
             {/* ESQUERDA: Logo + Badge "PROFESSOR" (Apenas Tutor) */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Box
                 component="img"
                 src={logoSvg}
                 alt="Logo Tutoria"
-                sx={{ height: 32, width: 'auto', cursor: 'pointer' }}
+                width={150}
+                height={32}
+                sx={{
+                  width: 150,
+                  height: 32,
+                  objectFit: 'contain',
+                  display: 'block',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                }}
                 onClick={() => navigate(homePath)}
               />
 
-              {isTutor && (
-                <Box
-                  sx={{
-                    bgcolor: '#E8F1F8',
-                    color: '#0066B3',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    px: 1.2,
-                    py: 0.4,
-                    borderRadius: '6px',
-                    letterSpacing: '0.5px',
-                  }}
-                >
-                  PROFESSOR
-                </Box>
-              )}
+              <Box
+                sx={{
+                  bgcolor: '#E8F1F8',
+                  color: '#0066B3',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  px: 1.2,
+                  py: 0.4,
+                  borderRadius: '6px',
+                  letterSpacing: '0.5px',
+                  flexShrink: 0,
+                }}
+              >
+                {isTutor ? 'PROFESSOR' : 'ALUNO'}
+              </Box>
+
             </Box>
 
             {/* CENTRO: Links de Navegação (Desktop) */}
@@ -215,30 +232,37 @@ export default function LayoutComponentLogado() {
               }}
             >
               {/* Exibe Nome/Cargo apenas se for tutor */}
-              {isTutor && (
-                <Box sx={{ textAlign: 'right', display: { xs: 'none', sm: 'block' } }}>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontWeight: 700,
-                      color: '#1B2A4A',
-                      lineHeight: 1.2,
-                      fontSize: '14px',
-                    }}
-                  >
-                    {usuario.nome}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: '#888888',
-                      fontSize: '12px',
-                    }}
-                  >
-                    {usuario.cargo}
-                  </Typography>
-                </Box>
-              )}
+              <Box
+                sx={{
+                  textAlign: 'right',
+                  display: { xs: 'none', sm: 'block' },
+                  minWidth: 0,
+                  maxWidth: { sm: 140, lg: 220 },
+                }}
+              >
+                <Typography
+                  variant="body2"
+                  noWrap
+                  sx={{
+                    fontWeight: 700,
+                    color: '#1B2A4A',
+                    lineHeight: 1.2,
+                    fontSize: '14px',
+                  }}
+                >
+                  {usuario.nome}
+                </Typography>
+
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: '#888888',
+                    fontSize: '12px',
+                  }}
+                >
+                  {isTutor ? 'Professor' : 'Aluno'}
+                </Typography>
+              </Box>
 
               <Avatar
                 src={usuario.fotoUrl}
@@ -254,151 +278,31 @@ export default function LayoutComponentLogado() {
         </Container>
       </AppBar>
 
-      {/* MENU LATERAL (DRAWER) */}
-      <Drawer
-        anchor="right"
+      {/* MENU LATERAL (AppSidebar) */}
+      <AppSidebar
         open={drawerOpen}
-        onClose={toggleDrawer(false)}
-        sx={{
-          '& .MuiDrawer-paper': {
-            width: { xs: '280px', sm: '320px' },
-            backgroundColor: '#0066B3',
-            color: '#FFFFFF',
-            px: 3,
-            py: 3,
-            display: 'flex',
-            flexDirection: 'column',
-            justify: 'space-between',
-          },
-        }}
-      >
-        <Box>
-          {/* Cabeçalho do Menu: Logo + Botão Fechar */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-            <Box
-              component="img"
-              src={logoSvgInvertida}
-              alt="Logo Tutoria"
-              sx={{ height: 32 }}
-            />
-            <IconButton onClick={toggleDrawer(false)} sx={{ color: '#FFFFFF' }}>
-              <CloseIcon />
-            </IconButton>
-          </Box>
-
-          {/* Dados do Usuário no Drawer */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', my: 2 }}>
-            <Avatar
-              src={usuario.fotoUrl}
-              alt={usuario.nome}
-              sx={{
-                width: 80,
-                height: 80,
-                border: '3px solid #52A1DF',
-                mb: 1.5,
-              }}
-            />
-            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '18px' }}>
-              {usuario.nome}
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.8, fontSize: '13px' }}>
-              {isTutor ? usuario.cargo : 'Estudante'}
-            </Typography>
-          </Box>
-
-          {/* Lista de Opções */}
-          <List sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
-            {drawerItems.map((item) => {
-              const isSelected = location.pathname === item.path;
-              return (
-                <ListItem disablePadding key={item.label}>
-                  <ListItemButton
-                    onClick={() => handleNavigate(item.path)}
-                    sx={{
-                      borderRadius: '12px',
-                      backgroundColor: isSelected ? '#0084EA' : 'transparent',
-                      py: 1.2,
-                      '&:hover': {
-                        backgroundColor: '#0070CE',
-                      },
-                    }}
-                  >
-                    <ListItemIcon sx={{ color: '#FFFFFF', minWidth: '40px' }}>
-                      {item.icon}
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={
-                        <Typography
-                          sx={{
-                            fontSize: '15px',
-                            fontWeight: isSelected ? 600 : 400,
-                          }}
-                        >
-                          {item.label}
-                        </Typography>
-                      }
-                    />
-                  </ListItemButton>
-                </ListItem>
-              );
-            })}
-
-            {/* Botão de Criar Turma (Exclusivo para Tutor) */}
-            {isTutor && (
-              <ListItem disablePadding sx={{ mt: 1 }}>
-                <ListItemButton
-                  onClick={() => handleNavigate('/turmas/criar')}
-                  sx={{
-                    borderRadius: '12px',
-                    backgroundColor: '#0070CE',
-                    py: 1.2,
-                    '&:hover': {
-                      backgroundColor: '#005CAA',
-                    },
-                  }}
-                >
-                  <ListItemIcon sx={{ color: '#FFFFFF', minWidth: '40px' }}>
-                    <AddIcon />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={
-                      <Typography sx={{ fontSize: '15px', fontWeight: 500 }}>
-                        Criar turma
-                      </Typography>
-                    }
-                  />
-                </ListItemButton>
-              </ListItem>
-            )}
-          </List>
-        </Box>
-
-        {/* Rodapé: Botão Sair */}
-        <Box>
-          <Button
-            fullWidth
-            variant="contained"
-            startIcon={<LogoutIcon />}
-            onClick={handleLogout}
-            sx={{
-              backgroundColor: '#004C87',
-              color: '#FFFFFF',
-              borderRadius: '12px',
-              textTransform: 'none',
-              py: 1.5,
-              fontWeight: 600,
-              fontSize: '15px',
-              boxShadow: 'none',
-              '&:hover': {
-                backgroundColor: '#003A68',
-                boxShadow: 'none',
-              },
-            }}
-          >
-            Sair
-          </Button>
-        </Box>
-      </Drawer>
+        onClose={() => setDrawerOpen(false)}
+        activeTab={
+          activeTab ??
+          (
+            location.pathname.startsWith('/turmas') ||
+              location.pathname === caminhos.turmas
+              ? 'turmas'
+              : undefined
+          )
+        }
+        onSelectTab={(tab) => handleNavigate(caminhos[tab])}
+        onAddTurma={() =>
+          handleNavigate(
+            isTutor
+              ? '/turmas/criar'
+              : '/aluno/turmas?adicionar=1'
+          )
+        }
+        userName={usuario.nome}
+        userRole={isTutor ? 'Professor' : 'Estudante'}
+        userAvatarUrl={usuario.fotoUrl}
+      />
 
       {/* CONTEÚDO PRINCIPAL */}
       <Box
@@ -424,6 +328,6 @@ export default function LayoutComponentLogado() {
           <Outlet />
         </Container>
       </Box>
-    </Box>
+    </Box >
   );
 }

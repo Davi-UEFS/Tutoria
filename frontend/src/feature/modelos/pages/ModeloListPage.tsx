@@ -16,6 +16,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { listarModelos, type Modelo } from '../services/modeloService';
+import { ModeloCardComponent } from '../components/ModeloCardComponent';
 
 export default function ModeloListPage() {
     const navigate = useNavigate();
@@ -107,6 +108,13 @@ export default function ModeloListPage() {
                 }}
             />
 
+            <Typography
+                component="h2"
+                sx={{ color: '#005FCC', fontWeight: 800, fontSize: 30 }}
+            >
+                Modelos
+            </Typography>
+
             {/* Renderização condicional dos estados */}
             {carregando ? (
                 <Stack sx={{ alignItems: 'center', py: 4 }}>
@@ -119,44 +127,28 @@ export default function ModeloListPage() {
                     Nenhum modelo encontrado.
                 </Typography>
             ) : (
-                <Stack spacing={2}>
-                    {modelosFiltrados.map((modelo) => {
-                        const totalCriterios = modelo.quantidadeCriterios ?? modelo.criterios?.length ?? 0;
-
-                        return (
-                            <Card key={modelo.id} variant="outlined" sx={{ borderRadius: 2 }}>
-                                <CardContent
-                                    sx={{
-                                        display: 'flex',
-                                        justifyContent: 'space-between',
-                                        alignItems: 'center',
-                                        py: 1.5,
-                                        '&:last-child': { pb: 1.5 }
-                                    }}
-                                >
-                                    <Stack spacing={0.3}>
-                                        <Typography variant="caption" color="primary" sx={{ fontWeight: 'bold' }}>
-                                            {modelo.codigoDisciplina}
-                                        </Typography>
-                                        <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                                            {modelo.nome}
-                                        </Typography>
-                                        <Typography variant="caption" color="textSecondary">
-                                            {totalCriterios} {totalCriterios === 1 ? 'critério cadastrado' : 'critérios cadastrados'}
-                                        </Typography>
-                                    </Stack>
-
-                                    <Button
-                                        variant="outlined"
-                                        size="small"
-                                        onClick={() => navigate(`/admin/modelos/editar/${modelo.id}`)}
-                                    >
-                                        Editar
-                                    </Button>
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
+                <Stack
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: {
+                            xs: 'minmax(0, 1fr)',
+                            md: 'repeat(3, minmax(0, 1fr))',
+                        },
+                        gap: 2,
+                        alignItems: 'stretch',
+                    }}
+                >
+                    {modelosFiltrados.map((modelo) => (
+                        <ModeloCardComponent
+                            key={modelo.id}
+                            modelo={modelo}
+                            onDeleted={(id) => {
+                                setModelos((atuais) =>
+                                    atuais.filter((item) => item.id !== id),
+                                );
+                            }}
+                        />
+                    ))}
                 </Stack>
             )}
         </Stack>

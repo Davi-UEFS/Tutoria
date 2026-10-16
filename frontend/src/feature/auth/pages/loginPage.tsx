@@ -11,11 +11,6 @@ import { authService, type LoginRequest } from "../services/authService";
 import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 
 export default function LoginPage() {
-    useEffect(() => {
-        if (localStorage.getItem("@token")) {
-            navigate("/home");
-        }
-    }, []);
 
     const navigate = useNavigate();
 
@@ -131,7 +126,10 @@ export default function LoginPage() {
                         maxWidth: "340px",
                     }}
                 >
-                    <AppScreenHeader title=""></AppScreenHeader>
+                    <AppScreenHeader
+                        title=""
+                        onBack={() => navigate('/', { replace: true })}
+                    />
                 </Box>
 
                 <Box

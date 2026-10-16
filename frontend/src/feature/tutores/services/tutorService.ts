@@ -28,14 +28,14 @@ export interface Pagina<T> {
 function extrairMensagemErro(error: unknown): string {
     if (axios.isAxiosError(error)) {
 
-        if(!error.response){
+        if (!error.response) {
             // Falha de rede/conexão (sem resposta do servidor)
             return 'Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.';
         }
 
         const dadosErro = error.response.data;
 
-        if (dadosErro && typeof dadosErro == 'object'){
+        if (dadosErro && typeof dadosErro == 'object') {
             // 1. Regra de Negócio (409) ou Not Found (404) do GlobalExceptionHandler
             if (typeof dadosErro.erro === 'string' && dadosErro.erro.trim() !== '') {
                 return dadosErro.erro;
@@ -73,7 +73,7 @@ function extrairMensagemErro(error: unknown): string {
 export async function listarTutores(nome?: string): Promise<Pagina<Tutor>> {
     try {
         const resposta = await api.get<Pagina<Tutor>>('/api/usuarios/tutores', {
-            params:{
+            params: {
                 nome: nome?.trim() || undefined,
             },
         });
@@ -97,6 +97,23 @@ export async function cadastrarTutor(dados: NovoTutor): Promise<Tutor> {
 export async function excluirTutor(id: string): Promise<void> {
     try {
         await api.delete(`/api/usuarios/${id}`);
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+
+export async function editarTutor(
+    id: string,
+    dados: NovoTutor,
+): Promise<void> {
+    const formulario = new FormData();
+    formulario.append('nome', dados.nome.trim());
+    formulario.append('email', dados.email.trim());
+    formulario.append('matricula', dados.matricula.trim());
+
+    try {
+        await api.put(`/api/usuarios/${id}`, formulario);
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }

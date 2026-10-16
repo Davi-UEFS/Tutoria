@@ -1,17 +1,26 @@
-import { AppBar, Toolbar, IconButton, Box, Container } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
+import { AppBar, Toolbar, IconButton, Box, Container, Avatar } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import VerticalLogo from './VerticalLogo';
 
 export interface AppHeaderProps {
   onMenuClick?: () => void;
+  userName?: string;
+  userAvatarUrl?: string;
+  homePath?: string;
 }
 
 /**
  * Header reutilizável para páginas autenticadas/internas da aplicação.
  * Distinto do PageHeader da Landing Page (que possui botões institucionais).
  */
-export default function AppHeader({ onMenuClick }: AppHeaderProps) {
+
+export default function AppHeader({
+  onMenuClick,
+  userName = 'Usuário',
+  userAvatarUrl,
+  homePath = '/aluno/turmas',
+}: AppHeaderProps) {
+
   const navigate = useNavigate();
 
   return (
@@ -35,7 +44,7 @@ export default function AppHeader({ onMenuClick }: AppHeaderProps) {
         >
           {/* Logo Tutoria com link para /home */}
           <Box
-            onClick={() => navigate('/home')}
+            onClick={() => navigate(homePath)}
             sx={{
               display: 'flex',
               alignItems: 'center',
@@ -60,7 +69,16 @@ export default function AppHeader({ onMenuClick }: AppHeaderProps) {
               },
             }}
           >
-            <MenuIcon fontSize="medium" />
+            <Avatar
+              src={userAvatarUrl}
+              alt={userName}
+              sx={{
+                width: 42,
+                height: 42,
+                border: '2px solid #0066B3',
+                bgcolor: '#BDBDBD',
+              }}
+            />
           </IconButton>
         </Toolbar>
       </Container>

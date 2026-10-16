@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
 
 import {
     Box,
@@ -15,10 +15,7 @@ import {
 
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 
-import AppHeader from '../../../shared/components/AppHeader';
-import AppSidebar, {
-    type SidebarTab,
-} from '../../../shared/components/AppSidebar';
+import type { SidebarTab } from '../../../shared/components/AppSidebar';
 
 import SaudacaoUsuario from '../components/SaudacaoUsuario';
 import TurmaCard from '../components/TurmaCard';
@@ -79,10 +76,17 @@ function obterMensagemErro(erro: unknown): string {
 
 export default function HomeAlunoPage() {
     const { codigo } = useParams<{ codigo: string }>()
+    const location = useLocation();
+    const navigate = useNavigate();
 
-    const [sidebarOpen, setSidebarOpen] = useState(false);
     const [modalEntrarOpen, setModalEntrarOpen] = useState(false);
-    const [activeTab, setActiveTab] = useState<SidebarTab>('turmas');
+
+    const activeTab: SidebarTab =
+        location.pathname === '/aluno/desempenho'
+            ? 'desempenho'
+            : location.pathname === '/aluno/notificacoes'
+                ? 'notificacoes'
+                : 'turmas';
 
     // Turmas carregadas do backend
     const [turmas, setTurmas] = useState<Turma[]>([]);
@@ -168,6 +172,25 @@ export default function HomeAlunoPage() {
     }, []);
 
     useEffect(() => {
+        const params = new URLSearchParams(location.search);
+
+        if (params.get('adicionar') === '1') {
+            setModalEntrarOpen(true);
+            params.delete('adicionar');
+
+            const search = params.toString();
+
+            navigate(
+                {
+                    pathname: location.pathname,
+                    search: search ? `?${search}` : '',
+                },
+                { replace: true },
+            );
+        }
+    }, [location.pathname, location.search, navigate]);
+
+    useEffect(() => {
         void carregarTurmas();
     }, [carregarTurmas]);
 
@@ -216,7 +239,7 @@ export default function HomeAlunoPage() {
 
             // Remove /entrar/CODIGO da URL sem desmontar a página
             if (codigo) {
-                window.history.replaceState({}, '', '/home');
+                navigate('/aluno/turmas', { replace: true });
             }
 
             // Sincroniza a listagem com os dados mais recentes do backend.
@@ -244,7 +267,7 @@ export default function HomeAlunoPage() {
         setModalEntrarOpen(false);
 
         if (codigo) {
-            window.history.replaceState({}, '', '/home');
+            navigate('/aluno/turmas', { replace: true });
         }
     };
 
@@ -270,38 +293,16 @@ export default function HomeAlunoPage() {
     return (
         <Box
             sx={{
-                minHeight: '100vh',
+                width: '100%',
                 display: 'flex',
                 flexDirection: 'column',
                 backgroundColor: '#F8FAFC',
             }}
         >
-            {/* Cabeçalho das páginas autenticadas */}
-            <AppHeader
-                onMenuClick={() => setSidebarOpen(true)}
-            />
-
-            {/* Menu lateral */}
-            <AppSidebar
-                open={sidebarOpen}
-                onClose={() => setSidebarOpen(false)}
-                activeTab={activeTab}
-                onSelectTab={(tab) => {
-                    if (tab === 'perfil') {
-                        window.location.href = '/perfil';
-                        return;
-                    }
-                    setActiveTab(tab);
-                }}
-                onAddTurma={() => setModalEntrarOpen(true)}
-                userName={usuarioLogado.nome}
-                userRole={usuarioLogado.role}
-                userAvatarUrl={usuarioLogado.fotoPerfilUrl}
-            />
 
             {/* Conteúdo principal */}
             <Box
-                component="main"
+                component="section"
                 sx={{
                     flex: 1,
                     py: { xs: 3, sm: 4, md: 5 },
