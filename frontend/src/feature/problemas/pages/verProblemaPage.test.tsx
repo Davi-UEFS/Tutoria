@@ -1,0 +1,72 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { VerProblemaPage } from './verProblemaPage';
+import * as problemasService from '../services/problemasService';
+import { turmaService } from '../services/turmaService';
+
+// Adicionando os novos mocks necessários para o useEffect funcionar
+vi.mock('../services/problemasService', () => ({
+    buscarProblemaPorId: vi.fn(),
+}));
+
+vi.mock('../services/turmaService', () => ({
+    turmaService: {
+        buscarPorId: vi.fn(),
+    }
+}));
+
+// Rota agora exige turmaId e id
+const renderPagina = (turmaId = 'turma-1', id = 'problema-123') => {
+    return render(
+        <MemoryRouter initialEntries={[`/turmas/${turmaId}/problemas/${id}`]}>
+            <Routes>
+                <Route path="/turmas/:turmaId/problemas/:id" element={<VerProblemaPage />} />
+            </Routes>
+        </MemoryRouter>
+    );
+};
+
+describe('VerProblemaPage', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        
+        // Mock padrão para a turma
+        vi.mocked(turmaService.buscarPorId).mockResolvedValue({
+            id: 'turma-1',
+            nome: 'Turma de Teste',
+        } as any);
+    });
+
+    it('exibe loader enquanto busca dados e depois renderiza informações do problema', async () => {
+        vi.mocked(problemasService.buscarProblemaPorId).mockResolvedValue({
+            id: 'problema-123',
+            titulo: 'Análise de Algoritmos',
+            dataInicio: '2024-02-01',
+            dataFim: '2024-03-01'
+        });
+
+        renderPagina();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
+        await waitFor(() => {
+            expect(screen.getByText('Análise de Algoritmos')).toBeInTheDocument();
+            expect(screen.getByText('Turma de Teste')).toBeInTheDocument(); // Valida se o cabeçalho novo renderizou
+        });
+        
+        expect(screen.getByText(/2024-02-01 a 2024-03-01/i)).toBeInTheDocument();
+        expect(screen.getByText(/feedback coletivo/i)).toBeInTheDocument();
+    });
+
+    it('mostra mensagem de não encontrado se ocorrer falha na busca', async () => {
+        vi.mocked(problemasService.buscarProblemaPorId).mockResolvedValue(null as any);
+
+        renderPagina();
+
+        await waitFor(() => {
+            // Nova mensagem de erro definida na estilização
+            expect(screen.getByText('Problema não encontrado ou ocorreu um erro na requisição.')).toBeInTheDocument();
+        });
+    });
+});

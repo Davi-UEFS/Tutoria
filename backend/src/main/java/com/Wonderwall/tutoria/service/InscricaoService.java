@@ -33,6 +33,7 @@ public class InscricaoService {
 
 
     // Ingressa aluno em uma turma
+    // Por enqaunto um aluno pode
     @Transactional
     public InscricaoResponseDTO ingressarEmTurma(String codigoConvite, UUID alunoId){
 
@@ -66,6 +67,10 @@ public class InscricaoService {
             if(inscricao.getAtiva()){
                 throw new RegraDeNegocioException("Aluno já presente nesta turma");
             } // Veridica se a inscricao está ativa
+
+            if(inscricao.getDataExpulsao() != null){
+                throw new RegraDeNegocioException("Aluno foi expulso desta turma");
+            }
 
             inscricao.setAtiva(true);
             inscricao.setDataRemocao(null);
@@ -104,7 +109,20 @@ public class InscricaoService {
             throw new AutorizacaoInvalidaException("O usuário não é tutor da turma");
         }
 
-        removerInscricao(alunoId, turmaId);
+        Inscricao inscricao =  inscricaoRepository
+                .findByAluno_IdAndTurma_Id(alunoId, turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Inscrição não encontrada"));
+
+        if (!inscricao.getAtiva()) {
+            throw new RegraDeNegocioException("O aluno não está inscrito nesta turma");
+        }
+
+        inscricao.setAtiva(false);
+        inscricao.setDataExpulsao(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+        inscricao.setDataRemocao(null);
+
+
+        inscricaoRepository.save(inscricao);
 
     }
 
@@ -199,8 +217,7 @@ public class InscricaoService {
         return alunos.map(aluno -> new AlunoTurmaDTO(
                 aluno.getId(),
                 aluno.getNome(),
-                aluno.getFotoPerfilUrl(),
-                aluno.getMatricula()
+                aluno.getFotoPerfilUrl()
         ));
     }
 
