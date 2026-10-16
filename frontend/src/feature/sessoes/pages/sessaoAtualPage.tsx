@@ -21,7 +21,6 @@ import {
     type Problema
 } from '../services/problemaService';
 import { turmaService } from '../services/turmaService';
-import { api } from '../../../shared/services/api';
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 
 const ABAS = [
@@ -33,7 +32,6 @@ const ABAS = [
 ];
 
 export default function VerSessaoPage() {
-    //const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
     const base = `/turmas/${turmaId}`;
 
@@ -50,18 +48,8 @@ export default function VerSessaoPage() {
     const [criando, setCriando] = useState(false);
     const [erro, setErro] = useState<string | null>(null);
 
-    const buscarAlunosPorTurma = async (id: string) => {
-        try {
-            const response = await api.get<Aluno[]>(`/api/turmas/${id}/alunos`);
-            return response.data;
-        } catch (error) {
-            console.error("Erro ao buscar alunos da turma", error);
-            return [];
-        }
-    };
-
     useEffect(() => {
-        if (!turmaId) {
+        if (!turmaId || turmaId === "undefined") {
             setErro('Não foi possível identificar a turma.');
             setCarregando(false);
             return;
@@ -85,11 +73,19 @@ export default function VerSessaoPage() {
                             };
                         })
                     ),
-                    buscarAlunosPorTurma(turmaId!),
+                    turmaService.listarAlunosDaTurma(turmaId!), // Usando a função corrigida
                     turmaService.buscarPorId(turmaId!)
                 ]);
 
-                setAlunos(listaAlunos);
+                // Mapeia AlunoTurmaDTO para o formato Aluno esperado pelo componente
+                const alunosFormatados = listaAlunos.map(a => ({
+                    id: a.id,
+                    nome: a.nome,
+                    // Garante que não falha se faltar a foto
+                    avatarUrl: a.fotoPerfilUrl || '' 
+                }));
+
+                setAlunos(alunosFormatados);
                 setNomeTurma(turmaData.nome);
 
                 const atual = resultados

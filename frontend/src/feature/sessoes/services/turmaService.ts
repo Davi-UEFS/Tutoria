@@ -23,6 +23,12 @@ export interface TurmaResponseDTO {
   linkAcesso?: string | null; 
 }
 
+export interface AlunoTurmaDTO {
+  id: string;
+  nome: string;
+  fotoPerfilUrl: string;
+}
+
 export class TurmaApiError extends Error {
   fieldErrors: Record<string, string>;
 
@@ -126,5 +132,17 @@ export const turmaService = {
       throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
     }
   },
+
+  listarAlunosDaTurma: async (turmaId: string): Promise<AlunoTurmaDTO[]> => {
+    try {
+      const response = await api.get(`/api/turmas/${turmaId}/alunos`, {
+        headers: getHeaders()
+      });
+      return response.data.content || [];
+    } catch (error){
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
+    }
+  }
 
 };
