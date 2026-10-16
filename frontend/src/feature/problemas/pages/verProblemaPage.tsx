@@ -55,54 +55,77 @@ export const VerProblemaPage: React.FC = () => {
 
     if (loading) {
         return (
-            <Box sx={{ minHeight: "100vh", backgroundColor: "#FFFFFF", display: "flex", justifyContent: "center", alignItems: "center" }}>
-                <CircularProgress />
-            </Box>
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
+                            Carregando dados do problema...
+                        </Typography>
+                        <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                    </Box>
+                </div>
+            </div>
         );
     }
 
     if (!problema) {
-        return <Typography>Problema não encontrado.</Typography>;
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                        Problema não encontrado ou ocorreu um erro na requisição.
+                    </Typography>
+                    <Stack sx={{ alignItems: "center" }}>
+                        <Button
+                            variant="outlined"
+                            startIcon={<ArrowBackIcon />}
+                            onClick={() => navigate(-1)}
+                            sx={{ textTransform: "none", color: "text.secondary", borderColor: "text.secondary" }}
+                        >
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
     }
 
     const canFeedback = false;
 
     return (
-        <Box sx={{ minHeight: "100vh", backgroundColor: "#FFFFFF", fontFamily: "'Poppins', sans-serif" }}>
+        <div className="sala">
+            <div className="sala__conteudo">
 
-            <Stack sx={{ maxWidth: "700px", width: "100%", boxSizing: "border-box", margin: "0 auto", padding: "1rem", alignItems: "stretch" }}>
+                {/* Header EXATAMENTE igual ao de SalaGeralPage */}
+                <div className="titulo-linha">
+                    <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
+                    <nav className="abas" aria-label="Seções da turma">
+                        {ABAS.map((aba) => (
+                            <NavLink
+                                key={aba.rotulo}
+                                to={`${base}${aba.caminho}`}
+                                end
+                                className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
+                            >
+                                {aba.rotulo}
+                            </NavLink>
+                        ))}
+                    </nav>
+                </div>
 
-                {/* Abas Superiores (Mesmo layout da SalaGeralPage e ProblemasPage) */}
-                <Box sx={{ width: "100%", mb: 2 }}>
-                    <div className="titulo-linha">
-                        <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
-                        <nav className="abas" aria-label="Seções da turma">
-                            {ABAS.map((aba) => (
-                                <NavLink
-                                    key={aba.rotulo}
-                                    to={`${base}${aba.caminho}`}
-                                    end
-                                    className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
-                                >
-                                    {aba.rotulo}
-                                </NavLink>
-                            ))}
-                        </nav>
-                    </div>
-                </Box>
-
-                {/* Botão de voltar para a lista de todos os problemas */}
-                <Stack sx={{ maxWidth: "450px", width: "100%", margin: "0 auto", alignItems: "flex-start", mb: 2 }}>
-                    <Button
-                        startIcon={<ArrowBackIcon />}
-                        onClick={() => navigate(`${base}/problemas`)}
-                        sx={{ textTransform: "none", color: "text.secondary" }}
-                    >
-                        Voltar para problemas
-                    </Button>
-                </Stack>
-
-                <Stack sx={{ maxWidth: "450px", width: "100%", boxSizing: "border-box", margin: "0 auto", alignItems: "stretch" }}>
+                {/* Container centralizado para as informações do problema */}
+                <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                    
+                    {/* Botão de voltar para a lista de todos os problemas */}
+                    <Stack sx={{ width: "100%", alignItems: "flex-start", mb: 2 }}>
+                        <Button
+                            startIcon={<ArrowBackIcon />}
+                            onClick={() => navigate(`${base}/problemas`)}
+                            sx={{ textTransform: "none", color: "text.secondary" }}
+                        >
+                            Voltar para problemas
+                        </Button>
+                    </Stack>
 
                     {/* Info Block */}
                     <Stack
@@ -143,7 +166,7 @@ export const VerProblemaPage: React.FC = () => {
                         spacing={"10px"}
                     >
                         <Stack direction="row" spacing={"10px"} sx={{ alignItems: "center" }}>
-                            <ChatBubbleOutlineIcon sx={{ fontSize: "20px", color: "#primary.main" }} />
+                            <ChatBubbleOutlineIcon sx={{ fontSize: "20px", color: "primary.main" }} />
                             <Typography sx={{ fontWeight: 700, fontSize: "15px", color: "#000000" }}>
                                 Feedback Coletivo
                             </Typography>
@@ -151,7 +174,7 @@ export const VerProblemaPage: React.FC = () => {
 
                         {!canFeedback ? (
                             <Box sx={{ width: "100%", display: "flex", justifyContent: "center" }}>
-                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "#000000", lineHeight: "15px", maxWidth: "290px" }}>
+                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "#000000", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
                                     Não é possível realizar o feedback. Conclua todas as sessões primeiro.
                                 </Typography>
                             </Box>
@@ -179,7 +202,7 @@ export const VerProblemaPage: React.FC = () => {
                     </Typography>
 
                     <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "center" }}>
-                        {/* TODO: Sessões
+                        {/* TODO: Sessões 
                         {sessoes.map((sessao, index) => {
                             const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
                             return (
@@ -191,10 +214,10 @@ export const VerProblemaPage: React.FC = () => {
                                 />
                             );
                         })}
-                            */}
+                        */}
                     </Stack>
                 </Stack>
-            </Stack>
-        </Box>
+            </div>
+        </div>
     );
 };

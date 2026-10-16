@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -14,6 +14,7 @@ vi.mock('../services/problemasService', () => ({
     buscarProblemasPorTurma: vi.fn(),
     criarProblema: vi.fn(),
     excluirProblema: vi.fn(),
+    atualizarProblema: vi.fn(),
 }));
 
 vi.mock('../services/turmaService', () => ({
@@ -80,14 +81,18 @@ describe('ProblemasPage', () => {
 
         await user.click(screen.getByText(/criar novo problema/i));
 
-        // Preencher modal
-        const inputs = document.querySelectorAll('input');
-        // Supondo a ordem: nome, inicio, fim pelos CustomInputs
-        await user.type(inputs[0], 'Novo Problema');
-        await user.type(inputs[1], '2023-11-01');
-        await user.type(inputs[2], '2023-11-05');
+        // Pega o Dialog de criação especificamente (o que está visível)
+        const dialog = await screen.findByRole('dialog', { name: /criar novo problema/i });
+        const inputs = within(dialog).getAllByRole('textbox'); // Caso CustomInput renderize como textbox
+        // Se CustomInput usar type="date", eles não são 'textbox'. 
+        // Alternativa segura buscando os inputs visíveis no dialog:
+        const dialogInputs = dialog.querySelectorAll('input');
+        
+        await user.type(dialogInputs[0], 'Novo Problema');
+        await user.type(dialogInputs[1], '2023-11-01');
+        await user.type(dialogInputs[2], '2023-11-05');
 
-        await user.click(screen.getByRole('button', { name: /^salvar$/i }));
+        await user.click(within(dialog).getByRole('button', { name: /^salvar$/i }));
 
         await waitFor(() => {
             expect(screen.getByText('Novo Problema')).toBeInTheDocument();
