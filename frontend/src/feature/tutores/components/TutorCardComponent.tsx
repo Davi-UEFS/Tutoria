@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-    Alert, Avatar, Box, Button, Card, CardContent,
+    Avatar, Box, Button, Card, CardContent,
     Dialog, DialogActions, DialogContent, DialogTitle,
     Divider, Stack, TextField, Typography,
 } from '@mui/material';
@@ -56,7 +56,7 @@ export default function TutorCardComponent({
             !dados.email.trim() ||
             !dados.matricula.trim()
         ) {
-            setErro('Preencha nome, e-mail e matrícula.');
+            setErro('Preencha e-mail e matrícula.');
             return;
         }
 
@@ -234,6 +234,12 @@ export default function TutorCardComponent({
                             }
                             fullWidth
                         />
+
+                        {erro && (
+                            <Typography color="error" variant="body2">
+                                {erro}
+                            </Typography>
+                        )}
                     </Stack>
                 </DialogContent>
                 <DialogActions>

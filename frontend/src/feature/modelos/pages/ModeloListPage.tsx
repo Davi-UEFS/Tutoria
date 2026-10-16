@@ -6,8 +6,6 @@ import {
     InputAdornment,
     Tab,
     Tabs,
-    Card,
-    CardContent,
     CircularProgress,
     Alert
 } from '@mui/material';
