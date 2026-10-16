@@ -78,7 +78,7 @@ export default function EntrarSalaModal({
                 fontSize: '0.85rem',
               }}
             >
-              Encontre sua sala com o código de acesso
+              Encontre sua sala com um código ou link
             </Typography>
           </Box>
 
