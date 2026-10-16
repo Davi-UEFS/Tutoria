@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, NavLink } from "react-router-dom";
 import { Box, Typography, Stack, Button, CircularProgress } from "@mui/material";
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -74,18 +74,18 @@ export const VerProblemaPage: React.FC = () => {
 
                 {/* Abas Superiores (Mesmo layout da SalaGeralPage e ProblemasPage) */}
                 <Box sx={{ width: "100%", mb: 2 }}>
-                    <div className="titulo-linha" style={{ margin: 0 }}>
+                    <div className="titulo-linha">
                         <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
                         <nav className="abas" aria-label="Seções da turma">
                             {ABAS.map((aba) => (
-                                <Link
+                                <NavLink
                                     key={aba.rotulo}
                                     to={`${base}${aba.caminho}`}
+                                    end
                                     className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
-                                    aria-current={aba.caminho === '/problemas' ? 'page' : undefined}
                                 >
                                     {aba.rotulo}
-                                </Link>
+                                </NavLink>
                             ))}
                         </nav>
                     </div>

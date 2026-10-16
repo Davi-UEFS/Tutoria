@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 // O Header antigo foi removido
 import { Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, NavLink } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../components/ProblemaCard";
 import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema, atualizarProblema } from "../services/problemasService";
@@ -224,18 +224,18 @@ export default function ProblemasPage() {
 
                 {/* Novo Header em formato de Abas */}
                 <Box sx={{ width: "100%", mb: 3 }}>
-                    <div className="titulo-linha" style={{ margin: 0 }}>
+                    <div className="titulo-linha">
                         <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
                         <nav className="abas" aria-label="Seções da turma">
                             {ABAS.map((aba) => (
-                                <Link
+                                <NavLink
                                     key={aba.rotulo}
                                     to={`${base}${aba.caminho}`}
+                                    end
                                     className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
-                                    aria-current={aba.caminho === '/problemas' ? 'page' : undefined}
                                 >
                                     {aba.rotulo}
-                                </Link>
+                                </NavLink>
                             ))}
                         </nav>
                     </div>
