@@ -221,8 +221,9 @@ export default function SessoesPage() {
 
                     <Dialog open={Boolean(sessaoArquivamento)} onClose={() => !arquivando && setSessaoArquivamento(null)} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: "bold" }}>
-                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-around" }}>
-                                <DeleteIcon sx={{ color: "secondary.dark" }} /> Arquivar sessão
+                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "left", gap:"10px" }}>
+                                <DeleteIcon sx={{ color: "secondary.dark" }} />
+                                Arquivar sessão
                             </Stack>
                         </DialogTitle>
                         <DialogContent>

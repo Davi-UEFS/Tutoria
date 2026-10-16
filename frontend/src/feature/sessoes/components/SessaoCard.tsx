@@ -35,7 +35,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     };
 
     return (
-        <Box sx={{ backgroundColor: "#F2F2F2", borderRadius: "12px", p: 2, boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.05)", position: "relative" }}>
+        <Box sx={{ width: "100%", backgroundColor: "#F2F2F2", borderRadius: "12px", p: 2, boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.05)", position: "relative" }}>
             
             <Box sx={{ position: "absolute", top: 8, right: 8 }}>
                 <SessaoOptionsMenu 
@@ -44,7 +44,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                 />
             </Box>
             
-            <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
+            <Stack direction="row" spacing={2}>
                 {renderDateBox(sessao.dataPlanejada)}
                 <Stack>
                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>{titulo}</Typography>
