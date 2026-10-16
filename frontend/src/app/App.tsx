@@ -58,9 +58,15 @@ export default function App() {
                     {/*Páginas Relacionados com o Perfil do Usuário e suas funcionalidades */}
                     <Route path="/perfil" element={<PerfilPage />} />
                     <Route path="/editar" element={<EditarAluno />} />
+
+                </Route>
+
+                <Route element={<ProtectedRoute allowedRoles={['aluno']} />}>
+                    {/*Páginas Relacionados com aluno */}
                     <Route path="/entrar/:codigo" element={<HomeAlunoPage />} />
 
                 </Route>
+
 
 
                 {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}

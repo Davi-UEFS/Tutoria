@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 import {
     Box,
@@ -78,8 +78,7 @@ function obterMensagemErro(erro: unknown): string {
 }
 
 export default function HomeAlunoPage() {
-    const { codigo } = useParams<{ codigo: string }>();
-    const navigate = useNavigate();
+    const { codigo } = useParams<{ codigo: string }>()
 
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [modalEntrarOpen, setModalEntrarOpen] = useState(false);
@@ -210,12 +209,15 @@ export default function HomeAlunoPage() {
 
             setModalEntrarOpen(false);
 
-            navigate('/home', { replace: true })
-
             mostrarSnackbar(
                 `Você entrou na turma ${novaTurma.nome}!`,
                 'success',
             );
+
+            // Remove /entrar/CODIGO da URL sem desmontar a página
+            if (codigo) {
+                window.history.replaceState({}, '', '/home');
+            }
 
             // Sincroniza a listagem com os dados mais recentes do backend.
             try {
@@ -242,7 +244,7 @@ export default function HomeAlunoPage() {
         setModalEntrarOpen(false);
 
         if (codigo) {
-            navigate("/home", { replace: true });
+            window.history.replaceState({}, '', '/home');
         }
     };
 
