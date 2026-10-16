@@ -9,6 +9,8 @@ import RecuperarSenhaPage from "../feature/auth/pages/RecuperarSenhaPage.tsx";
 import RedefinirSenhaPage from "../feature/auth/pages/redefinirSenhaPage.tsx";
 import LandingPage from "../feature/landing/LandingPage/page.tsx";
 import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
+import ProblemasPage from "../feature/problemas/pages/problemasPage.tsx";
+import { VerProblemaPage } from "../feature/problemas/pages/verProblemaPage.tsx";
 import SessoesPage from "../feature/sessoes/pages/sessoesPage.tsx";
 import SessaoAtualPage from "../feature/sessoes/pages/sessaoAtualPage.tsx";
 
@@ -69,11 +71,12 @@ export default function App() {
                     <Route path="/home-tutor" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
-                    <Route path="/turmas/:turmaId/problemas" element={<SalaGeralPage />} />
                     <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
                     <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
+                    <Route path="/turmas/:turmaId/problemas/:id" element={<VerProblemaPage />} />
                 </Route>
             </Route>
 

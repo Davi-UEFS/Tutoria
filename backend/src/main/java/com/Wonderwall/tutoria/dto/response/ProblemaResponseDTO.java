@@ -7,6 +7,7 @@ public record ProblemaResponseDTO(
         UUID id,
         String titulo,
         LocalDate dataInicio,
-        LocalDate dataFim
+        LocalDate dataFim,
+        Boolean ativo
 ) {
 }

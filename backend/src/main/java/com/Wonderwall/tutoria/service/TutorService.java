@@ -23,6 +23,7 @@ public class TutorService {
     private final UserRepository userRepository;
     private final UsuarioMapper usuarioMapper;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     // Recebe dados de um tutor e o cadastra
     @Transactional
@@ -49,6 +50,12 @@ public class TutorService {
         novoTutor.setAtivo(true);
 
         Usuario tutorSalvo = userRepository.save(novoTutor);
+
+        // Envia as credenciais para o tutor
+        emailService.enviarCredenciaisTutor(
+                tutorSalvo.getEmail(),
+                senhaTemporaria
+        );
 
         // Retorna a senha enquanto o serviço de email não existe
         return usuarioMapper.toResponse(tutorSalvo);

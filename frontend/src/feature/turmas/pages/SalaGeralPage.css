@@ -90,8 +90,8 @@
   color: var(--azul);
 }
 
-.aba--ativa {
-  background: var(--laranja);
+.aba.aba--ativa {
+  background: #FC5020;
   color: #fff;
   font-weight: 700;
 }
