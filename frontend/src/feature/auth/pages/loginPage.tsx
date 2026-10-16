@@ -19,12 +19,56 @@ export default function LoginPage() {
 
     const navigate = useNavigate();
 
+
+    const getHomePathForUser = (userData: any) => {
+        const rawRole = [
+            userData?.tipo,
+            userData?.papel,
+            userData?.role,
+            userData?.perfil,
+            userData?.cargo,
+        ]
+            .filter(Boolean)
+            .map((value) => String(value).trim().toLowerCase())
+            .find(Boolean);
+
+        const isTutor =
+            rawRole === "tutor" ||
+            rawRole === "professor" ||
+            rawRole === "docente" ||
+            rawRole === "mentor";
+
+        const isAdmin =
+            rawRole === "administrador" ||
+            rawRole === "admin";
+
+        return isAdmin ? "/admin/tutores" : isTutor ? "/home-tutor" : "/home";
+    };
+
+
+    useEffect(() => {
+        const token = localStorage.getItem("@token");
+        const rawUser = localStorage.getItem("@user");
+
+        if (token && rawUser) {
+            try {
+                const user = JSON.parse(rawUser);
+                navigate(getHomePathForUser(user), { replace: true });
+            } catch {
+                navigate("/home", { replace: true });
+            }
+        }
+    }, [navigate]);
+
+
     const [formData, setFormData] = useState<LoginRequest>({
         email: "",
         senha: "",
     });
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+
 
     const handleSubmit = async (e?: SubmitEvent<HTMLFormElement>) => {
         if (e) e.preventDefault();
@@ -43,7 +87,8 @@ export default function LoginPage() {
             localStorage.setItem("@token", data.token);
             localStorage.setItem("@user", JSON.stringify(data));
 
-            navigate("/home");
+            const targetPath = getHomePathForUser(data);
+            navigate(targetPath, { replace: true });
         } catch (err: any) {
             const message =
                 err.response?.data?.erro ||

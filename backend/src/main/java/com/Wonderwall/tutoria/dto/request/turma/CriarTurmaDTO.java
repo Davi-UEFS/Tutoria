@@ -4,8 +4,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 public record CriarTurmaDTO(
@@ -25,8 +27,15 @@ public record CriarTurmaDTO(
         @Positive(message = "A carga horária deve ser maior que zero")
         Integer cargaHoraria,
 
-        @NotNull(message = "O ID do professor é obrigatório")
+        // Como a turma será criada pelo professor, não é necessário validar se o professorId existe no banco de dados,
+        // pois ele será obtido a partir do usuário autenticado.
+        // Admin pode criar turmas para qualquer professor, então nesse caso, o professorId será validado no serviço.
         UUID professorId,
+
+        // NOVO CAMPO: Opcional, enviado caso o professor selecione um modelo no frontend
+        UUID modeloEstruturalId,
+
+        List<@Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados,
 
         @NotNull(message = "O peso da nota do tutor é obrigatório")
         @Min(value = 0, message = "O peso não pode ser negativo")

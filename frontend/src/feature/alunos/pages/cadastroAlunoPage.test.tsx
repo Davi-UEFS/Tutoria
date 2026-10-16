@@ -35,8 +35,8 @@
                 <Routes>
                     <Route path="/cadastro" element={<CadastroAlunoPage />} />
                     <Route
-                        path="/"
-                        element={<div data-testid="pagina-inicial" />}
+                        path="/login"
+                        element={<div data-testid="pagina-login" />}
                     />
                 </Routes>
             </MemoryRouter>,
@@ -72,7 +72,7 @@
                 expect(alertMock).toHaveBeenCalledWith(expect.stringContaining('sucesso'));
             });
             expect(
-                await screen.findByTestId('pagina-inicial'),
+                await screen.findByTestId('pagina-login'),
             ).toBeInTheDocument();
 
         });
@@ -90,9 +90,9 @@
             await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
 
             expect(alertMock).toHaveBeenCalledWith('As senhas não coincidem!');
-            // Verifica se não foi para a pagina inicial
+            // Verifica se não foi para a pagina de login
             expect(
-                screen.queryByTestId('pagina-inicial'),
+                screen.queryByTestId('pagina-login'),
             ).not.toBeInTheDocument();
 
         });
@@ -113,9 +113,9 @@
             expect(alertMock).toHaveBeenCalledWith(
                 'A fotografia de perfil é obrigatória para o carômetro.',
             );
-            // Verifica se não foi para a pagina inicial
+            // Verifica se não foi para a pagina de login
             expect(
-                screen.queryByTestId('pagina-inicial'),
+                screen.queryByTestId('pagina-login'),
             ).not.toBeInTheDocument();
 
         });
@@ -138,9 +138,9 @@
                     expect.stringContaining('E-mail já cadastrado'),
                 );
             });
-            // Verifica se não foi para a pagina inicial
+            // Verifica se não foi para a pagina login
             expect(
-                screen.queryByTestId('pagina-inicial'),
+                screen.queryByTestId('pagina-login'),
             ).not.toBeInTheDocument();
 
         });

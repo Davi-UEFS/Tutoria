@@ -174,7 +174,13 @@ export default function HomeAlunoPage() {
                 open={sidebarOpen}
                 onClose={() => setSidebarOpen(false)}
                 activeTab={activeTab}
-                onSelectTab={(tab) => setActiveTab(tab)}
+                onSelectTab={(tab) => {
+                    if (tab === 'perfil') {
+                        window.location.href = '/perfil';
+                        return;
+                    }
+                    setActiveTab(tab);
+                }}
                 onAddTurma={() => setModalEntrarOpen(true)}
                 userName={usuarioLogado.nome}
                 userRole={usuarioLogado.role}
@@ -270,20 +276,6 @@ export default function HomeAlunoPage() {
                         </Stack>
                     )}
 
-                    {/* VISUALIZAÇÃO: PERFIL (Placeholder elegante) */}
-                    {activeTab === 'perfil' && (
-                        <Stack spacing={3} alignItems="center" sx={{ py: 6, textAlign: 'center' }}>
-                            <Typography
-                                variant="h5"
-                                sx={{ color: '#056AB5', fontWeight: 800, fontFamily: 'Poppins, sans-serif' }}
-                            >
-                                Perfil do Aluno
-                            </Typography>
-                            <Typography sx={{ color: '#64748B', maxWidth: 400, fontFamily: 'Poppins, sans-serif' }}>
-                                {usuarioLogado.nome} — {usuarioLogado.role}
-                            </Typography>
-                        </Stack>
-                    )}
                 </Container>
             </Box>
 
