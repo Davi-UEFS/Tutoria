@@ -64,9 +64,18 @@ public class ProblemaController {
         return ResponseEntity.ok(response);
     }
 
-    // 5. DELETE
-    @PreAuthorize("hasAnyRole('TUTOR')")
+    //SOFT-DELETE
+    @PreAuthorize("hasAnyRole('TUTOR', 'ADMIN')")
     @DeleteMapping("/api/problemas/{problemaId}")
+    public ResponseEntity<Void> inativar(
+            @PathVariable UUID problemaId){
+        problemaService.inativar(problemaId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 5. HARD-DELETE
+    @PreAuthorize("hasAnyRole('TUTOR')")
+    @DeleteMapping("/api/problemas/hard-delete/{problemaId}")
     public ResponseEntity<Void> deletar(
             @PathVariable UUID problemaId) {
 
