@@ -5,8 +5,7 @@ import java.util.UUID;
 public record AlunoTurmaDTO(
         UUID id,
         String nome,
-        String fotoPerfilUrl,
-        String matricula
+        String fotoPerfilUrl
 
         // colocar informações de papeis quando estiver pronto
 ) {

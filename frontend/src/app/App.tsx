@@ -10,6 +10,8 @@ import RecuperarSenhaPage from "../feature/auth/pages/RecuperarSenhaPage.tsx";
 import RedefinirSenhaPage from "../feature/auth/pages/redefinirSenhaPage.tsx";
 import LandingPage from "../feature/landing/LandingPage/page.tsx";
 import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
+import ProblemasPage from "../feature/problemas/pages/problemasPage.tsx";
+import { VerProblemaPage } from "../feature/problemas/pages/verProblemaPage.tsx";
 
 {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/ }
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
@@ -87,6 +89,9 @@ export default function App() {
                     <Route path="/professor/turmas" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
+                    <Route path="/turmas/:turmaId/sessoes" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/sessao-atual" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                     <Route path="/professor/notificacoes" element={
                         <Typography sx={{ p: 3 }}>
@@ -98,6 +103,8 @@ export default function App() {
                             Aqui vai ser a aba de modelos.
                         </Typography>
                     } />
+                    <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
+                    <Route path="/turmas/:turmaId/problemas/:id" element={<VerProblemaPage />} />
                 </Route>
             </Route>
 

@@ -7,6 +7,25 @@ interface ProtectedRouteProps {
   allowedRoles: Array<'tutor' | 'aluno' | 'admin'>;
 }
 
+const normalizeUserRole = (user: any): 'tutor' | 'aluno' | 'admin' => {
+  const rawRole = [
+    user?.tipo,
+    user?.papel,
+    user?.role,
+    user?.perfil,
+    user?.cargo,
+  ]
+    .filter(Boolean)
+    .map((value) => String(value).trim().toLowerCase())
+    .find(Boolean);
+
+  if (!rawRole) return 'aluno';
+
+  if (['admin', 'administrador', 'adm'].includes(rawRole)) return 'admin';
+  if (['tutor', 'professor', 'docente', 'mentor'].includes(rawRole)) return 'tutor';
+
+  return 'aluno';
+};
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
   const token = localStorage.getItem('@token');
@@ -17,24 +36,16 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
     return <Navigate to="/login" replace />;
   }
 
-  const user = JSON.parse(rawUser);
+  let user: any = {};
+  try {
+    user = JSON.parse(rawUser);
+  } catch {
+    return <Navigate to="/login" replace />;
+  }
 
-  // Normaliza o papel vindo do backend
-  const rawRole = String(user.tipo || user.papel || '')
-    .trim()
-    .toLowerCase();
+  const userRole = normalizeUserRole(user);
 
-  const userRole: 'admin' | 'tutor' | 'aluno' | null =
-    ['admin', 'administrador'].includes(rawRole)
-      ? 'admin'
-      : ['tutor', 'professor', 'docente', 'mentor'].includes(rawRole)
-        ? 'tutor'
-        : rawRole === 'aluno'
-          ? 'aluno'
-          : null;
-
-  // 2. Se o papel do usuário não estiver na lista de papéis permitidos, bloqueia
-  if (userRole === null || !allowedRoles.includes(userRole)) {
+  if (!allowedRoles.includes(userRole)) {
     return <UnauthorizedPage />;
   }
 

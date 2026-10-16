@@ -328,6 +328,6 @@ export default function LayoutComponentLogado() {
           <Outlet />
         </Container>
       </Box>
-    </Box >
+    </Box>
   );
 }
