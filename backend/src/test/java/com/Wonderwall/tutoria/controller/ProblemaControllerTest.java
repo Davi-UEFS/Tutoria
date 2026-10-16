@@ -45,6 +45,9 @@ class ProblemaControllerTest {
     private static final String URL_PROBLEMA =
             "/api/problemas/{problemaId}";
 
+    private static final String URL_PROBLEMA_HARD =
+            "/api/problemas/hard-delete/{problemaId}";
+
     private static final UUID USUARIO_ID =
             UUID.fromString("11111111-1111-1111-1111-111111111111");
 
@@ -98,7 +101,8 @@ class ProblemaControllerTest {
                 PROBLEMA_ID,
                 "Problema de teste",
                 DATA_INICIO,
-                DATA_FIM
+                DATA_FIM,
+                true
         );
     }
 
@@ -438,23 +442,23 @@ class ProblemaControllerTest {
     }
 
     // =====================================================================
-    // DELETE /api/problemas/{problemaId}
+    // SOFT-DELETE /api/problemas/{problemaId}
     // =====================================================================
 
     @Test
-    void deveDeletarProblemaERetornar204() throws Exception {
+    void deveInativarProblemaERetornar204() throws Exception {
         doNothing().when(problemaService)
-                .deletarProblema(PROBLEMA_ID, USUARIO_ID);
+                .inativar(PROBLEMA_ID, USUARIO_ID);
 
         mockMvc.perform(delete(URL_PROBLEMA, PROBLEMA_ID))
                 .andExpect(status().isNoContent());
 
         verify(problemaService)
-                .deletarProblema(PROBLEMA_ID, USUARIO_ID);
+                .inativar(PROBLEMA_ID, USUARIO_ID);
     }
 
     @Test
-    void naoDeveDeletarProblemaComIdInvalido() throws Exception {
+    void naoDeveInativarProblemaComIdInvalido() throws Exception {
         mockMvc.perform(delete(URL_PROBLEMA, "nao-e-uuid"))
                 .andExpect(status().isBadRequest());
 
@@ -462,28 +466,45 @@ class ProblemaControllerTest {
     }
 
     @Test
-    void deveRetornar404QuandoProblemaNaoExisteAoDeletar()
+    void deveRetornar404QuandoProblemaNaoExisteAoInativar()
             throws Exception {
         doThrow(
                 new ResourceNotFoundException("Problema não encontrado")
         ).when(problemaService)
-                .deletarProblema(PROBLEMA_ID, USUARIO_ID);
+                .inativar(PROBLEMA_ID, USUARIO_ID);
 
         mockMvc.perform(delete(URL_PROBLEMA, PROBLEMA_ID))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void deveRetornar403QuandoUsuarioNaoPodeDeletarProblema()
+    void deveRetornar403QuandoUsuarioNaoPodeInativarProblema()
             throws Exception {
         doThrow(
                 new AutorizacaoInvalidaException(
                         "O usuário não é tutor da turma"
                 )
         ).when(problemaService)
-                .deletarProblema(PROBLEMA_ID, USUARIO_ID);
+                .inativar(PROBLEMA_ID, USUARIO_ID);
 
         mockMvc.perform(delete(URL_PROBLEMA, PROBLEMA_ID))
                 .andExpect(status().isForbidden());
     }
+
+    // =====================================================================
+    // HARD-DELETE /api/problemas/hard-delete/{problemaId}
+    // =====================================================================
+
+    @Test
+    void deveDeletarProblemaERetornar204() throws Exception {
+        doNothing().when(problemaService)
+                .deletarProblema(PROBLEMA_ID);
+
+        mockMvc.perform(delete(URL_PROBLEMA_HARD, PROBLEMA_ID))
+                .andExpect(status().isNoContent());
+
+        verify(problemaService)
+                .deletarProblema(PROBLEMA_ID);
+    }
+
 }

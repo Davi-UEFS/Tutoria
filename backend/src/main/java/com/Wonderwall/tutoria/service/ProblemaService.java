@@ -14,8 +14,6 @@ import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
-import com.Wonderwall.tutoria.util.SecurityUtil;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -109,17 +107,16 @@ public class ProblemaService {
     }
 
     @Transactional
-    public void inativar(UUID id) {
-        UUID idLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public void inativar(UUID problemaId, UUID usuarioAutenticadoId) {
 
-        Usuario logado = userRepository.findById(idLogado)
+        Usuario userLogado = userRepository.findById(usuarioAutenticadoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuário logado não encontrado."));
 
-        Problema problema = problemaRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + id));
+        Problema problema = problemaRepository.findById(problemaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId));
 
         // verifica autenticacao usando o metodo auxiliar
-        validarPermissaoAdminOuDono(problema, logado);
+        validarPermissaoAdminOuDono(problema, userLogado);
 
         if (Boolean.FALSE.equals(problema.getAtivo())) {
             throw new RegraDeNegocioException("O problema já está inativo.");

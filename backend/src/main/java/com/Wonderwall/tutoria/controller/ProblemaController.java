@@ -69,7 +69,10 @@ public class ProblemaController {
     @DeleteMapping("/api/problemas/{problemaId}")
     public ResponseEntity<Void> inativar(
             @PathVariable UUID problemaId){
-        problemaService.inativar(problemaId);
+
+        UUID usuarioAutenticado = SecurityUtil.getIdUsuarioAutenticado();
+
+        problemaService.inativar(problemaId, usuarioAutenticado);
         return ResponseEntity.noContent().build();
     }
 
