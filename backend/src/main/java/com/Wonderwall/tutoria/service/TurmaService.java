@@ -2,7 +2,9 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.turma.AtualizarTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.ConfigurarCriterioTurmaDTO;
+import com.Wonderwall.tutoria.dto.request.turma.ConfigurarRubricaTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
+import com.Wonderwall.tutoria.dto.response.turma.CriterioTurmaConfiguradoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
@@ -190,6 +192,22 @@ public class TurmaService {
         return paraDTO(turma);
     }
 
+    @Transactional(readOnly = true)
+    public List<CriterioTurmaConfiguradoResponseDTO> buscarConfiguracaoAvaliacao(UUID turmaId) {
+        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+        Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+
+        validarPermissaoAdminOuDono(turma, usuarioLogado);
+
+        return turmaCriterioConfigRepository.findByTurmaId(turmaId).stream()
+                .sorted(java.util.Comparator.comparing(config -> config.getCriterioModelo().getOrdem()))
+                .map(CriterioTurmaConfiguradoResponseDTO::daEntidade)
+                .toList();
+    }
+
     // Listagem das turmas do professor logado
     @Transactional(readOnly = true)
     public Page<TurmaResponseDTO> listarMinhasTurmas(boolean incluirInativas, Pageable pageable) {
@@ -243,6 +261,10 @@ public class TurmaService {
         turma.setAutoavaliacao(dto.autoavaliacao());
         turma.setAvaliacaoPares(dto.avaliacaoPares());
         turma.setAtiva(dto.ativa());
+
+        if (dto.criteriosConfigurados() != null) {
+            atualizarConfiguracaoDosCriterios(turma, dto.criteriosConfigurados());
+        }
 
         Turma atualizada = turmaRepository.save(turma);
         return paraDTO(atualizada);
@@ -328,11 +350,8 @@ public class TurmaService {
             ModeloEstrutural modelo,
             List<ConfigurarCriterioTurmaDTO> criteriosConfigurados
     ) {
-        Map<UUID, BigDecimal> pesosConfigurados = criteriosConfigurados.stream()
-                .collect(Collectors.toMap(
-                        ConfigurarCriterioTurmaDTO::criterioModeloId,
-                        ConfigurarCriterioTurmaDTO::peso
-                ));
+        Map<UUID, ConfigurarCriterioTurmaDTO> configuracoes = criteriosConfigurados.stream()
+                .collect(Collectors.toMap(ConfigurarCriterioTurmaDTO::criterioModeloId, config -> config));
 
         for (CriterioModelo cm : modelo.getCriterios()) {
             if (!cm.isAtivo())
@@ -341,14 +360,15 @@ public class TurmaService {
             TurmaCriterioConfig tcc = new TurmaCriterioConfig();
             tcc.setTurma(turma);
             tcc.setCriterioModelo(cm);
-            tcc.setPeso(pesosConfigurados.getOrDefault(cm.getId(), cm.getPesoPadrao()));
+            ConfigurarCriterioTurmaDTO configuracao = configuracoes.get(cm.getId());
+            tcc.setPeso(configuracao != null ? configuracao.peso() : cm.getPesoPadrao());
             tcc.setEhBonus(false);
 
             for (RubricaModelo rm : cm.getRubricas()) {
                 TurmaRubricaConfig trc = new TurmaRubricaConfig();
                 trc.setRubricaModelo(rm);
                 trc.setNivelOrdem(rm.getNivelOrdem());
-                trc.setDescricaoCustomizada(rm.getDescricaoPadrao());
+                trc.setDescricaoCustomizada(descricaoDaRubrica(configuracao, rm));
                 trc.setPercentual(rm.getPercentual());
 
                 tcc.adicionarRubrica(trc);
@@ -384,6 +404,92 @@ public class TurmaService {
         if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
             throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
         }
+    }
+
+    private void atualizarConfiguracaoDosCriterios(
+            Turma turma,
+            List<ConfigurarCriterioTurmaDTO> criteriosConfigurados
+    ) {
+        List<TurmaCriterioConfig> configuracoesAtuais = turmaCriterioConfigRepository.findByTurmaId(turma.getId());
+        validarConfiguracaoDosCriteriosDaTurma(configuracoesAtuais, criteriosConfigurados);
+
+        Map<UUID, ConfigurarCriterioTurmaDTO> configuracoesRecebidas = criteriosConfigurados.stream()
+                .collect(Collectors.toMap(ConfigurarCriterioTurmaDTO::criterioModeloId, config -> config));
+
+        for (TurmaCriterioConfig configuracaoAtual : configuracoesAtuais) {
+            ConfigurarCriterioTurmaDTO configuracaoRecebida = configuracoesRecebidas.get(
+                    configuracaoAtual.getCriterioModelo().getId());
+            configuracaoAtual.setPeso(configuracaoRecebida.peso());
+            atualizarRubricasDaTurma(configuracaoAtual, configuracaoRecebida.rubricas());
+        }
+
+        turmaCriterioConfigRepository.saveAll(configuracoesAtuais);
+    }
+
+    private void validarConfiguracaoDosCriteriosDaTurma(
+            List<TurmaCriterioConfig> configuracoesAtuais,
+            List<ConfigurarCriterioTurmaDTO> criteriosConfigurados
+    ) {
+        if (configuracoesAtuais.isEmpty()) {
+            throw new RegraDeNegocioException("A turma não possui um modelo estrutural configurado.");
+        }
+
+        Set<UUID> idsEsperados = configuracoesAtuais.stream()
+                .map(configuracao -> configuracao.getCriterioModelo().getId())
+                .collect(Collectors.toSet());
+        Set<UUID> idsRecebidos = criteriosConfigurados.stream()
+                .map(ConfigurarCriterioTurmaDTO::criterioModeloId)
+                .collect(Collectors.toSet());
+
+        if (idsRecebidos.size() != criteriosConfigurados.size() || !idsRecebidos.equals(idsEsperados)) {
+            throw new RegraDeNegocioException("Informe exatamente uma vez cada critério configurado da turma.");
+        }
+
+        BigDecimal somaPesos = criteriosConfigurados.stream()
+                .map(ConfigurarCriterioTurmaDTO::peso)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
+            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
+        }
+    }
+
+    private void atualizarRubricasDaTurma(
+            TurmaCriterioConfig configuracaoAtual,
+            List<ConfigurarRubricaTurmaDTO> rubricasRecebidas
+    ) {
+        if (rubricasRecebidas == null) {
+            return;
+        }
+
+        Map<Integer, TurmaRubricaConfig> rubricasAtuais = configuracaoAtual.getRubricas().stream()
+                .collect(Collectors.toMap(TurmaRubricaConfig::getNivelOrdem, rubrica -> rubrica));
+        Set<Integer> niveisRecebidos = rubricasRecebidas.stream()
+                .map(ConfigurarRubricaTurmaDTO::nivelOrdem)
+                .collect(Collectors.toSet());
+
+        if (niveisRecebidos.size() != rubricasRecebidas.size()
+                || !niveisRecebidos.equals(rubricasAtuais.keySet())) {
+            throw new RegraDeNegocioException("Informe exatamente uma vez cada nível da rubrica do critério.");
+        }
+
+        for (ConfigurarRubricaTurmaDTO rubricaRecebida : rubricasRecebidas) {
+            TurmaRubricaConfig rubricaAtual = rubricasAtuais.get(rubricaRecebida.nivelOrdem());
+            if (!rubricaAtual.getRubricaModelo().getId().equals(rubricaRecebida.rubricaModeloId())) {
+                throw new RegraDeNegocioException("A rubrica informada não pertence ao critério da turma.");
+            }
+            rubricaAtual.setDescricaoCustomizada(rubricaRecebida.descricaoCustomizada());
+        }
+    }
+
+    private String descricaoDaRubrica(ConfigurarCriterioTurmaDTO configuracao, RubricaModelo rubricaModelo) {
+        if (configuracao == null || configuracao.rubricas() == null) {
+            return rubricaModelo.getDescricaoPadrao();
+        }
+        return configuracao.rubricas().stream()
+                .filter(rubrica -> rubrica.nivelOrdem().equals(rubricaModelo.getNivelOrdem()))
+                .findFirst()
+                .map(ConfigurarRubricaTurmaDTO::descricaoCustomizada)
+                .orElse(rubricaModelo.getDescricaoPadrao());
     }
 
     private void validarPermissaoAdminOuDono(Turma turma, Usuario usuarioLogado) {

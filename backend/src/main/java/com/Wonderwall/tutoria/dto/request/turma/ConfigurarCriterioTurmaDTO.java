@@ -3,6 +3,7 @@ package com.Wonderwall.tutoria.dto.request.turma;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -18,5 +19,5 @@ public record ConfigurarCriterioTurmaDTO(
 
         Boolean ehBonus,
 
-        List<ConfigurarRubricaTurmaDTO> rubricas
+        List<@Valid ConfigurarRubricaTurmaDTO> rubricas
 ) {} 
