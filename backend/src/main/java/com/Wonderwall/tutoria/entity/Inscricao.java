@@ -41,6 +41,9 @@ public class Inscricao {
     @Column(name = "data_remocao")
     private LocalDate dataRemocao;
 
+    @Column(name = "data_expulsao")
+    private LocalDate dataExpulsao;
+
     @PrePersist
     protected void prePersist() {
         if (dataIngresso == null) {
