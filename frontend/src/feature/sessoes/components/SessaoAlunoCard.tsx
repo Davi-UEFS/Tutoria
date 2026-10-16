@@ -41,6 +41,7 @@ export function SessaoAlunoCard({ aluno }: AlunoCardProps) {
                         backgroundColor: '#D9D9D9',
                         boxShadow: '0px 0px 0px 2px #FFFFFF'
                     }} 
+                    data-testid="Avatar"
                 />
             </Box>
 

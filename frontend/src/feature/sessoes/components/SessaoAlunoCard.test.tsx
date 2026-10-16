@@ -23,6 +23,6 @@ describe('SessaoAlunoCard Component', () => {
         render(<SessaoAlunoCard aluno={mockAluno} />);
         
         expect(screen.getByText('Guilherme')).toBeInTheDocument();
-        expect(screen.getByAltText('Foto de Guilherme')).not.toHaveAttribute('src');
+        expect(screen.getByTestId('Avatar')).not.toHaveAttribute('src');
     });
 });
