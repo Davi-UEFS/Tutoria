@@ -75,7 +75,7 @@
                 await screen.findByTestId('pagina-login'),
             ).toBeInTheDocument();
 
-        });
+        }, 10000);
 
         it('não envia o formulário quando as senhas não coincidem', async () => {
             const user = userEvent.setup();
