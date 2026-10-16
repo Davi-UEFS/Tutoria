@@ -33,6 +33,19 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
             UUID sessaoId
     );
 
+    boolean existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            StatusSessao status,
+            UUID sessaoId
+    );
+
+    boolean existsByProblemaIdAndDataPlanejadaAndStatusNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            StatusSessao status
+    );
+
     Page<Sessao> findByProblema_Turma_IdAndStatus(UUID problemaTurmaId, StatusSessao status,
                                                   Pageable pageable);
 

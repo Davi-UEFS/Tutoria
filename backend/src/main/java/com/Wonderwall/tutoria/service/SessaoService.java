@@ -63,9 +63,10 @@ public class SessaoService {
             throw new RegraDeNegocioException("Sessão não pode ser criada arquivada");
         }
 
-        if (sessaoRepository.existsByProblemaIdAndDataPlanejada(
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
                 problema.getId(),
-                dto.dataPlanejada()
+                dto.dataPlanejada(),
+                StatusSessao.ARQUIVADA
         )) {
             throw new RegraDeNegocioException(
                     "Já existe uma sessão deste problema nesta data"
@@ -221,9 +222,10 @@ public class SessaoService {
             );
         }
 
-        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndIdNot(
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
                 problema.getId(),
                 dto.dataPlanejada(),
+                StatusSessao.ARQUIVADA,
                 sessao.getId()
         )) {
             throw new RegraDeNegocioException(
