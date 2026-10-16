@@ -258,7 +258,7 @@ class InscricaoServiceTest {
         inscricaoService.expulsarAluno(alunoId, turmaId, tutorId);
 
         assertFalse(inscricao.getAtiva());
-        assertNotNull(inscricao.getDataRemocao());
+        assertNotNull(inscricao.getDataExpulsao());
         verify(inscricaoRepository).save(inscricao);
     }
 
