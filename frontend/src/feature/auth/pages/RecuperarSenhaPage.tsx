@@ -42,10 +42,13 @@ export default function RecuperarSenhaPage() {
         <main
             style={{
                 minHeight: "100vh",
+                boxSizing: "border-box",
+                padding: "24px 20px",
                 backgroundColor: "#FFFFFF",
                 fontFamily: "Poppins, sans-serif",
                 display: "flex",
                 flexDirection: "column",
+                gap: "24px",
             }}
         >
             <Box
@@ -59,10 +62,13 @@ export default function RecuperarSenhaPage() {
             >
                 <AppScreenHeader
                     title="Solicitar recuperação"
+                    onBack={() => navigate('/login')}
                     sx={{
                         py: 2.5,
+                        ml: 0,
                         "& .MuiTypography-root": {
                             fontSize: 20,
+                            lineHeight: 1.2,
                         },
                     }}
                 />
@@ -141,7 +147,7 @@ export default function RecuperarSenhaPage() {
                     fullWidth
                     onClick={handleSubmit}
                     sx={{
-                        width: "340px",
+                        width: "100%",
                         height: "48px",
                         borderRadius: "10px",
                         backgroundColor: "primary.main",

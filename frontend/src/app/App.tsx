@@ -1,4 +1,5 @@
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
+import { Typography } from '@mui/material';
 import CadastroAlunoPage from "../feature/alunos/pages/cadastroAlunoPage.tsx";
 import TutorCreatePage from '../feature/tutores/pages/TutorCreatePage.tsx';
 import TutorListPage from '../feature/tutores/pages/TutorListPage.tsx';
@@ -32,7 +33,10 @@ export default function App() {
     return (
         <Routes>
             <Route path="/" element={<LandingPage />} />
-            <Route path="/home" element={<HomeAlunoPage />} />
+
+
+
+
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
@@ -57,6 +61,20 @@ export default function App() {
 
             {/*Páginas Logadas*/}
             <Route element={<LayoutComponentLogado />}>
+
+
+                {/*Redireciona /home para /aluno/turmas e define rotas aluno*/}
+                <Route element={<ProtectedRoute allowedRoles={['aluno']} />}>
+                    <Route
+                        path="/home"
+                        element={<Navigate to="/aluno/turmas" replace />}
+                    />
+                    <Route path="/aluno/turmas" element={<HomeAlunoPage />} />
+                    <Route path="/aluno/desempenho" element={<HomeAlunoPage />} />
+                    <Route path="/aluno/notificacoes" element={<HomeAlunoPage />} />
+                    <Route path="/entrar/:codigo" element={<HomeAlunoPage />} />
+                </Route>
+
                 {/*Páginas Relacionados com o Perfil do Usuário*/}
                 <Route element={<ProtectedRoute allowedRoles={['tutor', 'aluno']} />}>
                     {/*Páginas Relacionados com o Perfil do Usuário e suas funcionalidades */}
@@ -66,15 +84,27 @@ export default function App() {
                 </Route>
 
 
+
                 {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
-                    <Route path="/home-tutor" element={<HomeTutorPage />} />
+                    <Route path="/home-tutor" element={<Navigate to="/professor/turmas" replace />} />
+                    <Route path="/professor/turmas" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
                     <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
+                    <Route path="/professor/notificacoes" element={
+                        <Typography sx={{ p: 3 }}>
+                            Aqui vai ser a aba de notificações.
+                        </Typography>
+                    } />
+                    <Route path="/modelos" element={
+                        <Typography sx={{ p: 3 }}>
+                            Aqui vai ser a aba de modelos.
+                        </Typography>
+                    } />
                     <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
                     <Route path="/turmas/:turmaId/problemas/:id" element={<VerProblemaPage />} />
                 </Route>

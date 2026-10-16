@@ -7,6 +7,7 @@ import PageHeader from '../../landing/LandingPage/components/PageHeader';
 import CustomInput from '../../../shared/components/CustomInput';
 import { alunoService } from '../services/alunoService';
 import AppPhotoUpload from '../../../shared/components/AppPhotoUpload';
+import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
 const TAMANHO_MAXIMO_FOTO = 1 * 1024 * 1024; // 1MB
 const TIPOS_ACEITOS = ['image/png', 'image/jpeg'];
@@ -126,17 +127,20 @@ export default function CadastroAlunoDesktopPage() {
             },
           }}
         >
-          <Typography
-            component="h1"
+          <AppScreenHeader
+            title="Criar conta estudante"
+            onBack={() => navigate('/login')}
             sx={{
-              fontFamily: "'Poppins', sans-serif",
-              fontWeight: 700,
-              fontSize: '24px',
-              color: 'primary.main',
+              py: 0,
+              ml: 0,
+              bgcolor: 'transparent',
+              '& .MuiTypography-root': {
+                fontSize: { xs: 20, sm: 24 },
+                fontWeight: 700,
+                lineHeight: 1.2,
+              },
             }}
-          >
-            Criar conta estudante
-          </Typography>
+          />
           <Typography sx={{ fontSize: '13px', color: 'text.secondary', mt: 0.5, mb: 3 }}>
             Preencha seus dados para habilitar o seu perfil nas salas PBL.
           </Typography>
