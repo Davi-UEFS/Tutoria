@@ -88,3 +88,12 @@ export async function criarProblema(turmaId: string, problema: Omit<Problema, 'i
         throw new Error(extrairMensagemErro(error));
     }
 }
+
+export async function atualizarProblema(id: string, problema: Omit<Problema, 'id'>): Promise<Problema> {
+    try {
+        const response = await api.put<Problema>(`/api/problemas/${id}`, problema);
+        return response.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}

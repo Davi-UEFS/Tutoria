@@ -5,7 +5,7 @@ import AddIcon from "@mui/icons-material/Add";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../components/ProblemaCard";
-import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema } from "../services/problemasService";
+import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema, atualizarProblema } from "../services/problemasService";
 import { turmaService } from "../services/turmaService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
@@ -41,19 +41,25 @@ export default function ProblemasPage() {
     const [criando, setCriando] = useState<boolean>(false);
     const [titulo, setTitulo] = useState<string>('');
 
+    const [problemaEdicao, setProblemaEdicao] = useState<Problema | null>(null);
+    const [editando, setEditando] = useState<boolean>(false);
+    const [erroEdicao, setErroEdicao] = useState<string | null>(null);
+
     const [nomeTurma, setNomeTurma] = useState<string>('');
 
     const [contagemSessoes, setContagemSessoes] = useState<Record<string, { concluidas: number, totais: number }>>({});
 
 
     const handleCloseDialog = () => {
-        if (!excluindo && !criando) {
+        if (!excluindo && !criando && !editando) {
             setProblemaExclusao(null);
             setErroExclusao(null);
             setDataFim('');
             setDataInicio('');
             setErroCriacao(null);
             setProblemaCriacao(false);
+            setProblemaEdicao(null);
+            setErroEdicao(null);
         }
     }
 
@@ -77,6 +83,54 @@ export default function ProblemasPage() {
     const handleDeleteProblem = (id: string) => {
         const problema = problemas.find(p => p.id === id);
         if (problema) setProblemaExclusao(problema);
+    }
+
+    // Abre o modal de edição e preenche os dados
+    const handleOpenEdit = (id: string) => {
+        const problema = problemas.find(p => p.id === id);
+        if (problema) {
+            setProblemaEdicao(problema);
+            setTitulo(problema.titulo);
+            setDataInicio(problema.dataInicio);
+            setDataFim(problema.dataFim);
+            setErroEdicao(null);
+        }
+    }
+
+    // Salva as alterações feitas no modal de edição
+    const handleAtualizarProblema = async () => {
+        if (!problemaEdicao) return;
+
+        if (!dataInicio || !dataFim || !titulo) {
+            setErroEdicao("Por favor, preencha todos os campos.");
+            return;
+        }
+
+        if (new Date(dataInicio) > new Date(dataFim)) {
+            setErroEdicao("A data de início não pode ser maior que a data de fim.");
+            return;
+        }
+
+        setErroEdicao(null);
+        setEditando(true);
+
+        try {
+            const formatacaoSeguraInicio = dataInicio.substring(0, 10);
+            const formatacaoSeguraFim = dataFim.substring(0, 10);
+
+            const problemaAtualizado = await atualizarProblema(problemaEdicao.id, {
+                titulo,
+                dataInicio: formatacaoSeguraInicio,
+                dataFim: formatacaoSeguraFim
+            });
+            
+            setProblemas(problemas.map(p => p.id === problemaEdicao.id ? problemaAtualizado : p));
+            handleCloseDialog();
+        } catch (error: any) {
+            setErroEdicao(error.message || "Ocorreu um erro ao atualizar o problema.");
+        } finally {
+            setEditando(false);
+        }
     }
 
     const handleCriarProblema = async () => {
@@ -348,6 +402,36 @@ export default function ProblemasPage() {
                     </DialogContent>
                 </Dialog>
 
+                {/* Dialog de edição de problema */}
+                <Dialog open={Boolean(problemaEdicao)} fullWidth maxWidth="xs">
+                    <DialogTitle sx={{ fontWeight: 'bold' }}>Editar problema</DialogTitle>
+                    <DialogContent>
+                        {erroEdicao && <Alert severity="error" sx={{ mb: 2 }}>{erroEdicao}</Alert>}
+
+                        <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center" }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Nome:</Typography>
+                            <CustomInput type="name" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+                        </Stack>
+
+                        <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center", mt: 2 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data início:</Typography>
+                            <CustomInput type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
+                        </Stack>
+
+                        <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center", mt: 2 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data fim:</Typography>
+                            <CustomInput type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
+                        </Stack>
+
+                        <Stack direction="row" sx={{ justifyContent: "right", alignItems: "right", width: "100%", mt: "20px", gap: "10px" }}>
+                            <Button onClick={handleCloseDialog}>Cancelar</Button>
+                            <Button onClick={handleAtualizarProblema} color="primary" variant="contained">
+                                {editando ? 'Salvando...' : 'Salvar Alterações'}
+                            </Button>
+                        </Stack>
+                    </DialogContent>
+                </Dialog>
+
 
             </Stack>
             {/* Renderiza a lista */}
@@ -369,6 +453,7 @@ export default function ProblemasPage() {
                                 sessoesTotais={contagem.totais}
                                 onDelete={handleDeleteProblem}
                                 onDetails={handleViewDetails}
+                                onEdit={handleOpenEdit}
                             />
                         );
                     })

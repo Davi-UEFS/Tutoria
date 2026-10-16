@@ -3,6 +3,7 @@ import { Box, Stack, Typography, IconButton, Divider } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import TextButton from '../../../shared/components/TextButton';
+import EditIcon from '@mui/icons-material/Edit';
 import type { Problema } from '../services/problemasService';
 
 export interface ProblemaCardProps {
@@ -11,6 +12,7 @@ export interface ProblemaCardProps {
     sessoesTotais?: number;
     onDelete?: (id: string) => void;
     onDetails?: (id: string) => void;
+    onEdit?: (id: string) => void;
 }
 
 export const ProblemaCard: React.FC<ProblemaCardProps> = ({
@@ -18,14 +20,17 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
     sessoesConcluidas = 0,
     sessoesTotais = 0,
     onDelete,
-    onDetails
+    onDetails,
+    onEdit
 }) => {
 
     const [canDelete, setCanDelete] = React.useState<boolean>(false);
+    const [canEdit, setCanEdit] = React.useState<boolean>(false);
 
     useEffect(() => {
         // TODO: Todos os problemas podem ser deletados?
         setCanDelete(true);
+        setCanEdit(true);
     }, []);
 
     return (
@@ -46,14 +51,26 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                         {problema.titulo}
                     </Typography>
 
-                    <IconButton
-                        id="delete-problem-button"
-                        onClick={() => { onDelete?.(problema.id); }}
-                        sx={{ color: "secondary.dark", display: canDelete ? "block" : "none" }}
-                        disabled={!canDelete}
-                    >
-                        <DeleteIcon />
-                    </IconButton>
+                    {/* Stack horizontal para agrupar os botões de ação */}
+                    <Stack direction="row" spacing={0.5}>
+                        <IconButton
+                            id="edit-problem-button"
+                            onClick={() => { onEdit?.(problema.id); }}
+                            sx={{ color: "primary.main", display: canEdit ? "block" : "none" }}
+                            disabled={!canEdit}
+                        >
+                            <EditIcon />
+                        </IconButton>
+
+                        <IconButton
+                            id="delete-problem-button"
+                            onClick={() => { onDelete?.(problema.id); }}
+                            sx={{ color: "secondary.dark", display: canDelete ? "block" : "none" }}
+                            disabled={!canDelete}
+                        >
+                            <DeleteIcon />
+                        </IconButton>
+                    </Stack>
                 </Stack>
 
                 <Stack direction="row" sx={{ justifyContent: "space-around", alignItems: "center", width: "100%", mt: "-10px" }}>
