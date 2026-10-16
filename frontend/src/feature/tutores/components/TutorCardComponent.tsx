@@ -1,68 +1,263 @@
-import { Card, CardContent, Typography, Avatar, Stack, Button, Divider } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
-import type { Tutor } from '../services/tutorService.ts';
+import { useState } from 'react';
+import {
+    Avatar, Box, Button, Card, CardContent,
+    Dialog, DialogActions, DialogContent, DialogTitle,
+    Divider, Stack, TextField, Typography,
+} from '@mui/material';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import {
+    editarTutor,
+    type Tutor,
+} from '../services/tutorService';
 
 interface TutorCardComponentProps {
     tutor: Tutor;
     onDelete: (tutor: Tutor) => void;
+    onUpdated: (tutor: Tutor) => void;
 }
 
 function getInitials(nome: string): string {
-    const words = nome.trim().split(/\s+/);
-    if (!words[0]) return "";
-    if (words.length === 1) return words[0].substring(0, 2).toUpperCase();
-    return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+    const palavras = nome.trim().split(/\s+/);
+    if (!palavras[0]) return '';
+    if (palavras.length === 1) {
+        return palavras[0].slice(0, 2).toUpperCase();
+    }
+    return (
+        palavras[0][0] + palavras[palavras.length - 1][0]
+    ).toUpperCase();
 }
 
-export default function TutorCardComponent({ tutor, onDelete }: TutorCardComponentProps) {
+export default function TutorCardComponent({
+    tutor, onDelete, onUpdated,
+}: TutorCardComponentProps) {
+    const [editando, setEditando] = useState(false);
+    const [salvando, setSalvando] = useState(false);
+    const [erro, setErro] = useState('');
+    const [dados, setDados] = useState({
+        nome: tutor.nome,
+        email: tutor.email,
+        matricula: tutor.matricula,
+    });
+
+    function abrirEdicao() {
+        setDados({
+            nome: tutor.nome,
+            email: tutor.email,
+            matricula: tutor.matricula,
+        });
+        setErro('');
+        setEditando(true);
+    }
+
+    async function salvar() {
+        if (
+            !dados.nome.trim() ||
+            !dados.email.trim() ||
+            !dados.matricula.trim()
+        ) {
+            setErro('Preencha e-mail e matrícula.');
+            return;
+        }
+
+        setSalvando(true);
+        setErro('');
+
+        try {
+            const atualizados = {
+                nome: dados.nome.trim(),
+                email: dados.email.trim(),
+                matricula: dados.matricula.trim(),
+            };
+            await editarTutor(tutor.id, atualizados);
+            onUpdated({ ...tutor, ...atualizados });
+            setEditando(false);
+        } catch (error) {
+            setErro(
+                error instanceof Error
+                    ? error.message
+                    : 'Não foi possível atualizar o professor.',
+            );
+        } finally {
+            setSalvando(false);
+        }
+    }
+
     return (
-        <Card variant="outlined" >
-            <CardContent>
-                <Stack spacing={2}>
-                    {/* Linha Superior: Avatar e Informações */}
-                    <Stack direction="row" sx={{ alignItems: "center" }} spacing={2}>
+        <>
+            <Card
+                variant="outlined"
+                sx={{
+                    borderRadius: '18px',
+                    borderColor: '#CBD5E1',
+                    bgcolor: '#FFFFFF',
+                    boxShadow: 'none',
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                }}
+            >
+                <CardContent
+                    sx={{
+                        p: 2,
+                        '&:last-child': { pb: 1.5 },
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                    }}
+                >
+                    <Stack
+                        direction="row"
+                        spacing={2}
+                        alignItems="stretch"
+                        sx={{ pb: 1.5 }}
+                    >
                         <Avatar
+                            src={tutor.fotoPerfilUrl}
+                            alt={tutor.nome}
                             sx={{
-                                bgcolor: "success.light",
-                                color: "success.dark",
-                                fontWeight: "bold"
+                                width: 56,
+                                height: 56,
+                                bgcolor: '#BBDDC0',
+                                color: '#086530',
+                                fontWeight: 800,
+                                fontSize: 22,
                             }}
                         >
                             {getInitials(tutor.nome)}
                         </Avatar>
 
-                        <Stack spacing={0.5}>
-                            <Typography variant="subtitle1" sx={{ fontWeight: "bold" }}>
+                        <Box sx={{ minWidth: 0 }}>
+                            <Typography
+                                sx={{
+                                    color: '#005FCC',
+                                    fontWeight: 800,
+                                    fontSize: 18,
+                                    overflowWrap: 'anywhere',
+                                }}
+                            >
                                 {tutor.nome}
                             </Typography>
-                            <Typography variant="body2" color="textSecondary">
+                            <Typography
+                                sx={{
+                                    color: '#526175',
+                                    fontSize: 18,
+                                    overflowWrap: 'anywhere',
+                                }}
+                            >
                                 {tutor.email}
                             </Typography>
-                        </Stack>
+                        </Box>
                     </Stack>
 
-                    {/* Divisória Fina */}
-                    <Divider />
+                    <Divider
+                        sx={{
+                            mt: 'auto',
+                            mb: 1.5,
+                            borderColor: '#CBD5E1',
+                        }}
+                    />
 
-                    {/* Linha Inferior: Botão de Excluir alinhado à direita */}
                     <Stack
                         direction="row"
-                        spacing={1}
-                        sx={{ justifyContent: "flex-end" }}
+                        useFlexGap
+                        spacing={1.5}
+                        sx={{
+                            justifyContent: 'flex-end',
+                            flexWrap: 'wrap',
+                            '& .MuiButton-root': {
+                                borderRadius: '8px',
+                                textTransform: 'none',
+                                fontSize: 14,
+                                px: 1.5,
+                                py: 0.5,
+                            },
+                        }}
                     >
                         <Button
-                            size="small"
-                            variant="contained"
-                            color="error"
-                            startIcon={<DeleteIcon />}
+                            variant="outlined"
+                            startIcon={<EditOutlinedIcon />}
+                            onClick={abrirEdicao}
+                            sx={{ color: '#005FCC', borderColor: '#005FCC' }}
+                        >
+                            Editar
+                        </Button>
+                        <Button
+                            variant="outlined"
+                            startIcon={<DeleteOutlineIcon />}
                             aria-label={`Excluir ${tutor.nome}`}
                             onClick={() => onDelete(tutor)}
+                            sx={{ color: '#E00016', borderColor: '#E00016' }}
                         >
                             Excluir
                         </Button>
                     </Stack>
-                </Stack>
-            </CardContent>
-        </Card>
+                </CardContent>
+            </Card>
+
+            <Dialog
+                open={editando}
+                onClose={() => {
+                    if (!salvando) setEditando(false);
+                }}
+                fullWidth
+                maxWidth="sm"
+            >
+                <DialogTitle>Editar professor</DialogTitle>
+                <DialogContent>
+                    <Stack
+                        spacing={0.25}
+                        sx={{
+                            flex: 1,
+                            overflowWrap: 'anywhere',
+                            gap: "10px",
+                            mt: "15px",
+                        }}
+                    >
+                        <TextField
+
+                            label="E-mail"
+                            type="email"
+                            value={dados.email}
+                            disabled={salvando}
+                            onChange={(e) =>
+                                setDados({ ...dados, email: e.target.value })
+                            }
+                            fullWidth
+                        />
+                        <TextField
+                            label="Matrícula"
+                            value={dados.matricula}
+                            disabled={salvando}
+                            onChange={(e) =>
+                                setDados({ ...dados, matricula: e.target.value })
+                            }
+                            fullWidth
+                        />
+
+                        {erro && (
+                            <Typography color="error" variant="body2">
+                                {erro}
+                            </Typography>
+                        )}
+                    </Stack>
+                </DialogContent>
+                <DialogActions>
+                    <Button
+                        disabled={salvando}
+                        onClick={() => setEditando(false)}
+                    >
+                        Cancelar
+                    </Button>
+                    <Button
+                        variant="contained"
+                        disabled={salvando}
+                        onClick={salvar}
+                    >
+                        {salvando ? 'Salvando...' : 'Salvar'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </>
     );
 }

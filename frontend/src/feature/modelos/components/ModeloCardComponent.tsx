@@ -1,86 +1,272 @@
-import React from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-export interface ModeloCardData {
-    id: string;
-    nome: string;
-    codigoDisciplina: string;
-    quantidadeCriterios: number;
-}
+import {
+  Alert, Button, Card, CardContent, CircularProgress,
+  Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, Stack, Typography,
+} from '@mui/material';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import {
+  buscarModeloPorId,
+  excluirModelo,
+  type Modelo,
+} from '../services/modeloService';
 
 interface ModeloCardProps {
-    modelo: ModeloCardData;
+  modelo: Modelo;
+  onDeleted: (id: string) => void;
 }
 
-export const ModeloCardComponent: React.FC<ModeloCardProps> = ({ modelo }) => {
-    const navigate = useNavigate();
+export const ModeloCardComponent = ({
+  modelo, onDeleted,
+}: ModeloCardProps) => {
+  const navigate = useNavigate();
+  const [janela, setJanela] = useState<'ver' | 'excluir' | null>(null);
+  const [detalhes, setDetalhes] = useState<Modelo | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState('');
 
-    return (
-        <div className="modelo-card">
-            <div className="modelo-info">
-                <span className="modelo-codigo">{modelo.codigoDisciplina}</span>
-                <h4 className="modelo-nome">{modelo.nome}</h4>
-                <p className="modelo-criterios-count">
-                    {modelo.quantidadeCriterios} {modelo.quantidadeCriterios === 1 ? 'critério' : 'critérios'}
-                </p>
-            </div>
+  const quantidade =
+    modelo.quantidadeCriterios ?? modelo.criterios?.length ?? 0;
 
-            <button
-                type="button"
-                className="btn-editar-modelo"
-                onClick={() => navigate(`/admin/modelos/editar/${modelo.id}`)}
+  async function visualizar() {
+    setJanela('ver');
+    setDetalhes(null);
+    setErro('');
+    setOcupado(true);
+
+    try {
+      setDetalhes(await buscarModeloPorId(modelo.id));
+    } catch (error) {
+      setErro(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível carregar o modelo.',
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function confirmarExclusao() {
+    setOcupado(true);
+    setErro('');
+
+    try {
+      await excluirModelo(modelo.id);
+    } catch (error) {
+      setErro(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível excluir o modelo.',
+      );
+      setOcupado(false);
+      return;
+    }
+
+    setOcupado(false);
+    setJanela(null);
+    onDeleted(modelo.id);
+  }
+
+  function fechar() {
+    if (!ocupado) setJanela(null);
+  }
+
+  return (
+    <>
+      <Card
+        variant="outlined"
+        sx={{
+          borderRadius: '18px',
+          borderColor: '#CBD5E1',
+          bgcolor: '#FFFFFF',
+          boxShadow: 'none',
+        }}
+      >
+        <CardContent
+          sx={{
+            p: 2,
+            '&:last-child': { pb: 1.5 },
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          <Stack
+            spacing={0.25}
+            sx={{ overflowWrap: 'anywhere' }}
+          >
+            <Typography sx={{ color: '#005FCC', fontSize: 14 }}>
+              {modelo.codigoDisciplina}
+            </Typography>
+            <Typography
+              sx={{
+                color: '#005FCC',
+                fontWeight: 800,
+                fontSize: 20,
+              }}
             >
-                Editar
-            </button>
+              {modelo.nome}
+            </Typography>
+            <Typography sx={{ color: '#526175', fontSize: 18 }}>
+              {quantidade}{' '}
+              {quantidade === 1
+                ? 'critério cadastrado'
+                : 'critérios cadastrados'}
+            </Typography>
+          </Stack>
 
-            <style>{`
-        .modelo-card {
-          background: #ffffff;
-          border: 1px solid #eef2f5;
-          border-radius: 14px;
-          padding: 14px 16px;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-          margin-bottom: 12px;
-        }
-        .modelo-info {
-          display: flex;
-          flex-direction: column;
-          gap: 2px;
-        }
-        .modelo-codigo {
-          font-size: 0.75rem;
-          font-weight: 700;
-          color: #0b69a3;
-        }
-        .modelo-nome {
-          font-size: 0.95rem;
-          font-weight: 700;
-          color: #2b3940;
-          margin: 0;
-        }
-        .modelo-criterios-count {
-          font-size: 0.8rem;
-          color: #8c9ba5;
-          margin: 0;
-        }
-        .btn-editar-modelo {
-          background: transparent;
-          border: 1px solid #0b69a3;
-          color: #0b69a3;
-          padding: 6px 14px;
-          border-radius: 8px;
-          font-size: 0.8rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: background 0.2s;
-        }
-        .btn-editar-modelo:hover {
-          background: #e1f0fa;
-        }
-      `}</style>
-        </div>
-    );
+          <Divider sx={{ my: 1.5, borderColor: '#CBD5E1' }} />
+
+          <Stack
+            direction="row"
+            useFlexGap
+            spacing={1.5}
+            sx={{
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap',
+              '& .MuiButton-root': {
+                minWidth: 0,
+                borderRadius: '8px',
+                textTransform: 'none',
+                fontSize: 14,
+                px: 1,
+                py: 0.5,
+                '& .MuiButton-startIcon': {
+                  marginLeft: 0,
+                  marginRight: '4px',
+                },
+                '& .MuiButton-startIcon > *:nth-of-type(1)': {
+                  fontSize: 18,
+                },
+              },
+            }}
+          >
+            <Button
+              variant="outlined"
+              startIcon={<VisibilityOutlinedIcon />}
+              onClick={visualizar}
+              sx={{ color: '#526175', borderColor: '#526175' }}
+            >
+              Ver
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<EditOutlinedIcon />}
+              onClick={() =>
+                navigate(`/admin/modelos/editar/${modelo.id}`)
+              }
+              sx={{ color: '#005FCC', borderColor: '#005FCC' }}
+            >
+              Editar
+            </Button>
+            <Button
+              variant="outlined"
+              startIcon={<DeleteOutlineIcon />}
+              onClick={() => {
+                setErro('');
+                setJanela('excluir');
+              }}
+              sx={{ color: '#E00016', borderColor: '#E00016' }}
+            >
+              Excluir
+            </Button>
+          </Stack>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={janela !== null}
+        onClose={fechar}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>
+          {janela === 'ver' ? 'Visualizar modelo' : 'Excluir modelo'}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {erro && <Alert severity="error">{erro}</Alert>}
+            {ocupado && <CircularProgress size={24} />}
+
+            {janela === 'excluir' && (
+              <Typography>
+                Deseja excluir o modelo “{modelo.nome}”?
+                Esta ação remove o registro.
+              </Typography>
+            )}
+
+            {janela === 'ver' && detalhes && (
+              <>
+                <Typography color="primary">
+                  {detalhes.codigoDisciplina}
+                </Typography>
+                <Typography variant="h6">
+                  {detalhes.nome}
+                </Typography>
+
+                {(detalhes.criterios ?? []).map((criterio, indice) => (
+                  <Stack
+                    key={criterio.id ?? indice}
+                    spacing={1}
+                    sx={{
+                      p: 2,
+                      border: '1px solid #CBD5E1',
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Typography fontWeight={700}>
+                      {criterio.nome}
+                    </Typography>
+                    <Typography>
+                      Peso: {criterio.pesoPadrao}
+                    </Typography>
+                    <Typography sx={{ whiteSpace: 'pre-wrap' }}>
+                      {criterio.descricao}
+                    </Typography>
+                    {criterio.rubrica && (
+                      <Stack spacing={0.5}>
+                        {Object.entries(criterio.rubrica).map(
+                          ([nivel, descricao]) => (
+                            <Typography
+                              key={nivel}
+                              variant="body2"
+                              sx={{ whiteSpace: 'pre-wrap' }}
+                            >
+                              <strong>
+                                {nivel.replace('p', '')}%:
+                              </strong>{' '}
+                              {descricao}
+                            </Typography>
+                          ),
+                        )}
+                      </Stack>
+                    )}
+                  </Stack>
+                ))}
+              </>
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={fechar} disabled={ocupado}>
+            {janela === 'ver' ? 'Fechar' : 'Cancelar'}
+          </Button>
+          {janela === 'excluir' && (
+            <Button
+              variant="contained"
+              color="error"
+              disabled={ocupado}
+              onClick={confirmarExclusao}
+            >
+              {ocupado ? 'Excluindo...' : 'Excluir'}
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
+    </>
+  );
 };

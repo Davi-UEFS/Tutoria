@@ -1,42 +1,55 @@
-import { AppBar, Toolbar, IconButton, Box, Container } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
+import { useState } from 'react';
+import { Box, Container } from '@mui/material';
 import { Outlet } from 'react-router-dom';
-import logoSvg from '../../assets/vertical_logo.svg';
+import AppHeader from './AppHeader';
+import AppSidebar from './AppSidebar';
+
+interface AdminProfile {
+    nome: string;
+    fotoPerfilUrl?: string;
+}
 
 export default function LayoutComponent() {
+    const [menuAberto, setMenuAberto] = useState(false);
+
+    const [usuario] = useState<AdminProfile>(() => {
+        try {
+            const rawUser = localStorage.getItem('@user');
+            const dados = rawUser ? JSON.parse(rawUser) : null;
+
+            return {
+                nome: dados?.nome || 'Administrador',
+                fotoPerfilUrl: dados?.fotoPerfilUrl || dados?.fotoUrl,
+            };
+        } catch {
+            return { nome: 'Administrador' };
+        }
+    });
+
     return (
-        <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-            {/* Cabeçalho */}
-            <AppBar
-                position="sticky"
-                elevation={0}
-                sx={{
-                    bgcolor: 'background.default',
-                    borderBottom: 1,
-                    borderColor: 'divider'
-                }}
-            >
-                <Toolbar>
-                    <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
-                        <Box
-                            component="img"
-                            src={logoSvg}
-                            alt="Logo Tutoria"
-                            sx={{ height: 36, width: 'auto' }}
-                        />
-                    </Box>
+        <Box
+            sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: '100vh',
+                bgcolor: '#F8FAFC',
+            }}
+        >
+            <AppHeader
+                onMenuClick={() => setMenuAberto(true)}
+                userName={usuario.nome}
+                userAvatarUrl={usuario.fotoPerfilUrl}
+                homePath="/admin/tutores"
+            />
 
-                    {/* Botão do menu */}
-                    <IconButton
-                        aria-label="menu de navegação"
-                        edge={"end"}
-                    >
-                        <MenuIcon sx={{ color: 'text.primary' }} />
-                    </IconButton>
-                </Toolbar>
-            </AppBar>
+            <AppSidebar
+                open={menuAberto}
+                onClose={() => setMenuAberto(false)}
+                userName={usuario.nome}
+                userRole="Administrador"
+                userAvatarUrl={usuario.fotoPerfilUrl}
+            />
 
-            {/* Área principal semântica com o Outlet */}
             <Box component="main" sx={{ flexGrow: 1, py: 3 }}>
                 <Container maxWidth="lg">
                     <Outlet />

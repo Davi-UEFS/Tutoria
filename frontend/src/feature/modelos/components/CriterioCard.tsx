@@ -191,23 +191,29 @@ export default function CriterioCard({
                     </Stack>
 
                     {/* Botão de Rubrica e Status com dimensões equivalentes */}
-                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                    <Stack
+                        direction="row"
+                        spacing={1}
+                        useFlexGap
+                        sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+                    >
                         <Button
                             variant="contained"
                             color="primary"
                             onClick={onAbrirRubrica}
                             disabled={disabled}
                             sx={{
-                                borderRadius: '20px',
+                                borderRadius: '8px',
                                 textTransform: 'none',
-                                fontWeight: 'bold',
-                                width: '110px',
-                                height: '32px',
+                                fontWeight: 600,
+                                px: 2,
+                                minHeight: 32,
                                 boxShadow: 'none',
-                                fontSize: '0.8rem'
+                                fontSize: '0.8rem',
+                                whiteSpace: 'nowrap',
                             }}
                         >
-                            Rubrica
+                            {rubricaDefinida ? 'Editar rubricas' : 'Adicionar rubricas'}
                         </Button>
 
                         <StatusBadge status={rubricaDefinida ? 'definida' : 'nao-definida'} />

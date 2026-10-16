@@ -31,6 +31,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
   const token = localStorage.getItem('@token');
   const rawUser = localStorage.getItem('@user');
 
+  // 1. Se não tiver token, redireciona para o login
   if (!token || !rawUser) {
     return <Navigate to="/login" replace />;
   }
@@ -48,5 +49,6 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
     return <UnauthorizedPage />;
   }
 
+  // 3. Se estiver tudo OK, renderiza as rotas filhas
   return <Outlet />;
 };

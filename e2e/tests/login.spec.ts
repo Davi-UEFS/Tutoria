@@ -7,7 +7,7 @@ test.describe('Login', () => {
         await page.getByPlaceholder(/nome@exemplo.com/i).fill(ALUNO_CRED.email);
         await page.getByPlaceholder(/Digite sua senha/i).fill(ALUNO_CRED.password);
         await page.getByRole('button', { name: 'Entrar' }).click();
-        await expect(page).toHaveURL(/home/);
+        await expect(page).toHaveURL(/aluno\/turmas/);
     });
 
     test('senha incorreta mostra erro e permanece no login', async ({ page }) => {

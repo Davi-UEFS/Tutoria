@@ -18,8 +18,9 @@ import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
+import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
 
-export type SidebarTab = 'turmas' | 'desempenho' | 'notificacoes' | 'perfil';
+export type SidebarTab = 'turmas' | 'desempenho' | 'notificacoes' | 'perfil' | 'modelos';
 
 export interface AppSidebarProps {
   open: boolean;
@@ -67,27 +68,35 @@ export default function AppSidebar({
     label: string;
     icon: React.ReactNode;
   }> = [
-    {
-      tab: 'turmas',
-      label: 'Minhas turmas',
-      icon: <HomeRoundedIcon />,
-    },
-    {
-      tab: 'desempenho',
-      label: 'Desempenho',
-      icon: <BarChartRoundedIcon />,
-    },
-    {
-      tab: 'notificacoes',
-      label: 'Notificações',
-      icon: <NotificationsRoundedIcon />,
-    },
-    {
-      tab: 'perfil',
-      label: 'Perfil',
-      icon: <PersonOutlineRoundedIcon />,
-    },
-  ];
+      {
+        tab: 'turmas',
+        label: 'Minhas turmas',
+        icon: <HomeRoundedIcon />,
+      },
+      {
+        tab: 'desempenho',
+        label: 'Desempenho',
+        icon: <BarChartRoundedIcon />,
+      },
+      {
+        tab: 'notificacoes',
+        label: 'Notificações',
+        icon: <NotificationsRoundedIcon />,
+      },
+      {
+        tab: 'perfil',
+        label: 'Perfil',
+        icon: <PersonOutlineRoundedIcon />,
+      },
+    ];
+
+  if (userRole === 'Professor') {
+    navItems.splice(1, 1, {
+      tab: 'modelos',
+      label: 'Modelos de avaliações',
+      icon: <CheckBoxOutlinedIcon />,
+    });
+  }
 
   return (
     <Drawer
@@ -193,7 +202,7 @@ export default function AppSidebar({
             mb: 3,
           }}
         >
-          {navItems.map((item) => {
+          {(userRole === 'Administrador' ? [] : navItems).map((item) => {
             const isActive = activeTab === item.tab;
 
             return (
@@ -252,6 +261,7 @@ export default function AppSidebar({
             onClick={handleAddClick}
             startIcon={<AddRoundedIcon />}
             sx={{
+              display: userRole === 'Administrador' ? 'none' : undefined,
               backgroundColor: 'rgba(255, 255, 255, 0.15)',
               color: '#FFFFFF',
               borderRadius: '14px',
@@ -270,7 +280,7 @@ export default function AppSidebar({
               },
             }}
           >
-            Adicionar turma
+            {userRole === 'Professor' ? 'Criar turma' : 'Adicionar turma'}
           </Button>
         </Box>
 
@@ -295,7 +305,7 @@ export default function AppSidebar({
               },
             }}
           >
-            Sair
+            {userRole === 'Administrador' ? 'Sair da conta' : 'Sair'}
           </Button>
         </Box>
       </Box>
