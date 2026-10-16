@@ -40,7 +40,7 @@ export interface TurmaResponseDTO {
   autoavaliacao: boolean;
   avaliacaoPares: boolean;
   criacao: string;
-  linkAcesso?: string | null; 
+  linkAcesso?: string | null;
 }
 
 export interface AtualizarTurmaPayload {

@@ -73,7 +73,7 @@ export default function CadastroAlunoDesktopPage() {
       });
 
       alert('Cadastro realizado com sucesso!');
-      navigate('/');
+      navigate('/login');
     } catch (error: any) {
       console.error('Erro na integração:', error);
       const mensagemErro =

@@ -21,13 +21,28 @@ export default function LoginPage() {
 
 
     const getHomePathForUser = (userData: any) => {
-        const isTutor =
-            userData?.tipo === "TUTOR" ||
-            userData?.papel === "tutor" ||
-            userData?.tipo === "PROFESSOR" ||
-            userData?.role === "tutor";
+        const rawRole = [
+            userData?.tipo,
+            userData?.papel,
+            userData?.role,
+            userData?.perfil,
+            userData?.cargo,
+        ]
+            .filter(Boolean)
+            .map((value) => String(value).trim().toLowerCase())
+            .find(Boolean);
 
-        return isTutor ? "/home-tutor" : "/home";
+        const isTutor =
+            rawRole === "tutor" ||
+            rawRole === "professor" ||
+            rawRole === "docente" ||
+            rawRole === "mentor";
+
+        const isAdmin =
+            rawRole === "administrador" ||
+            rawRole === "admin";
+
+        return isAdmin ? "/admin/tutores" : isTutor ? "/home-tutor" : "/home";
     };
 
 

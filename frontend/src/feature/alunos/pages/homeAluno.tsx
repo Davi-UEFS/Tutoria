@@ -285,8 +285,11 @@ export default function HomeAlunoPage() {
                 onClose={() => setSidebarOpen(false)}
                 activeTab={activeTab}
                 onSelectTab={(tab) => {
+                    if (tab === 'perfil') {
+                        window.location.href = '/perfil';
+                        return;
+                    }
                     setActiveTab(tab);
-                    setSidebarOpen(false);
                 }}
                 onAddTurma={() => setModalEntrarOpen(true)}
                 userName={usuarioLogado.nome}
@@ -525,41 +528,6 @@ export default function HomeAlunoPage() {
                         </Stack>
                     )}
 
-                    {/* PERFIL */}
-                    {activeTab === 'perfil' && (
-                        <Stack
-                            spacing={3}
-                            alignItems="center"
-                            sx={{
-                                py: 6,
-                                textAlign: 'center',
-                            }}
-                        >
-                            <Typography
-                                variant="h5"
-                                sx={{
-                                    color: '#056AB5',
-                                    fontWeight: 800,
-                                    fontFamily:
-                                        'Poppins, sans-serif',
-                                }}
-                            >
-                                Perfil do Aluno
-                            </Typography>
-
-                            <Typography
-                                sx={{
-                                    color: '#64748B',
-                                    maxWidth: 400,
-                                    fontFamily:
-                                        'Poppins, sans-serif',
-                                }}
-                            >
-                                {usuarioLogado.nome} ·{' '}
-                                {usuarioLogado.role}
-                            </Typography>
-                        </Stack>
-                    )}
                 </Container>
             </Box>
 
