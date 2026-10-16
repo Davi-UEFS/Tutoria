@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -60,6 +61,15 @@ public class SessaoService {
 
         if(dto.status().equals(StatusSessao.ARQUIVADA)){
             throw new RegraDeNegocioException("Sessão não pode ser criada arquivada");
+        }
+
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejada(
+                problema.getId(),
+                dto.dataPlanejada()
+        )) {
+            throw new RegraDeNegocioException(
+                    "Já existe uma sessão deste problema nesta data"
+            );
         }
 
 
@@ -208,6 +218,16 @@ public class SessaoService {
 
             throw new RegraDeNegocioException(
                     "Já há outra sessão deste problema em andamento"
+            );
+        }
+
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndIdNot(
+                problema.getId(),
+                dto.dataPlanejada(),
+                sessao.getId()
+        )) {
+            throw new RegraDeNegocioException(
+                    "Já existe outra sessão deste problema nesta data"
             );
         }
 
