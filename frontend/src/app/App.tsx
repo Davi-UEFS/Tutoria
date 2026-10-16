@@ -70,8 +70,8 @@ export default function App() {
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/problemas" element={<SalaGeralPage />} />
-                    <Route path="/turmas/:turmaId/sessoes" element={<SalaGeralPage />} />
-                    <Route path="/turmas/:turmaId/sessao-atual" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
+                    <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                 </Route>
