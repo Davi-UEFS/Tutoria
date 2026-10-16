@@ -14,22 +14,22 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Stack,
 } from '@mui/material';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 
 // Ícones MUI
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
-import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
-import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import AddIcon from '@mui/icons-material/Add';
-import LogoutIcon from '@mui/icons-material/Logout';
-import CloseIcon from '@mui/icons-material/Close';
+import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded';
+import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 
 // Assets
 import logoSvg from '../../assets/vertical_logo.svg';
-import logoSvgInvertida from '../../assets/vertical_logo_negativa.svg';
 
 export interface UserProfile {
   nome: string;
@@ -48,7 +48,7 @@ export default function LayoutComponentLogado() {
       const rawUser = localStorage.getItem('@user');
       if (rawUser) {
         const parsed = JSON.parse(rawUser);
-        
+
         // Verifica se é Tutor/Professor (ajuste 'TUTOR' ou 'PROFESSOR' conforme o retorno exato do seu backend)
         const isTutorRole =
           parsed.tipo === 'TUTOR' ||
@@ -86,31 +86,31 @@ export default function LayoutComponentLogado() {
   // 1. Links do menu horizontal (Desktop) adaptados ao papel
   const menuItems = isTutor
     ? [
-        { label: 'Início', path: '/home-tutor' },
-        { label: 'Minhas Turmas', path: '/home-tutor' },
-        { label: 'Modelos', path: '/modelos' },
-        { label: 'Ajuda', path: '/ajuda' },
-      ]
+      { label: 'Início', path: '/home-tutor' },
+      { label: 'Minhas Turmas', path: '/home-tutor' },
+      { label: 'Modelos', path: '/modelos' },
+      { label: 'Ajuda', path: '/ajuda' },
+    ]
     : [
-        { label: 'Início', path: '/home' },
-        { label: 'Minhas Turmas', path: '/turmas' },
-        { label: 'Ajuda', path: '/ajuda' },
-      ];
+      { label: 'Início', path: '/home' },
+      { label: 'Minhas Turmas', path: '/turmas' },
+      { label: 'Ajuda', path: '/ajuda' },
+    ];
 
   // 2. Itens do Drawer Lateral adaptados ao papel
   const drawerItems = isTutor
     ? [
-        { label: 'Minhas turmas', path: '/home-tutor', icon: <HomeOutlinedIcon /> },
-        { label: 'Modelos de Avaliações', path: '/modelos', icon: <CheckBoxOutlinedIcon /> },
-        { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
-        { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
-      ]
+      { label: 'Minhas turmas', path: '/home-tutor', icon: <HomeRoundedIcon /> },
+      { label: 'Modelos de Avaliações', path: '/modelos', icon: <CheckBoxOutlinedIcon /> },
+      { label: 'Notificações', path: '/notificacoes', icon: <NotificationsRoundedIcon /> },
+      { label: 'Perfil', path: '/perfil', icon: <PersonOutlineRoundedIcon /> },
+    ]
     : [
-        { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
-        { label: 'Desempenho', path: '/desempenho', icon: <BarChartOutlinedIcon /> },
-        { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
-        { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
-      ];
+      { label: 'Minhas turmas', path: '/turmas', icon: <HomeRoundedIcon /> },
+      { label: 'Desempenho', path: '/desempenho', icon: <BarChartRoundedIcon /> },
+      { label: 'Notificações', path: '/notificacoes', icon: <NotificationsRoundedIcon /> },
+      { label: 'Perfil', path: '/perfil', icon: <PersonOutlineRoundedIcon /> },
+    ];
 
   const handleNavigate = (path: string) => {
     navigate(path);
@@ -147,7 +147,7 @@ export default function LayoutComponentLogado() {
       >
         <Container maxWidth="xl">
           <Toolbar disableGutters sx={{ justifyContent: 'space-between', minHeight: '64px' }}>
-            
+
             {/* ESQUERDA: Logo + Badge "PROFESSOR" (Apenas Tutor) */}
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Box
@@ -259,55 +259,101 @@ export default function LayoutComponentLogado() {
         anchor="right"
         open={drawerOpen}
         onClose={toggleDrawer(false)}
-        sx={{
-          '& .MuiDrawer-paper': {
-            width: { xs: '280px', sm: '320px' },
-            backgroundColor: '#0066B3',
+        PaperProps={{
+          sx: {
+            width: { xs: 290, sm: 330 },
+            backgroundColor: '#056AB5',
+            backgroundImage: 'linear-gradient(180deg, #056AB5 0%, #04538E 100%)',
             color: '#FFFFFF',
-            px: 3,
-            py: 3,
-            display: 'flex',
-            flexDirection: 'column',
-            justify: 'space-between',
+            borderTopLeftRadius: { xs: 20, sm: 24 },
+            borderBottomLeftRadius: { xs: 20, sm: 24 },
+            boxShadow: '-8px 0 32px rgba(0, 0, 0, 0.25)',
+            overflowX: 'hidden',
           },
         }}
       >
-        <Box>
-          {/* Cabeçalho do Menu: Logo + Botão Fechar */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-            <Box
-              component="img"
-              src={logoSvgInvertida}
-              alt="Logo Tutoria"
-              sx={{ height: 32 }}
-            />
-            <IconButton onClick={toggleDrawer(false)} sx={{ color: '#FFFFFF' }}>
-              <CloseIcon />
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            height: '100%',
+            py: 3,
+            px: 2.5,
+            position: 'relative',
+          }}
+        >
+          {/* Botão Fechar no topo */}
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+            <IconButton
+              onClick={toggleDrawer(false)}
+              aria-label="Fechar menu"
+              sx={{
+                color: '#FFFFFF',
+                p: 0.75,
+                '&:hover': {
+                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                },
+              }}
+            >
+              <CloseRoundedIcon fontSize="small" />
             </IconButton>
           </Box>
 
-          {/* Dados do Usuário no Drawer */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', my: 2 }}>
+          {/* Perfil do Usuário */}
+          <Stack alignItems="center" spacing={1.2} sx={{ mb: 4, textAlign: 'center' }}>
             <Avatar
               src={usuario.fotoUrl}
               alt={usuario.nome}
               sx={{
-                width: 80,
-                height: 80,
-                border: '3px solid #52A1DF',
-                mb: 1.5,
+                width: 84,
+                height: 84,
+                border: '3.5px solid rgba(255, 255, 255, 0.45)',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.18)',
+                bgcolor: 'primary.dark',
+                fontSize: '1.75rem',
+                fontWeight: 700,
               }}
-            />
-            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '18px' }}>
-              {usuario.nome}
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.8, fontSize: '13px' }}>
-              {isTutor ? usuario.cargo : 'Estudante'}
-            </Typography>
-          </Box>
+            >
+              {usuario.nome ? usuario.nome.charAt(0).toUpperCase() : 'J'}
+            </Avatar>
 
-          {/* Lista de Opções */}
-          <List sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
+            <Box>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 700,
+                  color: '#FFFFFF',
+                  fontSize: '1.15rem',
+                  lineHeight: 1.25,
+                  fontFamily: 'Poppins, sans-serif',
+                }}
+              >
+                {usuario.nome}
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: 'rgba(255, 255, 255, 0.8)',
+                  fontSize: '0.8rem',
+                  fontWeight: 400,
+                  fontFamily: 'Poppins, sans-serif',
+                }}
+              >
+                {isTutor ? usuario.cargo : 'Estudante'}
+              </Typography>
+            </Box>
+          </Stack>
+
+          {/* Lista de Navegação */}
+          <List
+            disablePadding
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1.2,
+              mb: 3,
+            }}
+          >
             {drawerItems.map((item) => {
               const isSelected = location.pathname === item.path;
               return (
@@ -315,88 +361,107 @@ export default function LayoutComponentLogado() {
                   <ListItemButton
                     onClick={() => handleNavigate(item.path)}
                     sx={{
-                      borderRadius: '12px',
-                      backgroundColor: isSelected ? '#0084EA' : 'transparent',
+                      borderRadius: '14px',
                       py: 1.2,
+                      px: 2,
+                      color: '#FFFFFF',
+                      backgroundColor: isSelected ? '#0091FF' : 'transparent',
+                      boxShadow: isSelected
+                        ? '0 4px 12px rgba(0, 145, 255, 0.35)'
+                        : 'none',
+                      transition: 'all 0.2s ease-in-out',
                       '&:hover': {
-                        backgroundColor: '#0070CE',
+                        backgroundColor: isSelected
+                          ? '#0083E8'
+                          : 'rgba(255, 255, 255, 0.12)',
                       },
                     }}
                   >
-                    <ListItemIcon sx={{ color: '#FFFFFF', minWidth: '40px' }}>
+                    <ListItemIcon
+                      sx={{
+                        minWidth: 38,
+                        color: '#FFFFFF',
+                        '& svg': { fontSize: 22 },
+                      }}
+                    >
                       {item.icon}
                     </ListItemIcon>
                     <ListItemText
-                      primary={
-                        <Typography
-                          sx={{
-                            fontSize: '15px',
-                            fontWeight: isSelected ? 600 : 400,
-                          }}
-                        >
-                          {item.label}
-                        </Typography>
-                      }
+                      primary={item.label}
+                      slotProps={{
+                        primary: {
+                          sx: {
+                            fontWeight: isSelected ? 700 : 500,
+                            fontSize: '0.95rem',
+                            fontFamily: 'Poppins, sans-serif',
+                          },
+                        },
+                      }}
                     />
                   </ListItemButton>
                 </ListItem>
               );
             })}
-
-            {/* Botão de Criar Turma (Exclusivo para Tutor) */}
-            {isTutor && (
-              <ListItem disablePadding sx={{ mt: 1 }}>
-                <ListItemButton
-                  onClick={() => handleNavigate('/turmas/criar')}
-                  sx={{
-                    borderRadius: '12px',
-                    backgroundColor: '#0070CE',
-                    py: 1.2,
-                    '&:hover': {
-                      backgroundColor: '#005CAA',
-                    },
-                  }}
-                >
-                  <ListItemIcon sx={{ color: '#FFFFFF', minWidth: '40px' }}>
-                    <AddIcon />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={
-                      <Typography sx={{ fontSize: '15px', fontWeight: 500 }}>
-                        Criar turma
-                      </Typography>
-                    }
-                  />
-                </ListItemButton>
-              </ListItem>
-            )}
           </List>
-        </Box>
 
-        {/* Rodapé: Botão Sair */}
-        <Box>
-          <Button
-            fullWidth
-            variant="contained"
-            startIcon={<LogoutIcon />}
-            onClick={handleLogout}
-            sx={{
-              backgroundColor: '#004C87',
-              color: '#FFFFFF',
-              borderRadius: '12px',
-              textTransform: 'none',
-              py: 1.5,
-              fontWeight: 600,
-              fontSize: '15px',
-              boxShadow: 'none',
-              '&:hover': {
-                backgroundColor: '#003A68',
-                boxShadow: 'none',
-              },
-            }}
-          >
-            Sair
-          </Button>
+          {/* Botão Criar Turma (Exclusivo para Tutor) */}
+          {isTutor && (
+            <Box sx={{ mt: 1 }}>
+              <Button
+                fullWidth
+                onClick={() => handleNavigate('/turmas/criar')}
+                startIcon={<AddRoundedIcon />}
+                sx={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                  color: '#FFFFFF',
+                  borderRadius: '14px',
+                  py: 1.2,
+                  px: 2,
+                  fontSize: '0.95rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontFamily: 'Poppins, sans-serif',
+                  justifyContent: 'center',
+                  border: '1px solid rgba(255, 255, 255, 0.25)',
+                  backdropFilter: 'blur(4px)',
+                  '&:hover': {
+                    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+                    borderColor: 'rgba(255, 255, 255, 0.4)',
+                  },
+                }}
+              >
+                Criar turma
+              </Button>
+            </Box>
+          )}
+
+          {/* Espaço flexível: mantém o botão Sair no rodapé */}
+          <Box sx={{ flexGrow: 1 }} />
+
+          {/* Botão Sair */}
+          <Box sx={{ pt: 3 }}>
+            <Button
+              fullWidth
+              onClick={handleLogout}
+              startIcon={<LogoutRoundedIcon />}
+              sx={{
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                color: '#FFFFFF',
+                borderRadius: '14px',
+                py: 1.2,
+                fontSize: '0.9rem',
+                fontWeight: 600,
+                textTransform: 'none',
+                fontFamily: 'Poppins, sans-serif',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                '&:hover': {
+                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
+                },
+              }}
+            >
+              Sair
+            </Button>
+          </Box>
         </Box>
       </Drawer>
 
