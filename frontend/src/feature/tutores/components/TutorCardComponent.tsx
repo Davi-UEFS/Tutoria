@@ -210,9 +210,12 @@ export default function TutorCardComponent({
                         sx={{
                             flex: 1,
                             overflowWrap: 'anywhere',
+                            gap: "10px",
+                            mt: "15px",
                         }}
                     >
                         <TextField
+
                             label="E-mail"
                             type="email"
                             value={dados.email}

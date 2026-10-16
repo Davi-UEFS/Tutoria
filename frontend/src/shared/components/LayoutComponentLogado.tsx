@@ -1,333 +1,308 @@
 import { useMemo, useState } from 'react';
 import {
-  AppBar,
-  Toolbar,
-  Box,
-  Typography,
-  Avatar,
-  Container,
-  Button,
-  Drawer,
-  IconButton,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
+    AppBar,
+    Toolbar,
+    Box,
+    Typography,
+    Avatar,
+    Container,
+    Button,
 } from '@mui/material';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 
-// Ícones MUI
-import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
-import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
-import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
-import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
-import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
-import AddIcon from '@mui/icons-material/Add';
-import LogoutIcon from '@mui/icons-material/Logout';
-import CloseIcon from '@mui/icons-material/Close';
 import AppSidebar, { type SidebarTab } from './AppSidebar';
 
-// Assets
 import logoSvg from '../../assets/vertical_logo.svg';
-import logoSvgInvertida from '../../assets/vertical_logo_negativa.svg';
 
 export interface UserProfile {
-  nome: string;
-  cargo: string;
-  fotoUrl?: string;
-  papel: 'tutor' | 'aluno';
+    nome: string;
+    cargo: string;
+    fotoUrl?: string;
+    papel: 'tutor' | 'aluno';
 }
 
 export default function LayoutComponentLogado() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const isPasswordResetPage = location.pathname === '/redefinir-senha';
+    const navigate = useNavigate();
+    const location = useLocation();
+    const isPasswordResetPage = location.pathname === '/redefinir-senha';
 
-  const usuario = useMemo<UserProfile>(() => {
-    try {
-      const rawUser = localStorage.getItem('@user');
-      if (rawUser) {
-        const parsed = JSON.parse(rawUser);
+    const usuario = useMemo<UserProfile>(() => {
+        try {
+            const rawUser = localStorage.getItem('@user');
+            if (rawUser) {
+                const parsed = JSON.parse(rawUser);
 
-        // Verifica se é Tutor/Professor (ajuste 'TUTOR' ou 'PROFESSOR' conforme o retorno exato do seu backend)
-        const isTutorRole =
-          parsed.tipo === 'TUTOR' ||
-          parsed.papel === 'tutor' ||
-          parsed.tipo === 'PROFESSOR' ||
-          parsed.role === 'tutor';
+                // Verifica se é Tutor/Professor (ajuste 'TUTOR' ou 'PROFESSOR' conforme o retorno exato do seu backend)
+                const isTutorRole =
+                    parsed.tipo === 'TUTOR' ||
+                    parsed.papel === 'tutor' ||
+                    parsed.tipo === 'PROFESSOR' ||
+                    parsed.role === 'tutor';
+
+                return {
+                    nome: parsed.nome || 'Usuário',
+                    cargo: isTutorRole ? 'Professor' : 'Estudante',
+                    fotoUrl: parsed.fotoUrl || parsed.fotoPerfilUrl || undefined,
+                    papel: isTutorRole ? 'tutor' : 'aluno',
+                };
+            }
+        } catch (e) {
+            console.error('Erro ao ler usuário do localStorage', e);
+        }
 
         return {
-          nome: parsed.nome || 'Usuário',
-          cargo: isTutorRole ? 'Professor' : 'Estudante',
-          fotoUrl: parsed.fotoUrl || parsed.fotoPerfilUrl || undefined,
-          papel: isTutorRole ? 'tutor' : 'aluno',
+            nome: 'Usuário',
+            cargo: 'Estudante',
+            papel: 'aluno',
         };
-      }
-    } catch (e) {
-      console.error('Erro ao ler usuário do localStorage', e);
-    }
-    return {
-      nome: 'Usuário',
-      cargo: 'Estudante',
-      papel: 'aluno',
+    }, []);
+
+    const [drawerOpen, setDrawerOpen] = useState(false);
+
+    const toggleDrawer = (open: boolean) => () => {
+        setDrawerOpen(open);
     };
-  }, []);
 
-  // Controle do menu lateral (Drawer)
-  const [drawerOpen, setDrawerOpen] = useState(false);
+    const isTutor = usuario.papel === 'tutor';
+    const homePath = isTutor ? '/professor/turmas' : '/aluno/turmas';
 
-  const toggleDrawer = (open: boolean) => () => {
-    setDrawerOpen(open);
-  };
+    const caminhos: Record<SidebarTab, string> = {
+        turmas: isTutor ? '/professor/turmas' : '/aluno/turmas',
+        desempenho: isTutor
+            ? '/professor/desempenho'
+            : '/aluno/desempenho',
+        notificacoes: isTutor
+            ? '/professor/notificacoes'
+            : '/aluno/notificacoes',
+        perfil: '/perfil',
+        modelos: '/modelos',
+    };
 
-  const isTutor = usuario.papel === 'tutor';
-  const homePath = isTutor ? '/professor/turmas' : '/aluno/turmas';
+    const activeTab: SidebarTab | undefined =
+        location.pathname === '/perfil' || location.pathname === '/editar'
+            ? 'perfil'
+            : isTutor && location.pathname === caminhos.modelos
+                ? 'modelos'
+                : !isTutor && location.pathname === caminhos.desempenho
+                    ? 'desempenho'
+                    : location.pathname === caminhos.notificacoes
+                        ? 'notificacoes'
+                        : 'turmas';
 
-  const caminhos: Record<SidebarTab, string> = {
-    turmas: isTutor ? '/professor/turmas' : '/aluno/turmas',
-    desempenho: isTutor
-      ? '/professor/desempenho'
-      : '/aluno/desempenho',
-    notificacoes: isTutor
-      ? '/professor/notificacoes'
-      : '/aluno/notificacoes',
-    perfil: '/perfil',
-    modelos: '/modelos',
-  };
+    const menuItems = isTutor
+        ? [
+            { label: 'Minhas turmas', path: caminhos.turmas },
+            { label: 'Modelos', path: caminhos.modelos },
+            { label: 'Notificações', path: caminhos.notificacoes },
+        ]
+        : [
+            { label: 'Minhas turmas', path: caminhos.turmas },
+            { label: 'Desempenho', path: caminhos.desempenho },
+            { label: 'Notificações', path: caminhos.notificacoes },
+        ];
 
-  const activeTab: SidebarTab | undefined =
-    location.pathname === '/perfil' ||
-      location.pathname === '/editar'
-      ? 'perfil'
-      : isTutor && location.pathname === caminhos.modelos
-        ? 'modelos'
-        : !isTutor && location.pathname === caminhos.desempenho
-          ? 'desempenho'
-          : location.pathname === caminhos.notificacoes
-            ? 'notificacoes'
-            : 'turmas';
+    const handleNavigate = (path: string) => {
+        navigate(path);
+        setDrawerOpen(false);
+    };
 
-  const menuItems = isTutor
-    ? [
-      { label: 'Minhas turmas', path: caminhos.turmas },
-      { label: 'Modelos', path: caminhos.modelos },
-      { label: 'Notificações', path: caminhos.notificacoes },
-    ]
-    : [
-      { label: 'Minhas turmas', path: caminhos.turmas },
-      { label: 'Desempenho', path: caminhos.desempenho },
-      { label: 'Notificações', path: caminhos.notificacoes },
-    ];
-
-  const handleNavigate = (path: string) => {
-    navigate(path);
-    setDrawerOpen(false);
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('@token');
-    localStorage.removeItem('@user');
-    localStorage.removeItem('token');
-    setDrawerOpen(false);
-    navigate('/login', { replace: true });
-  };
-
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '100vh',
-        bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
-      }}
-    >
-      {/* HEADER / TOOLBAR */}
-      <AppBar
-        position="sticky"
-        elevation={0}
-        sx={{
-          bgcolor: '#FFFFFF',
-          borderBottom: 1,
-          borderColor: '#E0E0E0',
-          py: 0.5,
-        }}
-      >
-        <Container maxWidth="xl">
-          <Toolbar disableGutters sx={{ justifyContent: 'space-between', minHeight: '64px' }}>
-
-            {/* ESQUERDA: Logo + Badge "PROFESSOR" (Apenas Tutor) */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Box
-                component="img"
-                src={logoSvg}
-                alt="Logo Tutoria"
-                width={150}
-                height={32}
-                sx={{
-                  width: 150,
-                  height: 32,
-                  objectFit: 'contain',
-                  display: 'block',
-                  flexShrink: 0,
-                  cursor: 'pointer',
-                }}
-                onClick={() => navigate(homePath)}
-              />
-
-              <Box
-                sx={{
-                  bgcolor: '#E8F1F8',
-                  color: '#0066B3',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  px: 1.2,
-                  py: 0.4,
-                  borderRadius: '6px',
-                  letterSpacing: '0.5px',
-                  flexShrink: 0,
-                }}
-              >
-                {isTutor ? 'PROFESSOR' : 'ALUNO'}
-              </Box>
-
-            </Box>
-
-            {/* CENTRO: Links de Navegação (Desktop) */}
-            <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 4, alignItems: 'center' }}>
-              {menuItems.map((item) => {
-                const isActive = location.pathname === item.path;
-                return (
-                  <Button
-                    key={item.label}
-                    onClick={() => navigate(item.path)}
-                    disableRipple
-                    sx={{
-                      textTransform: 'none',
-                      fontSize: '15px',
-                      fontWeight: isActive ? 700 : 500,
-                      color: isActive ? '#0066B3' : '#666666',
-                      minWidth: 'auto',
-                      p: 0,
-                      '&:hover': {
-                        bgcolor: 'transparent',
-                        color: '#0066B3',
-                      },
-                    }}
-                  >
-                    {item.label}
-                  </Button>
-                );
-              })}
-            </Box>
-
-            {/* DIREITA: Perfil do Usuário (Abre o Drawer ao clicar) */}
-            <Box
-              onClick={toggleDrawer(true)}
-              sx={{
+    return (
+        <Box
+            sx={{
                 display: 'flex',
-                alignItems: 'center',
-                gap: 1.5,
-                cursor: 'pointer',
-              }}
-            >
-              {/* Exibe Nome/Cargo apenas se for tutor */}
-              <Box
-                sx={{
-                  textAlign: 'right',
-                  display: { xs: 'none', sm: 'block' },
-                  minWidth: 0,
-                  maxWidth: { sm: 140, lg: 220 },
-                }}
-              >
-                <Typography
-                  variant="body2"
-                  noWrap
-                  sx={{
-                    fontWeight: 700,
-                    color: '#1B2A4A',
-                    lineHeight: 1.2,
-                    fontSize: '14px',
-                  }}
-                >
-                  {usuario.nome}
-                </Typography>
-
-                <Typography
-                  variant="caption"
-                  sx={{
-                    color: '#888888',
-                    fontSize: '12px',
-                  }}
-                >
-                  {isTutor ? 'Professor' : 'Aluno'}
-                </Typography>
-              </Box>
-
-              <Avatar
-                src={usuario.fotoUrl}
-                alt={usuario.nome}
-                sx={{
-                  width: 42,
-                  height: 42,
-                  border: '2px solid #0066B3',
-                }}
-              />
-            </Box>
-          </Toolbar>
-        </Container>
-      </AppBar>
-
-      {/* MENU LATERAL (AppSidebar) */}
-      <AppSidebar
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        activeTab={
-          activeTab ??
-          (
-            location.pathname.startsWith('/turmas') ||
-              location.pathname === caminhos.turmas
-              ? 'turmas'
-              : undefined
-          )
-        }
-        onSelectTab={(tab) => handleNavigate(caminhos[tab])}
-        onAddTurma={() =>
-          handleNavigate(
-            isTutor
-              ? '/turmas/criar'
-              : '/aluno/turmas?adicionar=1'
-          )
-        }
-        userName={usuario.nome}
-        userRole={isTutor ? 'Professor' : 'Estudante'}
-        userAvatarUrl={usuario.fotoUrl}
-      />
-
-      {/* CONTEÚDO PRINCIPAL */}
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          minHeight: 'calc(100vh - 73px)',
-          py: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
-          bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
-          width: isPasswordResetPage ? '100vw' : 'auto',
-        }}
-      >
-        <Container
-          maxWidth={isPasswordResetPage ? false : 'lg'}
-          disableGutters={isPasswordResetPage}
-          sx={{
-            px: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
-            width: isPasswordResetPage ? '100%' : undefined,
-            maxWidth: isPasswordResetPage ? 'none' : undefined,
-            margin: isPasswordResetPage ? 0 : undefined,
-          }}
+                flexDirection: 'column',
+                minHeight: '100vh',
+                bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
+            }}
         >
-          <Outlet />
-        </Container>
-      </Box>
-    </Box>
-  );
+            {/* HEADER / TOOLBAR */}
+            <AppBar
+                position="sticky"
+                elevation={0}
+                sx={{
+                    bgcolor: '#FFFFFF',
+                    borderBottom: 1,
+                    borderColor: '#E0E0E0',
+                    py: 0.5,
+                }}
+            >
+                <Container maxWidth="xl">
+                    <Toolbar
+                        disableGutters
+                        sx={{ justifyContent: 'space-between', minHeight: '64px' }}
+                    >
+                        {/* ESQUERDA: Logo + Badge "PROFESSOR" (Apenas Tutor) */}
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <Box
+                                component="img"
+                                src={logoSvg}
+                                alt="Logo Tutoria"
+                                width={150}
+                                height={32}
+                                sx={{
+                                    width: 150,
+                                    height: 32,
+                                    objectFit: 'contain',
+                                    display: 'block',
+                                    flexShrink: 0,
+                                    cursor: 'pointer',
+                                }}
+                                onClick={() => navigate(homePath)}
+                            />
+
+                            <Box
+                                sx={{
+                                    bgcolor: '#E8F1F8',
+                                    color: '#0066B3',
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    px: 1.2,
+                                    py: 0.4,
+                                    borderRadius: '6px',
+                                    letterSpacing: '0.5px',
+                                    flexShrink: 0,
+                                }}
+                            >
+                                {isTutor ? 'PROFESSOR' : 'ALUNO'}
+                            </Box>
+                        </Box>
+
+                        {/* CENTRO: Links de Navegação (Desktop) */}
+                        <Box
+                            sx={{
+                                display: { xs: 'none', md: 'flex' },
+                                gap: 4,
+                                alignItems: 'center',
+                            }}
+                        >
+                            {menuItems.map((item) => {
+                                const isActive = location.pathname === item.path;
+                                return (
+                                    <Button
+                                        key={item.label}
+                                        onClick={() => navigate(item.path)}
+                                        disableRipple
+                                        sx={{
+                                            textTransform: 'none',
+                                            fontSize: '15px',
+                                            fontWeight: isActive ? 700 : 500,
+                                            color: isActive ? '#0066B3' : '#666666',
+                                            minWidth: 'auto',
+                                            p: 0,
+                                            '&:hover': {
+                                                bgcolor: 'transparent',
+                                                color: '#0066B3',
+                                            },
+                                        }}
+                                    >
+                                        {item.label}
+                                    </Button>
+                                );
+                            })}
+                        </Box>
+
+                        {/* DIREITA: Perfil do Usuário (Abre o Drawer ao clicar) */}
+                        <Box
+                            onClick={toggleDrawer(true)}
+                            sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1.5,
+                                cursor: 'pointer',
+                            }}
+                        >
+                            <Box
+                                sx={{
+                                    textAlign: 'right',
+                                    display: { xs: 'none', sm: 'block' },
+                                    minWidth: 0,
+                                    maxWidth: { sm: 140, lg: 220 },
+                                }}
+                            >
+                                <Typography
+                                    variant="body2"
+                                    noWrap
+                                    sx={{
+                                        fontWeight: 700,
+                                        color: '#1B2A4A',
+                                        lineHeight: 1.2,
+                                        fontSize: '14px',
+                                    }}
+                                >
+                                    {usuario.nome}
+                                </Typography>
+
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        color: '#888888',
+                                        fontSize: '12px',
+                                    }}
+                                >
+                                    {isTutor ? 'Professor' : 'Aluno'}
+                                </Typography>
+                            </Box>
+
+                            <Avatar
+                                src={usuario.fotoUrl}
+                                alt={usuario.nome}
+                                sx={{
+                                    width: 42,
+                                    height: 42,
+                                    border: '2px solid #0066B3',
+                                }}
+                            />
+                        </Box>
+                    </Toolbar>
+                </Container>
+            </AppBar>
+
+            {/* MENU LATERAL (AppSidebar) */}
+            <AppSidebar
+                open={drawerOpen}
+                onClose={() => setDrawerOpen(false)}
+                activeTab={
+                    activeTab ??
+                    (location.pathname.startsWith('/turmas') ||
+                    location.pathname === caminhos.turmas
+                        ? 'turmas'
+                        : undefined)
+                }
+                onSelectTab={(tab) => handleNavigate(caminhos[tab])}
+                onAddTurma={() =>
+                    handleNavigate(
+                        isTutor ? '/turmas/criar' : '/aluno/turmas?adicionar=1',
+                    )
+                }
+                userName={usuario.nome}
+                userRole={isTutor ? 'Professor' : 'Estudante'}
+                userAvatarUrl={usuario.fotoUrl}
+            />
+
+            {/* CONTEÚDO PRINCIPAL */}
+            <Box
+                component="main"
+                sx={{
+                    flexGrow: 1,
+                    minHeight: 'calc(100vh - 73px)',
+                    py: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
+                    bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
+                    width: isPasswordResetPage ? '100vw' : 'auto',
+                }}
+            >
+                <Container
+                    maxWidth={isPasswordResetPage ? false : 'lg'}
+                    disableGutters={isPasswordResetPage}
+                    sx={{
+                        px: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
+                        width: isPasswordResetPage ? '100%' : undefined,
+                        maxWidth: isPasswordResetPage ? 'none' : undefined,
+                        margin: isPasswordResetPage ? 0 : undefined,
+                    }}
+                >
+                    <Outlet />
+                </Container>
+            </Box>
+        </Box>
+    );
 }
