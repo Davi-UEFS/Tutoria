@@ -33,14 +33,14 @@ export const VerProblemaPage: React.FC = () => {
         if (id && turmaId) {
             const carregarDados = async () => {
                 try {
-                    const [problemaData, listaSessoes, turmaData] = await Promise.all([
+                    const [problemaData, turmaData] = await Promise.all([
                         buscarProblemaPorId(id),
-                        listarSessoesPorProblema(id),
+                        //listarSessoesPorProblema(id),
                         turmaService.buscarPorId(turmaId)
                     ]);
 
                     setProblema(problemaData);
-                    setSessoes(listaSessoes);
+                    //setSessoes(listaSessoes);
                     setNomeTurma(turmaData.nome);
                 } catch (error) {
                     console.error("Erro ao buscar detalhes", error);
