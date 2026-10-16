@@ -113,10 +113,10 @@ public class ProblemaService {
         UUID idLogado = SecurityUtil.getIdUsuarioAutenticado();
 
         Usuario logado = userRepository.findById(idLogado)
-                .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário logado não encontrado."));
 
         Problema problema = problemaRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
+                .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + id));
 
         // verifica autenticacao usando o metodo auxiliar
         validarPermissaoAdminOuDono(problema, logado);
@@ -130,11 +130,9 @@ public class ProblemaService {
     }
 
     @Transactional
-    public void deletarProblema(UUID problemaId, UUID usuarioAutenticadoId) {
+    public void deletarProblema(UUID problemaId) {
         Problema problema = problemaRepository.findById(problemaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado com ID: " + problemaId));
-
-        validarSeETutorDaTurma(problema.getTurma(), usuarioAutenticadoId);
         problemaRepository.delete(problema);
     }
 
