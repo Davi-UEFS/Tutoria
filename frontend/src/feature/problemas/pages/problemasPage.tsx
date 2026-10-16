@@ -125,6 +125,7 @@ export default function ProblemasPage() {
             });
             
             setProblemas(problemas.map(p => p.id === problemaEdicao.id ? problemaAtualizado : p));
+            setEditando(false);
             handleCloseDialog();
         } catch (error: any) {
             setErroEdicao(error.message || "Ocorreu um erro ao atualizar o problema.");
