@@ -157,11 +157,11 @@ export async function arquivarSessao(
     id: string
 ): Promise<void> {
     try {
-        await api.patch(`/api/sessoes/${id}/arquivar`), {
+        await api.patch(`/api/sessoes/${id}/arquivar`, {}, {
             headers: {
-                "Content-Type" : "application/json"
+                "Content-Type" : "application/json",
             }
-        }
+        });
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
