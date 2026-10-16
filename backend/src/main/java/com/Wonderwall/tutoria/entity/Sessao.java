@@ -1,0 +1,54 @@
+package com.Wonderwall.tutoria.entity;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "sessao")
+@Getter
+@Setter
+public class Sessao {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne
+    @JoinColumn(name = "problema_id", nullable = false)
+    private Problema problema;
+
+    @Column(name = "data_planejada", nullable = false)
+    private LocalDate dataPlanejada;
+
+    @Column(name = "horario_chamada_realizada")
+    private LocalDateTime horarioChamadaRealizada;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private StatusSessao status;
+
+    @Column(name = "observacao_geral")
+    private String observacaoGeral;
+
+    @Column(name = "habilita_autoavaliacao", nullable = false)
+    private boolean habilitaAutoavaliacao;
+
+    @Column(name = "habilita_avaliacao_pares", nullable = false)
+    private boolean habilitaAvaliacaoPares;
+
+    @Column(name = "peso_nota_tutor", nullable = false)
+    private double pesoNotaTutor;
+
+    @Column(name = "peso_autoavaliacao", nullable = false)
+    private double pesoAutoavaliacao;
+
+    @Column(name = "peso_avaliacao_pares", nullable = false)
+    private double pesoAvaliacaoPares;
+
+
+}

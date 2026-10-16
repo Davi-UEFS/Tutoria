@@ -1,0 +1,276 @@
+package com.Wonderwall.tutoria.service;
+
+import com.Wonderwall.tutoria.dto.request.sessao.SessaoAtualizarDTO;
+import com.Wonderwall.tutoria.dto.request.sessao.SessaoRequestDTO;
+import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
+import com.Wonderwall.tutoria.entity.Problema;
+import com.Wonderwall.tutoria.entity.Sessao;
+import com.Wonderwall.tutoria.entity.StatusSessao;
+import com.Wonderwall.tutoria.entity.Turma;
+import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
+import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
+import com.Wonderwall.tutoria.mapper.SessaoMapper;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
+import com.Wonderwall.tutoria.repository.ProblemaRepository;
+import com.Wonderwall.tutoria.repository.SessaoRepository;
+import com.Wonderwall.tutoria.repository.TurmaRepository;
+import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+@Service
+@AllArgsConstructor
+public class SessaoService {
+
+    private final SessaoRepository sessaoRepository;
+    private final ProblemaRepository problemaRepository;
+    private final TurmaRepository turmaRepository;
+    private final SessaoMapper sessaoMapper;
+
+    private final InscricaoRepository inscricaoRepository;
+
+    @Transactional
+    public SessaoResponseDTO criarSessao(SessaoRequestDTO dto, UUID tutorId){
+
+        Problema problema = problemaRepository.findById(dto.problema())
+                .orElseThrow(() -> new ResourceNotFoundException("problema não encontrado"));
+
+        Turma turma = problema.getTurma();
+
+        validarSeETutordoProblema(turma, tutorId);
+
+        if(!turma.getAtiva()){
+            throw new RegraDeNegocioException("A turma do problema está desativada");
+        }
+
+        if (dto.status() == StatusSessao.EM_ANDAMENTO &&
+                sessaoRepository.existsByProblemaIdAndStatus(
+                        problema.getId(),
+                        StatusSessao.EM_ANDAMENTO)) {
+
+            throw new RegraDeNegocioException(
+                    "Já há uma sessão deste problema em andamento"
+            );
+        }
+
+        if(dto.status().equals(StatusSessao.ARQUIVADA)){
+            throw new RegraDeNegocioException("Sessão não pode ser criada arquivada");
+        }
+
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
+                problema.getId(),
+                dto.dataPlanejada(),
+                StatusSessao.ARQUIVADA
+        )) {
+            throw new RegraDeNegocioException(
+                    "Já existe uma sessão deste problema nesta data"
+            );
+        }
+
+
+        Sessao sessao = sessaoMapper.toEntity(dto);
+
+        sessao.setStatus(dto.status());
+        sessao.setPesoNotaTutor(turma.getPesoTutor());
+        sessao.setPesoAutoavaliacao(turma.getPesoAutovaliacao());
+        sessao.setPesoAvaliacaoPares(turma.getPesoAvaliacaoPares());
+
+        sessao.setProblema(problema);
+
+        Sessao sessaoSalva = sessaoRepository.save(sessao);
+
+        return sessaoMapper.toResponse(sessaoSalva);
+
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SessaoResponseDTO> listarSessaoPorTurma(UUID turmaId, UUID usuarioId,
+                                                       StatusSessao statusSessao, Pageable pageable) {
+
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Turma da sessão não encontrada"));
+
+        validarPertencimentoATurma(turma, usuarioId);
+
+
+        Page<Sessao> pageSessao;
+
+        if (statusSessao != null){
+
+            pageSessao = sessaoRepository.findByProblema_Turma_IdAndStatus(
+                    turmaId, statusSessao, pageable);
+        }
+        else{
+            pageSessao = sessaoRepository.findByProblema_Turma_IdAndStatusNot(
+                    turmaId, StatusSessao.ARQUIVADA, pageable); // não retorna arquivadas
+        }
+
+        return pageSessao.map(sessaoMapper::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SessaoResponseDTO> listarSessaoPorProblema(UUID problemaId, UUID usuarioId,
+                                                       StatusSessao statusSessao, Pageable pageable){
+
+        Problema problema = problemaRepository.findById(problemaId)
+                .orElseThrow(() -> new ResourceNotFoundException("problema não encontrado"));
+
+        Turma turma = problema.getTurma();
+
+        validarPertencimentoATurma(turma, usuarioId);
+
+        Page<Sessao> pageSessao;
+
+        if (statusSessao != null){
+
+            pageSessao = sessaoRepository.findByProblema_IdAndStatus(
+                    problemaId, statusSessao, pageable);
+        }
+        else{
+            pageSessao = sessaoRepository.findByProblema_IdAndStatusNot(
+                    problemaId, StatusSessao.ARQUIVADA, pageable); // não retorna arquivadas
+        }
+
+        return pageSessao.map(sessaoMapper::toResponse);
+
+    }
+
+    @Transactional
+    public void arquivarSessao(UUID sessaoId, UUID tutorId){
+
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
+
+        validarSeETutordoProblema(sessao.getProblema().getTurma(), tutorId);
+
+        if (!sessao.getProblema().getTurma().getAtiva()) {
+            throw new RegraDeNegocioException(
+                    "A turma do problema está desativada"
+            );
+        }
+
+        if (sessao.getStatus().equals(StatusSessao.ARQUIVADA)) {
+            throw new RegraDeNegocioException(
+                    "A sessão já está arquivada"
+            );
+        }
+
+        sessao.setStatus(StatusSessao.ARQUIVADA);
+
+        sessaoRepository.save(sessao);
+
+    }
+
+    @Transactional(readOnly = true)
+    public SessaoResponseDTO buscarSessao(UUID sessaoId, UUID usuarioId){
+
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
+
+        validarPertencimentoATurma(sessao.getProblema().getTurma(), usuarioId);
+
+        return sessaoMapper.toResponse(sessao);
+    }
+
+    @Transactional
+    public SessaoResponseDTO atualizarSessao(SessaoAtualizarDTO dto, UUID tutorId){
+
+        if(dto.status().equals(StatusSessao.ARQUIVADA)){
+            throw new RegraDeNegocioException("Uma sessão não pode ser editada para Arquivada");
+        }
+
+        Sessao sessao = sessaoRepository.findById(dto.sessao())
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
+
+        validarSeETutordoProblema(sessao.getProblema().getTurma(), tutorId);
+
+        if (sessao.getStatus().equals(StatusSessao.CONCLUIDA) &&
+        dto.status().equals(StatusSessao.CONCLUIDA)){
+
+            throw new RegraDeNegocioException("Uma sessão já concluída deve ser alterada para planejada ou em andamento");
+
+        }
+
+        if(sessao.getStatus().equals(StatusSessao.ARQUIVADA)){
+            throw new RegraDeNegocioException("Uma sessão arquivada não pode ser alterada");
+        }
+
+        Problema problema = problemaRepository.findById(dto.problema())
+                .orElseThrow(() -> new ResourceNotFoundException("Problema da atualização não encontrado"));
+
+        validarSeETutordoProblema(problema.getTurma(), tutorId);
+
+        if (!sessao.getProblema().getTurma().getId()
+                .equals(problema.getTurma().getId())) {
+            throw new RegraDeNegocioException(
+                    "A sessão não pode ser movida para um problema de outra turma"
+            );
+        }
+
+        if (dto.status().equals(StatusSessao.EM_ANDAMENTO)
+                && sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
+                problema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())) {
+
+            throw new RegraDeNegocioException(
+                    "Já há outra sessão deste problema em andamento"
+            );
+        }
+
+        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
+                problema.getId(),
+                dto.dataPlanejada(),
+                StatusSessao.ARQUIVADA,
+                sessao.getId()
+        )) {
+            throw new RegraDeNegocioException(
+                    "Já existe outra sessão deste problema nesta data"
+            );
+        }
+
+        if(!problema.getTurma().getAtiva()){
+            throw new RegraDeNegocioException("A turma do problema está desativada");
+        }
+
+
+        sessao.setStatus(dto.status());
+        sessao.setDataPlanejada(dto.dataPlanejada());
+        sessao.setHabilitaAutoavaliacao(dto.autoavaliacao());
+        sessao.setHabilitaAvaliacaoPares(dto.avaliacaoPares());
+        sessao.setProblema(problema);
+
+
+        Sessao sessaoSalva = sessaoRepository.save(sessao);
+
+        return sessaoMapper.toResponse(sessaoSalva);
+
+    }
+
+    // Util
+
+    private void validarSeETutordoProblema(Turma turma, UUID tutorId){
+
+        if(!turma.getProfessor().getId().equals(tutorId)){
+            throw new AutorizacaoInvalidaException("O usuário não é tutor desta turma");
+        }
+    }
+
+    private void validarPertencimentoATurma(Turma turma, UUID usuarioAutenticadoId){
+        boolean isTutor = turma.getProfessor().getId().equals(usuarioAutenticadoId);
+
+        // Talvez colocar Ativa True
+        boolean isAluno = inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(usuarioAutenticadoId, turma.getId());
+
+        if(!isTutor && !isAluno){
+            throw new AutorizacaoInvalidaException("O usuário não pertence à esta turma");
+        }
+    }
+
+
+
+}

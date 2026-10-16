@@ -1,0 +1,67 @@
+package com.Wonderwall.tutoria.repository;
+
+import com.Wonderwall.tutoria.entity.Sessao;
+import com.Wonderwall.tutoria.entity.StatusSessao;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
+
+    boolean existsByStatus(StatusSessao status);
+
+    boolean existsByProblemaIdAndStatus(UUID problemaId, StatusSessao status);
+
+    boolean existsByProblemaIdAndStatusAndIdNot(
+            UUID problemaId,
+            StatusSessao status,
+            UUID sessaoId
+    );
+
+    boolean existsByProblemaIdAndDataPlanejada(
+            UUID problemaId,
+            LocalDate dataPlanejada
+    );
+
+    boolean existsByProblemaIdAndDataPlanejadaAndIdNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            UUID sessaoId
+    );
+
+    boolean existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            StatusSessao status,
+            UUID sessaoId
+    );
+
+    boolean existsByProblemaIdAndDataPlanejadaAndStatusNot(
+            UUID problemaId,
+            LocalDate dataPlanejada,
+            StatusSessao status
+    );
+
+    Page<Sessao> findByProblema_Turma_IdAndStatus(UUID problemaTurmaId, StatusSessao status,
+                                                  Pageable pageable);
+
+    Page<Sessao> findByProblema_Turma_Id(UUID problemaTurmaId, Pageable pageable);
+
+    Page<Sessao> findByProblema_IdAndStatus(UUID problemaId, StatusSessao status, Pageable pageable);
+
+    Page<Sessao> findByProblema_Id(UUID problemaId, Pageable pageable);
+
+    Page<Sessao> findByProblema_Turma_IdAndStatusNot(
+            UUID turmaId,
+            StatusSessao status,
+            Pageable pageable);
+
+    Page<Sessao> findByProblema_IdAndStatusNot(
+            UUID problemaId,
+            StatusSessao status,
+            Pageable pageable);
+}
