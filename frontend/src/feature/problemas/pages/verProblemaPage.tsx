@@ -5,8 +5,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../services/problemasService";
-import { SessaoCard } from "../components/SessaoCard";
-import { type Sessao, listarSessoesPorProblema } from "../services/sessaoService";
+//import { SessaoCard } from "../components/SessaoCard";
+//import { type Sessao, listarSessoesPorProblema } from "../services/sessaoService";
 import { turmaService } from "../services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
 
@@ -27,7 +27,7 @@ export const VerProblemaPage: React.FC = () => {
     const [nomeTurma, setNomeTurma] = useState<string>('');
     const [problema, setProblema] = useState<Problema | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
-    const [sessoes, setSessoes] = useState<Sessao[]>([]);
+    //const [sessoes, setSessoes] = useState<Sessao[]>([]);
 
     useEffect(() => {
         if (id && turmaId) {
@@ -179,6 +179,7 @@ export const VerProblemaPage: React.FC = () => {
                     </Typography>
 
                     <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "center" }}>
+                        {/* TODO: Sessões
                         {sessoes.map((sessao, index) => {
                             const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
                             return (
@@ -190,6 +191,7 @@ export const VerProblemaPage: React.FC = () => {
                                 />
                             );
                         })}
+                            */}
                     </Stack>
                 </Stack>
             </Stack>
