@@ -20,6 +20,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 // Ícones MUI
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
+import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import AddIcon from '@mui/icons-material/Add';
@@ -40,6 +41,7 @@ export interface UserProfile {
 export default function LayoutComponentLogado() {
   const navigate = useNavigate();
   const location = useLocation();
+  const isPasswordResetPage = location.pathname === '/redefinir-senha';
 
   const usuario = useMemo<UserProfile>(() => {
     try {
@@ -105,6 +107,7 @@ export default function LayoutComponentLogado() {
       ]
     : [
         { label: 'Minhas turmas', path: '/turmas', icon: <HomeOutlinedIcon /> },
+        { label: 'Desempenho', path: '/desempenho', icon: <BarChartOutlinedIcon /> },
         { label: 'Notificações', path: '/notificacoes', icon: <NotificationsNoneOutlinedIcon /> },
         { label: 'Perfil', path: '/perfil', icon: <PersonOutlineOutlinedIcon /> },
       ];
@@ -128,7 +131,7 @@ export default function LayoutComponentLogado() {
         display: 'flex',
         flexDirection: 'column',
         minHeight: '100vh',
-        bgcolor: '#F8FAFC',
+        bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
       }}
     >
       {/* HEADER / TOOLBAR */}
@@ -403,11 +406,21 @@ export default function LayoutComponentLogado() {
         sx={{
           flexGrow: 1,
           minHeight: 'calc(100vh - 73px)',
-          py: { xs: 0, sm: 3 },
-          bgcolor: '#F8FAFC',
+          py: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
+          bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
+          width: isPasswordResetPage ? '100vw' : 'auto',
         }}
       >
-        <Container maxWidth="lg" sx={{ px: { xs: 0, sm: 3 } }}>
+        <Container
+          maxWidth={isPasswordResetPage ? false : 'lg'}
+          disableGutters={isPasswordResetPage}
+          sx={{
+            px: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
+            width: isPasswordResetPage ? '100%' : undefined,
+            maxWidth: isPasswordResetPage ? 'none' : undefined,
+            margin: isPasswordResetPage ? 0 : undefined,
+          }}
+        >
           <Outlet />
         </Container>
       </Box>

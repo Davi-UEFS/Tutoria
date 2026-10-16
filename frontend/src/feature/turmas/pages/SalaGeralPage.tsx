@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Stack, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CodigoConvite from '../components/CodigoConvite';
@@ -47,14 +47,14 @@ export default function SalaGeralPage() {
               <h1 className="titulo-linha__nome">{data.turma.nome}</h1>
               <nav className="abas" aria-label="Seções da turma">
                 {ABAS.map((aba) => (
-                  <Link
+                  <NavLink
                     key={aba.rotulo}
                     to={`${base}${aba.caminho}`}
-                    className={aba.caminho === '' ? 'aba aba--ativa' : 'aba'}
-                    aria-current={aba.caminho === '' ? 'page' : undefined}
+                    end
+                    className={({ isActive }) => (isActive ? 'aba aba--ativa' : 'aba')}
                   >
                     {aba.rotulo}
-                  </Link>
+                  </NavLink>
                 ))}
               </nav>
             </div>
