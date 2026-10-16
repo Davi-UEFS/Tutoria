@@ -74,13 +74,12 @@ public class ProblemaController {
     }
 
     // 5. HARD-DELETE
-    @PreAuthorize("hasAnyRole('TUTOR')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @DeleteMapping("/api/problemas/hard-delete/{problemaId}")
     public ResponseEntity<Void> deletar(
             @PathVariable UUID problemaId) {
 
-        UUID usuarioAutenticadoId = SecurityUtil.getIdUsuarioAutenticado();
-        problemaService.deletarProblema(problemaId, usuarioAutenticadoId);
+        problemaService.deletarProblema(problemaId);
         return ResponseEntity.noContent().build();
     }
 }
