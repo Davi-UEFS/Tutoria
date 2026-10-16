@@ -3,17 +3,21 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.request.ProblemaRequestDTO;
 import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
 import com.Wonderwall.tutoria.entity.Problema;
+import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.ProblemaMapper;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
+import com.Wonderwall.tutoria.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,6 +41,8 @@ class ProblemaServiceTest {
     @Mock ProblemaRepository problemaRepository;
     @Mock TurmaRepository turmaRepository;
     @Mock InscricaoRepository inscricaoRepository;
+    @Mock
+    UserRepository userRepository;
     @Mock ProblemaMapper problemaMapper;
 
     @InjectMocks
@@ -65,6 +71,16 @@ class ProblemaServiceTest {
     ////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////// helpers //////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
+
+    private void logadoComo(UUID id, Role tipo) {
+        var usuario = criaUsuario(id);
+        usuario.setTipo(tipo);
+        when(userRepository.findById(id)).thenReturn(Optional.of(usuario));
+    }
+
+    private void logadoComo(UUID id) {
+        logadoComo(id, null);
+    }
 
     private ProblemaRequestDTO problemaRequest(String titulo, LocalDate inicio, LocalDate fim) {
         return new ProblemaRequestDTO(titulo, inicio, fim);
@@ -183,7 +199,7 @@ class ProblemaServiceTest {
                 List.of(mock(ProblemaResponseDTO.class), mock(ProblemaResponseDTO.class));
 
         when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
-        when(problemaRepository.findByTurmaId(turmaId)).thenReturn(problemas);
+        when(problemaRepository.findByTurmaIdAndAtivoTrue(turmaId)).thenReturn(problemas);
         when(problemaMapper.toResponseDTOList(problemas)).thenReturn(dtos);
 
         var result = problemaService.listarPorTurma(turmaId, tutorId);
@@ -198,7 +214,7 @@ class ProblemaServiceTest {
 
         when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
         alunoComInscricaoAtiva();
-        when(problemaRepository.findByTurmaId(turmaId)).thenReturn(problemas);
+        when(problemaRepository.findByTurmaIdAndAtivoTrue(turmaId)).thenReturn(problemas);
         when(problemaMapper.toResponseDTOList(problemas)).thenReturn(dtos);
 
         var result = problemaService.listarPorTurma(turmaId, alunoId);
@@ -212,7 +228,7 @@ class ProblemaServiceTest {
         List<Problema> vazia = List.of();
 
         when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
-        when(problemaRepository.findByTurmaId(turmaId)).thenReturn(vazia);
+        when(problemaRepository.findByTurmaIdAndAtivoTrue(turmaId)).thenReturn(vazia);
         when(problemaMapper.toResponseDTOList(vazia)).thenReturn(List.of());
 
         var result = problemaService.listarPorTurma(turmaId, tutorId);
@@ -242,7 +258,7 @@ class ProblemaServiceTest {
                 () -> problemaService.listarPorTurma(turmaId, alunoId));
 
         // A checagem vem antes de qualquer leitura de problemas
-        verify(problemaRepository, never()).findByTurmaId(any());
+        verify(problemaRepository, never()).findByTurmaIdAndAtivoTrue(any());
         verifyNoInteractions(problemaMapper);
     }
 
@@ -256,7 +272,7 @@ class ProblemaServiceTest {
         assertThrows(AutorizacaoInvalidaException.class,
                 () -> problemaService.listarPorTurma(turmaId, outroTutorId));
 
-        verify(problemaRepository, never()).findByTurmaId(any());
+        verify(problemaRepository, never()).findByTurmaIdAndAtivoTrue(any());
         verifyNoInteractions(problemaMapper);
     }
 
@@ -407,53 +423,96 @@ class ProblemaServiceTest {
     }
 
     ////////////////////////////////////////////////////////////////////////////
-    /////////////////////////// deletarProblema() //////////////////////////////
+    /////////////////////////////// inativar() /////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////
 
     @Test
-    void tutorDaTurmaDeveDeletarProblema() {
+    void tutorDaTurmaDeveInativarProblema() {
         var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
-
+        logadoComo(tutorId);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
 
-        problemaService.deletarProblema(problemaId, tutorId);
+        problemaService.inativar(problemaId, tutorId);
 
-        verify(problemaRepository).delete(problema);
+        assertFalse(problema.getAtivo());
+        verify(problemaRepository).save(problema);
+    }
+
+    // Admin pode inativar problema de qualquer turma, mesmo sem ser o dono
+    @Test
+    void adminDeveInativarProblemaDeQualquerTurma() {
+        var adminId = UUID.randomUUID();
+        var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
+        logadoComo(adminId, Role.ADMIN);
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        problemaService.inativar(problemaId, adminId);
+
+        assertFalse(problema.getAtivo());
+        verify(problemaRepository).save(problema);
     }
 
     @Test
-    void naoDeveDeletarQuandoProblemaNaoExiste() {
+    void naoDeveInativarQuandoUsuarioLogadoNaoExiste() {
+        when(userRepository.findById(tutorId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> problemaService.inativar(problemaId, tutorId));
+
+        verifyNoInteractions(problemaRepository);
+    }
+
+    @Test
+    void naoDeveInativarQuandoProblemaNaoExiste() {
+        logadoComo(tutorId);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.empty());
 
         var exception = assertThrows(ResourceNotFoundException.class,
-                () -> problemaService.deletarProblema(problemaId, tutorId));
+                () -> problemaService.inativar(problemaId, tutorId));
 
         assertTrue(exception.getMessage().contains(problemaId.toString()));
-        verify(problemaRepository, never()).delete(any());
+        verify(problemaRepository, never()).save(any());
     }
 
     @Test
-    void naoDeveDeletarQuandoUsuarioEAlunoDaTurma() {
+    void naoDeveInativarQuandoProblemaJaEstaInativo() {
         var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
-        alunoComInscricaoAtivaSemExigirUso();
+        problema.setAtivo(false);
+        logadoComo(tutorId);
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.inativar(problemaId, tutorId));
+
+        verify(problemaRepository, never()).save(any());
+    }
+
+    // Aluno inscrito lê, mas não inativa
+    @Test
+    void naoDeveInativarQuandoUsuarioEAlunoDaTurma() {
+        var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
+        logadoComo(alunoId);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
 
         assertThrows(AutorizacaoInvalidaException.class,
-                () -> problemaService.deletarProblema(problemaId, alunoId));
+                () -> problemaService.inativar(problemaId, alunoId));
 
-        verify(problemaRepository, never()).delete(any());
+        assertTrue(problema.getAtivo());
+        verify(problemaRepository, never()).save(any());
         verifyNoInteractions(inscricaoRepository);
     }
 
     @Test
-    void naoDeveDeletarQuandoUsuarioEOutroTutor() {
+    void naoDeveInativarQuandoUsuarioEOutroTutor() {
         var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
+        logadoComo(outroTutorId);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
 
         assertThrows(AutorizacaoInvalidaException.class,
-                () -> problemaService.deletarProblema(problemaId, outroTutorId));
+                () -> problemaService.inativar(problemaId, outroTutorId));
 
-        verify(problemaRepository, never()).delete(any());
+        assertTrue(problema.getAtivo());
+        verify(problemaRepository, never()).save(any());
         verifyNoInteractions(inscricaoRepository);
     }
 }

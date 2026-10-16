@@ -1,0 +1,402 @@
+import React, { useEffect, useState } from 'react';
+import {
+    Box,
+    Container,
+    Paper,
+    Typography,
+    Avatar,
+    Grid,
+    Button,
+    Chip,
+    Divider,
+} from '@mui/material';
+import EditIcon from '@mui/icons-material/Edit';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import GridViewIcon from '@mui/icons-material/GridView';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import { useNavigate } from 'react-router-dom';
+import { alunoService } from '../../alunos/services/alunoService';
+
+export const PerfilPage: React.FC = () => {
+    const navigate = useNavigate();
+
+    const getUsuarioLocal = () => {
+        const rawUser = localStorage.getItem('@user');
+        if (!rawUser) return null;
+
+        try {
+            const parsed = JSON.parse(rawUser);
+            const isTutor =
+                parsed.tipo === 'TUTOR' || parsed.tipo === 'PROFESSOR';
+
+            return {
+                nome: parsed.nome,
+                email: parsed.email,
+                cargo: isTutor ? 'Tutor / Professor' : 'Estudante',
+                isTutor,
+                fotoUrl: parsed.fotoPerfilUrl,
+                turmasAtivas: parsed.turmasAtivasCount,
+                alunosSobTutoria: parsed.alunosCount,
+            };
+        } catch (error) {
+            console.error('Erro ao ler usuário do localStorage', error);
+            return null;
+        }
+    };
+
+    const [usuario, setUsuario] = useState(getUsuarioLocal);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const carregarPerfil = async () => {
+            try {
+                const perfil = await alunoService.buscarMeuPerfil();
+
+                if (!isMounted) return;
+
+                const rawUser = localStorage.getItem('@user');
+                if (!rawUser) return;
+
+                const parsed = JSON.parse(rawUser);
+                const updatedUser = {
+                    ...parsed,
+                    id: perfil.id,
+                    nome: perfil.nome,
+                    email: perfil.email,
+                    matricula: perfil.matricula,
+                    fotoPerfilUrl: perfil.fotoPerfilUrl,
+                    fotoUrl: perfil.fotoPerfilUrl,
+                    ativo: perfil.ativo,
+                };
+
+                localStorage.setItem('@user', JSON.stringify(updatedUser));
+
+                const isTutor =
+                    updatedUser.tipo === 'TUTOR' ||
+                    updatedUser.tipo === 'PROFESSOR';
+
+                setUsuario({
+                    nome: perfil.nome,
+                    email: perfil.email,
+                    cargo: isTutor ? 'Tutor / Professor' : 'Estudante',
+                    isTutor,
+                    fotoUrl: perfil.fotoPerfilUrl,
+                    turmasAtivas: updatedUser.turmasAtivasCount,
+                    alunosSobTutoria: updatedUser.alunosCount,
+                });
+            } catch (error) {
+                console.error('Erro ao buscar perfil do backend', error);
+            }
+        };
+
+        void carregarPerfil();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    if (!usuario) {
+        return null;
+    }
+
+    // Iniciais do avatar a partir do nome recebido
+    const iniciais = usuario.nome
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((n: string) => n[0].toUpperCase())
+        .join('');
+
+    return (
+        <Container maxWidth="lg" sx={{ py: 4 }}>
+            {/* ================= 1. BANNER SUPERIOR ================= */}
+            <Paper
+                elevation={0}
+                sx={{
+                    backgroundColor: '#0066B3',
+                    color: '#FFFFFF',
+                    p: { xs: 3, md: 4 },
+                    borderRadius: 4,
+                    mb: 5,
+                    minHeight: '160px',
+                }}
+            >
+                <Typography
+                    variant="h4"
+                    sx={{
+                        fontWeight: 800,
+                        mb: 1,
+                        display: 'flex',
+                        gap: 1,
+                        fontSize: { xs: '1.8rem', md: '2.2rem' },
+                    }}
+                >
+                    Meu <Box component="span" sx={{ color: '#FF5722' }}>Perfil</Box>
+                </Typography>
+                <Typography
+                    variant="body1"
+                    sx={{ opacity: 0.9, maxWidth: '600px', fontSize: '14px', lineHeight: 1.5 }}
+                >
+                    Consulte seus dados cadastrais e acompanhe o resumo das suas turmas de
+                    Aprendizagem Baseada em Problemas (PBL).
+                </Typography>
+            </Paper>
+
+            {/* ================= 2. CONTEÚDO PRINCIPAL (CARD LATERAL + DADOS) ================= */}
+            <Grid container spacing={3} sx={{ mt: -4 }}>
+                {/* LADO ESQUERDO: CARD DE IDENTIFICAÇÃO DO PERFIL */}
+                <Grid size={{ xs: 12, md: 4 }}>
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            p: 3,
+                            borderRadius: 4,
+                            border: '1px solid #E0E0E0',
+                            backgroundColor: '#FFFFFF',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            textAlign: 'center',
+                            position: 'relative',
+                            boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
+                        }}
+                    >
+                        {/* Avatar em sobreposição ao Banner */}
+                        <Avatar
+                            src={usuario.fotoUrl}
+                            sx={{
+                                width: 100,
+                                height: 100,
+                                mt: -6,
+                                mb: 2,
+                                bgcolor: '#C3DDF2',
+                                color: '#0066B3',
+                                fontSize: '2rem',
+                                fontWeight: 800,
+                                border: '4px solid #FFFFFF',
+                                boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
+                            }}
+                        >
+                            {iniciais}
+                        </Avatar>
+
+                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#1B2A4A', mb: 0.5 }}>
+                            {usuario.nome}
+                        </Typography>
+
+                        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontSize: '13px' }}>
+                            {usuario.email}
+                        </Typography>
+
+                        {/* Badge do Cargo */}
+                        <Chip
+                            icon={<CheckCircleOutlineIcon sx={{ fontSize: '16px !important', color: '#FFFFFF !important' }} />}
+                            label={usuario.cargo}
+                            sx={{
+                                backgroundColor: '#0066B3',
+                                color: '#FFFFFF',
+                                fontWeight: 700,
+                                fontSize: '12px',
+                                px: 1,
+                                mb: 3,
+                                height: '32px',
+                                borderRadius: '16px',
+                            }}
+                        />
+
+                        {/* Cards de Métricas (Apenas para Tutores ou conforme a regra) */}
+                        {usuario.isTutor && (
+                            <Grid container spacing={2} sx={{ width: '100%', mt: 1 }}>
+                                <Grid size={{ xs: 6 }}>
+                                    <Paper
+                                        elevation={0}
+                                        sx={{
+                                            p: 2,
+                                            borderRadius: 3,
+                                            backgroundColor: '#F7FAFC',
+                                            border: '1px solid #EEF2F6',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                        }}
+                                    >
+                                        <GridViewIcon sx={{ color: '#0066B3', mb: 0.5, fontSize: '20px' }} />
+                                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#0066B3' }}>
+                                            {usuario.turmasAtivas}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '11px', mt: 0.5 }}>
+                                            Turmas ativas
+                                        </Typography>
+                                    </Paper>
+                                </Grid>
+
+                                <Grid size={{ xs: 6 }}>
+                                    <Paper
+                                        elevation={0}
+                                        sx={{
+                                            p: 2,
+                                            borderRadius: 3,
+                                            backgroundColor: '#F7FAFC',
+                                            border: '1px solid #EEF2F6',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            alignItems: 'center',
+                                        }}
+                                    >
+                                        <GroupOutlinedIcon sx={{ color: '#0066B3', mb: 0.5, fontSize: '20px' }} />
+                                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#0066B3' }}>
+                                            {usuario.alunosSobTutoria}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: '11px', mt: 0.5 }}>
+                                            Alunos sob tutoria
+                                        </Typography>
+                                    </Paper>
+                                </Grid>
+                            </Grid>
+                        )}
+                    </Paper>
+                </Grid>
+
+                {/* LADO DIREITO: CARD DE DADOS DA CONTA */}
+                <Grid size={{ xs: 12, md: 8 }}>
+                    <Paper
+                        elevation={0}
+                        sx={{
+                            p: { xs: 3, sm: 4 },
+                            borderRadius: 4,
+                            border: '1px solid #E0E0E0',
+                            backgroundColor: '#FFFFFF',
+                            boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
+                        }}
+                    >
+                        {/* Cabeçalho da Seção com Ícone e Botão Editar */}
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'flex-start',
+                                mb: 3,
+                                flexWrap: 'wrap',
+                                gap: 2,
+                            }}
+                        >
+                            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                                <Box
+                                    sx={{
+                                        backgroundColor: '#E8F1F8',
+                                        p: 1,
+                                        borderRadius: 2,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                    }}
+                                >
+                                    <PersonOutlineIcon sx={{ color: '#0066B3' }} />
+                                </Box>
+                                <Box>
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#1B2A4A', fontSize: '16px' }}>
+                                        Dados da conta
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                        Informações cadastradas na plataforma.
+                                    </Typography>
+                                </Box>
+                            </Box>
+
+                            <Button
+                                variant="contained"
+                                startIcon={<EditIcon />}
+                                onClick={() => navigate('/editar')}
+                                sx={{
+                                    backgroundColor: '#0066B3',
+                                    textTransform: 'none',
+                                    borderRadius: 2,
+                                    px: 2.5,
+                                    py: 1,
+                                    fontWeight: 700,
+                                    fontSize: '13px',
+                                    boxShadow: 'none',
+                                    '&:hover': {
+                                        backgroundColor: '#005290',
+                                        boxShadow: 'none',
+                                    },
+                                }}
+                            >
+                                Editar perfil
+                            </Button>
+                        </Box>
+
+                        {/* Informações Cadastrais (Grid Nome / Email) */}
+                        <Grid container spacing={3} sx={{ mb: 3 }}>
+                            <Grid size={{ xs: 12, sm: 6 }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                                    Nome completo
+                                </Typography>
+                                <Typography variant="body1" sx={{ fontWeight: 800, color: '#1B2A4A' }}>
+                                    {usuario.nome}
+                                </Typography>
+                            </Grid>
+
+                            <Grid size={{ xs: 12, sm: 6 }}>
+                                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                                    E-mail institucional
+                                </Typography>
+                                <Typography variant="body1" sx={{ fontWeight: 800, color: '#1B2A4A' }}>
+                                    {usuario.email}
+                                </Typography>
+                            </Grid>
+                        </Grid>
+
+                        <Divider sx={{ my: 2.5, borderColor: '#EEF2F6' }} />
+
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
+                            <Button
+                                variant="contained"
+                                onClick={() => navigate('/redefinir-senha')}
+                                sx={{
+                                    backgroundColor: '#0066B3',
+                                    color: '#FFFFFF',
+                                    textTransform: 'none',
+                                    borderRadius: 2,
+                                    px: 2.5,
+                                    py: 1,
+                                    fontWeight: 700,
+                                    fontSize: '13px',
+                                    boxShadow: 'none',
+                                    '&:hover': {
+                                        backgroundColor: '#005290',
+                                        boxShadow: 'none',
+                                    },
+                                }}
+                            >
+                                Trocar senha
+                            </Button>
+
+                            <Typography variant="body2" color="text.secondary">
+                                Precisa alterar sua senha?{' '}
+                                <Box
+                                    component="span"
+                                    onClick={() => navigate('/recuperar-senha')}
+                                    sx={{
+                                        color: '#0066B3',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                        textDecoration: 'underline',
+                                        '&:hover': {
+                                            color: '#004070',
+                                        },
+                                    }}
+                                >
+                                    Recuperar senha
+                                </Box>
+                            </Typography>
+                        </Box>
+                    </Paper>
+                </Grid>
+            </Grid>
+        </Container>
+    );
+};

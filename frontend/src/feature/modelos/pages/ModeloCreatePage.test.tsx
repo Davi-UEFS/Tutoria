@@ -42,9 +42,11 @@ async function preencherCriterio(
     );
     await user.type(descricoesInputs[index], descricao);
 
-    const botoesRubrica = screen.getAllByRole('button', { name: /^rubrica$/i });
-    await user.click(botoesRubrica[index]);
+    const botoesRubrica = screen.getAllByRole('button', {
+        name: /^(Adicionar|Editar) rubricas$/i,
+    });
 
+    await user.click(botoesRubrica[index]);
     const dialog = await screen.findByRole('dialog');
     const camposRubrica = within(dialog).getAllByPlaceholderText(
         'Descrição do nível esperado...',
@@ -88,7 +90,7 @@ describe('ModeloCreatePage (integração)', () => {
             'Avalia a presença em aula',
         );
 
-        await user.click(screen.getByRole('button', { name: /^rubrica$/i }));
+        await user.click(screen.getByRole('button', { name: /^Adicionar rubricas$/i }));
         const dialog = await screen.findByRole('dialog');
         for (const campo of within(dialog).getAllByPlaceholderText('Descrição do nível esperado...')) {
             await user.type(campo, 'Nível adequado');

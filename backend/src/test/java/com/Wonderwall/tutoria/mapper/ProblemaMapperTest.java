@@ -88,7 +88,7 @@ class ProblemaMapperTest {
         ProblemaResponseDTO response = mapper.toResponseDTO(entidade);
 
         // Record tem equals: compara os 4 campos de uma vez
-        assertEquals(new ProblemaResponseDTO(id, "Problema 1", INICIO, FIM), response);
+        assertEquals(new ProblemaResponseDTO(id, "Problema 1", INICIO, FIM, true), response);
     }
 
     @Test
@@ -119,8 +119,8 @@ class ProblemaMapperTest {
         List<ProblemaResponseDTO> responses = mapper.toResponseDTOList(entidades);
 
         assertEquals(List.of(
-                        new ProblemaResponseDTO(id1, "Problema 1", INICIO, FIM),
-                        new ProblemaResponseDTO(id2, "Problema 2", null, null)),
+                        new ProblemaResponseDTO(id1, "Problema 1", INICIO, FIM, true),
+                        new ProblemaResponseDTO(id2, "Problema 2", null, null, true)),
                 responses);
     }
 

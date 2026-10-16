@@ -21,7 +21,7 @@ public class Problema {
     //Uma turma pode ter vários problemas, mas um problema pode ser atrelado à apenas uma turma.
     @ManyToOne
     @JoinColumn(name = "turma_id", nullable = false)
-    private Turma turma; //a espera da adição da entidade Turma
+    private Turma turma;
 
     @Column(name = "titulo", nullable = false)
     private String titulo;
@@ -31,5 +31,8 @@ public class Problema {
 
     @Column(name = "data_fim")
     private LocalDate dataFim;
+
+    @Column(nullable = false)
+    private Boolean ativo = true;
 
 }

@@ -62,12 +62,15 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
       PaperProps={{
         sx: {
           width: {
-            xs: 320,
-            sm: 380,
+            xs: 'min(280px, calc(100vw - 64px))',
+            sm: 320,
           },
-          backgroundColor: '#056AB5',
+          boxSizing: 'border-box',
+          backgroundColor: 'transparent',
+          boxShadow: 'none',
           color: '#FFFFFF',
-          overflow: 'auto',
+          overflowX: 'hidden',
+          overflowY: 'auto',
         },
       }}
     >
@@ -78,7 +81,9 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
           minHeight: '100%',
           display: 'flex',
           flexDirection: 'column',
-          backgroundColor: '#056AB5',
+          backgroundColor: 'transparent',
+          backgroundImage:
+            'linear-gradient(to right, transparent 17px, #056AB5 20px)',
         }}
       >
         {/* Cabeçalho */}
@@ -110,6 +115,7 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
 
         <Divider
           sx={{
+            ml: '48px',
             borderColor: 'rgba(255,255,255,0.15)',
           }}
         />
@@ -141,8 +147,9 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
                   height: 64,
                   minHeight: 64,
                   maxHeight: 64,
-                  width: 'calc(100% - 24px)',
-                  ml: '24px',
+                  width: isActive ? '100%' : 'calc(100% - 24px)',
+                  ml: isActive ? 0 : '24px',
+                  boxSizing: 'border-box',
                   borderRadius: '36px 0 0 36px',
                   display: 'flex',
                   alignItems: 'center',
@@ -152,11 +159,9 @@ const NavDrawer = ({ open, onClose }: NavDrawerProps) => {
                   color: '#FFFFFF',
                   backgroundColor: 'rgba(255,255,255,0.12)',
                   transition:
-                    'left 300ms ease, width 300ms ease, background-color 300ms ease, box-shadow 300ms ease',
+                    'margin-left 300ms ease, width 300ms ease, background-color 300ms ease, box-shadow 300ms ease',
 
                   ...(isActive && {
-                    left: '-24px',
-                    width: 'calc(100% + 24px)',
                     backgroundColor: '#1298F3',
                     boxShadow: '0 6px 14px rgba(0, 0, 0, 0.18)',
                     zIndex: 2,

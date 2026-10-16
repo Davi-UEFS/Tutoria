@@ -16,6 +16,14 @@ function renderPagina() {
                     element={<div data-testid="pagina-home" />}
                 />
                 <Route
+                    path="/admin/tutores"
+                    element={<div data-testid="pagina-admin" />}
+                />
+                <Route
+                    path="/home-tutor"
+                    element={<div data-testid="pagina-tutor" />}
+                />
+                <Route
                     path="/cadastro"
                     element={<div data-testid="pagina-cadastro" />}
                 />
@@ -29,15 +37,85 @@ describe('LoginPage (integração)', () => {
         localStorage.clear();
     });
 
-    it('redireciona para a home se o token já estiver presente no localStorage', async () => {
-        localStorage.setItem('@token', 'token-existente');
+    it('faz login com sucesso como ADMIN, salva o token e navega para a listagem de tutores', async () => {
+        server.use(
+            http.post('http://localhost:8080/api/auth/login', async () => {
+                return HttpResponse.json({
+                    token: 'token-jwt-teste',
+                    nome: 'Davi Medeiros Rocha',
+                    tipo: 'ADMIN',
+                    fotoPerfilUrl: '/foto.png',
+                });
+            }),
+        );
 
+        const user = userEvent.setup();
         renderPagina();
-        
-        expect(screen.getByTestId('pagina-home')).toBeInTheDocument();
+
+        await user.type(
+            screen.getByPlaceholderText(/nome@exemplo.com/i),
+            'davi@uefs.br',
+        );
+        await user.type(
+            screen.getByPlaceholderText(/Digite sua senha/i),
+            'senha123',
+        );
+
+        await user.click(screen.getByRole('button', { name: /entrar/i }));
+
+        await waitFor(() => {
+            expect(screen.getByTestId('pagina-admin')).toBeInTheDocument();
+        });
+
+        expect(localStorage.getItem('@token')).toBe('token-jwt-teste');
+        expect(JSON.parse(localStorage.getItem('@user')!)).toEqual({
+            token: 'token-jwt-teste',
+            nome: 'Davi Medeiros Rocha',
+            tipo: 'ADMIN',
+            fotoPerfilUrl: '/foto.png',
+        });
     });
 
-    it('faz login com sucesso, salva o token e navega para a home', async () => {
+    it('faz login com sucesso como TUTOR, salva o token e navega para a home de tutor', async () => {
+        server.use(
+            http.post('http://localhost:8080/api/auth/login', async () => {
+                return HttpResponse.json({
+                    token: 'token-jwt-teste',
+                    nome: 'Davi Medeiros Rocha',
+                    tipo: 'TUTOR',
+                    fotoPerfilUrl: '/foto.png',
+                });
+            }),
+        );
+
+        const user = userEvent.setup();
+        renderPagina();
+
+        await user.type(
+            screen.getByPlaceholderText(/nome@exemplo.com/i),
+            'davi@uefs.br',
+        );
+        await user.type(
+            screen.getByPlaceholderText(/Digite sua senha/i),
+            'senha123',
+        );
+
+        await user.click(screen.getByRole('button', { name: /entrar/i }));
+
+        await waitFor(() => {
+            expect(screen.getByTestId('pagina-tutor')).toBeInTheDocument();
+        });
+
+        expect(localStorage.getItem('@token')).toBe('token-jwt-teste');
+        expect(JSON.parse(localStorage.getItem('@user')!)).toEqual({
+            token: 'token-jwt-teste',
+            nome: 'Davi Medeiros Rocha',
+            tipo: 'TUTOR',
+            fotoPerfilUrl: '/foto.png',
+        });
+    });
+
+    it('faz login com sucesso como ALUNO, salva o token e navega para a home', async () => {
         server.use(
             http.post('http://localhost:8080/api/auth/login', async () => {
                 return HttpResponse.json({
