@@ -30,6 +30,7 @@ class TutorServiceTest {
     @Mock UserRepository userRepository;
     @Mock UsuarioMapper usuarioMapper;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock EmailService emailService;
 
     @InjectMocks
     TutorService tutorService;

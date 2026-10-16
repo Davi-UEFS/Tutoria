@@ -28,4 +28,27 @@ public class EmailService {
 
         mailSender.send(message);
     }
+
+    public void enviarCredenciaisTutor(
+            String email,
+            String senhaTemporaria
+    ) {
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setTo(email);
+        message.setSubject("Acesso ao sistema Tutoria");
+
+        message.setText(
+                "Olá!\n\n" +
+                        "Sua conta de tutor foi cadastrada no sistema Tutoria.\n\n" +
+                        "Utilize as credenciais abaixo para acessar o sistema:\n\n" +
+                        "E-mail de login: " + email + "\n" +
+                        "Senha temporária: " + senhaTemporaria + "\n\n" +
+                        "Por segurança, altere sua senha após o primeiro acesso.\n\n" +
+                        "Atenciosamente,\n" +
+                        "Equipe Tutoria"
+        );
+
+        mailSender.send(message);
+    }
 }
