@@ -1,0 +1,20 @@
+package com.Wonderwall.tutoria.dto.request.chamada;
+
+import jakarta.validation.constraints.NotNull;
+
+import java.util.UUID;
+
+public record ItemChamadaRequestDTO(
+
+        @NotNull(message = "O ID do aluno é obrigatório")
+        UUID alunoId,
+
+        boolean presente,
+
+        // É nulo se o aluno não exercer nenhum papel especial                                                                                             
+        UUID papelId,
+
+        // Observação opcional sobre o aluno (pode ser nulo)                                                                                               
+        String observacaoIndividual
+
+) {}
