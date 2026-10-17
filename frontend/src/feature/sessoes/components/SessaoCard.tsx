@@ -50,7 +50,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>{titulo}</Typography>
                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400, fontSize: "13px", color: "#3F4850" }}>{nomeProblema}</Typography>
                     <Box sx={{ display: "inline-flex", px: 1, py: 0.2, mt: 0.5, backgroundColor: sessao.status === "Concluída" ? "#DCE9FF" : "#FFDBCA", borderRadius: "9999px" }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "11px", color: sessao.status === "Concluída" ? "#006947" : "#341100", letterSpacing: "0.66px", textTransform: "uppercase" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "13px", color: sessao.status === "Concluída" ? "#006947" : "#341100", letterSpacing: "0.66px", textTransform: "uppercase" }}>
                             {sessao.status}
                         </Typography>
                     </Box>
