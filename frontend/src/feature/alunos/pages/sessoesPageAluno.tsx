@@ -118,7 +118,7 @@ export default function SalaSessoesPageAluno() {
                             gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
                             gap: 2,
                             width: "100%",
-                            justifyItems: "center"
+                            justifyContent: "center"
                         }}>
                             {sessoesOrdenadas.map((sessao, index) => (
                                 <SessaoCard
