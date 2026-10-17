@@ -27,15 +27,16 @@ import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
 import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
 import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
-
+import SalaGeralAluno from "../feature/alunos/pages/salaGeralAluno.tsx"
+import SalaProblemasAluno from "../feature/alunos/pages/problemasPageAluno.tsx"
+import { SalaVerProblemaAluno } from "../feature/alunos/pages/verProblemaPageAluno.tsx"
+import SalaSessoesPageAluno from "../feature/alunos/pages/sessoesPageAluno.tsx"
+import ListarTurmaPageAluno from "../feature/alunos/pages/listarTurmaPage.tsx"
 
 export default function App() {
     return (
         <Routes>
             <Route path="/" element={<LandingPage />} />
-
-
-
 
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
@@ -70,6 +71,11 @@ export default function App() {
                         element={<Navigate to="/aluno/turmas" replace />}
                     />
                     <Route path="/aluno/turmas" element={<HomeAlunoPage />} />
+                    <Route path="/aluno/turmas/:turmaId" element={<SalaGeralAluno />} />
+                    <Route path="/aluno/turmas/:turmaId/problemas" element={< SalaProblemasAluno/>} />
+                    <Route path="/aluno/turmas/:turmaId/problemas/:id" element={< SalaVerProblemaAluno/>} />
+                    <Route path="/aluno/turmas/:turmaId/sessoes" element={< SalaSessoesPageAluno/>} />
+                    <Route path="/aluno/turmas/:turmaId/integrantes" element={< ListarTurmaPageAluno/>} />
                     <Route path="/aluno/desempenho" element={<HomeAlunoPage />} />
                     <Route path="/aluno/notificacoes" element={<HomeAlunoPage />} />
                     <Route path="/entrar/:codigo" element={<HomeAlunoPage />} />

@@ -5,8 +5,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../services/problemasService";
-//import { SessaoCard } from "../components/SessaoCard";
-//import { type Sessao, listarSessoesPorProblema } from "../services/sessaoService";
+import { SessaoCard } from "../components/SessaoCard";
+import { type Sessao, listarSessoesPorProblema } from "../../sessoes/services/sessaoService";
 import { turmaService } from "../services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
 
@@ -27,20 +27,20 @@ export const VerProblemaPage: React.FC = () => {
     const [nomeTurma, setNomeTurma] = useState<string>('');
     const [problema, setProblema] = useState<Problema | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
-    //const [sessoes, setSessoes] = useState<Sessao[]>([]);
+    const [sessoes, setSessoes] = useState<Sessao[]>([]);
 
     useEffect(() => {
         if (id && turmaId) {
             const carregarDados = async () => {
                 try {
-                    const [problemaData, turmaData] = await Promise.all([
+                    const [problemaData, listaSessoes, turmaData] = await Promise.all([
                         buscarProblemaPorId(id),
-                        //listarSessoesPorProblema(id),
+                        listarSessoesPorProblema(id),
                         turmaService.buscarPorId(turmaId)
                     ]);
 
                     setProblema(problemaData);
-                    //setSessoes(listaSessoes);
+                    setSessoes(listaSessoes.content);
                     setNomeTurma(turmaData.nome);
                 } catch (error) {
                     console.error("Erro ao buscar detalhes", error);
@@ -201,8 +201,8 @@ export const VerProblemaPage: React.FC = () => {
                         Sessões Atreladas
                     </Typography>
 
-                    <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "center" }}>
-                        {/* TODO: Sessões 
+                    <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "stretch" }}>
+
                         {sessoes.map((sessao, index) => {
                             const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
                             return (
@@ -214,7 +214,7 @@ export const VerProblemaPage: React.FC = () => {
                                 />
                             );
                         })}
-                        */}
+
                     </Stack>
                 </Stack>
             </div>

@@ -54,6 +54,8 @@ class InscricaoServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock FotoService fotoService;
+
     @InjectMocks
     private InscricaoService inscricaoService;
 
@@ -375,6 +377,8 @@ class InscricaoServiceTest {
         when(inscricaoRepository.findByTurma_IdAndAtivaTrue(
                 eq(turmaId), any(Pageable.class))).thenReturn(pagina);
 
+        when(fotoService.gerarUrlAssinada(eq(FOTO), anyInt())).thenReturn(FOTO);
+
         Page<AlunoTurmaDTO> response = inscricaoService
                 .listarAlunosDaTurma(turmaId, tutorId, Pageable.unpaged());
 
@@ -385,6 +389,8 @@ class InscricaoServiceTest {
                 response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrue(
                 turmaId, Pageable.unpaged());
+
+        verify(fotoService).gerarUrlAssinada(eq(FOTO), anyInt());
         verify(inscricaoRepository, never())
                 .findByTurma_IdAndAtivaTrueAndAluno_IdNot(
                         any(), any(), any(Pageable.class));
@@ -404,6 +410,8 @@ class InscricaoServiceTest {
                 eq(turmaId), eq(alunoId), any(Pageable.class)))
                 .thenReturn(pagina);
 
+        when(fotoService.gerarUrlAssinada(eq(FOTO), anyInt())).thenReturn(FOTO);
+
         Page<AlunoTurmaDTO> response = inscricaoService
                 .listarAlunosDaTurma(turmaId, alunoId, Pageable.unpaged());
 
@@ -413,6 +421,9 @@ class InscricaoServiceTest {
                 response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrueAndAluno_IdNot(
                 turmaId, alunoId, Pageable.unpaged());
+
+        verify(fotoService).gerarUrlAssinada(eq(FOTO), anyInt());
+
         verify(inscricaoRepository, never())
                 .findByTurma_IdAndAtivaTrue(any(), any(Pageable.class));
     }
