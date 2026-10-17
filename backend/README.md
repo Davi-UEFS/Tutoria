@@ -7,28 +7,43 @@ Esta pasta contém o código do backend do Tutoria. Utiliza Java 21, Spring Boot
 
 - JDK 21
 - Maven
+- Docker
 
 As dependências do projeto (ex.: Spring Boot) já estão declaradas no `pom.xml`. Não é preciso instalar nada manualmente além do JDK e do Maven; este úlitmo baixa o resto automaticamente na primeira execução.
 
 ## Como rodar localmente
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
 
 ## Como rodar os testes
 
 ```bash
-mvn test     # testes unitários
-mvn verify   # testes unitários + testes de integração
+./mvnw test     # testes unitários
+./mvnw verify   # testes unitários + testes de integração
 ```
 
 ## Configuração / variáveis de ambiente
 
-_A ser preenchido assim que o banco de dados (Neon) e o deploy (Render) estiverem configurados._
+### Variáveis de ambiente
+As variáveis de ambiente são definidas no arquivo `application.properties`. Se destacam:
+
+- ENVs para serviço de email
+- ENVs para serviço de storage de imagens (AWS S3/R2 Cloudflare)
+- CORS
+
+### Perfis
+
+Para iniciar com um banco de testes com alguns usuários e turmas, utilize o perfil: `dev` ou `e2e`.
+
+### Docker
+
+Ao rodar `./mvnw spring-boot:run`, um contêiner Docker com Postgre (versão 18) sobe automaticamente na porta 5433.
 
 ## Render/Neon
-_Irei preencher quando configurá-los._
+O backend é hospedado no Render, no servidor de Ohio (US-East). O banco de dados é hospedado no Neon (US-East).
+Em produção, o serviço dorme quando há 15m sem requisições. Por isso, pode demorar para responder no primeiro acesso.
 
 ##  Arquitetura
 
