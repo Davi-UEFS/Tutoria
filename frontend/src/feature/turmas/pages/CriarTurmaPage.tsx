@@ -15,14 +15,17 @@ import {
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FormulaNotasCard } from '../components/FormulaNotasCard';
-import type { ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
+import type { CriterioOption, ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
 
 
 import { textFieldSx } from '../components/textFieldSx';
 import { turmaService, TurmaApiError } from '../services/turmaService';
+import type { CriterioConfigurado } from '../services/turmaService';
 // ... (demais imports que você já tem)
 import { modeloService } from '../services/modeloService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
+import RubricaDialog from '../../modelos/components/RubricaDialog';
+import type { Rubrica } from '../../modelos/services/modeloService';
 
 const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, title }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -65,6 +68,9 @@ export const CriarTurmaPage: React.FC = () => {
 
   // 3. Estados: Fórmula de Notas / Pesos (DTO exige: pesoTutor, pesoAutovaliacao, pesoAvaliacaoPares)
   const [modeloBase, setModeloBase] = useState('');
+  const [criteriosConfigurados, setCriteriosConfigurados] = useState<CriterioConfigurado[]>([]);
+  const [criterioComRubricaAberta, setCriterioComRubricaAberta] = useState<CriterioOption | null>(null);
+  const [indiceCriterioAberto, setIndiceCriterioAberto] = useState(0);
   const [pesos, setPesos] = useState<Pesos>({
     assiduidade: 60, // Mapeado como pesoTutor
     discussao: 20,   // Mapeado como pesoAutovaliacao
@@ -77,13 +83,16 @@ export const CriarTurmaPage: React.FC = () => {
   const [avaliacaoPares, setAvaliacaoPares] = useState(true);
   const [turmaAtiva, setTurmaAtiva] = useState(true);
 
+  // Estrutura para armazenar rubricas customizadas mapeadas pelo ID do critério
+  const [rubricasCustomizadas, setRubricasCustomizadas] = useState<Record<string, Rubrica>>({});
+
   useEffect(() => {
     if (!turmaId) return;
 
     let cancelado = false;
     setCarregandoTurma(true);
-    turmaService.buscarPorId(turmaId)
-      .then((turma) => {
+    Promise.all([turmaService.buscarPorId(turmaId), turmaService.buscarConfiguracaoAvaliacao(turmaId)])
+      .then(([turma, configuracoes]) => {
         if (cancelado) return;
         setNomeTurma(turma.nome);
         setNomeDisciplina(turma.nomeDisciplina);
@@ -98,12 +107,17 @@ export const CriarTurmaPage: React.FC = () => {
         const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
           && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
         const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
-        setPesos({
-          assiduidade: converterPeso(turma.pesoTutor),
-          discussao: converterPeso(turma.pesoAutovaliacao),
-          contribuicao: converterPeso(turma.pesoAvaliacaoPares),
-          progresso: 0,
-        });
+        if (configuracoes.length > 0) {
+          setCriteriosConfigurados(configuracoes);
+          setPesos(Object.fromEntries(configuracoes.map((criterio) => [criterio.criterioModeloId, criterio.peso])));
+        } else {
+          setPesos({
+            assiduidade: converterPeso(turma.pesoTutor),
+            discussao: converterPeso(turma.pesoAutovaliacao),
+            contribuicao: converterPeso(turma.pesoAvaliacaoPares),
+            progresso: 0,
+          });
+        }
         setAutoavaliacao(turma.autoavaliacao);
         setAvaliacaoPares(turma.avaliacaoPares);
         setTurmaAtiva(turma.ativa);
@@ -150,9 +164,13 @@ export const CriarTurmaPage: React.FC = () => {
         novosPesos[c.id] = c.pesoPadrao;
       });
       setPesos(novosPesos);
+      setCriteriosConfigurados([]);
+      setRubricasCustomizadas({});
     } else {
       // Reseta para os padrões caso selecione "Nenhum"
       setPesos({ assiduidade: 60, discussao: 20, contribuicao: 20, progresso: 0 });
+      setCriteriosConfigurados([]);
+      setRubricasCustomizadas({});
     }
   };
 
@@ -184,6 +202,45 @@ export const CriarTurmaPage: React.FC = () => {
     setPesos((pesosAtuais) => ({ ...pesosAtuais, [chave as PesoKey]: valor }));
   };
 
+  const criteriosParaExibicao: CriterioOption[] | undefined = criteriosConfigurados.length > 0
+    ? criteriosConfigurados.map((criterio) => ({
+        id: criterio.criterioModeloId,
+        nome: criterio.nome,
+        descricao: criterio.descricao,
+        pesoPadrao: criterio.peso,
+        rubrica: rubricaDasConfiguracoes(criterio),
+      }))
+    : undefined;
+
+  const handleSalvarRubrica = (rubrica: Rubrica) => {
+    if (!criterioComRubricaAberta) return;
+
+    const criterioId = criterioComRubricaAberta.id;
+
+    // Guarda/atualiza no dicionário rápido por ID (útil tanto para criação quanto para edição)
+    setRubricasCustomizadas((anteriores) => ({
+      ...anteriores,
+      [criterioId]: rubrica,
+    }));
+
+    if (criteriosConfigurados.length > 0) {
+      const descricoes = [rubrica.p0, rubrica.p25, rubrica.p50, rubrica.p75, rubrica.p100];
+      setCriteriosConfigurados((atuais) =>
+          atuais.map((criterio) =>
+              criterio.criterioModeloId === criterioId
+                  ? {
+                    ...criterio,
+                    rubricas: criterio.rubricas.map((item, indice) => ({
+                      ...item,
+                      descricaoCustomizada: descricoes[indice] ?? item.descricaoCustomizada,
+                    })),
+                  }
+                  : criterio
+          )
+      );
+    }
+  };
+
   // Submissão do Formulário para a API
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -208,12 +265,27 @@ export const CriarTurmaPage: React.FC = () => {
       cargaHoraria: cargaHorariaNumerica,
       professorId: null, // Omitido para professores logados
       modeloEstruturalId: modeloBase || null,
-      criteriosConfigurados: modeloBase
-        ? Object.entries(pesos).map(([criterioModeloId, peso]) => ({
-            criterioModeloId,
-            peso: Number(peso),
+      criteriosConfigurados: criteriosConfigurados.length > 0
+        ? criteriosConfigurados.map((criterio) => ({
+            criterioModeloId: criterio.criterioModeloId,
+            peso: Number(pesos[criterio.criterioModeloId]),
             ehBonus: false,
+            rubricas: criterio.rubricas,
           }))
+        : modeloBase
+        ? Object.entries(pesos).map(([criterioModeloId, peso]) => {
+                const rubrica = rubricasCustomizadas[criterioModeloId];
+                return {
+                  criterioModeloId,
+                  peso: Number(peso),
+                  ehBonus: false,
+                  ...(rubrica && {
+                    rubricas: [rubrica.p0, rubrica.p25, rubrica.p50, rubrica.p75, rubrica.p100].map(
+                        (descricaoCustomizada, indice) => ({ nivelOrdem: indice + 1, descricaoCustomizada })
+                    ),
+                  }),
+                };
+              })
         : undefined,
       // Esses pesos são campos legados obrigatórios no DTO da API. A fórmula
       // do modelo selecionado é enviada separadamente em criteriosConfigurados.
@@ -238,6 +310,7 @@ export const CriarTurmaPage: React.FC = () => {
           autoavaliacao: payload.autoavaliacao,
           avaliacaoPares: payload.avaliacaoPares,
           ativa: turmaAtiva,
+          criteriosConfigurados: payload.criteriosConfigurados,
         });
         navigate(`/turmas/${turmaId}`);
       } else {
@@ -513,6 +586,11 @@ export const CriarTurmaPage: React.FC = () => {
               modelosDisponiveis={modelosDisponiveis}
               onModeloBaseChange={handleModeloBaseChange}
               onPesoChange={handleAlterarPeso}
+              criteriosExibidos={criteriosParaExibicao}
+              onEditarRubrica={(criterio, indice) => {
+                setCriterioComRubricaAberta(criterio);
+                setIndiceCriterioAberto(indice);
+              }}
             />
           </Box>
 
@@ -581,6 +659,19 @@ export const CriarTurmaPage: React.FC = () => {
         )}
       </Paper>
 
+      <RubricaDialog
+        open={Boolean(criterioComRubricaAberta)}
+        criterioNumero={indiceCriterioAberto + 1}
+        criterioNome={criterioComRubricaAberta?.nome ?? ''}
+        rubricaAtual={
+          criterioComRubricaAberta
+              ? rubricasCustomizadas[criterioComRubricaAberta.id] ?? criterioComRubricaAberta.rubrica
+              : undefined
+        }
+        onSalvar={handleSalvarRubrica}
+        onClose={() => setCriterioComRubricaAberta(null)}
+      />
+
       {/* Feedback de Erro */}
       <Snackbar
         open={Boolean(errorMessage)}
@@ -594,3 +685,15 @@ export const CriarTurmaPage: React.FC = () => {
     </Container>
   );
 };
+
+function rubricaDasConfiguracoes(criterio: CriterioConfigurado): Rubrica | undefined {
+  if (criterio.rubricas.length !== 5) return undefined;
+  const porNivel = new Map(criterio.rubricas.map((rubrica) => [rubrica.nivelOrdem, rubrica.descricaoCustomizada]));
+  return {
+    p0: porNivel.get(1) ?? '',
+    p25: porNivel.get(2) ?? '',
+    p50: porNivel.get(3) ?? '',
+    p75: porNivel.get(4) ?? '',
+    p100: porNivel.get(5) ?? '',
+  };
+}

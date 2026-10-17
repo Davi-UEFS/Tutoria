@@ -4,6 +4,7 @@ import com.Wonderwall.tutoria.dto.request.turma.AtualizarTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.VincularModeloEstruturalDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.turma.CriterioTurmaConfiguradoResponseDTO;
 import com.Wonderwall.tutoria.service.TurmaService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/turmas")
@@ -77,6 +79,14 @@ public class TurmaController {
     @GetMapping("/{id}")
     public ResponseEntity<TurmaResponseDTO> buscarPorId(@PathVariable UUID id) {
         return ResponseEntity.ok(turmaService.buscarPorId(id));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'TUTOR')")
+    @GetMapping("/{id}/configuracao-avaliacao")
+    public ResponseEntity<List<CriterioTurmaConfiguradoResponseDTO>> buscarConfiguracaoAvaliacao(
+            @PathVariable UUID id
+    ) {
+        return ResponseEntity.ok(turmaService.buscarConfiguracaoAvaliacao(id));
     }
 
 
