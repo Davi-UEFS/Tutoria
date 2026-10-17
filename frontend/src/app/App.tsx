@@ -25,14 +25,16 @@ import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
 import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
 import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
+import { ChamadaPage } from "../feature/chamada/pages/ChamadaPage.tsx";
 
 
 export default function App() {
     return (
         <Routes>
             <Route path="/" element={<LandingPage />} />
-
-
+            <Route path="/chamada" element={<ChamadaPage />} />
+            <Route path="/chamada/:sessaoId" element={<ChamadaPage />} />
+            <Route path="/turmas/:turmaId/sessoes/:sessaoId/chamada" element={<ChamadaPage />} />
 
 
             <Route path="/login" element={<LoginPage />} />
