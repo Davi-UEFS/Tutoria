@@ -1,0 +1,169 @@
+{
+  "info": {
+    "name": "Tutoria - Chamada e Papéis",
+    "_postman_id": "c1f7a0b3-85f2-4467-bc24-8b6b0c2a7e91",
+    "description": "Collection para teste dos endpoints de autenticação, listagem de papéis e registro/consulta de chamada (Carômetro).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sessao_id",
+      "value": "coloque-aqui-o-uuid-da-sessao",
+      "type": "string"
+    },
+    {
+      "key": "aluno_id",
+      "value": "coloque-aqui-o-uuid-do-aluno",
+      "type": "string"
+    },
+    {
+      "key": "papel_id",
+      "value": "coloque-aqui-o-uuid-do-papel",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticação",
+      "item": [
+        {
+          "name": "Login do Tutor (Gera Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var data = pm.response.json();",
+                  "    if (data.token) {",
+                  "        pm.collectionVariables.set(\"token\", data.token);",
+                  "        console.log(\"Token JWT capturado com sucesso!\");",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tutor@exemplo.com\",\n  \"senha\": \"senha123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Autentica o tutor e salva o token JWT automaticamente na variável da coleção."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Papéis",
+      "item": [
+        {
+          "name": "Listar Papéis Disponíveis",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/papeis",
+              "host": ["{{base_url}}"],
+              "path": ["api", "papeis"]
+            },
+            "description": "Retorna todos os papéis cadastrados (ex.: Coordenador, Secretário de Mesa, Secretário de Quadro) com seus IDs e notas fixas."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Chamada (Carômetro)",
+      "item": [
+        {
+          "name": "Obter Chamada da Sessão (Carômetro)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/chamada/{{sessao_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "chamada", "{{sessao_id}}"]
+            },
+            "description": "Retorna o estado da chamada da sessão. Se for o primeiro acesso, retorna todos os alunos ativos da turma com presença false. Se já foi salva antes, retorna os dados gravados."
+          }
+        },
+        {
+          "name": "Registrar / Atualizar Chamada",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessaoId\": \"{{sessao_id}}\",\n  \"participacoes\": [\n    {\n      \"alunoId\": \"{{aluno_id}}\",\n      \"presente\": true,\n      \"papelId\": \"{{papel_id}}\",\n      \"observacaoIndividual\": \"Presente e atuante como coordenador.\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/chamada",
+              "host": ["{{base_url}}"],
+              "path": ["api", "chamada"]
+            },
+            "description": "Registra a chamada para a lista de alunos da sessão (suporta primeira submissão e atualização)."
+          }
+        }
+      ]
+    }
+  ]
+}
