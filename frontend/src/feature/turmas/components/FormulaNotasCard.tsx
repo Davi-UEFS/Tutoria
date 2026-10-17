@@ -1,206 +1,256 @@
+
 import React from 'react';
-import { Box, Divider, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import {
+    Box,
+    Divider,
+    IconButton,
+    MenuItem,
+    Stack,
+    TextField,
+    Typography,
+} from '@mui/material';
+
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import { textFieldSx } from './textFieldSx';
 
 export interface CriterioOption {
-  id: string;
-  nome: string;
-  pesoPadrao: number;
-  descricao: string;
+    id: string;
+    nome: string;
+    pesoPadrao: number;
+    descricao: string;
 }
 
 export interface ModeloOption {
-  id: string;
-  nome: string;
-  codigoDisciplina: string;
-  criterios: CriterioOption[];
+    id: string;
+    nome: string;
+    codigoDisciplina: string;
+    criterios: CriterioOption[];
 }
 
-export type PesoKey = 'assiduidade' | 'discussao' | 'contribuicao' | 'progresso';
-export type Pesos = Record<string, number>; // Alterado para aceitar chaves dinâmicas baseadas nos critérios
+export type PesoKey =
+    | 'assiduidade'
+    | 'discussao'
+    | 'contribuicao'
+    | 'progresso';
+
+export type Pesos = Record<string, number>;
 
 interface FormulaNotasCardProps {
-  modeloBase: string; 
-  pesos: Pesos;
-  modelosDisponiveis: ModeloOption[];
-  onModeloBaseChange: (modeloId: string, modeloSelecionado?: ModeloOption) => void;
-  onPesoChange: (chave: string, valor: number) => void;
+    modeloBase: string;
+    pesos: Pesos;
+    modelosDisponiveis: ModeloOption[];
+    onModeloBaseChange: (
+        modeloId: string,
+        modeloSelecionado?: ModeloOption
+    ) => void;
+    onPesoChange: (chave: string, valor: number) => void;
 }
 
-const pesosFixosPadrao: Array<{ label: string; key: PesoKey }> = [
-  { label: 'Assiduidade', key: 'assiduidade' },
-  { label: 'Discussão', key: 'discussao' },
-  { label: 'Contribuição', key: 'contribuicao' },
-  { label: 'Progresso', key: 'progresso' },
-];
-
 export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
-  modeloBase,
-  pesos,
-  modelosDisponiveis,
-  onModeloBaseChange,
-  onPesoChange,
-}) => {
-  // Encontra o modelo atualmente selecionado
-  const modeloAtual = modelosDisponiveis.find((m) => m.id === modeloBase);
+                                                                      modeloBase,
+                                                                      pesos,
+                                                                      modelosDisponiveis,
+                                                                      onModeloBaseChange,
+                                                                      onPesoChange,
+                                                                  }) => {
+    // Encontra o modelo atualmente selecionado.
+    const modeloAtual = modelosDisponiveis.find(
+        (modelo) => modelo.id === modeloBase
+    );
 
-  const somaPesos = Object.values(pesos).reduce((soma, peso) => soma + Number(peso || 0), 0);
+    // Calcula a soma dos pesos dos critérios.
+    const somaPesos = Object.values(pesos).reduce(
+        (soma, peso) => soma + Number(peso || 0),
+        0
+    );
 
-  const handleSelectChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const idSelecionado = e.target.value;
-    const encontrado = modelosDisponiveis.find((m) => m.id === idSelecionado);
-    onModeloBaseChange(idSelecionado, encontrado);
-  };
+    // Atualiza o modelo selecionado.
+    const handleSelectChange = (
+        e: React.ChangeEvent<HTMLInputElement>
+    ) => {
+        const idSelecionado = e.target.value;
 
-  const renderCampoPeso = (chave: string, rotulo: string, valor: number) => {
-    const atualizarPeso = (novoPeso: number) => {
-      onPesoChange(chave, Math.min(100, Math.max(0, novoPeso)));
+        const encontrado = modelosDisponiveis.find(
+            (modelo) => modelo.id === idSelecionado
+        );
+
+        onModeloBaseChange(idSelecionado, encontrado);
+    };
+
+    // Cria o campo para editar o peso de cada critério.
+    const renderCampoPeso = (
+        chave: string,
+        rotulo: string,
+        valor: number
+    ) => {
+        const atualizarPeso = (novoPeso: number) => {
+            onPesoChange(chave, Math.min(100, Math.max(0, novoPeso)));
+        };
+
+        return (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <TextField
+                    size="small"
+                    type="number"
+                    value={valor}
+                    onChange={(e) => {
+                        const valorDigitado = e.target.value;
+
+                        if (valorDigitado === '') {
+                            onPesoChange(chave, 0);
+                            return;
+                        }
+
+                        const novoPeso = Number(valorDigitado);
+
+                        if (
+                            Number.isFinite(novoPeso) &&
+                            novoPeso >= 0 &&
+                            novoPeso <= 100
+                        ) {
+                            onPesoChange(chave, novoPeso);
+                        }
+                    }}
+                    slotProps={{
+                        htmlInput: {
+                            min: 0,
+                            max: 100,
+                            step: 'any',
+                            'aria-label': `Peso ${rotulo}`,
+                        },
+                    }}
+                    sx={[textFieldSx, { width: '70px', bgcolor: '#F7FAFC' }]}
+                />
+
+                <Stack sx={{ height: 40, justifyContent: 'center' }}>
+                    <IconButton
+                        size="small"
+                        aria-label={`Aumentar peso ${rotulo}`}
+                        disabled={valor >= 100}
+                        onClick={() => atualizarPeso(valor + 1)}
+                        sx={{ p: 0, height: 20 }}
+                    >
+                        <ArrowDropUpIcon />
+                    </IconButton>
+
+                    <IconButton
+                        size="small"
+                        aria-label={`Diminuir peso ${rotulo}`}
+                        disabled={valor <= 0}
+                        onClick={() => atualizarPeso(valor - 1)}
+                        sx={{ p: 0, height: 20 }}
+                    >
+                        <ArrowDropDownIcon />
+                    </IconButton>
+                </Stack>
+
+                <Typography variant="body2" color="text.secondary">
+                    %
+                </Typography>
+            </Box>
+        );
     };
 
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-        <TextField
-          size="small"
-          type="number"
-          value={valor}
-          onChange={(e) => {
-            const valorDigitado = e.target.value;
-            if (valorDigitado === '') {
-              onPesoChange(chave, 0);
-              return;
-            }
-            const novoPeso = Number(valorDigitado);
-            if (Number.isFinite(novoPeso) && novoPeso >= 0 && novoPeso <= 100) {
-              onPesoChange(chave, novoPeso);
-            }
-          }}
-          slotProps={{
-            htmlInput: {
-              min: 0,
-              max: 100,
-              step: 'any',
-              'aria-label': `Peso ${rotulo}`,
-            },
-          }}
-          sx={[textFieldSx, { width: '70px', bgcolor: '#F7FAFC' }]}
-        />
-        <Stack sx={{ height: 40, justifyContent: 'center' }}>
-          <IconButton
-            size="small"
-            aria-label={`Aumentar peso ${rotulo}`}
-            disabled={valor >= 100}
-            onClick={() => atualizarPeso(valor + 1)}
-            sx={{ p: 0, height: 20 }}
-          >
-            <ArrowDropUpIcon />
-          </IconButton>
-          <IconButton
-            size="small"
-            aria-label={`Diminuir peso ${rotulo}`}
-            disabled={valor <= 0}
-            onClick={() => atualizarPeso(valor - 1)}
-            sx={{ p: 0, height: 20 }}
-          >
-            <ArrowDropDownIcon />
-          </IconButton>
-        </Stack>
-        <Typography variant="body2" color="text.secondary">
-          %
-        </Typography>
-      </Box>
-    );
-  };
+        <>
+            {/* Seletor do modelo base: sempre visível. */}
+            <Box sx={{ mb: 3 }}>
+                <Typography
+                    variant="caption"
+                    sx={{ fontWeight: 700, color: '#666' }}
+                >
+                    MODELO BASE
+                </Typography>
 
-  return (
-    <>
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
-          MODELO BASE
-        </Typography>
-        <TextField
-          select
-          fullWidth
-          size="small"
-          value={modeloBase}
-          onChange={handleSelectChange}
-          sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
-        >
-          <MenuItem value="">
-            <em>Nenhum (Modelo Personalizado)</em>
-          </MenuItem>
-          {modelosDisponiveis.map((modelo) => (
-            <MenuItem key={modelo.id} value={modelo.id}>
-              {modelo.nome} ({modelo.codigoDisciplina})
-            </MenuItem>
-          ))}
-        </TextField>
-      </Box>
+                <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    value={modeloBase}
+                    onChange={handleSelectChange}
+                    sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                >
+                    <MenuItem value="">
+                        <em>Selecione um modelo</em>
+                    </MenuItem>
 
-      {/* Renderização Dinâmica: Se houver modelo, exibe os critérios dele. Senão, exibe os pesos fixos padrão. */}
-      {modeloAtual && modeloAtual.criterios && modeloAtual.criterios.length > 0 ? (
-        modeloAtual.criterios.map((criterio) => (
-          <Box
-            key={criterio.id}
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              py: 1.5,
-              borderBottom: '1px solid #F0F0F0',
-            }}
-          >
-            <Box sx={{ maxWidth: '70%' }}>
-              <Typography variant="body1" sx={{ fontWeight: 600, color: '#1B2A4A' }}>
-                {criterio.nome}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {criterio.descricao}
-              </Typography>
+                    {modelosDisponiveis.map((modelo) => (
+                        <MenuItem key={modelo.id} value={modelo.id}>
+                            {modelo.nome} ({modelo.codigoDisciplina})
+                        </MenuItem>
+                    ))}
+                </TextField>
             </Box>
-            {renderCampoPeso(criterio.id, criterio.nome, pesos[criterio.id] ?? criterio.pesoPadrao)}
-          </Box>
-        ))
-      ) : (
-        pesosFixosPadrao.map((item) => (
-          <Box
-            key={item.key}
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              py: 1,
-            }}
-          >
-            <Typography variant="body1" sx={{ fontWeight: 600, color: '#1B2A4A' }}>
-              {item.label}
-            </Typography>
-            {renderCampoPeso(item.key, item.label, pesos[item.key] ?? 0)}
-          </Box>
-        ))
-      )}
 
-      <Divider sx={{ my: 2 }} />
+            {/* Os critérios só aparecem quando existe um modelo selecionado. */}
+            {modeloAtual && modeloAtual.criterios?.length > 0 && (
+                <>
+                    {modeloAtual.criterios.map((criterio) => (
+                        <Box
+                            key={criterio.id}
+                            sx={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                py: 1.5,
+                                borderBottom: '1px solid #F0F0F0',
+                            }}
+                        >
+                            <Box sx={{ maxWidth: '70%' }}>
+                                <Typography
+                                    variant="body1"
+                                    sx={{ fontWeight: 600, color: '#1B2A4A' }}
+                                >
+                                    {criterio.nome}
+                                </Typography>
 
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="body2" sx={{ fontWeight: 700, color: '#666' }}>
-          Soma dos pesos
-        </Typography>
-        <Box
-          sx={{
-            bgcolor: somaPesos === 100 ? '#DCFCE7' : '#FEE2E2',
-            color: somaPesos === 100 ? '#15803D' : '#B91C1C',
-            fontWeight: 800,
-            px: 1.5,
-            py: 0.5,
-            borderRadius: 2,
-            fontSize: '14px',
-          }}
-        >
-          {somaPesos}%
-        </Box>
-      </Box>
-    </>
-  );
+                                <Typography variant="caption" color="text.secondary">
+                                    {criterio.descricao}
+                                </Typography>
+                            </Box>
+
+                            {renderCampoPeso(
+                                criterio.id,
+                                criterio.nome,
+                                pesos[criterio.id] ?? criterio.pesoPadrao
+                            )}
+                        </Box>
+                    ))}
+
+                    {/* A soma também fica oculta sem um modelo selecionado. */}
+                    <Divider sx={{ my: 2 }} />
+
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                        }}
+                    >
+                        <Typography
+                            variant="body2"
+                            sx={{ fontWeight: 700, color: '#666' }}
+                        >
+                            Soma dos pesos
+                        </Typography>
+
+                        <Box
+                            sx={{
+                                bgcolor: somaPesos === 100 ? '#DCFCE7' : '#FEE2E2',
+                                color: somaPesos === 100 ? '#15803D' : '#B91C1C',
+                                fontWeight: 800,
+                                px: 1.5,
+                                py: 0.5,
+                                borderRadius: 2,
+                                fontSize: '14px',
+                            }}
+                        >
+                            {somaPesos}%
+                        </Box>
+                    </Box>
+                </>
+            )}
+        </>
+    );
 };
