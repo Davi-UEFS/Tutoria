@@ -12,6 +12,8 @@ import LandingPage from "../feature/landing/LandingPage/page.tsx";
 import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
 import ProblemasPage from "../feature/problemas/pages/problemasPage.tsx";
 import { VerProblemaPage } from "../feature/problemas/pages/verProblemaPage.tsx";
+import SessoesPage from "../feature/sessoes/pages/sessoesPage.tsx";
+import SessaoAtualPage from "../feature/sessoes/pages/sessaoAtualPage.tsx";
 
 {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/ }
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
@@ -27,6 +29,11 @@ import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx"
 import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
 import { ChamadaPage } from "../feature/chamada/pages/ChamadaPage.tsx";
 
+import SalaGeralAluno from "../feature/alunos/pages/salaGeralAluno.tsx"
+import SalaProblemasAluno from "../feature/alunos/pages/problemasPageAluno.tsx"
+import { SalaVerProblemaAluno } from "../feature/alunos/pages/verProblemaPageAluno.tsx"
+import SalaSessoesPageAluno from "../feature/alunos/pages/sessoesPageAluno.tsx"
+import ListarTurmaPageAluno from "../feature/alunos/pages/listarTurmaPage.tsx"
 
 export default function App() {
     return (
@@ -70,6 +77,11 @@ export default function App() {
                         element={<Navigate to="/aluno/turmas" replace />}
                     />
                     <Route path="/aluno/turmas" element={<HomeAlunoPage />} />
+                    <Route path="/aluno/turmas/:turmaId" element={<SalaGeralAluno />} />
+                    <Route path="/aluno/turmas/:turmaId/problemas" element={< SalaProblemasAluno/>} />
+                    <Route path="/aluno/turmas/:turmaId/problemas/:id" element={< SalaVerProblemaAluno/>} />
+                    <Route path="/aluno/turmas/:turmaId/sessoes" element={< SalaSessoesPageAluno/>} />
+                    <Route path="/aluno/turmas/:turmaId/integrantes" element={< ListarTurmaPageAluno/>} />
                     <Route path="/aluno/desempenho" element={<HomeAlunoPage />} />
                     <Route path="/aluno/notificacoes" element={<HomeAlunoPage />} />
                     <Route path="/entrar/:codigo" element={<HomeAlunoPage />} />
@@ -91,8 +103,8 @@ export default function App() {
                     <Route path="/professor/turmas" element={<HomeTutorPage />} />
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
-                    <Route path="/turmas/:turmaId/sessoes" element={<SalaGeralPage />} />
-                    <Route path="/turmas/:turmaId/sessao-atual" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
+                    <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                     <Route path="/professor/notificacoes" element={

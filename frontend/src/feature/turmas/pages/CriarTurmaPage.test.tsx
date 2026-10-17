@@ -141,6 +141,9 @@ describe('CriarTurmaPage (Integração)', () => {
           ativa: true,
         })
       ),
+      http.get(`${API_BASE}/api/turmas/123/configuracao-avaliacao`, () =>
+        HttpResponse.json([])
+      ),
       http.put(`${API_BASE}/api/turmas/123`, async ({ request }) => {
         bodyEnviado = await request.json();
         return HttpResponse.json({ id: '123' });

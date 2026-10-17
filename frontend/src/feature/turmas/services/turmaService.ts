@@ -3,6 +3,35 @@
 import { api } from "../../../shared/services/api";
 import axios from "axios";
 
+export interface RubricaConfigurada {
+  rubricaModeloId: string;
+  nivelOrdem: number;
+  descricaoCustomizada: string;
+  percentual: number;
+}
+
+export interface CriterioConfigurado {
+  criterioModeloId: string;
+  nome: string;
+  descricao: string;
+  peso: number;
+  rubricas: RubricaConfigurada[];
+}
+
+export interface RubricaPayload {
+  rubricaModeloId?: string;
+  nivelOrdem: number;
+  descricaoCustomizada: string;
+  percentual?: number;
+}
+
+export interface ConfigurarCriterioPayload {
+  criterioModeloId: string;
+  peso: number;
+  ehBonus: boolean;
+  rubricas?: RubricaPayload[];
+}
+
 export interface CriarTurmaPayload {
   nome: string;
   nomeDisciplina: string;
@@ -11,11 +40,7 @@ export interface CriarTurmaPayload {
   cargaHoraria: number;
   professorId?: string | null;
   modeloEstruturalId?: string | null;
-  criteriosConfigurados?: Array<{
-    criterioModeloId: string;
-    peso: number;
-    ehBonus: boolean;
-  }>;
+  criteriosConfigurados?: ConfigurarCriterioPayload[];
   pesoTutor: number;
   pesoAutovaliacao: number;
   pesoAvaliacaoPares: number;
@@ -55,6 +80,7 @@ export interface AtualizarTurmaPayload {
   autoavaliacao: boolean;
   avaliacaoPares: boolean;
   ativa: boolean;
+  criteriosConfigurados?: ConfigurarCriterioPayload[];
 }
 
 export class TurmaApiError extends Error {
@@ -166,6 +192,18 @@ export const turmaService = {
   buscarPorId: async (id: string): Promise<TurmaResponseDTO> => {
     try {
       const response = await api.get(`/api/turmas/${id}`, {
+        headers: getHeaders(),
+      });
+      return response.data;
+    } catch (error) {
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
+    }
+  },
+
+  buscarConfiguracaoAvaliacao: async (id: string): Promise<CriterioConfigurado[]> => {
+    try {
+      const response = await api.get(`/api/turmas/${id}/configuracao-avaliacao`, {
         headers: getHeaders(),
       });
       return response.data;

@@ -274,10 +274,7 @@ export default function HomeAlunoPage() {
 
     // O controller informado ainda não possui endpoint para abrir a sala.
     const handleVerSala = (turma: Turma) => {
-        mostrarSnackbar(
-            `A sala de ${turma.nome} ainda não está integrada.`,
-            'info',
-        );
+        navigate(`/aluno/turmas/${turma.id}`)
     };
 
     // As ações das notificações também aguardam integração com o backend.

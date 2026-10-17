@@ -1,14 +1,16 @@
 import React from 'react';
-import { Box, Divider, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Divider, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import { textFieldSx } from './textFieldSx';
+import type { Rubrica } from '../../modelos/services/modeloService';
 
 export interface CriterioOption {
   id: string;
   nome: string;
   pesoPadrao: number;
   descricao: string;
+  rubrica?: Rubrica;
 }
 
 export interface ModeloOption {
@@ -27,6 +29,8 @@ interface FormulaNotasCardProps {
   modelosDisponiveis: ModeloOption[];
   onModeloBaseChange: (modeloId: string, modeloSelecionado?: ModeloOption) => void;
   onPesoChange: (chave: string, valor: number) => void;
+  criteriosExibidos?: CriterioOption[];
+  onEditarRubrica?: (criterio: CriterioOption, indice: number) => void;
 }
 
 const pesosFixosPadrao: Array<{ label: string; key: PesoKey }> = [
@@ -42,6 +46,8 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
   modelosDisponiveis,
   onModeloBaseChange,
   onPesoChange,
+  criteriosExibidos,
+  onEditarRubrica,
 }) => {
   // Encontra o modelo atualmente selecionado
   const modeloAtual = modelosDisponiveis.find((m) => m.id === modeloBase);
@@ -113,6 +119,8 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
     );
   };
 
+  const criterios = criteriosExibidos ?? modeloAtual?.criterios ?? [];
+
   return (
     <>
       <Box sx={{ mb: 3 }}>
@@ -139,8 +147,8 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
       </Box>
 
       {/* Renderização Dinâmica: Se houver modelo, exibe os critérios dele. Senão, exibe os pesos fixos padrão. */}
-      {modeloAtual && modeloAtual.criterios && modeloAtual.criterios.length > 0 ? (
-        modeloAtual.criterios.map((criterio) => (
+      {criterios.length > 0 ? (
+        criterios.map((criterio, indice) => (
           <Box
             key={criterio.id}
             sx={{
@@ -159,7 +167,14 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
                 {criterio.descricao}
               </Typography>
             </Box>
-            {renderCampoPeso(criterio.id, criterio.nome, pesos[criterio.id] ?? criterio.pesoPadrao)}
+            <Stack alignItems="flex-end" spacing={0.5}>
+              {renderCampoPeso(criterio.id, criterio.nome, pesos[criterio.id] ?? criterio.pesoPadrao)}
+              {onEditarRubrica && criterio.rubrica && (
+                <Button size="small" type="button" onClick={() => onEditarRubrica(criterio, indice)}>
+                  Editar rubricas
+                </Button>
+              )}
+            </Stack>
           </Box>
         ))
       ) : (

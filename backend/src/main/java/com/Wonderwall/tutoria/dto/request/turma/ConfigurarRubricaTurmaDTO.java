@@ -14,6 +14,5 @@ public record ConfigurarRubricaTurmaDTO(
         @NotBlank(message = "A descrição customizada não pode ser vazia")
         String descricaoCustomizada,
 
-        @NotNull(message = "O percentual é obrigatório")
         BigDecimal percentual
 ) {}
