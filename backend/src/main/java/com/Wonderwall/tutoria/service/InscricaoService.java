@@ -30,6 +30,7 @@ public class InscricaoService {
     private final InscricaoRepository inscricaoRepository;
     private final TurmaRepository turmaRepository;
     private final UserRepository userRepository;
+    private final FotoService fotoService;
 
 
     // Ingressa aluno em uma turma
@@ -217,7 +218,7 @@ public class InscricaoService {
         return alunos.map(aluno -> new AlunoTurmaDTO(
                 aluno.getId(),
                 aluno.getNome(),
-                aluno.getFotoPerfilUrl()
+                fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600)
         ));
     }
 
