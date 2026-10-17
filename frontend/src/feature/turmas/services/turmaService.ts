@@ -18,11 +18,18 @@ export interface CriterioConfigurado {
   rubricas: RubricaConfigurada[];
 }
 
+export interface RubricaPayload {
+  rubricaModeloId?: string;
+  nivelOrdem: number;
+  descricaoCustomizada: string;
+  percentual?: number;
+}
+
 export interface ConfigurarCriterioPayload {
   criterioModeloId: string;
   peso: number;
   ehBonus: boolean;
-  rubricas?: RubricaConfigurada[];
+  rubricas?: RubricaPayload[];
 }
 
 export interface CriarTurmaPayload {

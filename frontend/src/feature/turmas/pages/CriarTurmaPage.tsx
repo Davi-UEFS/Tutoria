@@ -83,6 +83,9 @@ export const CriarTurmaPage: React.FC = () => {
   const [avaliacaoPares, setAvaliacaoPares] = useState(true);
   const [turmaAtiva, setTurmaAtiva] = useState(true);
 
+  // Estrutura para armazenar rubricas customizadas mapeadas pelo ID do critério
+  const [rubricasCustomizadas, setRubricasCustomizadas] = useState<Record<string, Rubrica>>({});
+
   useEffect(() => {
     if (!turmaId) return;
 
@@ -162,10 +165,12 @@ export const CriarTurmaPage: React.FC = () => {
       });
       setPesos(novosPesos);
       setCriteriosConfigurados([]);
+      setRubricasCustomizadas({});
     } else {
       // Reseta para os padrões caso selecione "Nenhum"
       setPesos({ assiduidade: 60, discussao: 20, contribuicao: 20, progresso: 0 });
       setCriteriosConfigurados([]);
+      setRubricasCustomizadas({});
     }
   };
 
@@ -209,12 +214,31 @@ export const CriarTurmaPage: React.FC = () => {
 
   const handleSalvarRubrica = (rubrica: Rubrica) => {
     if (!criterioComRubricaAberta) return;
-    const descricoes = [rubrica.p0, rubrica.p25, rubrica.p50, rubrica.p75, rubrica.p100];
-    setCriteriosConfigurados((atuais) => atuais.map((criterio) => (
-      criterio.criterioModeloId === criterioComRubricaAberta.id
-        ? { ...criterio, rubricas: criterio.rubricas.map((item, indice) => ({ ...item, descricaoCustomizada: descricoes[indice] ?? item.descricaoCustomizada })) }
-        : criterio
-    )));
+
+    const criterioId = criterioComRubricaAberta.id;
+
+    // Guarda/atualiza no dicionário rápido por ID (útil tanto para criação quanto para edição)
+    setRubricasCustomizadas((anteriores) => ({
+      ...anteriores,
+      [criterioId]: rubrica,
+    }));
+
+    if (criteriosConfigurados.length > 0) {
+      const descricoes = [rubrica.p0, rubrica.p25, rubrica.p50, rubrica.p75, rubrica.p100];
+      setCriteriosConfigurados((atuais) =>
+          atuais.map((criterio) =>
+              criterio.criterioModeloId === criterioId
+                  ? {
+                    ...criterio,
+                    rubricas: criterio.rubricas.map((item, indice) => ({
+                      ...item,
+                      descricaoCustomizada: descricoes[indice] ?? item.descricaoCustomizada,
+                    })),
+                  }
+                  : criterio
+          )
+      );
+    }
   };
 
   // Submissão do Formulário para a API
@@ -249,11 +273,19 @@ export const CriarTurmaPage: React.FC = () => {
             rubricas: criterio.rubricas,
           }))
         : modeloBase
-        ? Object.entries(pesos).map(([criterioModeloId, peso]) => ({
-            criterioModeloId,
-            peso: Number(peso),
-            ehBonus: false,
-          }))
+        ? Object.entries(pesos).map(([criterioModeloId, peso]) => {
+                const rubrica = rubricasCustomizadas[criterioModeloId];
+                return {
+                  criterioModeloId,
+                  peso: Number(peso),
+                  ehBonus: false,
+                  ...(rubrica && {
+                    rubricas: [rubrica.p0, rubrica.p25, rubrica.p50, rubrica.p75, rubrica.p100].map(
+                        (descricaoCustomizada, indice) => ({ nivelOrdem: indice + 1, descricaoCustomizada })
+                    ),
+                  }),
+                };
+              })
         : undefined,
       // Esses pesos são campos legados obrigatórios no DTO da API. A fórmula
       // do modelo selecionado é enviada separadamente em criteriosConfigurados.
@@ -631,7 +663,11 @@ export const CriarTurmaPage: React.FC = () => {
         open={Boolean(criterioComRubricaAberta)}
         criterioNumero={indiceCriterioAberto + 1}
         criterioNome={criterioComRubricaAberta?.nome ?? ''}
-        rubricaAtual={criterioComRubricaAberta?.rubrica}
+        rubricaAtual={
+          criterioComRubricaAberta
+              ? rubricasCustomizadas[criterioComRubricaAberta.id] ?? criterioComRubricaAberta.rubrica
+              : undefined
+        }
         onSalvar={handleSalvarRubrica}
         onClose={() => setCriterioComRubricaAberta(null)}
       />
