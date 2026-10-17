@@ -9,11 +9,11 @@ import java.util.UUID;
 public interface NotaCriterioSessaoRepository extends JpaRepository<NotaCriterioSessao, UUID> {
 
     // Para buscar todas as notas de uma Sessão específica
-    List<NotaCriterioSessao> findBySessaoId(UUID participacaoSessaoId);
+    List<NotaCriterioSessao> findByParticipacaoSessao_Id(UUID participacaoSessaoId);
 
     // Para buscar todas as notas associadas a um TurmaCriterio específico
-    List<NotaCriterioSessao> findByTurmaCriterio_Id(UUID turmaCriterioId);
+    List<NotaCriterioSessao> findByTurmaCriterioConfig_Id(UUID turmaCriterioConfigId);
 
     // Para buscar todas as notas associadas a um TurmaRubrica específico
-    List<NotaCriterioSessao> findByTurmaRubrica_Id(UUID turmaRubricaId);
+    List<NotaCriterioSessao> findByTurmaRubricaConfig_Id(UUID turmaRubricaConfigId);
 }
