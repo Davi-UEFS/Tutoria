@@ -16,10 +16,12 @@ Exemplos:
 - `docs: atualiza README`
 
 ## Pull Requests
-1. Confirme que os testes básicos passam localmente antes de abrir o PR.
+1. Confirme que os testes que fez passam localmente antes de abrir o PR.
 2. Abra o PR para `main`.
 3. Descreva o que mudou.
-4. Espere pelo menos 1 aprovação (se quiserem eu tiro isso) e o CI verde antes de fazer o merge.
+4. Peça a revisão de outro dev.
+5. Aguarde o CI passar.
+6. Indique ao DevOps para realizar o merge.
 
 ### Drafts
 Se você quer abrir um PR ainda incompleto para testar as mudanças no CI, crie um Draft PR.
@@ -70,7 +72,8 @@ Uma Action:
 
 
 ## Testes
-- Ao abrir o PR, inclua alguns testes básicos da funcionalidade que você implementou (não precisa cobrir todos os casos).
-- Esses testes rodam automaticamente no CI a cada push (as Actions).
-- Eu vou revisar os testes do PR (se deixou passar algum caso ou coisa do tipo), e escrever testes de integração/end-to-end que envolvem mais de uma parte do sistema. (Ex: back com bd)
-- Se não tiver com tempo para escrever o teste básico, avisa no PR. Vou tentar entender o código/mudanças e fazer alguns.
+- Os testes são de responsabilidade do dev que desenvolveu a funcionalidade.
+- Ao abrir o PR, inclua os testes de serviço e de API para o backend.
+- Para testes de API, seguir as diretrizes de [Postman-Tests](postman-tests/README.md).
+- Para frontend, não é necessário incluir arquivos de testes. Peça que outro dev faça a navegação manualmente das telas e aprove quando passar.
+

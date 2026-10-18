@@ -4,8 +4,8 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { VerProblemaPage } from './verProblemaPage';
 import * as problemasService from '../services/problemasService';
 import { turmaService } from '../services/turmaService';
+import { listarSessoesPorProblema } from '../../sessoes/services/sessaoService';
 
-// Adicionando os novos mocks necessários para o useEffect funcionar
 vi.mock('../services/problemasService', () => ({
     buscarProblemaPorId: vi.fn(),
 }));
@@ -16,7 +16,11 @@ vi.mock('../services/turmaService', () => ({
     }
 }));
 
-// Rota agora exige turmaId e id
+// Simula o arquivo do serviço de sessão
+vi.mock('../../sessoes/services/sessaoService', () => ({
+    listarSessoesPorProblema: vi.fn(),
+}));
+
 const renderPagina = (turmaId = 'turma-1', id = 'problema-123') => {
     return render(
         <MemoryRouter initialEntries={[`/turmas/${turmaId}/problemas/${id}`]}>
@@ -35,6 +39,11 @@ describe('VerProblemaPage', () => {
         vi.mocked(turmaService.buscarPorId).mockResolvedValue({
             id: 'turma-1',
             nome: 'Turma de Teste',
+        } as any);
+
+        // Mock padrão para sessoes
+        vi.mocked(listarSessoesPorProblema).mockResolvedValue({
+            content: []
         } as any);
     });
 

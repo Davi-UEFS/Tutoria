@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Box, Stack, Typography, IconButton, Divider } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
@@ -16,23 +16,13 @@ export interface ProblemaCardProps {
 }
 
 export const ProblemaCard: React.FC<ProblemaCardProps> = ({
-    problema,
-    sessoesConcluidas = 0,
-    sessoesTotais = 0,
-    onDelete,
-    onDetails,
-    onEdit
-}) => {
-
-    const [canDelete, setCanDelete] = React.useState<boolean>(false);
-    const [canEdit, setCanEdit] = React.useState<boolean>(false);
-
-    useEffect(() => {
-        // TODO: Todos os problemas podem ser deletados?
-        setCanDelete(true);
-        setCanEdit(true);
-    }, []);
-
+      problema,
+      sessoesConcluidas = 0,
+      sessoesTotais = 0,
+      onDelete,
+      onDetails,
+      onEdit
+    }) => {
     return (
         <Box
             sx={{
@@ -44,32 +34,34 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                 padding: "10px 15px",
             }}
         >
-            <Stack direction="column" sx={{ width: "100%", gap: "5px" }}>
-
+            <Stack direction="column" sx={{ width: "100%", gap: "11px", px: "5px" }}>
                 <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                     <Typography sx={{ wordBreak: "break-word", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}>
                         {problema.titulo}
                     </Typography>
 
-                    {/* Stack horizontal para agrupar os botões de ação */}
                     <Stack direction="row" spacing={0.5}>
-                        <IconButton
-                            id="edit-problem-button"
-                            onClick={() => { onEdit?.(problema.id); }}
-                            sx={{ color: "primary.main", display: canEdit ? "block" : "none" }}
-                            disabled={!canEdit}
-                        >
-                            <EditIcon />
-                        </IconButton>
+                        {/* Só renderiza o botão de edição se a prop onEdit for passada */}
+                        {onEdit && (
+                            <IconButton
+                                id="edit-problem-button"
+                                onClick={() => onEdit(problema.id)}
+                                sx={{ color: "primary.main" }}
+                            >
+                                <EditIcon />
+                            </IconButton>
+                        )}
 
-                        <IconButton
-                            id="delete-problem-button"
-                            onClick={() => { onDelete?.(problema.id); }}
-                            sx={{ color: "secondary.dark", display: canDelete ? "block" : "none" }}
-                            disabled={!canDelete}
-                        >
-                            <DeleteIcon />
-                        </IconButton>
+                        {/* Só renderiza o botão de exclusão se a prop onDelete for passada */}
+                        {onDelete && (
+                            <IconButton
+                                id="delete-problem-button"
+                                onClick={() => onDelete(problema.id)}
+                                sx={{ color: "secondary.dark" }}
+                            >
+                                <DeleteIcon />
+                            </IconButton>
+                        )}
                     </Stack>
                 </Stack>
 
@@ -95,7 +87,6 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
 
                 <Divider sx={{ mt: 1, mb: 1, borderColor: "#ffffff" }} />
 
-                {/* Sessões realizadas implementadas */}
                 <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", width: "100%" }}>
                     <Stack direction="row" sx={{ justifyContent: "left", alignItems: "center" }}>
                         <AccessTimeIcon sx={{ color: "text.secondary" }} />
@@ -103,21 +94,15 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                             {sessoesConcluidas}/{sessoesTotais} sessões concluídas
                         </Typography>
                     </Stack>
-
-                    {/* Espaço para a futura Nota do Problema, caso precise
-                    <Box sx={{ backgroundColor: "#ffd7b8", borderRadius: "5px", padding: "2px 5px" }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "secondary.dark" }}>
-                            00/10
-                        </Typography>
-                    </Box>
-                    */}
                 </Stack>
 
                 <Stack direction="row" sx={{ justifyContent: "right", alignItems: "center", width: "100%" }}>
-                    <TextButton
-                        text="Ver detalhes"
-                        onClick={() => onDetails && onDetails(problema.id)}
-                    />
+                    {onDetails && (
+                        <TextButton
+                            text="Ver detalhes"
+                            onClick={() => onDetails(problema.id)}
+                        />
+                    )}
                 </Stack>
             </Stack>
         </Box>

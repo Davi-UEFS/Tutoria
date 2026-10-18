@@ -1,0 +1,121 @@
+import React, { useState } from 'react';
+import { IconButton, Menu, MenuItem, Divider, Typography, Box } from '@mui/material';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+
+interface SessaoOptionsMenuProps {
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({ onEdit, onDelete }) => {
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const open = Boolean(anchorEl);
+
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleEdit = () => {
+    handleClose();
+    onEdit();
+  };
+
+  const handleDelete = () => {
+    handleClose();
+    onDelete();
+  };
+
+  return (
+    <Box>
+      <IconButton 
+        onClick={handleClick} 
+        size="small" 
+        sx={{ color: '#3F4850' }}
+      >
+        <MoreVertIcon />
+      </IconButton>
+      
+      <Menu
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
+        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: '160px',
+              mt: '4px',
+              borderRadius: '12px',
+              border: '1px solid #E2E8F0',
+              boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.14902)',
+              backgroundColor: '#FFFFFF',
+            }
+          },
+          list: {
+            sx: {
+              padding: '6px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px'
+            }
+          }
+        }}
+      >
+        <MenuItem 
+          onClick={handleEdit}
+          sx={{
+            borderRadius: '8px',
+            padding: '8px 12px',
+            gap: '10px',
+            color: '#3F4850',
+            '&:hover': {
+              backgroundColor: '#F7FAFC'
+            }
+          }}
+        >
+          <EditOutlinedIcon sx={{ fontSize: '18px' }} />
+          <Typography sx={{ 
+            fontFamily: "'Poppins', sans-serif", 
+            fontWeight: 500, 
+            fontSize: '13px', 
+            lineHeight: '20px' 
+          }}>
+            Editar sessão
+          </Typography>
+        </MenuItem>
+
+        <Divider sx={{ borderColor: '#E2E8F0', my: '0 !important' }} />
+
+        <MenuItem 
+          onClick={handleDelete}
+          sx={{
+            borderRadius: '8px',
+            padding: '8px 12px',
+            gap: '10px',
+            color: '#DC2626',
+            '&:hover': {
+              backgroundColor: '#FEF2F2'
+            }
+          }}
+        >
+          <DeleteOutlineIcon sx={{ fontSize: '18px', color: '#DC2626' }} />
+          <Typography sx={{ 
+            fontFamily: "'Poppins', sans-serif", 
+            fontWeight: 600, 
+            fontSize: '13px', 
+            lineHeight: '20px' 
+          }}>
+            Excluir sessão
+          </Typography>
+        </MenuItem>
+      </Menu>
+    </Box>
+  );
+};
