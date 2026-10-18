@@ -20,33 +20,7 @@ import {
   type RegistrarChamadaPayload,
 } from '../services/chamadaService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
-
-const ALUNOS_INICIAIS: AlunoChamada[] = [
-  {
-    id: '1',
-    nome: 'Camila Reis',
-    fotoUrl: 'https://i.pravatar.cc/150?img=5',
-    presente: true,
-    cargo: 'Coordenador(a)',
-    tags: ['Usou celular', 'Conversa Paralela'],
-  },
-  {
-    id: '2',
-    nome: 'Rafael Santos',
-    fotoUrl: 'https://i.pravatar.cc/150?img=12',
-    presente: true,
-    cargo: 'Nenhum',
-    tags: ['Usou celular'],
-  },
-  {
-    id: '3',
-    nome: 'João Silva',
-    fotoUrl: 'https://i.pravatar.cc/150?img=8',
-    presente: false,
-    cargo: 'Nenhum',
-    tags: [],
-  },
-];
+import type { AvaliacaoNavigationState } from '../../avaliacao/types';
 
 export const ChamadaPage: React.FC = () => {
   const navigate = useNavigate();
@@ -57,10 +31,14 @@ export const ChamadaPage: React.FC = () => {
   const sessaoId = paramSessaoId || searchParams.get('sessaoId') || '';
 
   const [tabValue, setTabValue] = useState(2);
-  const [alunos, setAlunos] = useState<AlunoChamada[]>(ALUNOS_INICIAIS);
+  const [alunos, setAlunos] = useState<AlunoChamada[]>([]);
   const [papeis, setPapeis] = useState<Papel[]>([]);
-  const [nomeTurma, setNomeTurma] = useState<string>('Engenharia de Software');
-  const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('10/09/2026 · 13:45');
+  const [nomeTurma, setNomeTurma] = useState<string>('');
+  const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
+  const [sessaoContexto, setSessaoContexto] = useState<{
+    dataPlanejada: string;
+    horarioChamadaRealizada: string | null;
+  } | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [salvando, setSalvando] = useState<boolean>(false);
 
@@ -104,6 +82,10 @@ export const ChamadaPage: React.FC = () => {
         if (sessaoId) {
           const dadosChamada = await chamadaService.obterChamada(sessaoId);
           setNomeTurma(dadosChamada.nomeTurma);
+          setSessaoContexto({
+            dataPlanejada: dadosChamada.dataPlanejada,
+            horarioChamadaRealizada: dadosChamada.horarioChamadaRealizada ?? null,
+          });
 
           // Formatação de data da sessão
           const dataSessao = new Date(dadosChamada.dataPlanejada);
@@ -208,9 +190,31 @@ export const ChamadaPage: React.FC = () => {
 
   // Iniciar avaliação: salva a presença antes e navega
   const handleIniciarAvaliacao = async () => {
+    if (!sessaoId) {
+      setSnackbar({
+        open: true,
+        message: 'Inicie a avaliação a partir de uma sessão identificada.',
+        severity: 'info',
+      });
+      return;
+    }
+
     const salvou = await handleSalvarChamada();
-    if (salvou || !sessaoId) {
-      navigate('/avaliacao');
+    if (salvou) {
+      const estadoAvaliacao: AvaliacaoNavigationState = {
+        turmaNome: nomeTurma,
+        dataPlanejada: sessaoContexto?.dataPlanejada,
+        horarioChamadaRealizada: sessaoContexto?.horarioChamadaRealizada,
+        alunos: alunos.map((aluno) => ({
+          id: aluno.id,
+          nome: aluno.nome,
+          fotoUrl: aluno.fotoUrl,
+          presente: aluno.presente,
+          cargo: aluno.cargo === 'Nenhum' ? '' : aluno.cargo,
+          tags: aluno.tags,
+        })),
+      };
+      navigate('/avaliacao', { state: estadoAvaliacao });
     }
   };
 
@@ -305,16 +309,22 @@ export const ChamadaPage: React.FC = () => {
             </Box>
           ) : (
             /* Lista de Alunos na Chamada */
-            alunos.map((aluno) => (
-              <AlunoChamadaCard
-                key={aluno.id}
-                aluno={aluno}
-                cargosIndisponiveis={alunos
-                  .filter((outroAluno) => outroAluno.id !== aluno.id)
-                  .map((outroAluno) => outroAluno.cargo)}
-                onUpdateAluno={handleUpdateAluno}
-              />
-            ))
+            alunos.length > 0 ? (
+              alunos.map((aluno) => (
+                <AlunoChamadaCard
+                  key={aluno.id}
+                  aluno={aluno}
+                  cargosIndisponiveis={alunos
+                    .filter((outroAluno) => outroAluno.id !== aluno.id)
+                    .map((outroAluno) => outroAluno.cargo)}
+                  onUpdateAluno={handleUpdateAluno}
+                />
+              ))
+            ) : (
+              <Alert severity="info">
+                Os alunos aparecerão aqui quando a chamada for aberta a partir de uma sessão.
+              </Alert>
+            )
           )}
         </Box>
       )}
