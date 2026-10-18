@@ -106,15 +106,10 @@ export default function App() {
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
-<<<<<<< HEAD
                     <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
-                    <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
-=======
-                    <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
                     <Route path="/turmas/:turmaId/sessoes/:sessaoId/avaliacao" element={<AvaliacaoPage />} />
                     <Route path="/turmas/:turmaId/turma/alunos/:alunoId" element={<TurmaAlunosPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<TurmaAlunosPage />} />
->>>>>>> b58e6f10e8beb520a0a14469b19ad17693849374
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                     <Route path="/professor/notificacoes" element={
                         <Typography sx={{ p: 3 }}>

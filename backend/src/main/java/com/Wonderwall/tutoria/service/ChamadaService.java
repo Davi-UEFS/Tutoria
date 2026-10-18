@@ -25,6 +25,7 @@ public class ChamadaService {
     private final InscricaoRepository inscricaoRepository;
     private final PapelRepository papelRepository;
     private final ParticipacaoSessaoRepository participacaoRepository;
+    private final FotoService fotoService;
 
     @Transactional
     public void realizarChamada(UUID sessaoId, UUID tutorId, RegistrarChamadaRequestDTO requestDTO) {
@@ -143,7 +144,7 @@ public class ChamadaService {
                             aluno.getId(),
                             aluno.getNome(),
                             aluno.getMatricula(),
-                            aluno.getFotoPerfilUrl(),
+                            fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600),
                             presente,
                             papelId,
                             papelNome,
