@@ -7,6 +7,7 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.TagMapper;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.TagRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
@@ -30,6 +31,12 @@ public class TagService {
     private final UserRepository userRepository;
     private final ParticipacaoSessaoRepository participacaoSessaoRepository;
     private final TagMapper tagMapper;
+    private final InscricaoRepository inscricaoRepository;
+
+    // -------------------------------------------------------------
+    // -------------------- CRUD TAGS ------------------------------
+    // -------------------------------------------------------------
+
 
     @Transactional
     public TagResponseDTO criarTag(TagRequestDTO dto, UUID tutorId){
@@ -104,6 +111,10 @@ public class TagService {
         return tagPage.map(tagMapper::toResponse);
     }
 
+    // --------------------------------------------------------
+    // ----------------- PARTICIPACAO E TAGS ------------------
+    // --------------------------------------------------------
+
     @Transactional
     public TagResponseDTO adicionarTag(UUID participacaoSessaoId, UUID tagId, UUID tutorId){
 
@@ -143,13 +154,13 @@ public class TagService {
     }
 
     @Transactional(readOnly = true)
-    public Set<TagResponseDTO> listarTagsDaParticipacao(UUID participacaoSessaoId, UUID tutorId){
+    public Set<TagResponseDTO> listarTagsDaParticipacao(UUID participacaoSessaoId, UUID usuarioId){
 
         ParticipacaoSessao participacao = participacaoSessaoRepository.findById(participacaoSessaoId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Participação não encontrada"));
 
-        validarSeETutordaSessao(participacao.getSessao(), tutorId);
+        validarPertencimentoASessao(participacao.getSessao(), usuarioId);
 
         return participacao.getTags().stream().
                 map(tagMapper::toResponse).collect(Collectors.toSet());
@@ -187,6 +198,10 @@ public class TagService {
         participacaoSessaoRepository.save(participacao);
     }
 
+    // ------------------------------------------------
+    // -------------------- UTIL ----------------------
+    // ------------------------------------------------
+
 
     private String normalizarNome(String nome) {
         return nome.trim()
@@ -198,6 +213,18 @@ public class TagService {
 
         if(!sessao.getProblema().getTurma().getProfessor().getId().equals(tutorId)){
             throw new AutorizacaoInvalidaException("O usuário não é tutor desta turma");
+        }
+    }
+
+    private void validarPertencimentoASessao(Sessao sessao, UUID usuarioAutenticadoId){
+        Turma turma = sessao.getProblema().getTurma();
+
+        boolean isTutor = turma.getProfessor().getId().equals(usuarioAutenticadoId);
+
+        boolean isAluno = inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(usuarioAutenticadoId, turma.getId());
+
+        if(!isTutor && !isAluno){
+            throw new AutorizacaoInvalidaException("O usuário não pertence à esta turma");
         }
     }
 }
