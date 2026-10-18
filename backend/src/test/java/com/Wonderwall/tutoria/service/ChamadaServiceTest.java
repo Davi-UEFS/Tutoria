@@ -232,6 +232,30 @@ public class ChamadaServiceTest {
         verifyNoInteractions(inscricaoRepository, participacaoRepository);
     }
 
+    @Test
+    void naoDevePermitirMarcarComoAusenteAlunoComNota() {
+        ParticipacaoSessao existente = new ParticipacaoSessao();
+        existente.setSessao(sessao);
+        existente.setAluno(usuario(alunoId, "Aluno", Role.ALUNO));
+        existente.setNotaTutorSessao(BigDecimal.valueOf(8.5)); // Aluno já possui nota atribuída
+
+        preparaSessao();
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId))
+                .thenReturn(true);
+        when(participacaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(existente));
+
+        ItemChamadaRequestDTO item = new ItemChamadaRequestDTO(alunoId, false, null, null);
+
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () ->
+                chamadaService.realizarChamada(sessaoId, tutorId,
+                        new RegistrarChamadaRequestDTO(sessaoId, null, null, List.of(item))));
+
+        assertEquals("Não é permitido marcar como ausente um aluno que já possui nota de avaliação",
+                exception.getMessage());
+        verify(participacaoRepository, never()).save(any());
+    }
+
     private void preparaSessao() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
     }

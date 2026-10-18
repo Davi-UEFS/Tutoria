@@ -82,6 +82,12 @@ public class ChamadaService {
                         return nova;
                     });
 
+            // Valida se o aluno já possui nota e estão tentando marcá-lo como ausente
+            if (participacao.getNotaTutorSessao() != null && !item.presente()) {
+                throw new RegraDeNegocioException("Não é permitido marcar como ausente um aluno que já" +
+                        " possui nota de avaliação");
+            }
+
             participacao.setPresente(item.presente());
             participacao.setPapel(papel);
             participacao.setObservacaoIndividual(item.observacaoIndividual());
