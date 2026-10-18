@@ -20,7 +20,6 @@ import {
   type RegistrarChamadaPayload,
 } from '../services/chamadaService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
-import type { AvaliacaoNavigationState } from '../../avaliacao/types';
 
 export const ChamadaPage: React.FC = () => {
   const navigate = useNavigate();
@@ -34,11 +33,8 @@ export const ChamadaPage: React.FC = () => {
   const [alunos, setAlunos] = useState<AlunoChamada[]>([]);
   const [papeis, setPapeis] = useState<Papel[]>([]);
   const [nomeTurma, setNomeTurma] = useState<string>('');
+  const [turmaIdSessao, setTurmaIdSessao] = useState<string>('');
   const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
-  const [sessaoContexto, setSessaoContexto] = useState<{
-    dataPlanejada: string;
-    horarioChamadaRealizada: string | null;
-  } | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [salvando, setSalvando] = useState<boolean>(false);
 
@@ -82,10 +78,7 @@ export const ChamadaPage: React.FC = () => {
         if (sessaoId) {
           const dadosChamada = await chamadaService.obterChamada(sessaoId);
           setNomeTurma(dadosChamada.nomeTurma);
-          setSessaoContexto({
-            dataPlanejada: dadosChamada.dataPlanejada,
-            horarioChamadaRealizada: dadosChamada.horarioChamadaRealizada ?? null,
-          });
+          setTurmaIdSessao(dadosChamada.turmaId);
 
           // Formatação de data da sessão
           const dataSessao = new Date(dadosChamada.dataPlanejada);
@@ -201,20 +194,15 @@ export const ChamadaPage: React.FC = () => {
 
     const salvou = await handleSalvarChamada();
     if (salvou) {
-      const estadoAvaliacao: AvaliacaoNavigationState = {
-        turmaNome: nomeTurma,
-        dataPlanejada: sessaoContexto?.dataPlanejada,
-        horarioChamadaRealizada: sessaoContexto?.horarioChamadaRealizada,
-        alunos: alunos.map((aluno) => ({
-          id: aluno.id,
-          nome: aluno.nome,
-          fotoUrl: aluno.fotoUrl,
-          presente: aluno.presente,
-          cargo: aluno.cargo === 'Nenhum' ? '' : aluno.cargo,
-          tags: aluno.tags,
-        })),
-      };
-      navigate('/avaliacao', { state: estadoAvaliacao });
+      if (turmaIdSessao) {
+        navigate(`/turmas/${turmaIdSessao}/sessoes/${sessaoId}/avaliacao`);
+      } else {
+        setSnackbar({
+          open: true,
+          message: 'Não foi possível identificar a turma para abrir a avaliação.',
+          severity: 'error',
+        });
+      }
     }
   };
 

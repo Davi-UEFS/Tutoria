@@ -21,6 +21,7 @@ import ModeloCreatePage from '../feature/modelos/pages/ModeloCreatePage.tsx';
 import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
 
 import SalaGeralPage from "../feature/turmas/pages/SalaGeralPage.tsx";
+import TurmaAlunosPage from "../feature/turmas/pages/TurmaAlunosPage.tsx";
 import { HomeTutorPage } from "../feature/turmas/pages/HomeTutorPage.tsx";
 import LayoutComponentLogado from "../shared/components/LayoutComponentLogado.tsx";
 import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
@@ -106,7 +107,9 @@ export default function App() {
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
                     <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
-                    <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/sessoes/:sessaoId/avaliacao" element={<AvaliacaoPage />} />
+                    <Route path="/turmas/:turmaId/turma/alunos/:alunoId" element={<TurmaAlunosPage />} />
+                    <Route path="/turmas/:turmaId/turma" element={<TurmaAlunosPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                     <Route path="/professor/notificacoes" element={
                         <Typography sx={{ p: 3 }}>
@@ -120,7 +123,6 @@ export default function App() {
                     } />
                     <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
                     <Route path="/turmas/:turmaId/problemas/:id" element={<VerProblemaPage />} />
-                    <Route path="/avaliacao" element={<AvaliacaoPage />} />
                 </Route>
             </Route>
 
