@@ -96,7 +96,7 @@ export default function App() {
 
                 </Route>
 
-
+ 
 
                 {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
@@ -105,7 +105,7 @@ export default function App() {
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
-                    <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
+                    <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                     <Route path="/professor/notificacoes" element={
