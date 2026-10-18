@@ -39,6 +39,8 @@ public class ChamadaServiceTest {
     private PapelRepository papelRepository;
     @Mock
     private ParticipacaoSessaoRepository participacaoRepository;
+    @Mock
+    private FotoService fotoService;
 
     @InjectMocks
     private ChamadaService chamadaService;
@@ -208,6 +210,10 @@ public class ChamadaServiceTest {
                 .thenReturn(List.of(inscricaoBruno, inscricaoAna));
         when(participacaoRepository.findBySessao_Id(sessaoId))
                 .thenReturn(List.of(participacao));
+        when(fotoService.gerarUrlAssinada("foto-Bruno", 3600))
+                .thenReturn("https://assinada/bruno");
+        when(fotoService.gerarUrlAssinada("foto-Ana", 3600))
+                .thenReturn("https://assinada/ana");
 
         ChamadaResponseDTO response = chamadaService.obterChamada(sessaoId, tutorId);
 
@@ -215,6 +221,7 @@ public class ChamadaServiceTest {
                 response.participacoes().stream().map(item -> item.nome()).toList());
         var itemBruno = response.participacoes().get(1);
         assertTrue(itemBruno.presente());
+        assertEquals("https://assinada/bruno", itemBruno.fotoPerfilUrl());
         assertEquals(papel.getId(), itemBruno.papelId());
         assertEquals("Relator", itemBruno.papelNome());
         assertEquals("Boa participação", itemBruno.observacaoIndividual());
