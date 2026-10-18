@@ -182,9 +182,15 @@ export async function buscarSessao(
     }
 }
 
-export async function listarSessoesPorTurma(turmaId: string): Promise<Pagina<Sessao>> {
+export async function listarSessoesPorTurma(
+    turmaId: string,
+    page = 0,
+    size = 20
+): Promise<Pagina<Sessao>> {
     try {
-        const response = await api.get<Pagina<Sessao>>(`/api/turmas/${turmaId}/sessoes`);
+        const response = await api.get<Pagina<Sessao>>(`/api/turmas/${turmaId}/sessoes`, {
+            params: { page, size }
+        });
         return response.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
