@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
     Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText,
-    Stack, CircularProgress, Switch, FormControlLabel, Select, MenuItem
+    Stack, CircularProgress, Switch, FormControlLabel, Select, MenuItem, Avatar, Chip, Paper
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -16,6 +16,9 @@ import {
 } from "../services/sessaoService";
 import { buscarProblemasPorTurma } from "../services/problemaService";
 import { turmaService } from "../services/turmaService";
+import { chamadaService, type ChamadaResponse } from "../../chamada/services/chamadaService";
+import { avaliacaoService, type AvaliacaoAlunoResponse } from "../../avaliacao/services/avaliacaoService";
+import type { CriterioConfigurado } from "../../turmas/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 
 const ABAS = [
@@ -41,6 +44,12 @@ export default function SessoesPage() {
     const [sessaoCriacao, setSessaoCriacao] = useState(false);
     const [sessaoEdicao, setSessaoEdicao] = useState<Sessao | null>(null);
     const [sessaoArquivamento, setSessaoArquivamento] = useState<Sessao | null>(null);
+    const [sessaoDetalhes, setSessaoDetalhes] = useState<Sessao | null>(null);
+    const [chamadaDetalhes, setChamadaDetalhes] = useState<ChamadaResponse | null>(null);
+    const [avaliacoesDetalhes, setAvaliacoesDetalhes] = useState<Record<string, AvaliacaoAlunoResponse>>({});
+    const [criteriosDetalhes, setCriteriosDetalhes] = useState<CriterioConfigurado[]>([]);
+    const [carregandoDetalhes, setCarregandoDetalhes] = useState(false);
+    const [erroDetalhes, setErroDetalhes] = useState<string | null>(null);
 
     const [data, setData] = useState("");
     const [problemaId, setProblemaId] = useState("");
@@ -78,6 +87,58 @@ export default function SessoesPage() {
     };
 
     useEffect(() => { void carregarDados(); }, [turmaId]);
+
+    useEffect(() => {
+        const sessaoId = sessaoDetalhes?.id;
+        if (!sessaoId || !turmaId) return;
+
+        let ativo = true;
+        setCarregandoDetalhes(true);
+        setErroDetalhes(null);
+        setChamadaDetalhes(null);
+        setAvaliacoesDetalhes({});
+        setCriteriosDetalhes([]);
+
+        Promise.all([
+            chamadaService.obterChamada(sessaoId),
+            avaliacaoService.buscarCriteriosDaTurma(turmaId),
+        ])
+            .then(async ([chamada, criterios]) => {
+                if (chamada.turmaId !== turmaId) {
+                    throw new Error("A sessão não pertence à turma selecionada.");
+                }
+
+                const avaliacoes = await Promise.all(
+                    chamada.participacoes
+                        .filter(participacao => participacao.presente)
+                        .map(async participacao => ({
+                            alunoId: participacao.alunoId,
+                            avaliacao: await avaliacaoService.obterAvaliacao(sessaoId, participacao.alunoId),
+                        }))
+                );
+
+                if (!ativo) return;
+                setChamadaDetalhes(chamada);
+                setCriteriosDetalhes(criterios);
+                setAvaliacoesDetalhes(Object.fromEntries(
+                    avaliacoes.map(({ alunoId, avaliacao }) => [alunoId, avaliacao])
+                ));
+            })
+            .catch(error => {
+                if (ativo) {
+                    setErroDetalhes(error instanceof Error
+                        ? error.message
+                        : "Não foi possível carregar os detalhes da sessão.");
+                }
+            })
+            .finally(() => {
+                if (ativo) setCarregandoDetalhes(false);
+            });
+
+        return () => {
+            ativo = false;
+        };
+    }, [sessaoDetalhes?.id, turmaId]);
 
     const abrirCriacao = () => {
         setSessaoEdicao(null);
@@ -152,6 +213,10 @@ export default function SessoesPage() {
         .filter(s => !filtroProblema || s.problemaId === filtroProblema)
         .sort((a, b) => a.dataPlanejada.localeCompare(b.dataPlanejada));
 
+    const formatarNota = (nota: number | null | undefined) => nota == null
+        ? "—"
+        : nota.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
     return (
         <div className="sala">
             <div className="sala__conteudo">
@@ -220,6 +285,7 @@ export default function SessoesPage() {
                                     nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
                                     onEdit={abrirEdicao}
                                     onDelete={setSessaoArquivamento}
+                                    onDetails={() => setSessaoDetalhes(sessao)}
                                 />
                             ))}
                         </Box>
@@ -240,6 +306,95 @@ export default function SessoesPage() {
                             <Button onClick={confirmarArquivamento} variant="contained" disabled={arquivando} sx={{ backgroundColor: "secondary.dark" }}>
                                 {arquivando ? "Arquivando..." : "Arquivar"}
                             </Button>
+                        </DialogActions>
+                    </Dialog>
+
+                    <Dialog
+                        open={Boolean(sessaoDetalhes)}
+                        onClose={() => setSessaoDetalhes(null)}
+                        fullWidth
+                        maxWidth="md"
+                    >
+                        <DialogTitle sx={{ fontWeight: "bold" }}>
+                            Detalhes da {sessaoDetalhes
+                                ? `Sessão ${String(sessoesOrdenadas.findIndex(s => s.id === sessaoDetalhes.id) + 1).padStart(2, "0")}`
+                                : "sessão"}
+                        </DialogTitle>
+                        <DialogContent dividers>
+                            {carregandoDetalhes ? (
+                                <Stack direction="row" justifyContent="center" alignItems="center" spacing={2} sx={{ py: 5 }}>
+                                    <CircularProgress size={26} />
+                                    <Typography>Carregando participantes e notas...</Typography>
+                                </Stack>
+                            ) : erroDetalhes ? (
+                                <Alert severity="error">{erroDetalhes}</Alert>
+                            ) : chamadaDetalhes ? (
+                                <Stack spacing={2}>
+                                    {chamadaDetalhes.participacoes.map(participacao => {
+                                        const avaliacao = avaliacoesDetalhes[participacao.alunoId];
+                                        return (
+                                            <Paper key={participacao.alunoId} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                                                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
+                                                    <Avatar src={participacao.fotoPerfilUrl ?? undefined} alt={participacao.nome}>
+                                                        {participacao.nome.charAt(0)}
+                                                    </Avatar>
+                                                    <Typography sx={{ flexGrow: 1, fontWeight: 700, color: "#0B1C30" }}>
+                                                        {participacao.nome}
+                                                    </Typography>
+                                                    <Chip
+                                                        size="small"
+                                                        label={participacao.presente ? "Presente" : "Ausente"}
+                                                        color={participacao.presente ? "success" : "default"}
+                                                    />
+                                                </Stack>
+
+                                                <Stack spacing={0.5} sx={{ mt: 1.5 }}>
+                                                    <Typography variant="body2">
+                                                        <strong>Papel:</strong> {participacao.papelNome ?? "Sem papel atribuído"}
+                                                    </Typography>
+                                                    <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
+                                                        <strong>Observações:</strong> {participacao.observacaoIndividual?.trim() || "Nenhuma observação registrada."}
+                                                    </Typography>
+                                                </Stack>
+
+                                                {participacao.presente && (
+                                                    <Box sx={{ mt: 1.5 }}>
+                                                        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>Notas</Typography>
+                                                        {avaliacao?.itens.length ? (
+                                                            <>
+                                                                <Stack spacing={0.5} sx={{ mb: 1 }}>
+                                                                    {avaliacao.itens.map(item => (
+                                                                        <Typography variant="body2" key={item.criterioModeloId}>
+                                                                            {criteriosDetalhes.find(c => c.criterioModeloId === item.criterioModeloId)?.nome ?? "Critério"}:
+                                                                            {" "}nível {item.nivelOrdem} ({item.percentual}%) — {formatarNota(item.valorCalculado)}
+                                                                        </Typography>
+                                                                    ))}
+                                                                </Stack>
+                                                                <Typography variant="body2">
+                                                                    <strong>Nota das rubricas:</strong> {formatarNota(avaliacao.notaTutorSessao)}
+                                                                </Typography>
+                                                                <Typography variant="body2">
+                                                                    <strong>Nota fixa do papel:</strong> {formatarNota(avaliacao.notaFixaPapel)}
+                                                                </Typography>
+                                                                <Typography variant="body2">
+                                                                    <strong>Nota final com papel:</strong> {formatarNota(avaliacao.notaComPapel)}
+                                                                </Typography>
+                                                            </>
+                                                        ) : (
+                                                            <Typography variant="body2" color="text.secondary">
+                                                                Avaliação ainda não registrada.
+                                                            </Typography>
+                                                        )}
+                                                    </Box>
+                                                )}
+                                            </Paper>
+                                        );
+                                    })}
+                                </Stack>
+                            ) : null}
+                        </DialogContent>
+                        <DialogActions>
+                            <Button onClick={() => setSessaoDetalhes(null)}>Fechar</Button>
                         </DialogActions>
                     </Dialog>
 

@@ -10,6 +10,8 @@ import {
   Dialog,
   DialogTitle,
   DialogContent,
+  DialogContentText,
+  DialogActions,
 } from '@mui/material';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 import SaveIcon from '@mui/icons-material/Save';
@@ -68,6 +70,8 @@ export const ChamadaPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [salvando, setSalvando] = useState<boolean>(false);
   const [criando, setCriando] = useState<boolean>(false);
+  const [finalizando, setFinalizando] = useState<boolean>(false);
+  const [confirmarFinalizacao, setConfirmarFinalizacao] = useState<boolean>(false);
   const [sessaoCriacao, setSessaoCriacao] = useState<boolean>(false);
   const [fazAutoavaliacao, setFazAutoavaliacao] = useState<boolean>(false);
   const [fazAvaliacaoPar, setFazAvaliacaoPar] = useState<boolean>(false);
@@ -362,6 +366,39 @@ export const ChamadaPage: React.FC = () => {
     }
   };
 
+  const handleFinalizarSessao = async () => {
+    if (!sessao || !turmaId) {
+      setSnackbar({
+        open: true,
+        message: 'Não foi possível identificar a sessão ou a turma.',
+        severity: 'error',
+      });
+      return;
+    }
+
+    setFinalizando(true);
+    try {
+      await atualizarSessao({
+        sessao: sessao.id,
+        problema: sessao.problemaId,
+        dataPlanejada: sessao.dataPlanejada,
+        status: 'CONCLUIDA',
+        autoavaliacao: sessao.autoavaliacao,
+        avaliacaoPares: sessao.avaliacaoPares,
+      });
+      setConfirmarFinalizacao(false);
+      navigate(`/turmas/${turmaId}/sessoes`);
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: error instanceof Error ? error.message : 'Não foi possível finalizar a sessão.',
+        severity: 'error',
+      });
+    } finally {
+      setFinalizando(false);
+    }
+  };
+
   // Navega para avaliação salvando a chamada previamente
   const handleIniciarAvaliacao = async () => {
     if (!sessaoId) {
@@ -508,6 +545,26 @@ export const ChamadaPage: React.FC = () => {
                     Nenhum aluno encontrado para a chamada desta sessão.
                   </Alert>
                 )}
+
+                {sessao?.status === 'EM_ANDAMENTO' && (
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    onClick={() => setConfirmarFinalizacao(true)}
+                    disabled={salvando || finalizando}
+                    sx={{
+                      mt: 3,
+                      backgroundColor: '#D32F2F',
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      borderRadius: 2.5,
+                      py: 1.2,
+                      '&:hover': { backgroundColor: '#B71C1C' },
+                    }}
+                  >
+                    Finalizar sessão
+                  </Button>
+                )}
               </>
             ) : (
               /* Estado Sem Sessão Em Andamento */
@@ -578,6 +635,33 @@ export const ChamadaPage: React.FC = () => {
               </Button>
             </Stack>
           </DialogContent>
+        </Dialog>
+
+        <Dialog
+          open={confirmarFinalizacao}
+          onClose={() => !finalizando && setConfirmarFinalizacao(false)}
+          fullWidth
+          maxWidth="xs"
+        >
+          <DialogTitle sx={{ fontWeight: 'bold' }}>Finalizar sessão</DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              Deseja finalizar esta sessão? Ela será salva como concluída e aparecerá na aba Sessões.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setConfirmarFinalizacao(false)} disabled={finalizando}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleFinalizarSessao}
+              variant="contained"
+              disabled={finalizando}
+              sx={{ backgroundColor: '#D32F2F', '&:hover': { backgroundColor: '#B71C1C' } }}
+            >
+              {finalizando ? 'Finalizando...' : 'Confirmar'}
+            </Button>
+          </DialogActions>
         </Dialog>
 
         {/* Snackbar de Notificações */}
