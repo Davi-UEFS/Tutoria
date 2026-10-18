@@ -54,7 +54,7 @@ export const ChamadaPage: React.FC = () => {
   const [alunos, setAlunos] = useState<AlunoChamada[]>([]);
   const [papeis, setPapeis] = useState<Papel[]>([]);
   const [nomeTurma, setNomeTurma] = useState<string>('');
-  const [turmaIdSessao] = useState<string>('');
+  const [turmaIdSessao, setTurmaIdSessao] = useState<string>(turmaId || '');
   const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
 
   // Estados de Sessão (lógica do VerSessaoPage)
@@ -109,6 +109,7 @@ export const ChamadaPage: React.FC = () => {
     async (idSessao: string, listaPapeis: Papel[]) => {
       try {
         const dadosChamada = await chamadaService.obterChamada(idSessao);
+        setTurmaIdSessao(dadosChamada.turmaId || turmaId || '');
         setNomeTurma(dadosChamada.nomeTurma);
         setSessaoContexto({
           dataPlanejada: dadosChamada.dataPlanejada,
@@ -155,7 +156,7 @@ export const ChamadaPage: React.FC = () => {
         });
       }
     },
-    []
+    [turmaId]
   );
 
   // Carrega e orquestra as sessões da turma (lógica do VerSessaoPage)
@@ -374,8 +375,9 @@ export const ChamadaPage: React.FC = () => {
 
     const salvou = await handleSalvarChamada();
     if (salvou) {
-      if (turmaIdSessao) {
-        navigate(`/turmas/${turmaIdSessao}/sessoes/${sessaoId}/avaliacao`);
+      const idTurma = turmaIdSessao || turmaId;
+      if (idTurma) {
+        navigate(`/turmas/${idTurma}/sessoes/${sessaoId}/avaliacao`);
       } else {
         setSnackbar({
           open: true,
