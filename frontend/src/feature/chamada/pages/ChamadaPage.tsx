@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box,
-  Container,
   Typography,
   Button,
   CircularProgress,
@@ -17,11 +16,9 @@ import SaveIcon from '@mui/icons-material/Save';
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { SessaoTabs } from '../components/SessaoTabs';
 import { AlunoChamadaCard, type AlunoChamada } from '../components/AlunoChamadaCard';
 import { SwitchComponent } from '../../../shared/components/SwitchComponent';
 import { ProblemaDropdown } from '../../sessoes/components/ProblemaDropdown';
-import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
 import {
   chamadaService,
@@ -40,7 +37,6 @@ import {
   type Problema,
 } from '../../problemas/services/problemasService';
 import { turmaService } from '../../turmas/services/turmaService';
-import type { AvaliacaoNavigationState } from '../../avaliacao/types';
 
 import { NavLink } from 'react-router-dom';
 import '../../turmas/pages/SalaGeralPage.css';
@@ -55,10 +51,10 @@ export const ChamadaPage: React.FC = () => {
     paramSessaoId || searchParams.get('sessaoId') || ''
   );
 
-  const [tabValue, setTabValue] = useState(2);
   const [alunos, setAlunos] = useState<AlunoChamada[]>([]);
   const [papeis, setPapeis] = useState<Papel[]>([]);
   const [nomeTurma, setNomeTurma] = useState<string>('');
+  const [turmaIdSessao] = useState<string>('');
   const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
 
   // Estados de Sessão (lógica do VerSessaoPage)
@@ -76,7 +72,7 @@ export const ChamadaPage: React.FC = () => {
   const [fazAutoavaliacao, setFazAutoavaliacao] = useState<boolean>(false);
   const [fazAvaliacaoPar, setFazAvaliacaoPar] = useState<boolean>(false);
 
-  const [sessaoContexto, setSessaoContexto] = useState<{
+  const [, setSessaoContexto] = useState<{
     dataPlanejada: string;
     horarioChamadaRealizada: string | null;
   } | null>(null);
@@ -378,20 +374,15 @@ export const ChamadaPage: React.FC = () => {
 
     const salvou = await handleSalvarChamada();
     if (salvou) {
-      const estadoAvaliacao: AvaliacaoNavigationState = {
-        turmaNome: nomeTurma,
-        dataPlanejada: sessaoContexto?.dataPlanejada,
-        horarioChamadaRealizada: sessaoContexto?.horarioChamadaRealizada,
-        alunos: alunos.map((aluno) => ({
-          id: aluno.id,
-          nome: aluno.nome,
-          fotoUrl: aluno.fotoUrl,
-          presente: aluno.presente,
-          cargo: aluno.cargo === 'Nenhum' ? '' : aluno.cargo,
-          tags: aluno.tags,
-        })),
-      };
-      navigate('/avaliacao', { state: estadoAvaliacao });
+      if (turmaIdSessao) {
+        navigate(`/turmas/${turmaIdSessao}/sessoes/${sessaoId}/avaliacao`);
+      } else {
+        setSnackbar({
+          open: true,
+          message: 'Não foi possível identificar a turma para abrir a avaliação.',
+          severity: 'error',
+        });
+      }
     }
   };
 

@@ -27,6 +27,7 @@ export interface AlunoTurmaDTO {
   id: string;
   nome: string;
   fotoPerfilUrl: string;
+  matricula: string | null;
 }
 
 export class TurmaApiError extends Error {
