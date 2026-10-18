@@ -28,6 +28,7 @@ import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
 import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
 import { ChamadaPage } from "../feature/chamada/pages/ChamadaPage.tsx";
+import AvaliacaoPage from "../feature/avaliacao/pages/AvaliacaoPage.tsx";
 
 import SalaGeralAluno from "../feature/alunos/pages/salaGeralAluno.tsx"
 import SalaProblemasAluno from "../feature/alunos/pages/problemasPageAluno.tsx"
@@ -119,6 +120,7 @@ export default function App() {
                     } />
                     <Route path="/turmas/:turmaId/problemas" element={<ProblemasPage />} />
                     <Route path="/turmas/:turmaId/problemas/:id" element={<VerProblemaPage />} />
+                    <Route path="/avaliacao" element={<AvaliacaoPage />} />
                 </Route>
             </Route>
 
