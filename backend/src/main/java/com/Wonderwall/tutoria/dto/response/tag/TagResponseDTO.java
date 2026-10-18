@@ -1,4 +1,9 @@
 package com.Wonderwall.tutoria.dto.response.tag;
 
-public record TagResponseDTO() {
+import java.util.UUID;
+
+public record   TagResponseDTO(
+        UUID id,
+        String nome
+) {
 }

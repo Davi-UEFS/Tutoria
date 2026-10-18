@@ -7,6 +7,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -50,4 +52,18 @@ public class ParticipacaoSessao {
     
     @Column(name = "observacao_individual", columnDefinition = "TEXT")
     private String observacaoIndividual;
+
+    @ManyToMany
+    @JoinTable(
+            name = "participacao_sessao_tag",
+            joinColumns = @JoinColumn(name = "participacao_sessao_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"),
+            uniqueConstraints = {
+                    @UniqueConstraint(
+                            name = "uk_participacao_sessao_tag",
+                            columnNames = {"participacao_sessao_id", "tag_id"}
+                    )
+            }
+    )
+    private Set<Tag> tags = new HashSet<>();
 }
