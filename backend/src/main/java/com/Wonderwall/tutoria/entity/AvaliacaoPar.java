@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -50,13 +50,13 @@ public class AvaliacaoPar {
     private String justificativaTutor;
 
     @Column(name = "data_submissao", nullable = false, updatable = false)
-    @Setter private Instant dataSubmissao;
+    @Setter private LocalDateTime dataSubmissao;
 
     @Column(name = "data_atualizacao")
-    @Setter private Instant dataAtualizacao;
+    @Setter private LocalDateTime dataAtualizacao;
 
     @Column(name = "data_retificacao")
-    private Instant dataRetificacao;
+    private LocalDateTime dataRetificacao;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -71,7 +71,7 @@ public class AvaliacaoPar {
         return notaRetificada != null ? notaRetificada : nota;
     }
 
-    public void retificar(BigDecimal novaNota, String justificativa, Instant agora) {
+    public void retificar(BigDecimal novaNota, String justificativa, LocalDateTime agora) {
         if (!isAutoavaliacao())
             throw new RegraDeNegocioException("Só autoavaliações podem ser retificadas");
         if (status != StatusAvaliacao.SUBMETIDA)    // Depois penso se vou deixar editar uma retificação
@@ -82,11 +82,4 @@ public class AvaliacaoPar {
         this.status = StatusAvaliacao.RETIFICADA;
     }
 
-    public void acatar() {
-        if (!isAutoavaliacao())
-            throw new RegraDeNegocioException("Só autoavaliações podem ser acatadas");
-        if (status != StatusAvaliacao.SUBMETIDA)
-            throw new RegraDeNegocioException("O tutor já decidiu sobre esta avaliação");
-        this.status = StatusAvaliacao.ACATADA;
-    }
 }
