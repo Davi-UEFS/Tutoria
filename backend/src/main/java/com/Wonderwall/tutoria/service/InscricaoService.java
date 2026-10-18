@@ -218,7 +218,8 @@ public class InscricaoService {
         return alunos.map(aluno -> new AlunoTurmaDTO(
                 aluno.getId(),
                 aluno.getNome(),
-                fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600)
+                fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600),
+                aluno.getMatricula()
         ));
     }
 
