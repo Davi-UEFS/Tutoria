@@ -38,4 +38,63 @@ describe('CriarTurmaPage (Integração)', () => {
 
     expect(campoCargaHoraria).toHaveValue(null);
   });
+it('carrega os dados existentes e envia as alterações da turma', async () => {
+  let bodyEnviado: unknown;
+  server.use(
+    http.get(`${API_BASE}/api/turmas/123`, () =>
+      HttpResponse.json({
+        id: '123',
+        nome: 'Turma atual',
+        nomeDisciplina: 'Engenharia de Software',
+        dataInicioPeriodo: '2026-01-10',
+        dataFimPeriodo: '2026-06-20',
+        cargaHoraria: 80,
+        pesoTutor: 0.5,
+        pesoAutovaliacao: 0.3,
+        pesoAvaliacaoPares: 0.2,
+        autoavaliacao: false,
+        avaliacaoPares: true,
+        ativa: true,
+      })
+    ),
+    http.get(`${API_BASE}/api/turmas/123/configuracao-avaliacao`, () =>
+      HttpResponse.json([])
+    ),
+    http.put(`${API_BASE}/api/turmas/123`, async ({ request }) => {
+      bodyEnviado = await request.json();
+      return HttpResponse.json({ id: '123' });
+    })
+  );
+
+  const user = userEvent.setup();
+  renderEdicao();
+
+  expect(await screen.findByDisplayValue('Turma atual')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('Engenharia de Software')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('80')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('2026-01-10')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('50')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('30')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('20')).toBeInTheDocument();
+  expect(screen.queryByText('Problemas trabalhados')).not.toBeInTheDocument();
+
+  await user.clear(screen.getByPlaceholderText('EX: Turma 2026.1 - Algoritmos I'));
+  await user.type(screen.getByPlaceholderText('EX: Turma 2026.1 - Algoritmos I'), 'Turma atualizada');
+  await user.click(screen.getByRole('button', { name: /salvar alterações/i }));
+
+  expect(await screen.findByTestId('pagina-sala')).toBeInTheDocument();
+  expect(bodyEnviado).toMatchObject({
+    nome: 'Turma atualizada',
+    nomeDisciplina: 'Engenharia de Software',
+    dataInicioPeriodo: '2026-01-10',
+    dataFimPeriodo: '2026-06-20',
+    cargaHoraria: 80,
+    pesoTutor: 50,
+    pesoAutovaliacao: 30,
+    pesoAvaliacaoPares: 20,
+    autoavaliacao: false,
+    avaliacaoPares: true,
+    ativa: true,
+  });
+});
 });
