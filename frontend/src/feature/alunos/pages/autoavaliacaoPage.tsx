@@ -1,4 +1,4 @@
-import /*React,*/ { useState } from 'react';
+import /*React,*/ { useState, useEffect } from 'react';
 import {
     Box,
     Typography,
@@ -7,12 +7,18 @@ import {
     Avatar,
     Stack,
     //Alert,
-    IconButton
+    IconButton,
+    CircularProgress
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import MenuIcon from '@mui/icons-material/Menu';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import { NavLink, useNavigate, useParams } from 'react-router-dom';
+import { type Problema, type Sessao } from '../../problemas/services/sessaoService';
+import { buscarProblemaPorId } from '../../sessoes/services/problemaService';
+import { buscarSessao } from '../../sessoes/services/sessaoService';
+import { buscarTurma } from '../../turmas/services/salaGeralService';
+import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
 
 interface IntegrationUser {
     id: string;
@@ -23,11 +29,51 @@ interface IntegrationUser {
     nota: number;
 }
 
+// a427cce8-6458-41dd-9bc5-313df064d231
+// 828692f9-4f58-498c-a39e-fa7874279d4b
+
+const ABAS = [
+    { rotulo: 'Geral', caminho: '' },
+    { rotulo: 'Problemas', caminho: '/problemas' },
+    { rotulo: 'Sessões', caminho: '/sessoes' },
+    { rotulo: 'Turma', caminho: '/integrantes' },
+];
+
 export default function AutoavaliacaoPage() {
-    // Dados simulados da página
-    const [turmaNome] = useState('EXA 613 - Turma 01');
-    const [sessaoNome] = useState('Sessão 2');
-    const [dataHora] = useState('10/09/2026 • 13:45');
+    // Recebendo turmaId da URL
+    const { turmaId, sessaoId } = useParams<{ turmaId: string, sessaoId: string }>();
+    const navigate = useNavigate();
+    const base = `/aluno/turmas/${turmaId}`;
+
+    const [nomeTurma, setNomeTurma] = useState<string>('');
+    const [problema, setProblema] = useState<Problema | null>(null);
+    const [loading, setLoading] = useState<boolean>(true);
+    const [sessao, setSessao] = useState<Sessao>();
+
+    useEffect(() => {
+        if (turmaId && sessaoId) {
+            const carregarDados = async () => {
+                try {
+                    const [turmaData, sessaoData] = await Promise.all([
+                        buscarTurma(turmaId),
+                        buscarSessao(sessaoId)
+                    ]);
+
+                    setSessao(sessaoData);
+                    setNomeTurma(turmaData.nome);
+
+                    const problemaData = await buscarProblemaPorId(sessaoData.problemaId);
+                    setProblema(problemaData);
+                } catch (erro) {
+                    console.error("Erro ao buscar detalhes", erro);
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            carregarDados();
+        }
+    }, [turmaId, sessaoId]);
 
     // Estado para o usuário logado (Autoavaliação)
     const [selfUser, setSelfUser] = useState<IntegrationUser>({
@@ -72,298 +118,318 @@ export default function AutoavaliacaoPage() {
         console.log('Dados enviados:', dadosEnviados);
     };
 
+    if (loading) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
+                            Carregando dados do problema...
+                        </Typography>
+                        <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                    </Box>
+                </div>
+            </div>
+        );
+    }
+
+    if (!sessao) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                        Sessão não encontrada ou ocorreu um erro na requisição.
+                    </Typography>
+                    <Stack sx={{ alignItems: "center" }}>
+                        <Button
+                            variant="outlined"
+                            startIcon={<ArrowBackIcon />}
+                            onClick={() => navigate(-1)}
+                            sx={{ textTransform: "none", color: "text.secondary", borderColor: "text.secondary" }}
+                        >
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <Box
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                padding: '10px',
-                gap: '8px',
-                width: '100%',
-                maxWidth: '360px',
-                margin: '0 auto',
-                backgroundColor: '#FFFFFF',
-                borderRadius: '15px',
-                boxSizing: 'border-box',
-            }}
-        >
-            {/* Header */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    width: '100%',
-                    height: '35px',
-                }}
-            >
+        <div className="sala">
+            <div className="sala__conteudo">
+                {/* Header EXATAMENTE igual ao de SalaGeralPage */}
+                <div className="titulo-linha">
+                    <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
+                    <nav className="abas" aria-label="Seções da turma">
+                        {ABAS.map((aba) => (
+                            <NavLink
+                                key={aba.rotulo}
+                                to={`${base}${aba.caminho}`}
+                                end
+                                className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
+                            >
+                                {aba.rotulo}
+                            </NavLink>
+                        ))}
+                    </nav>
+                </div>
+
+                {/* Back Button */}
                 <Box
-                    component="img"
-                    src="/vertical_logo.png"
-                    alt="Logo"
-                    sx={{ width: '131.12px', height: '28px', objectFit: 'contain' }}
-                />
-                <IconButton edge="end" aria-label="menu" sx={{ color: '#056AB5' }}>
-                    <MenuIcon />
-                </IconButton>
-            </Box>
-
-            {/* Back Button */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    padding: '5px 0px',
-                    width: '100%',
-                }}
-            >
-                <IconButton size="small" sx={{ color: '#046BB5', p: 0 }}>
-                    <ArrowBackIcon fontSize="small" />
-                </IconButton>
-            </Box>
-
-            {/* Section - NavigationTitle */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    padding: '8px 20px',
-                    gap: '8px',
-                    width: '100%',
-                }}
-            >
-                <Box sx={{ textAlign: 'center' }}>
-                    <Typography
-                        sx={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '20px',
-                            lineHeight: '28px',
-                            color: '#0F172A',
-                            letterSpacing: '-0.5px',
-                        }}
-                    >
-                        {sessaoNome}
-                    </Typography>
-                    <Typography
-                        sx={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 600,
-                            fontSize: '12px',
-                            lineHeight: '16px',
-                            color: '#0066B3',
-                        }}
-                    >
-                        {turmaNome}
-                    </Typography>
-                </Box>
-
-                <Stack direction="row" alignItems="center" gap={0.5}>
-                    <AccessTimeIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
-                    <Typography
-                        sx={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 500,
-                            fontSize: '12px',
-                            lineHeight: '16px',
-                            color: '#64748B',
-                        }}
-                    >
-                        {dataHora}
-                    </Typography>
-                </Stack>
-            </Box>
-
-            {/* IntroAndNotice */}
-            <Stack spacing={1.5} sx={{ width: '100%', px: 1 }}>
-                <Typography
                     sx={{
-                        fontFamily: "'Inter', sans-serif",
-                        fontWeight: 400,
-                        fontSize: '12px',
-                        lineHeight: '23px',
-                        color: '#475569',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-start',
+                        padding: '5px 0px',
+                        width: '100%',
                     }}
                 >
-                    Avalie a sua participação e o desempenho individual de cada colega da turma.
-                </Typography>
+                    <IconButton size="small" sx={{ color: '#046BB5', p: 0 }}>
+                        <ArrowBackIcon fontSize="small" />
+                    </IconButton>
+                </Box>
 
-                {/* Alerta de bloqueio */}
+                {/* Section - NavigationTitle */}
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        padding: '8px 20px',
+                        gap: '8px',
+                        width: '100%',
+                    }}
+                >
+                    <Box sx={{ textAlign: 'center' }}>
+                        <Typography
+                            sx={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 700,
+                                fontSize: '20px',
+                                lineHeight: '28px',
+                                color: '#0F172A',
+                                letterSpacing: '-0.5px',
+                            }}
+                        >
+                            {"Nome-sessão"} {/** TODO: AQUI COLOCAR O NOME DA SESSÂO  */}
+                        </Typography>
+                        <Typography
+                            sx={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 600,
+                                fontSize: '12px',
+                                lineHeight: '16px',
+                                color: '#0066B3',
+                            }}
+                        >
+                            {nomeTurma}
+                        </Typography>
+                    </Box>
+
+                    <Stack direction="row" alignItems="center" gap={0.5}>
+                        <AccessTimeIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
+                        <Typography
+                            sx={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 500,
+                                fontSize: '12px',
+                                lineHeight: '16px',
+                                color: '#64748B',
+                            }}
+                        >
+                            {sessao?.dataPlanejada}
+                        </Typography>
+                    </Stack>
+                </Box>
+
+                {/* IntroAndNotice */}
+                <Stack spacing={1.5} sx={{ width: '100%', px: 1 }}>
+                    <Typography
+                        sx={{
+                            fontFamily: "'Inter', sans-serif",
+                            fontWeight: 400,
+                            fontSize: '12px',
+                            lineHeight: '23px',
+                            color: '#475569',
+                        }}
+                    >
+                        Avalie a sua participação e o desempenho individual de cada colega da turma.
+                    </Typography>
+
+                    {/* Alerta de bloqueio */}
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            padding: '5px 10px',
+                            gap: '8px',
+                            backgroundColor: 'rgba(255, 251, 235, 0.9)',
+                            border: '1px solid rgba(253, 230, 138, 0.7)',
+                            borderRadius: '12px',
+                        }}
+                    >
+                        <WarningAmberIcon sx={{ color: '#D97706', fontSize: 20 }} />
+                        <Typography
+                            sx={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 700,
+                                fontSize: '10px',
+                                lineHeight: '16px',
+                                color: '#78350F',
+                            }}
+                        >
+                            Atente-se ao prazo para enviar a avaliação
+                        </Typography>
+                    </Box>
+                </Stack>
+
+                {/* Section 1 - Title */}
                 <Box
                     sx={{
                         display: 'flex',
                         flexDirection: 'row',
                         alignItems: 'center',
-                        padding: '5px 10px',
-                        gap: '8px',
-                        backgroundColor: 'rgba(255, 251, 235, 0.9)',
-                        border: '1px solid rgba(253, 230, 138, 0.7)',
-                        borderRadius: '12px',
+                        gap: '10px',
+                        width: '100%',
+                        mt: 1,
                     }}
                 >
-                    <WarningAmberIcon sx={{ color: '#D97706', fontSize: 20 }} />
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '32px',
+                            height: '32px',
+                            backgroundColor: '#F0F9FF',
+                            border: '1px solid #E0F2FE',
+                            borderRadius: '12px',
+                        }}
+                    >
+                        <Typography
+                            sx={{
+                                fontFamily: "'Poppins', sans-serif",
+                                fontWeight: 800,
+                                fontSize: '12px',
+                                color: '#0263B3',
+                                letterSpacing: '-0.6px',
+                            }}
+                        >
+                            01
+                        </Typography>
+                    </Box>
                     <Typography
                         sx={{
-                            fontFamily: "'Inter', sans-serif",
+                            fontFamily: "'Poppins', sans-serif",
                             fontWeight: 700,
-                            fontSize: '10px',
-                            lineHeight: '16px',
-                            color: '#78350F',
+                            fontSize: '11px',
+                            color: '#000000',
                         }}
                     >
-                        Atente-se ao prazo para enviar a avaliação
+                        Sua autoavaliação
                     </Typography>
                 </Box>
-            </Stack>
 
-            {/* Section 1 - Title */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: '10px',
-                    width: '100%',
-                    mt: 1,
-                }}
-            >
+                {/* Self Rate Card */}
+                <CardAvaliacao
+                    usuario={selfUser}
+                    onNotaChange={handleSelfNotaChange}
+                />
+
+                {/* Section 2 - Title */}
                 <Box
                     sx={{
                         display: 'flex',
+                        flexDirection: 'row',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '32px',
-                        height: '32px',
-                        backgroundColor: '#F0F9FF',
-                        border: '1px solid #E0F2FE',
-                        borderRadius: '12px',
+                        gap: '10px',
+                        width: '100%',
+                        mt: 1,
                     }}
                 >
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '32px',
+                            height: '32px',
+                            backgroundColor: '#F0F9FF',
+                            border: '1px solid #E0F2FE',
+                            borderRadius: '12px',
+                        }}
+                    >
+                        <Typography
+                            sx={{
+                                fontFamily: "'Poppins', sans-serif",
+                                fontWeight: 800,
+                                fontSize: '12px',
+                                color: '#0263B3',
+                                letterSpacing: '-0.6px',
+                            }}
+                        >
+                            02
+                        </Typography>
+                    </Box>
                     <Typography
                         sx={{
                             fontFamily: "'Poppins', sans-serif",
-                            fontWeight: 800,
-                            fontSize: '12px',
-                            color: '#0263B3',
-                            letterSpacing: '-0.6px',
+                            fontWeight: 700,
+                            fontSize: '11px',
+                            color: '#000000',
                         }}
                     >
-                        01
+                        Avaliação de Pares
                     </Typography>
                 </Box>
-                <Typography
+
+                {/* Rollable Pairs Section */}
+                <Stack
+                    spacing={1}
                     sx={{
-                        fontFamily: "'Poppins', sans-serif",
-                        fontWeight: 700,
-                        fontSize: '11px',
-                        color: '#000000',
+                        width: '100%',
+                        maxHeight: '326px',
+                        overflowY: 'auto',
+                        boxShadow: 'inset 0px -2px 0px rgba(0, 0, 0, 0.25)',
+                        pb: 1,
                     }}
                 >
-                    Sua autoavaliação
-                </Typography>
-            </Box>
+                    {peers.map((peer) => (
+                        <CardAvaliacao
+                            key={peer.id}
+                            usuario={peer}
+                            onNotaChange={(_, val) => handlePeerNotaChange(peer.id, val as number)}
+                        />
+                    ))}
+                </Stack>
 
-            {/* Self Rate Card */}
-            <CardAvaliacao
-                usuario={selfUser}
-                onNotaChange={handleSelfNotaChange}
-            />
-
-            {/* Section 2 - Title */}
-            <Box
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: '10px',
-                    width: '100%',
-                    mt: 1,
-                }}
-            >
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        width: '32px',
-                        height: '32px',
-                        backgroundColor: '#F0F9FF',
-                        border: '1px solid #E0F2FE',
-                        borderRadius: '12px',
-                    }}
-                >
-                    <Typography
+                {/* Footer / Submit Button */}
+                <Box sx={{ width: '100%', mt: 1 }}>
+                    <Button
+                        fullWidth
+                        variant="contained"
+                        onClick={handleSubmit}
                         sx={{
+                            height: '40px',
+                            backgroundColor: '#056AB5',
+                            borderRadius: '15px',
+                            textTransform: 'none',
                             fontFamily: "'Poppins', sans-serif",
-                            fontWeight: 800,
-                            fontSize: '12px',
-                            color: '#0263B3',
-                            letterSpacing: '-0.6px',
+                            fontWeight: 700,
+                            fontSize: '16px',
+                            '&:hover': {
+                                backgroundColor: '#04528d',
+                            },
                         }}
                     >
-                        02
-                    </Typography>
+                        Enviar
+                    </Button>
                 </Box>
-                <Typography
-                    sx={{
-                        fontFamily: "'Poppins', sans-serif",
-                        fontWeight: 700,
-                        fontSize: '11px',
-                        color: '#000000',
-                    }}
-                >
-                    Avaliação de Pares
-                </Typography>
-            </Box>
-
-            {/* Rollable Pairs Section */}
-            <Stack
-                spacing={1}
-                sx={{
-                    width: '100%',
-                    maxHeight: '326px',
-                    overflowY: 'auto',
-                    boxShadow: 'inset 0px -2px 0px rgba(0, 0, 0, 0.25)',
-                    pb: 1,
-                }}
-            >
-                {peers.map((peer) => (
-                    <CardAvaliacao
-                        key={peer.id}
-                        usuario={peer}
-                        onNotaChange={(_, val) => handlePeerNotaChange(peer.id, val as number)}
-                    />
-                ))}
-            </Stack>
-
-            {/* Footer / Submit Button */}
-            <Box sx={{ width: '100%', mt: 1 }}>
-                <Button
-                    fullWidth
-                    variant="contained"
-                    onClick={handleSubmit}
-                    sx={{
-                        height: '40px',
-                        backgroundColor: '#056AB5',
-                        borderRadius: '15px',
-                        textTransform: 'none',
-                        fontFamily: "'Poppins', sans-serif",
-                        fontWeight: 700,
-                        fontSize: '16px',
-                        '&:hover': {
-                            backgroundColor: '#04528d',
-                        },
-                    }}
-                >
-                    Enviar
-                </Button>
-            </Box>
-        </Box>
+            </div>
+        </div>
     );
 }
 
