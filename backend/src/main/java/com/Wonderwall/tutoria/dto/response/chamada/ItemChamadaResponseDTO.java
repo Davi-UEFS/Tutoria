@@ -3,12 +3,13 @@ package com.Wonderwall.tutoria.dto.response.chamada;
 import java.util.UUID;
 
 public record ItemChamadaResponseDTO(
-        UUID alunoId,
-        String nome,
-        String matricula,
-        String fotoPerfilUrl,
-        boolean presente,
-        UUID papelId,
-        String papelNome,
-        String observacaoIndividual
-) {}
+                UUID alunoId,
+                UUID participacaoId,
+                String nome,
+                String matricula,
+                String fotoPerfilUrl,
+                boolean presente,
+                UUID papelId,
+                String papelNome,
+                String observacaoIndividual) {
+}
