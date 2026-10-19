@@ -7,7 +7,7 @@ import {
     Avatar,
     Stack,
     //Alert,
-    IconButton,
+    //IconButton,
     CircularProgress
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -64,6 +64,9 @@ export default function AutoavaliacaoPage() {
 
                     const problemaData = await buscarProblemaPorId(sessaoData.problemaId);
                     setProblema(problemaData);
+                    if(problema){
+                        // Do nothing
+                    }
                 } catch (erro) {
                     console.error("Erro ao buscar detalhes", erro);
                 } finally {
@@ -167,7 +170,7 @@ export default function AutoavaliacaoPage() {
                                 key={aba.rotulo}
                                 to={`${base}${aba.caminho}`}
                                 end
-                                className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
+                                className={aba.caminho === '/sessoes' ? 'aba aba--ativa' : 'aba'}
                             >
                                 {aba.rotulo}
                             </NavLink>
@@ -176,19 +179,31 @@ export default function AutoavaliacaoPage() {
                 </div>
 
                 {/* Back Button */}
-                <Box
+                <Stack
+                    direction="row"
                     sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'flex-start',
-                        padding: '5px 0px',
-                        width: '100%',
+                        maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "center"
                     }}
                 >
-                    <IconButton size="small" sx={{ color: '#046BB5', p: 0 }}>
-                        <ArrowBackIcon fontSize="small" />
-                    </IconButton>
-                </Box>
+                    <Button
+                        startIcon={<ArrowBackIcon />}
+                        onClick={() => navigate(`${base}/sessoes`)}
+                        sx={{ textTransform: "none", color: "text.primary" }}
+                    >
+                        <Typography
+                            sx={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontWeight: 600,
+                                lineHeight: '16px',
+                                fontSize: '14px',
+                                color: '#0066B3',
+                            }}>
+                            Voltar
+                        </Typography>
+
+                    </Button>
+
+                </Stack>
 
                 {/* Section - NavigationTitle */}
                 <Box
