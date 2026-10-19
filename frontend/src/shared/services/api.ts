@@ -25,9 +25,14 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const requestUrl = error.config?.url;
-    const isLoginRequest = requestUrl?.includes("/auth/login");
 
-    if (status === 401 && !isLoginRequest) {
+    // Endpoints que NÃO devem redirecionar para login
+    const isPublicOrAuthRequest =
+      requestUrl?.includes("/auth/login") ||
+      requestUrl?.includes("/usuarios/alunos") || //Cadastro
+      requestUrl?.includes("/recuperacao-senha");
+
+    if (status === 401 && !isPublicOrAuthRequest) {
       clearAuthSession();
 
       if (window.location.pathname !== "/login") {
