@@ -90,6 +90,7 @@ public class ChamadaService {
             }
 
             participacao.setPresente(item.presente());
+            participacao.setFaltaJustificada(!item.presente() && item.faltaJustificada());
             participacao.setPapel(papel);
             participacao.setObservacaoIndividual(item.observacaoIndividual());
 
@@ -146,6 +147,7 @@ public class ChamadaService {
                             aluno.getMatricula(),
                             fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600),
                             presente,
+                            participacao != null && participacao.isFaltaJustificada(),
                             papelId,
                             papelNome,
                             observacao

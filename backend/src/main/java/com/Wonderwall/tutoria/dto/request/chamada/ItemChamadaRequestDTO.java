@@ -11,6 +11,8 @@ public record ItemChamadaRequestDTO(
 
         boolean presente,
 
+        boolean faltaJustificada,
+
         // É nulo se o aluno não exercer nenhum papel especial                                                                                             
         UUID papelId,
 
