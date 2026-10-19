@@ -1,0 +1,271 @@
+import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
+import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
+import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
+import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import {
+  Alert,
+  Box,
+  Card,
+  CardContent,
+  LinearProgress,
+  Stack,
+  Typography,
+} from '@mui/material';
+import type { MetricasSala } from '../types/salaGeral';
+
+interface SalaGeralIndicadoresProps {
+  metricas: MetricasSala;
+}
+
+function formatarNumero(valor: number, casas = 1): string {
+  return valor.toLocaleString('pt-BR', {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
+}
+
+function formatarNota(valor: number): string {
+  return formatarNumero(valor, 2);
+}
+
+function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
+  const pontos = metricas.evolucao.pontos;
+  const largura = 640;
+  const topo = 18;
+  const base = 148;
+  const esquerda = 42;
+  const direita = largura - 20;
+  const coordenadas = pontos.map((ponto, indice) => ({
+    ...ponto,
+    x: pontos.length === 1
+      ? (esquerda + direita) / 2
+      : esquerda + (indice / (pontos.length - 1)) * (direita - esquerda),
+    y: topo + ((10 - ponto.nota) / 10) * (base - topo),
+  }));
+
+  return (
+    <Card className="indicador-card indicador-card--evolucao" variant="outlined">
+      <CardContent>
+        <div className="indicador-card__cabecalho">
+          <div>
+            <Typography component="h2" className="indicador-card__titulo">
+              <span className="indicador-card__ponto" />
+              Evolução por problema
+            </Typography>
+            <Typography className="indicador-card__subtitulo">
+              Nota final média por problema · escala de 0 a 10
+            </Typography>
+          </div>
+          <span className="indicador-selo">
+            {metricas.alunosAvaliados} {metricas.alunosAvaliados === 1 ? 'aluno avaliado' : 'alunos avaliados'}
+          </span>
+        </div>
+
+        {pontos.length === 0 ? (
+          <Typography className="indicador-vazio">
+            Ainda não há avaliações concluídas para comparar os problemas.
+          </Typography>
+        ) : (
+          <>
+            <Box className="indicador-grafico">
+              <svg
+                viewBox={`0 0 ${largura} 190`}
+                role="img"
+                aria-label={`Evolução das notas médias em ${pontos.length} problemas`}
+              >
+                {[0, 2, 4, 6, 8, 10].map(nota => {
+                  const y = topo + ((10 - nota) / 10) * (base - topo);
+                  return (
+                    <g key={nota}>
+                      <line x1={esquerda} x2={direita} y1={y} y2={y} className="indicador-grafico__grade" />
+                      <text x={esquerda - 10} y={y + 3} textAnchor="end" className="indicador-grafico__eixo">
+                        {nota}
+                      </text>
+                    </g>
+                  );
+                })}
+                {coordenadas.length > 1 && (
+                  <polyline
+                    points={coordenadas.map(ponto => `${ponto.x},${ponto.y}`).join(' ')}
+                    className="indicador-grafico__linha"
+                  />
+                )}
+                {coordenadas.map((ponto, indice) => (
+                  <g key={ponto.problemaId}>
+                    <circle cx={ponto.x} cy={ponto.y} r="5" className="indicador-grafico__ponto">
+                      <title>{`${ponto.rotulo}: nota média ${formatarNota(ponto.nota)} em ${ponto.avaliacoes} avaliações`}</title>
+                    </circle>
+                    <text
+                      x={ponto.x}
+                      y={Math.max(ponto.y - 11, 12)}
+                      textAnchor="middle"
+                      className="indicador-grafico__nota"
+                    >
+                      {formatarNota(ponto.nota)}
+                    </text>
+                    <text x={ponto.x} y={base + 22} textAnchor="middle" className="indicador-grafico__eixo">
+                      P{indice + 1}
+                    </text>
+                  </g>
+                ))}
+              </svg>
+            </Box>
+            <ol className="indicador-problemas" aria-label="Problemas exibidos no gráfico">
+              {pontos.map((ponto, indice) => (
+                <li key={ponto.problemaId}>
+                  <span>P{indice + 1}</span>
+                  <strong title={ponto.rotulo}>{ponto.rotulo}</strong>
+                  <small>{ponto.avaliacoes} {ponto.avaliacoes === 1 ? 'avaliação' : 'avaliações'}</small>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function DistribuicaoDesempenho({ metricas }: SalaGeralIndicadoresProps) {
+  const { altaQtd, mediaQtd, baixaQtd, totalAvaliados } = metricas.distribuicao;
+  const total = totalAvaliados || 1;
+
+  return (
+    <Card className="indicador-card" variant="outlined">
+      <CardContent>
+        <div className="indicador-card__cabecalho">
+          <Typography component="h2" className="indicador-card__titulo">
+            <GroupsRoundedIcon fontSize="small" />
+            Distribuição de desempenho
+          </Typography>
+          <span className="indicador-selo indicador-selo--neutro">
+            {totalAvaliados} {totalAvaliados === 1 ? 'aluno' : 'alunos'}
+          </span>
+        </div>
+        {totalAvaliados === 0 ? (
+          <Typography className="indicador-vazio">
+            A distribuição aparecerá após as primeiras avaliações.
+          </Typography>
+        ) : (
+          <>
+            <div className="indicador-barra" aria-label="Distribuição das médias dos alunos">
+              <span className="indicador-barra__alta" style={{ flexGrow: altaQtd / total }} />
+              <span className="indicador-barra__media" style={{ flexGrow: mediaQtd / total }} />
+              <span className="indicador-barra__baixa" style={{ flexGrow: baixaQtd / total }} />
+            </div>
+            <ul className="indicador-legenda">
+              <li><span className="indicador-legenda__ponto indicador-legenda__ponto--alta" /><span>≥ 8,5</span><strong>{altaQtd}</strong></li>
+              <li><span className="indicador-legenda__ponto indicador-legenda__ponto--media" /><span>7,0–8,4</span><strong>{mediaQtd}</strong></li>
+              <li><span className="indicador-legenda__ponto indicador-legenda__ponto--baixa" /><span>&lt; 7,0</span><strong>{baixaQtd}</strong></li>
+            </ul>
+            <Typography className="indicador-card__nota">
+              Faixas calculadas pela média individual das notas finais registradas.
+            </Typography>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function CriteriosAtencao({ metricas }: SalaGeralIndicadoresProps) {
+  const criterios = metricas.criterios.slice(0, 4);
+
+  return (
+    <Card className="indicador-card" variant="outlined">
+      <CardContent>
+        <div className="indicador-card__cabecalho">
+          <Typography component="h2" className="indicador-card__titulo">
+            <FactCheckRoundedIcon fontSize="small" />
+            Critérios para acompanhar
+          </Typography>
+          {criterios.length > 0 && <span className="indicador-selo indicador-selo--neutro">menores médias</span>}
+        </div>
+        {criterios.length === 0 ? (
+          <Typography className="indicador-vazio">
+            Ainda não há notas de critérios disponíveis.
+          </Typography>
+        ) : (
+          <Stack spacing={1.5} className="indicador-criterios">
+            {criterios.map(criterio => (
+              <Box key={criterio.criterioModeloId}>
+                <div className="indicador-criterio__rotulo">
+                  <Typography title={criterio.nome}>{criterio.nome}</Typography>
+                  <strong>{formatarNumero(criterio.mediaPercentual, 0)}%</strong>
+                </div>
+                <LinearProgress
+                  variant="determinate"
+                  value={Math.min(100, Math.max(0, criterio.mediaPercentual))}
+                  aria-label={`Média do critério ${criterio.nome}`}
+                  className="indicador-criterio__barra"
+                />
+                <Typography className="indicador-criterio__amostra">
+                  {criterio.avaliacoes} {criterio.avaliacoes === 1 ? 'avaliação' : 'avaliações'}
+                </Typography>
+              </Box>
+            ))}
+          </Stack>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresProps) {
+  const temDadosDePresenca = metricas.sessoesConcluidas > 0;
+  const sessoesInfo = `${metricas.sessoesConcluidas} concluídas · ${metricas.sessoesPlanejadas} planejadas`;
+
+  return (
+    <section className="painel-geral" aria-label="Análise geral da turma">
+      <div className="indicador-resumos">
+        <Card className="indicador-resumo" variant="outlined">
+          <InsightsRoundedIcon />
+          <div>
+            <strong>{metricas.alunosAvaliados ? formatarNota(metricas.mediaTurma) : '—'}</strong>
+            <span>Média da turma</span>
+          </div>
+        </Card>
+        <Card className="indicador-resumo" variant="outlined">
+          <EventAvailableRoundedIcon />
+          <div>
+            <strong>{temDadosDePresenca ? `${formatarNumero(metricas.presenca, 0)}%` : '—'}</strong>
+            <span>Presença média</span>
+          </div>
+        </Card>
+        <Card className="indicador-resumo" variant="outlined">
+          <FactCheckRoundedIcon />
+          <div>
+            <strong>{metricas.sessoesConcluidas}</strong>
+            <span>Sessões concluídas</span>
+          </div>
+        </Card>
+        <Card className="indicador-resumo indicador-resumo--texto" variant="outlined">
+          <GroupsRoundedIcon />
+          <div>
+            <strong>{metricas.alunos}</strong>
+            <span>Alunos ativos na turma</span>
+          </div>
+        </Card>
+      </div>
+
+      <div className="indicador-grade">
+        <EvolucaoPorProblema metricas={metricas} />
+        <DistribuicaoDesempenho metricas={metricas} />
+        <CriteriosAtencao metricas={metricas} />
+      </div>
+
+      {metricas.sessoesConcluidas > 0 ? (
+        <Alert severity="info" className="indicador-observacao">
+          {sessoesInfo}. Avaliações registradas em {formatarNumero(metricas.coberturaAvaliacao, 0)}% das presenças;
+          {' '}{metricas.faltasNaoJustificadas} faltas sem justificativa e {metricas.faltasJustificadas} justificadas.
+        </Alert>
+      ) : (
+        <Alert severity="info" className="indicador-observacao">
+          {metricas.sessoesTotais === 0
+            ? 'Ainda não há sessões cadastradas nesta turma.'
+            : `${sessoesInfo}. Os indicadores de presença e notas serão calculados após a realização das sessões.`}
+        </Alert>
+      )}
+    </section>
+  );
+}

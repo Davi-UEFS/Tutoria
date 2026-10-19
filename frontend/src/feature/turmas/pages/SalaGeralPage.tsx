@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Stack, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CodigoConvite from '../components/CodigoConvite';
+import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
 import { IconGraduationCap, IconSettings } from '../components/icons';
 import { useSalaGeral } from '../hooks/useSalaGeral';
 import { turmaService } from '../services/turmaService';
@@ -76,12 +77,7 @@ export default function SalaGeralPage() {
               </div>
             </section>
 
-            <section className="sala__placeholder" aria-label="Conteúdo futuro da sala">
-              <h2 className="sala__placeholder-titulo">Conteúdo da turma</h2>
-              <p className="sala__placeholder-texto">
-                Indicadores, gráficos de evolução e distribuição de desempenho serão adicionados posteriormente.
-              </p>
-            </section>
+            <SalaGeralIndicadores metricas={data.metricas} />
 
             <div className="acoes">
               <button

@@ -12,25 +12,41 @@ export interface TurmaSala {
 
 export interface PontoEvolucao {
   rotulo: string;
+  problemaId: string;
+  avaliacoes: number;
   nota: number;
 }
 
 export interface MetricasSala {
   mediaTurma: number;
   presenca: number;
+  coberturaAvaliacao: number;
+  faltasJustificadas: number;
+  faltasNaoJustificadas: number;
   sessoesConcluidas: number;
+  sessoesPlanejadas: number;
+  sessoesTotais: number;
+  alunos: number;
+  alunosAvaliados: number;
   evolucao: {
-    ordemProblemas: string[];
     pontos: PontoEvolucao[];
   };
   distribuicao: {
     totalAlunos: number;
+    totalAvaliados: number;
     altaQtd: number;
     mediaQtd: number;
     baixaQtd: number;
   };
+  criterios: {
+    criterioModeloId: string;
+    nome: string;
+    mediaPercentual: number;
+    avaliacoes: number;
+  }[];
 }
 
 export interface SalaGeralData {
   turma: TurmaSala;
+  metricas: MetricasSala;
 }
