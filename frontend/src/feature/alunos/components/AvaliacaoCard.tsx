@@ -1,28 +1,33 @@
 import {
-    Box,
-    Typography,
-    Slider,
     Avatar,
-    Stack,
-    //Alert,
-    //IconButton,
+    Box,
+    Slider,
+    TextField,
+    Typography,
 } from '@mui/material';
-import { buscarTurma } from '../../turmas/services/salaGeralService';
-import { turmaService } from '../../sessoes/services/turmaService';
-import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
+import type { SliderProps } from '@mui/material/Slider';
 
-interface Aluno {
+export interface AvaliacaoCardUsuario {
     id: string;
     nome: string;
-    fotoPerfilUrl: string;
+    fotoPerfilUrl?: string | null;
+    funcao?: string;
+    isSelf?: boolean;
+    nota: number;
+    justificativa: string;
 }
 
-interface CardAvaliacaoProps {
-    usuario: Aluno;
-    onNotaChange: (event: Event, value: number | number[]) => void;
+interface AvaliacaoCardProps {
+    usuario: AvaliacaoCardUsuario;
+    onNotaChange: NonNullable<SliderProps['onChange']>;
+    onJustificativaChange: (value: string) => void;
 }
 
-export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
+export function AvaliacaoCard({
+    usuario,
+    onNotaChange,
+    onJustificativaChange,
+}: AvaliacaoCardProps) {
     return (
         <Box
             sx={{
@@ -39,7 +44,6 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                     '0px 8px 24px -4px rgba(16, 24, 40, 0.06), 0px 2px 6px -2px rgba(16, 24, 40, 0.04)',
             }}
         >
-            {/* Cabecalho do Card */}
             <Box
                 sx={{
                     display: 'flex',
@@ -50,11 +54,10 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                     pb: '12px',
                 }}
             >
-                <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}>
-                    {/* Avatar com Badge "Eu" */}
-                    <Box sx={{ position: 'relative', width: 48, height: 48 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', minWidth: 0 }}>
+                    <Box sx={{ position: 'relative', width: 48, height: 48, flexShrink: 0 }}>
                         <Avatar
-                            src={usuario.fotoPerfilUrl}
+                            src={usuario.fotoPerfilUrl || undefined}
                             alt={usuario.nome}
                             sx={{
                                 width: 48,
@@ -92,8 +95,7 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                         )}
                     </Box>
 
-                    {/* Nome e Função */}
-                    <Box sx={{ ml: 1.5 }}>
+                    <Box sx={{ ml: 1.5, minWidth: 0 }}>
                         <Typography
                             sx={{
                                 fontFamily: "'Inter', sans-serif",
@@ -101,6 +103,7 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                                 fontSize: '14px',
                                 lineHeight: '18px',
                                 color: '#0F172A',
+                                overflowWrap: 'anywhere',
                             }}
                         >
                             {usuario.nome}
@@ -114,13 +117,12 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                                 color: '#64748B',
                             }}
                         >
-                            {usuario.funcao}
+                            {usuario.funcao || (usuario.isSelf ? 'Sua participação' : 'Colega de turma')}
                         </Typography>
                     </Box>
                 </Box>
 
-                {/* Placar / Nota */}
-                <Box sx={{ textAlign: 'right' }}>
+                <Box sx={{ textAlign: 'right', flexShrink: 0, ml: 1 }}>
                     <Typography
                         sx={{
                             fontFamily: "'Inter', sans-serif",
@@ -135,13 +137,13 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                         NOTA
                     </Typography>
                     <Typography
+                        component="span"
                         sx={{
                             fontFamily: "'Inter', sans-serif",
                             fontWeight: 800,
                             fontSize: '16px',
                             lineHeight: '24px',
                             color: '#0066B3',
-                            display: 'inline-block',
                         }}
                     >
                         {usuario.nota}
@@ -161,9 +163,9 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                 </Box>
             </Box>
 
-            {/* Controle de Slider (0 a 10) */}
             <Box sx={{ pt: 1, px: 0.5 }}>
                 <Slider
+                    aria-label={`Nota de ${usuario.nome}`}
                     value={usuario.nota}
                     min={0}
                     max={10}
@@ -172,9 +174,7 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                     sx={{
                         color: '#0066B3',
                         height: 8,
-                        '& .MuiSlider-track': {
-                            border: 'none',
-                        },
+                        '& .MuiSlider-track': { border: 'none' },
                         '& .MuiSlider-rail': {
                             backgroundColor: '#E2E8F0',
                             opacity: 1,
@@ -191,7 +191,6 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                         },
                     }}
                 />
-                {/* Rótulos dos Números de 0 a 10 */}
                 <Box
                     sx={{
                         display: 'flex',
@@ -200,7 +199,7 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                         mt: -0.5,
                     }}
                 >
-                    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                    {Array.from({ length: 11 }, (_, num) => (
                         <Typography
                             key={num}
                             sx={{
@@ -215,6 +214,19 @@ export function AvaliacaoCard({ usuario, onNotaChange }: CardAvaliacaoProps) {
                     ))}
                 </Box>
             </Box>
+
+            <TextField
+                label="Justificativa (opcional)"
+                value={usuario.justificativa}
+                onChange={(event) => onJustificativaChange(event.target.value)}
+                multiline
+                minRows={2}
+                maxRows={4}
+                fullWidth
+                inputProps={{ maxLength: 2000 }}
+                helperText={`${usuario.justificativa.length}/2000 caracteres`}
+                size="small"
+            />
         </Box>
     );
 }

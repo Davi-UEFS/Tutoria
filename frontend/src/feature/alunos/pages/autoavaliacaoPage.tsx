@@ -1,43 +1,49 @@
-import /*React,*/ { useState, useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+    Alert,
     Box,
-    Typography,
-    Slider,
     Button,
-    Avatar,
+    CircularProgress,
     Stack,
-    //Alert,
-    //IconButton,
-    CircularProgress
+    Typography,
 } from '@mui/material';
+import type { SliderProps } from '@mui/material/Slider';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
-import { type Problema, type Sessao } from '../../problemas/services/sessaoService';
-import { buscarProblemaPorId } from '../../sessoes/services/problemaService';
+import type { Sessao } from '../../problemas/services/sessaoService';
 import { buscarSessao, listarSessoesPorProblema } from '../../sessoes/services/sessaoService';
 import { buscarTurma } from '../../turmas/services/salaGeralService';
 import { turmaService } from '../../sessoes/services/turmaService';
-import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
+import { enviarAutoavaliacao, enviarAvaliacaoPares } from '../services/avaliacaoService';
+import {
+    AvaliacaoCard,
+    type AvaliacaoCardUsuario,
+} from '../components/AvaliacaoCard';
+import '../../turmas/pages/SalaGeralPage.css';
 
-interface IntegrationUser {
+interface AlunoTurma {
     id: string;
     nome: string;
-    funcao: string;
-    fotoUrl?: string;
-    isSelf?: boolean;
+    fotoPerfilUrl?: string | null;
+}
+
+interface AvaliacaoColega {
+    aluno: AlunoTurma;
     nota: number;
+    justificativa: string;
 }
 
-interface Aluno {
-    id: string;
-    nome: string;
-    fotoPerfilUrl: string;
+interface UsuarioLocalStorage {
+    id?: string;
+    usuarioId?: string;
+    userId?: string;
+    sub?: string;
+    nome?: string;
+    tipo?: string;
+    fotoPerfilUrl?: string;
 }
-
-// a427cce8-6458-41dd-9bc5-313df064d231
-// 828692f9-4f58-498c-a39e-fa7874279d4b
 
 const ABAS = [
     { rotulo: 'Geral', caminho: '' },
@@ -46,111 +52,222 @@ const ABAS = [
     { rotulo: 'Turma', caminho: '/integrantes' },
 ];
 
+function obterUsuarioLocal(): UsuarioLocalStorage {
+    try {
+        return JSON.parse(localStorage.getItem('@user') ?? '{}') as UsuarioLocalStorage;
+    } catch {
+        return {};
+    }
+}
+
+function obterIdDoToken(): string | undefined {
+    try {
+        const token = localStorage.getItem('@token');
+        if (!token) return undefined;
+        const payload = token.split('.')[1];
+        if (!payload) return undefined;
+        const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+        const decoded = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
+        const claims = JSON.parse(decoded) as { sub?: string; id?: string; usuarioId?: string };
+        return claims.sub ?? claims.id ?? claims.usuarioId;
+    } catch {
+        return undefined;
+    }
+}
+
+function normalizarNome(nome?: string): string {
+    return (nome ?? '').trim().toLocaleLowerCase('pt-BR');
+}
+
+function compararData(a: Sessao, b: Sessao): number {
+    return new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime();
+}
+
+function formatarData(data?: string): string {
+    if (!data) return 'Data não informada';
+
+    // Evita que uma data ISO sem horário recue um dia por causa do fuso horário.
+    const dataSomente = data.match(/^\d{4}-\d{2}-\d{2}$/)
+        ? new Date(`${data}T12:00:00`)
+        : new Date(data);
+
+    if (Number.isNaN(dataSomente.getTime())) return data;
+    return dataSomente.toLocaleDateString('pt-BR');
+}
+
 export default function AutoavaliacaoPage() {
-    // Recebendo turmaId da URL
-    const { turmaId, sessaoId } = useParams<{ turmaId: string, sessaoId: string }>();
+    const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
     const navigate = useNavigate();
     const base = `/aluno/turmas/${turmaId}`;
 
-    const [nomeTurma, setNomeTurma] = useState<string>('');
-    const [problema, setProblema] = useState<Problema | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [sessao, setSessao] = useState<Sessao>();
+    const [nomeTurma, setNomeTurma] = useState('');
+    const [loading, setLoading] = useState(true);
+    const [enviando, setEnviando] = useState(false);
+    const [sessao, setSessao] = useState<Sessao | null>(null);
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
-    const [alunos, setAlunos] = useState<Aluno[]>([]);
+    const [alunos, setAlunos] = useState<AlunoTurma[]>([]);
+    const [fazAuto, setFazAuto] = useState(false);
+    const [fazPares, setFazPares] = useState(false);
+    const [notaAuto, setNotaAuto] = useState(8);
+    const [justificativaAuto, setJustificativaAuto] = useState('');
+    const [avaliacoesColegas, setAvaliacoesColegas] = useState<AvaliacaoColega[]>([]);
+    const [erro, setErro] = useState<string | null>(null);
+    const [sucesso, setSucesso] = useState<string | null>(null);
 
-    const [fazAuto, setFazAuto] = useState<Boolean>(false);
-    const [fazPares, setFazPares] = useState<Boolean>(false);
+    const usuarioLocal = useMemo(() => obterUsuarioLocal(), []);
+    const usuarioId = usuarioLocal.id ?? usuarioLocal.usuarioId ?? usuarioLocal.userId ?? usuarioLocal.sub ?? obterIdDoToken();
 
     useEffect(() => {
-        if (turmaId && sessaoId) {
-            const carregarDados = async () => {
-                try {
-                    const [turmaData, sessaoData, turmaAlunos] = await Promise.all([
-                        buscarTurma(turmaId),
-                        buscarSessao(sessaoId),
-                        turmaService.listarAlunosDaTurma(turmaId)
-                    ]);
+        let ativo = true;
 
-                    setSessao(sessaoData);
-                    setNomeTurma(turmaData.nome);
-                    setAlunos(turmaAlunos);
-
-                    const problemaData = await buscarProblemaPorId(sessaoData.problemaId);
-                    setProblema(problemaData);
-                    const problemaSessoes = await listarSessoesPorProblema(sessaoData.problemaId);
-                    setSessoes(problemaSessoes.content);
-
-                } catch (erro) {
-                    console.error("Erro ao buscar detalhes", erro);
-                } finally {
-                    setLoading(false);
-                }
+        async function carregarDados() {
+            if (!turmaId || !sessaoId) {
+                setErro('Não foi possível identificar a turma ou a sessão pela URL.');
+                setLoading(false);
+                return;
             }
 
-            carregarDados();
+            setLoading(true);
+            setErro(null);
+
+            try {
+                const [turmaData, sessaoData, alunosData] = await Promise.all([
+                    buscarTurma(turmaId),
+                    buscarSessao(sessaoId),
+                    turmaService.listarAlunosDaTurma(turmaId),
+                ]);
+
+                // TODO: RETIFICAR: confirmar se listarAlunosDaTurma retorna diretamente AlunoTurmaDTO[].
+                const listaAlunos = (alunosData ?? []) as AlunoTurma[];
+                const sessoesPaginadas = await listarSessoesPorProblema(sessaoData.problemaId);
+
+                if (!ativo) return;
+
+                setNomeTurma(turmaData.nome);
+                setSessao(sessaoData);
+                setAlunos(listaAlunos);
+                setSessoes(sessoesPaginadas.content ?? []);
+                setFazAuto(Boolean(sessaoData.autoavaliacao));
+                setFazPares(Boolean(sessaoData.avaliacaoPares));
+            } catch (error) {
+                console.error('Erro ao carregar autoavaliação e avaliação de pares:', error);
+                if (ativo) setErro('Não foi possível carregar os dados da sessão e da turma. Tente novamente.');
+            } finally {
+                if (ativo) setLoading(false);
+            }
         }
+
+        void carregarDados();
+        return () => {
+            ativo = false;
+        };
     }, [turmaId, sessaoId]);
 
-    useEffect(() => {
-        if (sessao) {
-            setFazAuto(sessao.autoavaliacao);
-            setFazPares(sessao.avaliacaoPares);
+    const alunoAtual = useMemo(() => {
+        if (usuarioId) {
+            const encontradoPorId = alunos.find((aluno) => aluno.id === usuarioId);
+            if (encontradoPorId) return encontradoPorId;
         }
-    }, [sessao]);
 
-    // Estado para o usuário logado (Autoavaliação)
-    const [selfUser, setSelfUser] = useState<IntegrationUser>({
-        id: '1',
-        nome: 'Davi Medeiros',
-        funcao: 'Coordenador',
-        isSelf: true,
-        nota: 8,
-    });
+        // Fallback enquanto o login não fornece o ID do usuário diretamente.
+        // TODO: RETIFICAR: o ideal é o endpoint de login devolver o ID imutável do usuário.
+        if (usuarioLocal.nome) {
+            return alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuarioLocal.nome)) ?? null;
+        }
+        return null;
+    }, [alunos, usuarioId, usuarioLocal.nome]);
 
-    // Estado para os pares (Avaliação de Pares)
-    const [peers, setPeers] = useState<IntegrationUser[]>([
-        {
-            id: '2',
-            nome: 'Guilherme Lima',
-            funcao: 'Nenhum',
-            nota: 8,
-        },
-        {
-            id: '3',
-            nome: 'Allany Victória',
-            funcao: 'Sec. de Quadro',
-            nota: 8,
-        },
-    ]);
+    useEffect(() => {
+        if (!alunoAtual) {
+            setAvaliacoesColegas([]);
+            return;
+        }
 
-    const handleSelfNotaChange = (_: Event, newValue: number | number[]) => {
-        setSelfUser((prev) => ({ ...prev, nota: newValue as number }));
-    };
-
-    const handlePeerNotaChange = (id: string, newValue: number) => {
-        setPeers((prev) =>
-            prev.map((peer) => (peer.id === id ? { ...peer, nota: newValue } : peer))
+        setAvaliacoesColegas(
+            alunos
+                .filter((aluno) => aluno.id !== alunoAtual.id)
+                .map((aluno) => ({ aluno, nota: 8, justificativa: '' })),
         );
+    }, [alunos, alunoAtual]);
+
+    const numeroSessao = useMemo(() => {
+        if (!sessao || sessoes.length === 0) return null;
+        const ordenadas = [...sessoes].sort(compararData);
+        const indice = ordenadas.findIndex((item) => item.id === sessao.id);
+        return indice >= 0 ? indice + 1 : null;
+    }, [sessao, sessoes]);
+
+    const handleNotaAutoChange: NonNullable<SliderProps['onChange']> = (_event, value) => {
+        if (typeof value === 'number') setNotaAuto(value);
     };
 
-    const handleSubmit = () => {
-        const dadosEnviados = {
-            autoavaliacao: selfUser,
-            avaliacaoPares: peers,
-        };
-        console.log('Dados enviados:', dadosEnviados);
+    const handleNotaColegaChange = (alunoId: string, nota: number) => {
+        setAvaliacoesColegas((atuais) => atuais.map((item) =>
+            item.aluno.id === alunoId ? { ...item, nota } : item,
+        ));
     };
+
+    const handleJustificativaColegaChange = (alunoId: string, justificativa: string) => {
+        setAvaliacoesColegas((atuais) => atuais.map((item) =>
+            item.aluno.id === alunoId ? { ...item, justificativa } : item,
+        ));
+    };
+
+    async function handleSubmit() {
+        if (!sessaoId) return;
+        setErro(null);
+        setSucesso(null);
+
+        if (fazAuto && !alunoAtual) {
+            setErro('Não foi possível identificar seu usuário entre os alunos da turma. Verifique se o login retorna o ID do usuário.');
+            return;
+        }
+
+        if (fazPares && avaliacoesColegas.length === 0) {
+            setErro('Não há colegas para avaliar nesta turma.');
+            return;
+        }
+
+        setEnviando(true);
+        try {
+            const requisicoes: Promise<void>[] = [];
+
+            if (fazAuto) {
+                requisicoes.push(enviarAutoavaliacao(sessaoId, {
+                    nota: notaAuto,
+                    justificativa: justificativaAuto.trim() || undefined,
+                }));
+            }
+
+            if (fazPares) {
+                requisicoes.push(enviarAvaliacaoPares(sessaoId, {
+                    avaliacoes: avaliacoesColegas.map((item) => ({
+                        avaliadoId: item.aluno.id,
+                        nota: item.nota,
+                        justificativa: item.justificativa.trim() || undefined,
+                    })),
+                }));
+            }
+
+            await Promise.all(requisicoes);
+            setSucesso('Avaliação enviada com sucesso.');
+        } catch (error) {
+            console.error('Erro ao enviar avaliações:', error);
+            setErro('Não foi possível enviar a avaliação. Confira os endpoints no avaliacaoService e tente novamente.');
+        } finally {
+            setEnviando(false);
+        }
+    }
 
     if (loading) {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c" }}>
+                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: '#7c8a9c' }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
-                            Carregando dados do problema...
+                            Carregando dados da sessão...
                         </Typography>
-                        <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        <CircularProgress size={30} sx={{ color: '#7c8a9c' }} />
                     </Box>
                 </div>
             </div>
@@ -161,16 +278,9 @@ export default function AutoavaliacaoPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
-                        Sessão não encontrada ou ocorreu um erro na requisição.
-                    </Typography>
-                    <Stack sx={{ alignItems: "center" }}>
-                        <Button
-                            variant="outlined"
-                            startIcon={<ArrowBackIcon />}
-                            onClick={() => navigate(-1)}
-                            sx={{ textTransform: "none", color: "text.secondary", borderColor: "text.secondary" }}
-                        >
+                    <Alert severity="error" sx={{ mt: 4 }}>{erro ?? 'Sessão não encontrada.'}</Alert>
+                    <Stack sx={{ alignItems: 'center', mt: 2 }}>
+                        <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
                             Voltar
                         </Button>
                     </Stack>
@@ -183,16 +293,11 @@ export default function AutoavaliacaoPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                    <Typography sx={{ margin: '48px 0', textAlign: 'center', color: '#c0341d', fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
                         A sessão não permite autoavaliação ou avaliação em pares.
                     </Typography>
-                    <Stack sx={{ alignItems: "center" }}>
-                        <Button
-                            variant="outlined"
-                            startIcon={<ArrowBackIcon />}
-                            onClick={() => navigate(-1)}
-                            sx={{ textTransform: "none", color: "text.secondary", borderColor: "text.secondary" }}
-                        >
+                    <Stack sx={{ alignItems: 'center' }}>
+                        <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
                             Voltar
                         </Button>
                     </Stack>
@@ -201,12 +306,19 @@ export default function AutoavaliacaoPage() {
         );
     }
 
+    const alunoCard: AvaliacaoCardUsuario | null = alunoAtual ? {
+        ...alunoAtual,
+        isSelf: true,
+        funcao: 'Sua participação',
+        nota: notaAuto,
+        justificativa: justificativaAuto,
+    } : null;
+
     return (
         <div className="sala">
             <div className="sala__conteudo">
-                {/* Header EXATAMENTE igual ao de SalaGeralPage */}
                 <div className="titulo-linha">
-                    <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
+                    <h1 className="titulo-linha__nome">{nomeTurma}</h1>
                     <nav className="abas" aria-label="Seções da turma">
                         {ABAS.map((aba) => (
                             <NavLink
@@ -221,218 +333,104 @@ export default function AutoavaliacaoPage() {
                     </nav>
                 </div>
 
-                {/* Back Button */}
-                <Stack
-                    direction="row"
-                    sx={{
-                        maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "center"
-                    }}
-                >
-                    <Button
-                        startIcon={<ArrowBackIcon />}
-                        onClick={() => navigate(-1)}
-                        sx={{ textTransform: "none", color: "text.primary" }}
-                    >
-                        <Typography
-                            sx={{
-                                fontFamily: "'Inter', sans-serif",
-                                fontWeight: 600,
-                                lineHeight: '16px',
-                                fontSize: '14px',
-                                color: '#0066B3',
-                            }}>
+                <Stack direction="row" sx={{ maxWidth: 450, margin: '0 auto', mt: 4, px: 2, alignItems: 'center' }}>
+                    <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 14, color: '#0066B3' }}>
                             Voltar
                         </Typography>
-
                     </Button>
-
                 </Stack>
 
-                {/* Section - NavigationTitle */}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        padding: '8px 20px',
-                        gap: '8px',
-                        width: '100%',
-                    }}
-                >
+                <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '8px 20px', gap: '8px', width: '100%' }}>
                     <Box sx={{ textAlign: 'center' }}>
-                        <Typography
-                            sx={{
-                                fontFamily: "'Inter', sans-serif",
-                                fontWeight: 700,
-                                fontSize: '20px',
-                                lineHeight: '28px',
-                                color: '#0F172A',
-                                letterSpacing: '-0.5px',
-                            }}
-                        >
-                            {"Nome-sessão"} {/** TODO: AQUI COLOCAR O NOME DA SESSÂO  */}
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 20, lineHeight: '28px', color: '#0F172A', letterSpacing: '-0.5px' }}>
+                            {numeroSessao ? `Sessão ${numeroSessao}` : 'Sessão'}
                         </Typography>
-                        <Typography
-                            sx={{
-                                fontFamily: "'Inter', sans-serif",
-                                fontWeight: 600,
-                                fontSize: '12px',
-                                lineHeight: '16px',
-                                color: '#0066B3',
-                            }}
-                        >
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 12, lineHeight: '16px', color: '#0066B3' }}>
                             {nomeTurma}
                         </Typography>
                     </Box>
 
                     <Stack direction="row" alignItems="center" gap={0.5}>
                         <AccessTimeIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
-                        <Typography
-                            sx={{
-                                fontFamily: "'Inter', sans-serif",
-                                fontWeight: 500,
-                                fontSize: '12px',
-                                lineHeight: '16px',
-                                color: '#64748B',
-                            }}
-                        >
-                            {sessao?.dataPlanejada}
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 12, lineHeight: '16px', color: '#64748B' }}>
+                            {formatarData(sessao.dataPlanejada)}
                         </Typography>
                     </Stack>
                 </Box>
 
-                {/* IntroAndNotice */}
                 <Stack spacing={1.5} sx={{ width: '100%', px: 1 }}>
-
-                    {/* Alerta de bloqueio */}
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            padding: '5px 10px',
-                            gap: '8px',
-                            backgroundColor: 'rgba(255, 251, 235, 0.9)',
-                            border: '1px solid rgba(253, 230, 138, 0.7)',
-                            borderRadius: '12px',
-                        }}
-                    >
+                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 12, lineHeight: '23px', color: '#475569' }}>
+                        Avalie a sua participação e o desempenho individual de cada colega da turma.
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '5px 10px', gap: '8px', backgroundColor: 'rgba(255, 251, 235, 0.9)', border: '1px solid rgba(253, 230, 138, 0.7)', borderRadius: '12px' }}>
                         <WarningAmberIcon sx={{ color: '#D97706', fontSize: 20 }} />
-                        <Typography
-                            sx={{
-                                fontFamily: "'Inter', sans-serif",
-                                fontWeight: 700,
-                                fontSize: '10px',
-                                lineHeight: '16px',
-                                color: '#78350F',
-                            }}
-                        >
-                            Atente-se ao prazo para enviar a avaliação
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 10, lineHeight: '16px', color: '#78350F' }}>
+                            Atente-se ao prazo para enviar a avaliação.
                         </Typography>
                     </Box>
                 </Stack>
 
-                {/** AUTOAVALIAÇÃO */}
-                {fazAuto && (<>
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: '10px',
-                            width: '100%',
-                            mt: 1,
-                        }}
-                    >
-                        <Typography
-                            sx={{
-                                fontFamily: "'Poppins', sans-serif",
-                                fontWeight: 700,
-                                fontSize: '14px',
-                                color: '#000000',
-                            }}
-                        >
+                {erro && <Alert severity="error" sx={{ mt: 2 }}>{erro}</Alert>}
+                {sucesso && <Alert severity="success" sx={{ mt: 2 }}>{sucesso}</Alert>}
+
+                {fazAuto && (
+                    <Box sx={{ mt: 2 }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
                             Sua autoavaliação
                         </Typography>
-                    </Box>
-
-                    <CardAvaliacao
-                        usuario={selfUser}
-                        onNotaChange={handleSelfNotaChange}
-                    />
-                </>)}
-
-                {/** AVALIAÇÃO EM PARES */}
-                {fazPares && (<>
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: '10px',
-                            width: '100%',
-                            mt: 1,
-                        }}
-                    >
-                        <Typography
-                            sx={{
-                                fontFamily: "'Poppins', sans-serif",
-                                fontWeight: 700,
-                                fontSize: '14px',
-                                color: '#000000',
-                            }}
-                        >
-                            Avaliação de Pares
-                        </Typography>
-                    </Box>
-
-                    {/* Rollable Pairs Section */}
-                    <Stack
-                        spacing={1}
-                        sx={{
-                            width: '100%',
-                            overflowY: 'auto',
-                            boxShadow: 'inset 0px -2px 0px rgba(0, 0, 0, 0.25)',
-                            pb: 1,
-                        }}
-                    >
-                        {peers.map((peer) => (
-                            <CardAvaliacao
-                                key={peer.id}
-                                usuario={peer}
-                                onNotaChange={(_, val) => handlePeerNotaChange(peer.id, val as number)}
+                        {alunoCard ? (
+                            <AvaliacaoCard
+                                usuario={alunoCard}
+                                onNotaChange={handleNotaAutoChange}
+                                onJustificativaChange={setJustificativaAuto}
                             />
-                        ))}
-                    </Stack>
-                </>)}
+                        ) : (
+                            <Alert severity="warning">
+                                Não foi possível identificar você na lista de alunos. Confira se os dados de login incluem o ID do usuário ou se o nome coincide com o cadastro da turma.
+                            </Alert>
+                        )}
+                    </Box>
+                )}
 
-                {/* Footer / Submit Button */}
-                <Box sx={{ width: '100%', mt: 1 }}>
+                {fazPares && (
+                    <Box sx={{ mt: 2 }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
+                            Avaliação de pares
+                        </Typography>
+                        <Stack spacing={1} sx={{ width: '100%', maxHeight: 600, overflowY: 'auto', pb: 1 }}>
+                            {avaliacoesColegas.length > 0 ? avaliacoesColegas.map((item) => (
+                                <AvaliacaoCard
+                                    key={item.aluno.id}
+                                    usuario={{
+                                        ...item.aluno,
+                                        nota: item.nota,
+                                        justificativa: item.justificativa,
+                                    }}
+                                    onNotaChange={(_event, value) => {
+                                        if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
+                                    }}
+                                    onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
+                                />
+                            )) : (
+                                <Alert severity="info">Não há outros alunos cadastrados nesta turma para avaliar.</Alert>
+                            )}
+                        </Stack>
+                    </Box>
+                )}
+
+                <Box sx={{ width: '100%', mt: 2, mb: 3 }}>
                     <Button
                         fullWidth
                         variant="contained"
-                        onClick={handleSubmit}
-                        sx={{
-                            height: '40px',
-                            backgroundColor: '#056AB5',
-                            borderRadius: '15px',
-                            textTransform: 'none',
-                            fontFamily: "'Poppins', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '16px',
-                            '&:hover': {
-                                backgroundColor: '#04528d',
-                            },
-                        }}
+                        onClick={() => void handleSubmit()}
+                        disabled={enviando || (fazAuto && !alunoAtual) || (fazPares && avaliacoesColegas.length === 0)}
+                        sx={{ height: 40, backgroundColor: '#056AB5', borderRadius: '15px', textTransform: 'none', fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 16, '&:hover': { backgroundColor: '#04528d' } }}
                     >
-                        Enviar
+                        {enviando ? 'Enviando...' : 'Enviar avaliação'}
                     </Button>
                 </Box>
             </div>
         </div>
     );
 }
-
-/* Subcomponente do Card de Avaliação */
-
