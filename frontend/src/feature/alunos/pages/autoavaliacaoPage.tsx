@@ -50,6 +50,9 @@ export default function AutoavaliacaoPage() {
     const [loading, setLoading] = useState<boolean>(true);
     const [sessao, setSessao] = useState<Sessao>();
 
+    const [fazAuto, setFazAuto] = useState<Boolean>(false);
+    const [fazPares, setFazPares] = useState<Boolean>(false);
+
     useEffect(() => {
         if (turmaId && sessaoId) {
             const carregarDados = async () => {
@@ -64,9 +67,6 @@ export default function AutoavaliacaoPage() {
 
                     const problemaData = await buscarProblemaPorId(sessaoData.problemaId);
                     setProblema(problemaData);
-                    if(problema){
-                        // Do nothing
-                    }
                 } catch (erro) {
                     console.error("Erro ao buscar detalhes", erro);
                 } finally {
@@ -77,6 +77,13 @@ export default function AutoavaliacaoPage() {
             carregarDados();
         }
     }, [turmaId, sessaoId]);
+
+    useEffect(() => {
+        if (sessao) {
+            setFazAuto(sessao.autoavaliacao);
+            setFazPares(sessao.avaliacaoPares);
+        }
+    }, [sessao]);
 
     // Estado para o usuário logado (Autoavaliação)
     const [selfUser, setSelfUser] = useState<IntegrationUser>({
@@ -158,6 +165,28 @@ export default function AutoavaliacaoPage() {
         );
     }
 
+    if (!fazAuto && !fazPares) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                        A sessão não permite autoavaliação ou avaliação em pares.
+                    </Typography>
+                    <Stack sx={{ alignItems: "center" }}>
+                        <Button
+                            variant="outlined"
+                            startIcon={<ArrowBackIcon />}
+                            onClick={() => navigate(-1)}
+                            sx={{ textTransform: "none", color: "text.secondary", borderColor: "text.secondary" }}
+                        >
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="sala">
             <div className="sala__conteudo">
@@ -187,7 +216,7 @@ export default function AutoavaliacaoPage() {
                 >
                     <Button
                         startIcon={<ArrowBackIcon />}
-                        onClick={() => navigate(`${base}/sessoes`)}
+                        onClick={() => navigate(-1)}
                         sx={{ textTransform: "none", color: "text.primary" }}
                     >
                         <Typography
@@ -261,17 +290,6 @@ export default function AutoavaliacaoPage() {
 
                 {/* IntroAndNotice */}
                 <Stack spacing={1.5} sx={{ width: '100%', px: 1 }}>
-                    <Typography
-                        sx={{
-                            fontFamily: "'Inter', sans-serif",
-                            fontWeight: 400,
-                            fontSize: '12px',
-                            lineHeight: '23px',
-                            color: '#475569',
-                        }}
-                    >
-                        Avalie a sua participação e o desempenho individual de cada colega da turma.
-                    </Typography>
 
                     {/* Alerta de bloqueio */}
                     <Box
@@ -301,125 +319,79 @@ export default function AutoavaliacaoPage() {
                     </Box>
                 </Stack>
 
-                {/* Section 1 - Title */}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: '10px',
-                        width: '100%',
-                        mt: 1,
-                    }}
-                >
+                {/** AUTOAVALIAÇÃO */}
+                {fazAuto && (<>
                     <Box
                         sx={{
                             display: 'flex',
+                            flexDirection: 'row',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '32px',
-                            height: '32px',
-                            backgroundColor: '#F0F9FF',
-                            border: '1px solid #E0F2FE',
-                            borderRadius: '12px',
+                            gap: '10px',
+                            width: '100%',
+                            mt: 1,
                         }}
                     >
                         <Typography
                             sx={{
                                 fontFamily: "'Poppins', sans-serif",
-                                fontWeight: 800,
-                                fontSize: '12px',
-                                color: '#0263B3',
-                                letterSpacing: '-0.6px',
+                                fontWeight: 700,
+                                fontSize: '14px',
+                                color: '#000000',
                             }}
                         >
-                            01
+                            Sua autoavaliação
                         </Typography>
                     </Box>
-                    <Typography
-                        sx={{
-                            fontFamily: "'Poppins', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '11px',
-                            color: '#000000',
-                        }}
-                    >
-                        Sua autoavaliação
-                    </Typography>
-                </Box>
 
-                {/* Self Rate Card */}
-                <CardAvaliacao
-                    usuario={selfUser}
-                    onNotaChange={handleSelfNotaChange}
-                />
+                    <CardAvaliacao
+                        usuario={selfUser}
+                        onNotaChange={handleSelfNotaChange}
+                    />
+                </>)}
 
-                {/* Section 2 - Title */}
-                <Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: '10px',
-                        width: '100%',
-                        mt: 1,
-                    }}
-                >
+                {/** AVALIAÇÃO EM PARES */}
+                {fazPares && (<>
                     <Box
                         sx={{
                             display: 'flex',
+                            flexDirection: 'row',
                             alignItems: 'center',
-                            justifyContent: 'center',
-                            width: '32px',
-                            height: '32px',
-                            backgroundColor: '#F0F9FF',
-                            border: '1px solid #E0F2FE',
-                            borderRadius: '12px',
+                            gap: '10px',
+                            width: '100%',
+                            mt: 1,
                         }}
                     >
                         <Typography
                             sx={{
                                 fontFamily: "'Poppins', sans-serif",
-                                fontWeight: 800,
-                                fontSize: '12px',
-                                color: '#0263B3',
-                                letterSpacing: '-0.6px',
+                                fontWeight: 700,
+                                fontSize: '14px',
+                                color: '#000000',
                             }}
                         >
-                            02
+                            Avaliação de Pares
                         </Typography>
                     </Box>
-                    <Typography
+
+                    {/* Rollable Pairs Section */}
+                    <Stack
+                        spacing={1}
                         sx={{
-                            fontFamily: "'Poppins', sans-serif",
-                            fontWeight: 700,
-                            fontSize: '11px',
-                            color: '#000000',
+                            width: '100%',
+                            overflowY: 'auto',
+                            boxShadow: 'inset 0px -2px 0px rgba(0, 0, 0, 0.25)',
+                            pb: 1,
                         }}
                     >
-                        Avaliação de Pares
-                    </Typography>
-                </Box>
-
-                {/* Rollable Pairs Section */}
-                <Stack
-                    spacing={1}
-                    sx={{
-                        width: '100%',
-                        maxHeight: '326px',
-                        overflowY: 'auto',
-                        boxShadow: 'inset 0px -2px 0px rgba(0, 0, 0, 0.25)',
-                        pb: 1,
-                    }}
-                >
-                    {peers.map((peer) => (
-                        <CardAvaliacao
-                            key={peer.id}
-                            usuario={peer}
-                            onNotaChange={(_, val) => handlePeerNotaChange(peer.id, val as number)}
-                        />
-                    ))}
-                </Stack>
+                        {peers.map((peer) => (
+                            <CardAvaliacao
+                                key={peer.id}
+                                usuario={peer}
+                                onNotaChange={(_, val) => handlePeerNotaChange(peer.id, val as number)}
+                            />
+                        ))}
+                    </Stack>
+                </>)}
 
                 {/* Footer / Submit Button */}
                 <Box sx={{ width: '100%', mt: 1 }}>
