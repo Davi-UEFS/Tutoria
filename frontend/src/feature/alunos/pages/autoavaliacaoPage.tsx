@@ -1,4 +1,4 @@
-import /*React,*/ { useState, useEffect } from 'react';
+import /*React,*/ { useState, useEffect, useMemo } from 'react';
 import {
     Box,
     Typography,
@@ -16,9 +16,11 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { type Problema, type Sessao } from '../../problemas/services/sessaoService';
 import { buscarProblemaPorId } from '../../sessoes/services/problemaService';
-import { buscarSessao } from '../../sessoes/services/sessaoService';
+import { buscarSessao, listarSessoesPorProblema } from '../../sessoes/services/sessaoService';
 import { buscarTurma } from '../../turmas/services/salaGeralService';
+import { turmaService } from '../../sessoes/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
+import { erroBackend } from '../../../mocks/handlers';
 
 interface IntegrationUser {
     id: string;
@@ -27,6 +29,12 @@ interface IntegrationUser {
     fotoUrl?: string;
     isSelf?: boolean;
     nota: number;
+}
+
+interface Aluno {
+    id: string;
+    nome: string;
+    fotoPerfilUrl: string;
 }
 
 // a427cce8-6458-41dd-9bc5-313df064d231
@@ -49,6 +57,8 @@ export default function AutoavaliacaoPage() {
     const [problema, setProblema] = useState<Problema | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [sessao, setSessao] = useState<Sessao>();
+    const [sessoes, setSessoes] = useState<Sessao[]>([]);
+    const [alunos, setAlunos] = useState<Aluno[]>([]);
 
     const [fazAuto, setFazAuto] = useState<Boolean>(false);
     const [fazPares, setFazPares] = useState<Boolean>(false);
@@ -57,16 +67,21 @@ export default function AutoavaliacaoPage() {
         if (turmaId && sessaoId) {
             const carregarDados = async () => {
                 try {
-                    const [turmaData, sessaoData] = await Promise.all([
+                    const [turmaData, sessaoData, turmaAlunos] = await Promise.all([
                         buscarTurma(turmaId),
-                        buscarSessao(sessaoId)
+                        buscarSessao(sessaoId),
+                        turmaService.listarAlunosDaTurma(turmaId)
                     ]);
 
                     setSessao(sessaoData);
                     setNomeTurma(turmaData.nome);
+                    setAlunos(turmaAlunos);
 
                     const problemaData = await buscarProblemaPorId(sessaoData.problemaId);
                     setProblema(problemaData);
+                    const problemaSessoes = await listarSessoesPorProblema(sessaoData.problemaId);
+                    setSessoes(problemaSessoes.content);
+
                 } catch (erro) {
                     console.error("Erro ao buscar detalhes", erro);
                 } finally {
@@ -89,7 +104,7 @@ export default function AutoavaliacaoPage() {
     const [selfUser, setSelfUser] = useState<IntegrationUser>({
         id: '1',
         nome: 'Davi Medeiros',
-        funcao: 'Líder',
+        funcao: 'Coordenador',
         isSelf: true,
         nota: 8,
     });
@@ -98,14 +113,14 @@ export default function AutoavaliacaoPage() {
     const [peers, setPeers] = useState<IntegrationUser[]>([
         {
             id: '2',
-            nome: 'Davi Medeiros',
-            funcao: 'Relator',
+            nome: 'Guilherme Lima',
+            funcao: 'Nenhum',
             nota: 8,
         },
         {
             id: '3',
-            nome: 'Carlos Oliveira',
-            funcao: 'Membro',
+            nome: 'Allany Victória',
+            funcao: 'Sec. de Quadro',
             nota: 8,
         },
     ]);
