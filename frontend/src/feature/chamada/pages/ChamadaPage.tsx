@@ -140,6 +140,7 @@ export const ChamadaPage: React.FC = () => {
 
           return {
             id: item.alunoId,
+            participacaoId: item.participacaoId ?? null,
             nome: item.nome,
             fotoUrl: item.fotoPerfilUrl || undefined,
             presente: item.presente,
@@ -346,6 +347,7 @@ export const ChamadaPage: React.FC = () => {
       };
 
       await chamadaService.salvarChamada(payload);
+      await carregarChamadaDaSessao(sessaoId, papeis);
 
       setSnackbar({
         open: true,
@@ -457,149 +459,149 @@ export const ChamadaPage: React.FC = () => {
           </nav>
         </div>
 
-        
+
         {/* Abas da Sala */}
-        
+
 
         {/* Seção Principal da Sessão Atual */}
-        
-          <Box sx={{ mt: 3}}>
-            {loading ? (
-              <Box display="flex" justifyContent="center" py={6}>
-                <CircularProgress sx={{ color: '#0066B3' }} />
-              </Box>
-            ) : sessaoId || sessao ? (
-              <>
-                {/* Header com Ações da Sessão Ativa */}
-                <Box display="flex" justifyContent="space-between" alignItems="center" mb={3} flexWrap="wrap" gap={2}>
-                  <Box>
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: theme => theme.palette.secondary.main }}>
-                      {numeroSessao > 0 ? `Sessão ${numeroSessao}` : 'Sessão de Tutoria'}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {dataHoraFormatada}
-                    </Typography>
-                  </Box>
 
-                  <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Button
-                      variant="outlined"
-                      startIcon={salvando ? <CircularProgress size={18} /> : <SaveIcon />}
-                      onClick={handleSalvarChamada}
-                      disabled={salvando || loading}
-                      sx={{
-                        borderColor: '#0066B3',
-                        color: '#0066B3',
-                        textTransform: 'none',
-                        fontWeight: 700,
-                        borderRadius: 2.5,
-                        px: 2.5,
-                        py: 1.2,
-                        '&:hover': {
-                          borderColor: '#004C87',
-                          backgroundColor: '#F0F7FF',
-                        },
-                      }}
-                    >
-                      {salvando ? 'Salvando...' : 'Salvar chamada'}
-                    </Button>
-
-                    <Button
-                      variant="contained"
-                      startIcon={<AssignmentTurnedInIcon />}
-                      onClick={handleIniciarAvaliacao}
-                      disabled={salvando || loading}
-                      sx={{
-                        backgroundColor: '#FF5722',
-                        textTransform: 'none',
-                        fontWeight: 700,
-                        borderRadius: 2.5,
-                        px: 2.5,
-                        py: 1.2,
-                        boxShadow: 'none',
-                        '&:hover': {
-                          backgroundColor: '#E64A19',
-                          boxShadow: 'none',
-                        },
-                      }}
-                    >
-                      Iniciar avaliação
-                    </Button>
-                  </Stack>
+        <Box sx={{ mt: 3 }}>
+          {loading ? (
+            <Box display="flex" justifyContent="center" py={6}>
+              <CircularProgress sx={{ color: '#0066B3' }} />
+            </Box>
+          ) : sessaoId || sessao ? (
+            <>
+              {/* Header com Ações da Sessão Ativa */}
+              <Box display="flex" justifyContent="space-between" alignItems="center" mb={3} flexWrap="wrap" gap={2}>
+                <Box>
+                  <Typography variant="h5" sx={{ fontWeight: 800, color: theme => theme.palette.secondary.main }}>
+                    {numeroSessao > 0 ? `Sessão ${numeroSessao}` : 'Sessão de Tutoria'}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {dataHoraFormatada}
+                  </Typography>
                 </Box>
 
-                {/* Lista de Alunos na Chamada */}
-                {alunos.length > 0 ? (
-                  alunos.map((aluno) => (
-                    <AlunoChamadaCard
-                      key={aluno.id}
-                      aluno={aluno}
-                      cargosIndisponiveis={alunos
-                        .filter((outroAluno) => outroAluno.id !== aluno.id)
-                        .map((outroAluno) => outroAluno.cargo)}
-                      onUpdateAluno={handleUpdateAluno}
-                    />
-                  ))
-                ) : (
-                  <Alert severity="info">
-                    Nenhum aluno encontrado para a chamada desta sessão.
-                  </Alert>
-                )}
-
-                {sessao?.status === 'EM_ANDAMENTO' && (
+                <Stack direction="row" spacing={1.5} alignItems="center">
                   <Button
-                    fullWidth
-                    variant="contained"
-                    onClick={() => setConfirmarFinalizacao(true)}
-                    disabled={salvando || finalizando}
+                    variant="outlined"
+                    startIcon={salvando ? <CircularProgress size={18} /> : <SaveIcon />}
+                    onClick={handleSalvarChamada}
+                    disabled={salvando || loading}
                     sx={{
-                      mt: 3,
-                      backgroundColor: '#D32F2F',
+                      borderColor: '#0066B3',
+                      color: '#0066B3',
                       textTransform: 'none',
                       fontWeight: 700,
                       borderRadius: 2.5,
+                      px: 2.5,
                       py: 1.2,
-                      '&:hover': { backgroundColor: '#B71C1C' },
+                      '&:hover': {
+                        borderColor: '#004C87',
+                        backgroundColor: '#F0F7FF',
+                      },
                     }}
                   >
-                    Finalizar sessão
+                    {salvando ? 'Salvando...' : 'Salvar chamada'}
                   </Button>
-                )}
-              </>
-            ) : (
-              /* Estado Sem Sessão Em Andamento */
-              <Stack sx={{ width: '100%', alignItems: 'center', mt: 4 }}>
-                <Typography
-                  sx={{
-                    margin: '32px 0 24px',
-                    textAlign: 'center',
-                    color: '#7c8a9c',
-                    fontFamily: "'Poppins', sans-serif",
-                  }}
-                >
-                  {planejada ? 'Há uma sessão planejada para hoje!' : 'Não há nenhuma sessão em andamento.'}
-                </Typography>
 
+                  <Button
+                    variant="contained"
+                    startIcon={<AssignmentTurnedInIcon />}
+                    onClick={handleIniciarAvaliacao}
+                    disabled={salvando || loading}
+                    sx={{
+                      backgroundColor: '#FF5722',
+                      textTransform: 'none',
+                      fontWeight: 700,
+                      borderRadius: 2.5,
+                      px: 2.5,
+                      py: 1.2,
+                      boxShadow: 'none',
+                      '&:hover': {
+                        backgroundColor: '#E64A19',
+                        boxShadow: 'none',
+                      },
+                    }}
+                  >
+                    Iniciar avaliação
+                  </Button>
+                </Stack>
+              </Box>
+
+              {/* Lista de Alunos na Chamada */}
+              {alunos.length > 0 ? (
+                alunos.map((aluno) => (
+                  <AlunoChamadaCard
+                    key={aluno.id}
+                    aluno={aluno}
+                    cargosIndisponiveis={alunos
+                      .filter((outroAluno) => outroAluno.id !== aluno.id)
+                      .map((outroAluno) => outroAluno.cargo)}
+                    onUpdateAluno={handleUpdateAluno}
+                  />
+                ))
+              ) : (
+                <Alert severity="info">
+                  Nenhum aluno encontrado para a chamada desta sessão.
+                </Alert>
+              )}
+
+              {sessao?.status === 'EM_ANDAMENTO' && (
                 <Button
+                  fullWidth
                   variant="contained"
-                  startIcon={<AddIcon />}
-                  onClick={onClickCriarOuAbrir}
+                  onClick={() => setConfirmarFinalizacao(true)}
+                  disabled={salvando || finalizando}
                   sx={{
-                    maxWidth: '360px',
-                    backgroundColor: '#0066B3',
-                    fontFamily: "'Poppins', sans-serif",
-                    fontWeight: 600,
-                    borderRadius: 2,
+                    mt: 3,
+                    backgroundColor: '#D32F2F',
+                    textTransform: 'none',
+                    fontWeight: 700,
+                    borderRadius: 2.5,
                     py: 1.2,
-                    px: 3,
+                    '&:hover': { backgroundColor: '#B71C1C' },
                   }}
                 >
-                  {planejada ? 'Abrir sessão planejada' : 'Criar nova sessão'}
+                  Finalizar sessão
                 </Button>
-              </Stack>
-            )}
-          </Box>
-        
+              )}
+            </>
+          ) : (
+            /* Estado Sem Sessão Em Andamento */
+            <Stack sx={{ width: '100%', alignItems: 'center', mt: 4 }}>
+              <Typography
+                sx={{
+                  margin: '32px 0 24px',
+                  textAlign: 'center',
+                  color: '#7c8a9c',
+                  fontFamily: "'Poppins', sans-serif",
+                }}
+              >
+                {planejada ? 'Há uma sessão planejada para hoje!' : 'Não há nenhuma sessão em andamento.'}
+              </Typography>
+
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={onClickCriarOuAbrir}
+                sx={{
+                  maxWidth: '360px',
+                  backgroundColor: '#0066B3',
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 600,
+                  borderRadius: 2,
+                  py: 1.2,
+                  px: 3,
+                }}
+              >
+                {planejada ? 'Abrir sessão planejada' : 'Criar nova sessão'}
+              </Button>
+            </Stack>
+          )}
+        </Box>
+
 
         {/* Dialog para Criar Nova Sessão */}
         <Dialog open={sessaoCriacao} onClose={() => setSessaoCriacao(false)} fullWidth maxWidth="xs">
