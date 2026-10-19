@@ -6,6 +6,8 @@ import {
   Typography,
   Chip,
   Button,
+  Checkbox,
+  FormControlLabel,
   Menu,
   MenuItem,
   TextField,
@@ -23,6 +25,7 @@ export interface AlunoChamada {
   nome: string;
   fotoUrl?: string;
   presente: boolean;
+  faltaJustificada: boolean;
   cargo: 'Nenhum' | 'Coordenador(a)' | 'Sec. de Quadro' | 'Sec. de Mesa';
   tags: string[];
 }
@@ -58,6 +61,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
     onUpdateAluno({
       ...aluno,
       presente: novoPresente,
+      faltaJustificada: novoPresente ? false : aluno.faltaJustificada,
       cargo: !novoPresente ? 'Nenhum' : aluno.cargo,
     });
   };
@@ -67,6 +71,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
       ...aluno,
       cargo,
       presente: cargo !== 'Nenhum' ? true : aluno.presente,
+      faltaJustificada: cargo !== 'Nenhum' ? false : aluno.faltaJustificada,
     });
     setAnchorEl(null);
   };
@@ -193,7 +198,13 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
 
         {/* Badge / Toggle de Presença */}
         <Chip
-          label={aluno.presente ? 'Presente' : 'Ausente'}
+          label={
+            aluno.presente
+              ? 'Presente'
+              : aluno.faltaJustificada
+                ? 'Ausente (justificada)'
+                : 'Ausente'
+          }
           onClick={handleTogglePresenca}
           sx={{
             backgroundColor: aluno.presente ? '#DCFCE7' : '#FEE2E2',
@@ -206,6 +217,22 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
           }}
         />
       </Box>
+
+      <FormControlLabel
+        control={
+          <Checkbox
+            size="small"
+            checked={aluno.faltaJustificada}
+            disabled={aluno.presente}
+            inputProps={{ 'aria-label': 'Marcar falta como justificada' }}
+            onChange={(event) =>
+              onUpdateAluno({ ...aluno, faltaJustificada: event.target.checked })
+            }
+          />
+        }
+        label="Falta justificada"
+        sx={{ mt: 1, mb: -1, '& .MuiFormControlLabel-label': { fontSize: '12px' } }}
+      />
 
       {/* Linha Inferior: Listagem de Tags e Botão Adicionar */}
       <Box display="flex" flexWrap="wrap" gap={1} alignItems="center" mt={2}>
