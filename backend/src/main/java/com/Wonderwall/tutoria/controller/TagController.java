@@ -82,7 +82,7 @@ class TagController {
     }
 
     @GetMapping("/chamada/{chamadaId}/tags")
-    @PreAuthorize("hasAnyRole('TUTOR', 'ALUNO')")
+    @PreAuthorize("hasAnyRole('TUTOR')")
     public ResponseEntity<Set<TagResponseDTO>> listarTagsDaChamada(
             @PathVariable UUID chamadaId
     ){

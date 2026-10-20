@@ -160,7 +160,7 @@ public class TagService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Participação não encontrada"));
 
-        validarPertencimentoASessao(participacao.getSessao(), usuarioId);
+        validarSeETutordaSessao(participacao.getSessao(), usuarioId);
 
         return participacao.getTags().stream().
                 map(tagMapper::toResponse).collect(Collectors.toSet());
