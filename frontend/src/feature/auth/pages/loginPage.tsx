@@ -9,6 +9,7 @@ import TextButton from "../../../shared/components/TextButton";
 import LoginButton from "../components/LoginButton";
 import { authService, type LoginRequest } from "../services/authService";
 import AppScreenHeader from "../../../shared/components/AppScreenHeader";
+import { isTokenValid, clearAuthSession } from "../../../shared/utils/authUtils";
 
 export default function LoginPage() {
 
@@ -45,13 +46,16 @@ export default function LoginPage() {
         const token = localStorage.getItem("@token");
         const rawUser = localStorage.getItem("@user");
 
-        if (token && rawUser) {
-            try {
-                const user = JSON.parse(rawUser);
-                navigate(getHomePathForUser(user), { replace: true });
-            } catch {
-                navigate("/home", { replace: true });
-            }
+        if (!isTokenValid(token) || !rawUser) {
+            clearAuthSession();
+            return;
+        }
+
+        try {
+            const user = JSON.parse(rawUser);
+            navigate(getHomePathForUser(user), { replace: true });
+        } catch {
+            clearAuthSession();
         }
     }, [navigate]);
 
