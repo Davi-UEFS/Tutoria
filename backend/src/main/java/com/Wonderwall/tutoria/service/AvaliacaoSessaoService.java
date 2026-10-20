@@ -205,6 +205,7 @@ public class AvaliacaoSessaoService {
 
         Papel papel = participacao.getPapel();
         BigDecimal notaRubricas = participacao.getNotaTutorSessao();
+        BigDecimal notaFinal = participacao.getNotaSessaoFinal();
 
         BigDecimal notaComPapel = CalculadoraNotaUtil.calcularNotaComPapel(
                 notaRubricas,
@@ -220,7 +221,8 @@ public class AvaliacaoSessaoService {
                 notaRubricas,
                 papel != null ? papel.getNome() : null,
                 papel != null ? papel.getNotaFixa() : null,
-                notaComPapel
+                notaComPapel,
+                notaFinal
         );
     }
 

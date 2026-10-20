@@ -1,5 +1,6 @@
 package com.Wonderwall.tutoria.service;
 
+import com.Wonderwall.tutoria.dto.response.avaliacao.NotasProblemaResponseDTO;
 import com.Wonderwall.tutoria.entity.NotaFinalProblema;
 import com.Wonderwall.tutoria.entity.Papel;
 import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
@@ -94,7 +95,7 @@ public class CalculoNotaService {
                 .orElseGet(NotaFinalProblema::new);
 
         if (notaFinalProblema.getId() == null) {
-            ParticipacaoSessao referencia = participacoesValidas.get(0);
+            ParticipacaoSessao referencia = participacoesValidas.getFirst();
             notaFinalProblema.setProblema(referencia.getSessao().getProblema());
             notaFinalProblema.setAluno(referencia.getAluno());
         }
@@ -103,5 +104,36 @@ public class CalculoNotaService {
 
         // Salvamento no repositório
         notaFinalProblemaRepository.save(notaFinalProblema);
+    }
+
+    @Transactional(readOnly = true)
+    public NotasProblemaResponseDTO obterNotasDoProblema(UUID problemaId, UUID alunoId) {
+        // 1. Busca a nota final consolidada do problema (se existir)
+        NotaFinalProblema notaFinalProblema = notaFinalProblemaRepository
+                .findByProblema_IdAndAluno_Id(problemaId, alunoId)
+                .orElse(null);
+
+        // 2. Busca todas as participações/sessões desse aluno para o problema
+        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository
+                .findBySessao_Problema_IdAndAluno_Id(problemaId, alunoId);
+
+        // 3. Mapeia as sessões para o DTO interno
+        List<NotasProblemaResponseDTO.SessaoNotaDTO> sessoesDto = participacoes.stream()
+                .map(p -> new NotasProblemaResponseDTO.SessaoNotaDTO(
+                        p.getSessao().getId(),
+                        p.getSessao().getStatus().name(),
+                        p.getNotaSessaoFinal()
+                ))
+                .toList();
+
+        // 4. Retorna o DTO consolidado
+        return new NotasProblemaResponseDTO(
+                problemaId,
+                alunoId,
+                notaFinalProblema != null ? notaFinalProblema.getNotaFinal() : null,
+                notaFinalProblema != null ? notaFinalProblema.getComentarioFeedback() : null,
+                notaFinalProblema != null ? notaFinalProblema.getDataRegistro() : null,
+                sessoesDto
+        );
     }
 }
