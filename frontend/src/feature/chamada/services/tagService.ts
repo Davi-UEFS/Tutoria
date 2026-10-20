@@ -39,6 +39,10 @@ export const tagService = {
         return data;
     },
 
+    async excluir(tagId: string): Promise<void> {
+        await api.delete(`/api/tags/${tagId}`);
+    },
+
     async listarDoAluno(participacaoId: string): Promise<Tag[]> {
         const { data } = await api.get<Tag[]>(
             `/api/chamada/${participacaoId}/tags`,

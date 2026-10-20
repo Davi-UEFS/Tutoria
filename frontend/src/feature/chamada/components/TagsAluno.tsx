@@ -19,6 +19,8 @@ import AddIcon from '@mui/icons-material/Add';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import { tagService, type Tag } from '../services/tagService';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import { isAxiosError } from 'axios';
 
 interface TagsAlunoProps {
     participacaoId?: string | null;
@@ -58,6 +60,7 @@ export function TagsAluno({
     const [leituraOk, setLeituraOk] = useState(false);
     const [erro, setErro] = useState('');
     const [tentativa, setTentativa] = useState(0);
+    const [tagParaExcluir, setTagParaExcluir] = useState<Tag | null>(null);
 
     useEffect(() => {
         let ativo = true;
@@ -206,6 +209,49 @@ export function TagsAluno({
             );
         } catch {
             setErro('Não foi possível remover a tag. Atualize e tente novamente.');
+        } finally {
+            setOcupado(false);
+        }
+    };
+
+    const excluirDoCatalogo = async () => {
+        if (!tagParaExcluir || ocupado || carregando || !leituraOk) return;
+
+        const tagId = tagParaExcluir.id;
+
+        const selecaoPendente =
+            selecionadas.some((tag) => tag.id === tagId) &&
+            !confirmadas.some((tag) => tag.id === tagId);
+
+        if (selecaoPendente) {
+            setErro('Salve ou remova esta seleção antes de excluir a tag.');
+            setTagParaExcluir(null);
+            return;
+        }
+
+        setOcupado(true);
+        setErro('');
+
+        try {
+            await tagService.excluir(tagId);
+
+            setCatalogo((atuais) =>
+                atuais.filter((tag) => tag.id !== tagId),
+            );
+
+
+            setTagParaExcluir(null);
+        } catch (error) {
+            setTagParaExcluir(null);
+
+            if (isAxiosError(error) && error.response?.status === 403) {
+                setErro(
+                    'Exclusão não permitida. Você só pode excluir tags próprias; ' +
+                    'tags globais são protegidas.',
+                );
+            } else {
+                setErro('Não foi possível excluir a tag. Tente novamente.');
+            }
         } finally {
             setOcupado(false);
         }
@@ -487,45 +533,83 @@ export function TagsAluno({
                                     const marcada = selecionadas.some(
                                         (item) => item.id === tag.id,
                                     );
+                                    const selecaoPendente =
+                                        marcada && !confirmadas.some((item) => item.id === tag.id
+                                        );
 
                                     return (
-                                        <Chip
+                                        <Box
                                             key={tag.id}
-                                            label={tag.nome}
-                                            title={tag.nome}
-                                            size="small"
-                                            disabled={!podeAlterar}
-                                            aria-label={
-                                                marcada
-                                                    ? `${tag.nome}, já selecionada`
-                                                    : `Adicionar ${tag.nome}`
-                                            }
-                                            onClick={() => selecionar(tag)}
-                                            icon={
-                                                marcada
-                                                    ? <CheckIcon fontSize="small" />
-                                                    : <AddIcon fontSize="small" />
-                                            }
                                             sx={{
-                                                width: '100%',
-                                                height: 28,
+                                                display: 'flex',
+                                                alignItems: 'center',
                                                 minWidth: 0,
-                                                flexDirection: 'row-reverse',
-                                                justifyContent: 'space-between',
-                                                bgcolor: marcada ? '#E8F1F8' : '#F0F0F0',
-                                                color: marcada ? '#0066B3' : '#626262',
-                                                '& .MuiChip-icon': {
-                                                    ml: 0,
-                                                    mr: 0.5,
-                                                    color: 'inherit',
-                                                    flexShrink: 0,
-                                                },
-                                                '& .MuiChip-label': {
-                                                    minWidth: 0,
-                                                    px: 1,
-                                                },
+                                                gap: 0.25,
                                             }}
-                                        />
+                                        >
+                                            <Chip
+                                                label={tag.nome}
+                                                title={tag.nome}
+                                                size="small"
+                                                disabled={!podeAlterar}
+                                                aria-label={
+                                                    marcada
+                                                        ? `${tag.nome}, já selecionada`
+                                                        : `Adicionar ${tag.nome}`
+                                                }
+                                                onClick={() => selecionar(tag)}
+                                                icon={
+                                                    marcada
+                                                        ? <CheckIcon fontSize="small" />
+                                                        : <AddIcon fontSize="small" />
+                                                }
+                                                sx={{
+                                                    flex: 1,
+                                                    height: 28,
+                                                    minWidth: 0,
+                                                    flexDirection: 'row-reverse',
+                                                    justifyContent: 'space-between',
+                                                    bgcolor: marcada ? '#E8F1F8' : '#F0F0F0',
+                                                    color: marcada ? '#0066B3' : '#626262',
+                                                    '& .MuiChip-icon': {
+                                                        ml: 0,
+                                                        mr: 0.5,
+                                                        color: 'inherit',
+                                                        flexShrink: 0,
+                                                    },
+                                                    '& .MuiChip-label': {
+                                                        minWidth: 0,
+                                                        px: 1,
+                                                    },
+                                                }}
+                                            />
+
+                                            <IconButton
+                                                size="small"
+                                                aria-label={`Excluir ${tag.nome} do catálogo`}
+                                                title={
+                                                    selecaoPendente
+                                                        ? 'Salve ou remova esta seleção antes de excluir a tag'
+                                                        : 'Excluir do catálogo'
+                                                }
+                                                disabled={
+                                                    ocupado || carregando || !leituraOk || selecaoPendente
+                                                }
+                                                onClick={() => setTagParaExcluir(tag)}
+                                                sx={{
+                                                    width: 28,
+                                                    height: 28,
+                                                    flexShrink: 0,
+                                                    color: '#64748B',
+                                                    '&:hover': {
+                                                        color: '#C62828',
+                                                        bgcolor: '#FEE2E2',
+                                                    },
+                                                }}
+                                            >
+                                                <DeleteOutlineIcon sx={{ fontSize: 18 }} />
+                                            </IconButton>
+                                        </Box>
                                     );
                                 })}
                             </Box>
@@ -553,6 +637,48 @@ export function TagsAluno({
                         }}
                     >
                         {ocupado ? 'Aguarde...' : 'Salvar'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+            <Dialog
+                open={tagParaExcluir !== null}
+                onClose={() => {
+                    if (!ocupado) setTagParaExcluir(null);
+                }}
+                disableEscapeKeyDown={ocupado}
+                aria-labelledby={`${tituloId}-excluir`}
+                aria-describedby={`${tituloId}-excluir-descricao`}
+                fullWidth
+                maxWidth="xs"
+            >
+                <DialogTitle id={`${tituloId}-excluir`}>
+                    Excluir tag do catálogo?
+                </DialogTitle>
+
+                <DialogContent>
+                    <Typography id={`${tituloId}-excluir-descricao`}>
+                        A tag “{tagParaExcluir?.nome}” deixará de aparecer nas
+                        opções disponíveis. As associações já salvas nos alunos
+                        serão preservadas.
+                    </Typography>
+
+                </DialogContent>
+
+                <DialogActions>
+                    <Button
+                        disabled={ocupado}
+                        onClick={() => setTagParaExcluir(null)}
+                    >
+                        Cancelar
+                    </Button>
+
+                    <Button
+                        variant="contained"
+                        color="error"
+                        disabled={ocupado}
+                        onClick={() => void excluirDoCatalogo()}
+                    >
+                        {ocupado ? 'Excluindo...' : 'Excluir'}
                     </Button>
                 </DialogActions>
             </Dialog>
