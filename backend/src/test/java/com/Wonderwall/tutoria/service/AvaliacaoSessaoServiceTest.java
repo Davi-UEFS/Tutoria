@@ -42,6 +42,8 @@ public class AvaliacaoSessaoServiceTest {
     private NotaCriterioSessaoRepository notaCriterioSessaoRepository;
     @Mock
     private TurmaRepository turmaRepository;
+    @Mock
+    private CalculoNotaService calculoNotaService;
 
     @InjectMocks
     private AvaliacaoSessaoService service;

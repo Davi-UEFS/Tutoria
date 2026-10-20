@@ -41,6 +41,8 @@ public class ChamadaServiceTest {
     private ParticipacaoSessaoRepository participacaoRepository;
     @Mock
     private FotoService fotoService;
+    @Mock
+    private CalculoNotaService calculoNotaService;
 
     @InjectMocks
     private ChamadaService chamadaService;
