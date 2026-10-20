@@ -138,7 +138,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/api/sessoes/problemas/{{problemaId}}/alunos/{{alunoId}}/notas"
+            "url": "{{baseUrl}}/api/problemas/{{problemaId}}/alunos/{{alunoId}}/notas"
           },
           "response": []
         }
