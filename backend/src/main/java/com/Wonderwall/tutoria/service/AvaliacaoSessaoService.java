@@ -9,17 +9,14 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.*;
+import com.Wonderwall.tutoria.util.CalculadoraNotaUtil;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -31,6 +28,7 @@ public class AvaliacaoSessaoService {
     private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
     private final NotaCriterioSessaoRepository notaCriterioSessaoRepository;
     private final TurmaRepository turmaRepository;
+    private final CalculoNotaService calculoNotaService;
 
     @Transactional
     public AvaliacaoAlunoResponseDTO avaliarAluno(UUID sessaoId, UUID alunoId, UUID tutorId,
@@ -115,6 +113,9 @@ public class AvaliacaoSessaoService {
             turma.setBloqueada(true);
             turmaRepository.save(turma);
         }
+
+        calculoNotaService.recalcularNotaSessao(participacao);
+        calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), alunoId);
 
         return montarResposta(sessao, participacao);
     }
@@ -205,6 +206,12 @@ public class AvaliacaoSessaoService {
         Papel papel = participacao.getPapel();
         BigDecimal notaRubricas = participacao.getNotaTutorSessao();
 
+        BigDecimal notaComPapel = CalculadoraNotaUtil.calcularNotaComPapel(
+                notaRubricas,
+                papel != null ? papel.getNotaFixa() : null,
+                papel != null ? papel.getNome() : null
+        );
+
         return new AvaliacaoAlunoResponseDTO(
                 sessao.getId(),
                 participacao.getAluno().getId(),
@@ -213,27 +220,8 @@ public class AvaliacaoSessaoService {
                 notaRubricas,
                 papel != null ? papel.getNome() : null,
                 papel != null ? papel.getNotaFixa() : null,
-                calcularNotaComPapel(notaRubricas, papel)
+                notaComPapel
         );
     }
 
-    private BigDecimal calcularNotaComPapel(BigDecimal notaRubricas, Papel papel) {
-        if (notaRubricas == null) {
-            return null; // ainda não avaliado
-        }
-
-        if (papel == null) {
-            return notaRubricas;
-        }
-        if (papel.getNotaFixa() == null) {
-            throw new RegraDeNegocioException("O papel '" + papel.getNome() + "' não tem nota fixa configurada.");
-        }
-
-        BigDecimal notaFixa = papel.getNotaFixa();
-        BigDecimal pesoDasRubricas = BigDecimal.TEN.subtract(notaFixa);
-
-        // nota = F + R x (10 - F) / 10
-        return notaFixa.add(
-                notaRubricas.multiply(pesoDasRubricas).divide(BigDecimal.TEN, 2, RoundingMode.HALF_UP));
-    }
 }

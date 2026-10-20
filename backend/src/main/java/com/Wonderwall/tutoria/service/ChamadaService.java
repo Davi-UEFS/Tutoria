@@ -26,6 +26,7 @@ public class ChamadaService {
     private final PapelRepository papelRepository;
     private final ParticipacaoSessaoRepository participacaoRepository;
     private final FotoService fotoService;
+    private final CalculoNotaService calculoNotaService;
 
     @Transactional
     public void realizarChamada(UUID sessaoId, UUID tutorId, RegistrarChamadaRequestDTO requestDTO) {
@@ -95,6 +96,8 @@ public class ChamadaService {
             participacao.setObservacaoIndividual(item.observacaoIndividual());
 
             participacaoRepository.save(participacao);
+            calculoNotaService.recalcularNotaSessao(participacao);
+            calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), item.alunoId());
         }
 
         // 5. Atualiza o horário em que a chamada foi consolidada na sessão
