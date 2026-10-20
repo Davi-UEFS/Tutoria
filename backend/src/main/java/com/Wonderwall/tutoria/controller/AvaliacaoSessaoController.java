@@ -2,7 +2,9 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.avaliacao.AvaliarAlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.AvaliacaoAlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacao.NotasProblemaResponseDTO;
 import com.Wonderwall.tutoria.service.AvaliacaoSessaoService;
+import com.Wonderwall.tutoria.service.CalculoNotaService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -17,6 +19,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AvaliacaoSessaoController {
     private final AvaliacaoSessaoService avaliacaoSessaoService;
+    private final CalculoNotaService calculoNotaService;
 
     @PutMapping("/{sessaoId}/avaliacoes/{alunoId}")
     @PreAuthorize("hasRole('TUTOR')") // Apenas tutores
@@ -44,5 +47,13 @@ public class AvaliacaoSessaoController {
         return ResponseEntity.ok(resposta);
     }
 
+    @GetMapping("/problemas/{problemaId}/alunos/{alunoId}/notas")
+    @PreAuthorize("hasAnyRole('TUTOR', 'ALUNO')")
+    public ResponseEntity<NotasProblemaResponseDTO> obterNotasDoProblema(
+            @PathVariable UUID problemaId,
+            @PathVariable UUID alunoId) {
 
+        NotasProblemaResponseDTO resposta = calculoNotaService.obterNotasDoProblema(problemaId, alunoId);
+        return ResponseEntity.ok(resposta);
+    }
 }
