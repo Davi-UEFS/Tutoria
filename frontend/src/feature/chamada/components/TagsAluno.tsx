@@ -396,7 +396,7 @@ export function TagsAluno({
                     {!participacaoId && (
                         <Alert severity="info" sx={{ mb: 2 }}>
                             As tags deste aluno ainda não estão disponíveis.
-                            Aguarde a disponibilização da participação na sessão.
+                            Clique em "Salvar chamada" para tornar as tags deste aluno disponíveis
                         </Alert>
                     )}
 
