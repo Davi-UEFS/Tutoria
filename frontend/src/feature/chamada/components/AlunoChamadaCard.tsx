@@ -5,9 +5,6 @@ import {
   Avatar,
   Typography,
   Chip,
-  Button,
-  Checkbox,
-  FormControlLabel,
   Menu,
   MenuItem,
 } from '@mui/material';
