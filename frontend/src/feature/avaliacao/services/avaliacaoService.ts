@@ -12,7 +12,7 @@ export interface AvaliarAlunoPayload {
 }
 
 export interface FeedbackIndividualPayload {
-  observacaoIndividual: string;
+  feedbackIndividual: string;
 }
 
 export interface ItemAvaliacaoResponse {

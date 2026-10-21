@@ -16,6 +16,7 @@ export interface ItemChamadaResponse {
   papelId?: string | null;
   papelNome?: string | null;
   observacaoIndividual?: string | null;
+  feedbackIndividual?: string | null;
 }
 
 export interface ChamadaResponse {

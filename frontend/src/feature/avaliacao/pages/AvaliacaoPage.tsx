@@ -89,14 +89,16 @@ export default function AvaliacaoPage() {
             fotoUrl: participacao.fotoPerfilUrl,
             presente: participacao.presente,
             cargo: participacao.papelNome ?? '',
-            tags: [],
+            tags: participacao.observacaoIndividual
+              ? participacao.observacaoIndividual.split(',').map((tag) => tag.trim()).filter(Boolean)
+              : [],
         }));
         setAlunos(alunosDaChamada);
         setFeedbacks(
           Object.fromEntries(
             chamada.participacoes.map((participacao) => [
               participacao.alunoId,
-              participacao.observacaoIndividual ?? '',
+              participacao.feedbackIndividual ?? '',
             ])
           )
         );
@@ -224,8 +226,8 @@ export default function AvaliacaoPage() {
       return;
     }
 
-    const observacaoIndividual = (feedbacks[alunoAtual.id] ?? '').trim();
-    if (!observacaoIndividual) {
+    const feedbackIndividual = (feedbacks[alunoAtual.id] ?? '').trim();
+    if (!feedbackIndividual) {
       setErroFeedback('Informe um feedback antes de salvar.');
       return;
     }
@@ -233,7 +235,7 @@ export default function AvaliacaoPage() {
     setSalvandoFeedback(true);
     setErroFeedback('');
     try {
-      await avaliacaoService.salvarFeedback(sessaoId, alunoAtual.id, { observacaoIndividual });
+      await avaliacaoService.salvarFeedback(sessaoId, alunoAtual.id, { feedbackIndividual });
       setMensagem(`Feedback de ${alunoAtual.nome} salvo com sucesso.`);
     } catch (error) {
       setErroFeedback(

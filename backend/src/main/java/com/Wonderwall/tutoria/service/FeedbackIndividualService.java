@@ -43,7 +43,7 @@ public class FeedbackIndividualService {
             );
         }
 
-        participacaoSessao.setObservacaoIndividual(feedbackIndividual.observacaoIndividual());
+        participacaoSessao.setFeedbackIndividual(feedbackIndividual.feedbackIndividual());
         participacaoSessaoRepository.save(participacaoSessao);
     }
 
@@ -60,7 +60,7 @@ public class FeedbackIndividualService {
                                 "Participação do aluno nesta sessão não encontrada"
                         ));
 
-        String feedback = participacaoSessao.getObservacaoIndividual();
+        String feedback = participacaoSessao.getFeedbackIndividual();
 
         if (feedback == null || feedback.isBlank()) {
             feedback = "Nenhum feedback individual foi atribuído até o momento";

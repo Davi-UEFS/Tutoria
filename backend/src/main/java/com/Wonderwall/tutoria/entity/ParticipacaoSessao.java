@@ -53,4 +53,7 @@ public class ParticipacaoSessao {
     
     @Column(name = "observacao_individual", columnDefinition = "TEXT")
     private String observacaoIndividual;
+
+    @Column(name = "feedback_individual", columnDefinition = "TEXT")
+    private String feedbackIndividual;
 }

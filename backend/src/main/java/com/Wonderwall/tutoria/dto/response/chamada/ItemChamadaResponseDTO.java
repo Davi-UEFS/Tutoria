@@ -11,5 +11,6 @@ public record ItemChamadaResponseDTO(
         boolean faltaJustificada,
         UUID papelId,
         String papelNome,
-        String observacaoIndividual
+        String observacaoIndividual,
+        String feedbackIndividual
 ) {}
