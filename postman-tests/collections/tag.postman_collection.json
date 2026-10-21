@@ -1,0 +1,1401 @@
+{
+  "info": {
+    "_postman_id": "95d977b7-9cb7-4e11-b26f-7b59bbb12799",
+    "name": "tag",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58409157",
+    "_collection_link": "https://go.postman.co/collection/58409157-95d977b7-9cb7-4e11-b26f-7b59bbb12799?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Criar Tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.collectionVariables.set(\"tutorId\", json.id);\r\npm.collectionVariables.set(\"token\", json.token);\r\n\r\npm.test(\"Deve criar um tutor\", function () {\r\n    pm.expect(json.tipo).to.eql(\"TUTOR\");\r\n});\r\n\r\npm.test(\"Deve retornar token\", function () {\r\n    pm.expect(json.token).to.be.a(\"string\").and.not.empty;\r\n});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"baseUrl\", \"http://localhost:8080\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/tutor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "tutor"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Aluno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.collectionVariables.set(\"alunoId\", json.id);\r\npm.collectionVariables.set(\"tokenAluno\", json.token);\r\n\r\npm.test(\"Deve criar um aluno\", function () {\r\n    pm.expect(json.tipo).to.eql(\"ALUNO\");\r\n});\r\n\r\npm.test(\"Deve retornar token\", function () {\r\n    pm.expect(json.token).to.be.a(\"string\").and.not.empty;\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "aluno"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar outro Tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.collectionVariables.set(\"outroTutorId\", json.id);\r\npm.collectionVariables.set(\"tokenOutroTutor\", json.token);\r\n\r\npm.test(\"Deve criar outro tutor\", function () {\r\n    pm.expect(json.tipo).to.eql(\"TUTOR\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/tutor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "tutor"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criart turma + sessao + problema",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.collectionVariables.set(\"turmaId\", json.turmaId);\r\npm.collectionVariables.set(\"codigoConvite\", json.codigoConvite);\r\n\r\npm.test(\"Deve retornar ID da turma\", function () {\r\n    pm.expect(json.turmaId).to.be.a(\"string\").and.not.empty;\r\n});\r\n\r\npm.test(\"Deve retornar código de convite\", function () {\r\n    pm.expect(json.codigoConvite).to.be.a(\"string\").and.not.empty;\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "turma2problemas2sessoes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aluno entra na turma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 201\", function () {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"Aluno deve estar na turma\", function () {\r\n    pm.expect(json.turma_id).to.eql(pm.collectionVariables.get(\"turmaId\"));\r\n});\r\n\r\npm.test(\"Inscrição deve estar ativa\", function () {\r\n    pm.expect(json.ativa).to.eql(true);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAluno}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"codigoConvite\": \"{{codigoConvite}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/turmas/inscricao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "turmas",
+                "inscricao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar problemas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst problemas = pm.response.json();\r\n\r\npm.test(\"Deve existir pelo menos um problema\", function () {\r\n    pm.expect(problemas).to.be.an(\"array\").and.not.empty;\r\n});\r\n\r\nconst problema = problemas.find(p => p.titulo === \"Problema 1\");\r\n\r\npm.test(\"Problema 1 deve existir\", function () {\r\n    pm.expect(problema).to.exist;\r\n});\r\n\r\npm.collectionVariables.set(\"problemaId\", problema.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/turmas/{{turmaId}}/problemas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "turmas",
+                "{{turmaId}}",
+                "problemas"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar sessões",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst page = pm.response.json();\r\n\r\npm.test(\"Deve existir pelo menos uma sessão\", function () {\r\n    pm.expect(page.content).to.be.an(\"array\").and.not.empty;\r\n});\r\n\r\nconst sessao = page.content[0];\r\n\r\npm.collectionVariables.set(\"sessaoId\", sessao.id);\r\n\r\npm.test(\"Sessão deve pertencer ao problema correto\", function () {\r\n    pm.expect(sessao.problemaId)\r\n        .to.eql(pm.collectionVariables.get(\"problemaId\"));\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/problemas/{{problemaId}}/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "problemas",
+                "{{problemaId}}",
+                "sessoes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Fazer chamada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chamada realizada com sucesso\", () => {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Mensagem correta\", () => {\r\n    pm.expect(pm.response.text())\r\n        .to.eql(\"Chamada realizada com sucesso.\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sessaoId\": \"{{sessaoId}}\",\r\n    \"notaTutorSessao\": 8.0,\r\n    \"notaSessaoFinal\": 8.0,\r\n    \"participacoes\": [\r\n        {\r\n            \"alunoId\": \"{{alunoId}}\",\r\n            \"presente\": true,\r\n            \"papelId\": null,\r\n            \"observacaoIndividual\": \"Aluno presente na sessão\"\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar chamada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Chamada encontrada\", () => {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"Possui participações\", () => {\r\n    pm.expect(json.participacoes).to.be.an(\"array\");\r\n});\r\n\r\nconst alunoId = pm.collectionVariables.get(\"alunoId\");\r\n\r\nconst participacao = json.participacoes.find(\r\n    p => p.alunoId === alunoId\r\n);\r\n\r\npm.test(\"Participação do aluno encontrada\", () => {\r\n    pm.expect(participacao).to.not.be.undefined;\r\n});\r\n\r\npm.test(\"Participação possui ID\", () => {\r\n    pm.expect(participacao.participacaoId).to.be.a(\"string\");\r\n});\r\n\r\npm.collectionVariables.set(\r\n    \"chamadaId\",\r\n    participacao.participacaoId\r\n);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{sessaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{sessaoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar tag própria",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tag criada\", () => {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"Tag possui ID\", () => {\r\n    pm.expect(json.id).to.be.a(\"string\");\r\n});\r\n\r\npm.test(\"Nome correto\", () => {\r\n    pm.expect(json.nome).to.eql(\"tag teste principal\");\r\n});\r\n\r\npm.collectionVariables.set(\"tagId2\", json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"nome\": \"Tag Teste Principal\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar tag outro tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tag do outro tutor criada\", () => {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.collectionVariables.set(\"tagOutroTutorId\", json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOutroTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"nome\": \"Tag Outro Tutor\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar tag inativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tag inativa criada inicialmente\", () => {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.collectionVariables.set(\"tagInativaId\", json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"nome\": \"Tag Inativa Teste\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Inativar tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tag foi inativada\", () => {\r\n    pm.response.to.have.status(204);\r\n});\r\n\r\npm.test(\"Resposta não possui corpo\", () => {\r\n    pm.expect(pm.response.text()).to.eql(\"\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tags/{{tagInativaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                "{{tagInativaId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tags",
+      "item": [
+        {
+          "name": "Criar Tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 201 Created\", () => {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna o id da tag\", () => {\r\n    pm.expect(json).to.have.property(\"id\");\r\n});\r\n\r\npm.test(\"retorna o nome da tag\", () => {\r\n    pm.expect(json).to.have.property(\"nome\");\r\n    pm.expect(json.nome).to.eql(\"participativo\");\r\n});\r\n\r\n// Variável para os próximos testes\r\npm.collectionVariables.set(\"tagId\", json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"nome\": \"participativo\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Tag - nome inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 400 Bad Request\", () => {\r\n    pm.response.to.have.status(400);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna erro de validação para o nome\", () => {\r\n    pm.expect(json).to.have.property(\"nome\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"nome\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Tag - tag duplicada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 409 Conflict\", () => {\r\n    pm.response.to.have.status(409);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna mensagem de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que a tag já existe\", () => {\r\n    pm.expect(json.erro).to.eql(\"Tag já existente\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"nome\": \"participativo\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Tag - sem token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"recusa requisição sem autenticação\", () => {\r\n    pm.response.to.have.status(401);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"nome\": \"tag sem autenticacao\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Tags",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 200 OK\", () => {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna conteúdo paginado\", () => {\r\n    pm.expect(json).to.have.property(\"content\");\r\n});\r\n\r\npm.test(\"content é um array\", () => {\r\n    pm.expect(json.content).to.be.an(\"array\");\r\n});\r\n\r\npm.test(\"retorna informações de paginação\", () => {\r\n    pm.expect(json).to.have.property(\"totalElements\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Tags - sem token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"recusa requisição sem autenticação\", () => {\r\n    pm.response.to.have.status(401);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Deletar Tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 204 No Content\", () => {\r\n    pm.response.to.have.status(204);\r\n});\r\n\r\npm.test(\"não retorna conteúdo\", () => {\r\n    pm.expect(pm.response.text()).to.eql(\"\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tags/{{tagId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                "{{tagId2}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Deletar Tag - tag inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 404 Not Found\", () => {\r\n    pm.response.to.have.status(404);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna mensagem de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que a tag não foi encontrada\", () => {\r\n    pm.expect(json.erro).to.eql(\"Tag não encontrada\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tags/{{$guid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                "{{$guid}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Deletar Tag - outro tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 403 Forbidden\", () => {\r\n    pm.response.to.have.status(403);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna mensagem de autorização\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que o usuário não é o tutor da tag\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Usuário não é o tutor desta tag\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tags/{{tagOutroTutorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags",
+                "{{tagOutroTutorId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tags da chamada",
+      "item": [
+        {
+          "name": "Adicionar Tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 201 Created\", () => {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna o id da tag\", () => {\r\n    pm.expect(json).to.have.property(\"id\");\r\n});\r\n\r\npm.test(\"retorna o nome da tag\", () => {\r\n    pm.expect(json).to.have.property(\"nome\");\r\n});\r\n\r\npm.test(\"retorna a tag correta\", () => {\r\n    pm.expect(json.id).to.eql(\r\n        pm.collectionVariables.get(\"tagId\")\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Tag - duplicada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 409 Conflict\", () => {\r\n    pm.response.to.have.status(409);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna campo de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que a tag já está associada\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Essa tag já está associada à participação\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Tag - tag inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 404 Not Found\", () => {\r\n    pm.response.to.have.status(404);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna campo de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que a tag não foi encontrada\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Tag não encontrada\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{$guid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{$guid}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Tag - chamada inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 404 Not Found\", () => {\r\n    pm.response.to.have.status(404);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna campo de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que a participação não foi encontrada\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Participação não encontrada\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{$guid}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{$guid}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Tag - tag de outro tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 403 Forbidden\", () => {\r\n    pm.response.to.have.status(403);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna campo de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que o usuário não é o tutor da tag\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"O Usuário não é o tutor desta tag\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagOutroTutorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagOutroTutorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Tag - inativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 409 Conflict\", () => {\r\n    pm.response.to.have.status(409);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna campo de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que a tag está desativada\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Esta tag está desativada\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagInativaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagInativaId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Adicionar Tag - token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"recusa requisição sem autenticação\", () => {\r\n    pm.response.to.have.status(401);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Tags",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 200 OK\", () => {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna um array\", () => {\r\n    pm.expect(json).to.be.an(\"array\");\r\n});\r\n\r\npm.test(\"retorna a tag adicionada\", () => {\r\n    const tagId = pm.collectionVariables.get(\"tagId\");\r\n\r\n    pm.expect(\r\n        json.some(tag => tag.id === tagId)\r\n    ).to.eql(true);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Tags - chamada inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 404 Not Found\", () => {\r\n    pm.response.to.have.status(404);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna mensagem de erro\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Participação não encontrada\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{$guid}}/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{$guid}}",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar Tag - sem token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"recusa requisição sem autenticação\", () => {\r\n    pm.response.to.have.status(401);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remover Tag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 204 No Content\", () => {\r\n    pm.response.to.have.status(204);\r\n});\r\n\r\npm.test(\"não retorna conteúdo\", () => {\r\n    pm.expect(pm.response.text()).to.eql(\"\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remover Tag - não associada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 409 Conflict\", () => {\r\n    pm.response.to.have.status(409);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna campo de erro\", () => {\r\n    pm.expect(json).to.have.property(\"erro\");\r\n});\r\n\r\npm.test(\"informa que a tag não está associada\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Essa tag não está associada à participação\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remover Tag - chamada inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 404 Not Found\", () => {\r\n    pm.response.to.have.status(404);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna mensagem de erro\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Participação não encontrada\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{$guid}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{$guid}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remover Tag - tag inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 404 Not Found\", () => {\r\n    pm.response.to.have.status(404);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"retorna mensagem de erro\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"Tag não encontrada\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{$guid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{$guid}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remover Tag - outro tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"retorna 403 Forbidden\", () => {\r\n    pm.response.to.have.status(403);\r\n});\r\n\r\nconst json = pm.response.json();\r\n\r\npm.test(\"informa que o usuário não é o tutor da tag\", () => {\r\n    pm.expect(json.erro).to.eql(\r\n        \"O Usuário não é o tutor desta tag\"\r\n    );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagOutroTutorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagOutroTutorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remover Tag - sem token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"recusa requisição sem autenticação\", () => {\r\n    pm.response.to.have.status(401);\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada/{{chamadaId}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada",
+                "{{chamadaId}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenTutor",
+      "value": ""
+    },
+    {
+      "key": "tokenAluno",
+      "value": ""
+    },
+    {
+      "key": "turmaId",
+      "value": ""
+    },
+    {
+      "key": "codigoConvite",
+      "value": ""
+    },
+    {
+      "key": "alunoId",
+      "value": ""
+    },
+    {
+      "key": "problemaId",
+      "value": ""
+    },
+    {
+      "key": "sessaoId",
+      "value": ""
+    },
+    {
+      "key": "chamadaId",
+      "value": ""
+    },
+    {
+      "key": "tokenOutroTutor",
+      "value": ""
+    },
+    {
+      "key": "tagId2",
+      "value": ""
+    },
+    {
+      "key": "tagOutroTutorId",
+      "value": ""
+    },
+    {
+      "key": "tagInativaId",
+      "value": ""
+    },
+    {
+      "key": "tagId",
+      "value": ""
+    },
+    {
+      "key": "tutorId",
+      "value": ""
+    },
+    {
+      "key": "outroTutorId",
+      "value": ""
+    }
+  ]
+}
