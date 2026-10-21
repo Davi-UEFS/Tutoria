@@ -28,3 +28,39 @@ export interface UsuarioAluno {
   tipo?: string;
   fotoUrl?: string;
 }
+
+
+export interface TurmaSala {
+  id: string;
+  nome: string;
+  semestre: string;
+  ativa: boolean;
+  codigoConvite: string | null;
+  linkAcesso: string | null;
+  professorNome: string;
+}
+
+export interface PontoEvolucao {
+  rotulo: string;
+  nota: number;
+}
+
+export interface MetricasSala {
+  mediaTurma: number;
+  presenca: number;
+  sessoesConcluidas: number;
+  evolucao: {
+    ordemProblemas: string[];
+    pontos: PontoEvolucao[];
+  };
+  distribuicao: {
+    totalAlunos: number;
+    altaQtd: number;
+    mediaQtd: number;
+    baixaQtd: number;
+  };
+}
+
+export interface SalaGeralData {
+  turma: TurmaSala;
+}
