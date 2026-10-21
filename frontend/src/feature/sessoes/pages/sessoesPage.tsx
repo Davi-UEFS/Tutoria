@@ -35,6 +35,8 @@ export default function SessoesPage() {
     const base = `/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
+    const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
+    const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
     const [problemas, setProblemas] = useState<ProblemaOption[]>([]);
     const [carregando, setCarregando] = useState(true);
@@ -53,8 +55,8 @@ export default function SessoesPage() {
 
     const [data, setData] = useState("");
     const [problemaId, setProblemaId] = useState("");
-    const [autoavaliacao, setAutoavaliacao] = useState(false);
-    const [avaliacaoPares, setAvaliacaoPares] = useState(false);
+    const [autoavaliacao, setAutoavaliacao] = useState<boolean>(false);
+    const [avaliacaoPares, setAvaliacaoPares] = useState<boolean>(false);
     const [salvando, setSalvando] = useState(false);
     const [arquivando, setArquivando] = useState(false);
     const [sucesso, setSucesso] = useState("");
@@ -75,6 +77,8 @@ export default function SessoesPage() {
 
             setSessoes(pagina.content);
             setNomeTurma(turmaData.nome);
+            setAutoAvaliacaoTurma(turmaData.autoavaliacao);
+            setAvaliacaoParesTurma(turmaData.avaliacaoPares);
             setProblemas(dadosProblemas.map(p => ({
                 id: p.id,
                 titulo: p.titulo
@@ -144,8 +148,8 @@ export default function SessoesPage() {
         setSessaoEdicao(null);
         setData("");
         setProblemaId("");
-        setAutoavaliacao(false);
-        setAvaliacaoPares(false);
+        setAutoavaliacao(autoavaliacaoTurma);
+        setAvaliacaoPares(avaliacaoParesTurma);
         setErroFormulario(null);
         setSessaoCriacao(true);
     };
