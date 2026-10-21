@@ -2,14 +2,19 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.CriterioModeloCadastroDTO;
 import com.Wonderwall.tutoria.dto.request.ModeloCadastroDTO;
+import com.Wonderwall.tutoria.dto.request.ProblemaRequestDTO;
 import com.Wonderwall.tutoria.dto.request.RubricaModeloCadastroDTO;
+import com.Wonderwall.tutoria.dto.request.sessao.SessaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.turma.ConfigurarCriterioTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.ModeloCadastroResponseDTO;
+import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.test.CenarioTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.test.UsuarioTestDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
 import com.Wonderwall.tutoria.entity.Role;
+import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import lombok.AllArgsConstructor;
@@ -39,6 +44,8 @@ public class TestSupportService {
     private final TokenService tokenService;
     private final TurmaService turmaService;
     private final ModeloService modeloService;
+    private final ProblemaService problemaService;
+    private final SessaoService sessaoService;
 
     @Transactional
     public UsuarioTestDTO criarUsuario(Role tipo) {
@@ -89,6 +96,65 @@ public class TestSupportService {
                 25.0, 25.0,
                 Boolean.TRUE, Boolean.TRUE                 // modeloEstruturalId, criteriosConfigurados
         ));
+
+        ProblemaResponseDTO problema1 = problemaService.cadastrarProblema(
+                turma.id(),
+                new ProblemaRequestDTO(
+                        "Problema 1",
+                        hoje.minusDays(15),
+                        hoje.plusDays(15)
+                ),
+                professorId);
+
+
+        SessaoResponseDTO sessao1 = sessaoService.criarSessao(
+                new SessaoRequestDTO(
+                        problema1.id(),
+                        hoje.plusDays(2),
+                        StatusSessao.PLANEJADA,
+                        turma.autoavaliacao(),
+                        turma.avaliacaoPares()
+                ),
+                professorId);
+
+        SessaoResponseDTO sessao2 = sessaoService.criarSessao(
+                new SessaoRequestDTO(
+                        problema1.id(),
+                        hoje.plusDays(3),
+                        StatusSessao.PLANEJADA,
+                        turma.autoavaliacao(),
+                        turma.avaliacaoPares()
+                ),
+                professorId);
+
+        ProblemaResponseDTO problema2 = problemaService.cadastrarProblema(
+                turma.id(),
+                new ProblemaRequestDTO(
+                        "Problema 2",
+                        hoje.minusDays(15),
+                        hoje.plusDays(15)
+                ),
+                professorId);
+
+        SessaoResponseDTO sessao3 = sessaoService.criarSessao(
+                new SessaoRequestDTO(
+                        problema2.id(),
+                        hoje.plusDays(4),
+                        StatusSessao.PLANEJADA,
+                        turma.autoavaliacao(),
+                        turma.avaliacaoPares()
+                ),
+                professorId);
+
+        SessaoResponseDTO sessao4 = sessaoService.criarSessao(
+                new SessaoRequestDTO(
+                        problema2.id(),
+                        hoje.plusDays(5),
+                        StatusSessao.PLANEJADA,
+                        turma.autoavaliacao(),
+                        turma.avaliacaoPares()
+                ),
+                professorId);
 
         return new CenarioTurmaDTO(
                 turma.id(),
