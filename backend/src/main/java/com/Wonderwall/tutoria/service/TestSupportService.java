@@ -9,6 +9,7 @@ import com.Wonderwall.tutoria.dto.request.turma.ConfigurarCriterioTurmaDTO;
 import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.ModeloCadastroResponseDTO;
 import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.InscricaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.test.CenarioTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.test.UsuarioTestDTO;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -46,6 +48,7 @@ public class TestSupportService {
     private final ModeloService modeloService;
     private final ProblemaService problemaService;
     private final SessaoService sessaoService;
+    private final InscricaoService inscricaoService;
 
     @Transactional
     public UsuarioTestDTO criarUsuario(Role tipo) {
@@ -161,6 +164,21 @@ public class TestSupportService {
                 turma.nome(),
                 turma.codigoConvite()
         );
+    }
+
+    public List<InscricaoResponseDTO> popularTurma(String codigoConvite){
+
+        List<InscricaoResponseDTO> alunosInseridos = new ArrayList<>();
+
+        for(int i=0; i < 10; i++){
+                UsuarioTestDTO aluno = criarUsuario(Role.ALUNO);
+
+                alunosInseridos.add(inscricaoService.ingressarEmTurma(codigoConvite, aluno.id()));
+
+        }
+
+        return alunosInseridos;
+
     }
 
     private ModeloCadastroResponseDTO criarModeloTeste(String sufixo) {
