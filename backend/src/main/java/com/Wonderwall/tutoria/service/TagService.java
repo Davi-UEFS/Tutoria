@@ -7,7 +7,6 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.TagMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.TagRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
@@ -31,7 +30,6 @@ public class TagService {
     private final UserRepository userRepository;
     private final ParticipacaoSessaoRepository participacaoSessaoRepository;
     private final TagMapper tagMapper;
-    private final InscricaoRepository inscricaoRepository;
 
     // -------------------------------------------------------------
     // -------------------- CRUD TAGS ------------------------------
@@ -216,15 +214,4 @@ public class TagService {
         }
     }
 
-    private void validarPertencimentoASessao(Sessao sessao, UUID usuarioAutenticadoId){
-        Turma turma = sessao.getProblema().getTurma();
-
-        boolean isTutor = turma.getProfessor().getId().equals(usuarioAutenticadoId);
-
-        boolean isAluno = inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(usuarioAutenticadoId, turma.getId());
-
-        if(!isTutor && !isAluno){
-            throw new AutorizacaoInvalidaException("O usuário não pertence à esta turma");
-        }
-    }
 }

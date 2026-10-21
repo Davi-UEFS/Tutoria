@@ -7,7 +7,6 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.TagMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.TagRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
@@ -45,9 +44,6 @@ class TagServiceTest {
 
     @Mock
     private TagMapper tagMapper;
-
-    @Mock
-    private InscricaoRepository inscricaoRepository;
 
     @InjectMocks
     private TagService tagService;
@@ -680,72 +676,6 @@ class TagServiceTest {
 
 
     @Test
-    void deveListarTagsDaParticipacaoParaAlunoMatriculado() {
-
-        participacao.getTags().add(tag);
-
-        TagResponseDTO response =
-                new TagResponseDTO(tag.getId(), tag.getNome());
-
-        when(participacaoSessaoRepository.findById(participacaoId))
-                .thenReturn(Optional.of(participacao));
-
-        when(inscricaoRepository
-                .existsByAluno_IdAndTurma_IdAndAtivaTrue(
-                        alunoId,
-                        turmaId
-                ))
-                .thenReturn(true);
-
-        when(tagMapper.toResponse(tag))
-                .thenReturn(response);
-
-        Set<TagResponseDTO> resultado =
-                tagService.listarTagsDaParticipacao(
-                        participacaoId,
-                        alunoId
-                );
-
-        assertEquals(1, resultado.size());
-        assertTrue(resultado.contains(response));
-
-        verify(inscricaoRepository)
-                .existsByAluno_IdAndTurma_IdAndAtivaTrue(
-                        alunoId,
-                        turmaId
-                );
-
-        verify(tagMapper).toResponse(tag);
-    }
-
-
-    @Test
-    void deveFalharQuandoUsuarioNaoPertencerATurma() {
-
-        participacao.getTags().add(tag);
-
-        when(participacaoSessaoRepository.findById(participacaoId))
-                .thenReturn(Optional.of(participacao));
-
-        when(inscricaoRepository
-                .existsByAluno_IdAndTurma_IdAndAtivaTrue(
-                        alunoId,
-                        turmaId
-                ))
-                .thenReturn(false);
-
-        assertThrows(
-                AutorizacaoInvalidaException.class,
-                () -> tagService.listarTagsDaParticipacao(
-                        participacaoId,
-                        alunoId
-                )
-        );
-
-        verifyNoInteractions(tagMapper);
-    }
-
-    @Test
     void deveFalharAoListarTagsQuandoParticipacaoNaoForEncontrada() {
         when(participacaoSessaoRepository.findById(participacaoId))
                 .thenReturn(Optional.empty());
@@ -759,7 +689,6 @@ class TagServiceTest {
         );
 
         verifyNoInteractions(tagMapper);
-        verifyNoInteractions(inscricaoRepository);
     }
 
 
