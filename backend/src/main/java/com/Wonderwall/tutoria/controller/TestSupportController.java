@@ -1,8 +1,10 @@
 package com.Wonderwall.tutoria.controller;
 
+import com.Wonderwall.tutoria.dto.response.test.CenarioTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.test.UsuarioTestDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.service.TestSupportService;
+import com.Wonderwall.tutoria.util.SecurityUtil;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +32,12 @@ public class TestSupportController {
 
         return ResponseEntity.ok(testSupportService.criarUsuario(Role.TUTOR));
 
+    }
+
+    @PostMapping("/turma2problemas2sessoes")
+    public ResponseEntity<CenarioTurmaDTO> criarTurmaSemAlunos(){
+
+        return ResponseEntity.ok(testSupportService.criarTurma(SecurityUtil.getIdUsuarioAutenticado()));
     }
 
 }
