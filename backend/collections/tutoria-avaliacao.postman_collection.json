@@ -1,0 +1,160 @@
+{
+  "info": {
+    "name": "Tutoria API - Testes de Notas e Sessões",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Login do Tutor (Gera Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var data = pm.response.json();",
+                  "    if (data.token) {",
+                  "        pm.collectionVariables.set(\"token\", data.token);",
+                  "        console.log(\"Token JWT capturado com sucesso!\");",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"professor@uefs.br\",\n  \"senha\": \"Professor123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Autentica o tutor e salva o token JWT automaticamente na variável da coleção."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sessões",
+      "item": [
+        {
+          "name": "Criar Sessão",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"problema\": \"{{problemaId}}\",\n  \"dataPlanejada\": \"2026-11-10\",\n  \"status\": \"PLANEJADA\",\n  \"autoavaliacao\": true,\n  \"avaliacaoPares\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/sessoes"
+          },
+          "response": []
+        },
+        {
+          "name": "Atualizar Sessão",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{sessaoId}}\",\n  \"problema\": \"{{problemaId}}\",\n  \"dataPlanejada\": \"2026-11-15\",\n  \"status\": \"EM_ANDAMENTO\",\n  \"autoavaliacao\": true,\n  \"avaliacaoPares\": false,\n  \"observacao\": \"Mudança de data\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/sessoes"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chamada",
+      "item": [
+        {
+          "name": "Realizar Chamada",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessaoId\": \"{{sessaoId}}\",\n  \"participacoes\": [\n    {\n      \"alunoId\": \"{{alunoId}}\",\n      \"presente\": true,\n      \"faltaJustificada\": false,\n      \"papelId\": \"{{papelId}}\",\n      \"observacaoIndividual\": \"Participou ativamente\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/chamada"
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Chamada",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/chamada/{{sessaoId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Avaliações",
+      "item": [
+        {
+          "name": "Avaliar Aluno",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {\n      \"criterioModeloId\": \"{{criterioId1}}\",\n      \"nivelOrdem\": 1,\n      \"observacao\": \"Excelente desempenho no primeiro critério\"\n    },\n    {\n      \"criterioModeloId\": \"{{criterioId2}}\",\n      \"nivelOrdem\": 2,\n      \"observacao\": \"Bom desempenho no segundo critério\"\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/sessoes/{{sessaoId}}/avaliacoes/{{alunoId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Avaliação do Aluno",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/sessoes/{{sessaoId}}/avaliacoes/{{alunoId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Obter Notas do Problema",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/problemas/{{problemaId}}/alunos/{{alunoId}}/notas"
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "", "type": "secret" },
+    { "key": "tutorId", "value": "COLOCA_O_UUID_DO_TUTOR_AQUI" },
+    { "key": "problemaId", "value": "COLOCA_O_UUID_DO_PROBLEMA_AQUI" },
+    { "key": "sessaoId", "value": "COLOCA_O_UUID_DA_SESSAO_AQUI" },
+    { "key": "alunoId", "value": "COLOCA_O_UUID_DO_ALUNO_AQUI" },
+    { "key": "papelId", "value": "COLOCA_O_UUID_DO_PAPEL_AQUI" },
+    { "key": "criterioId1", "value": "COLOCA_O_UUID_DO_CRITERIO_AQUI" },
+    { "key": "criterioId2", "value": "COLOCA_O_UUID_DO_CRITERIO_AQUI" },
+    { "key": "turmaId", "value": "" }
+  ]
+}

@@ -42,6 +42,8 @@ public class AvaliacaoSessaoServiceTest {
     private NotaCriterioSessaoRepository notaCriterioSessaoRepository;
     @Mock
     private TurmaRepository turmaRepository;
+    @Mock
+    private CalculoNotaService calculoNotaService;
 
     @InjectMocks
     private AvaliacaoSessaoService service;
@@ -307,6 +309,59 @@ public class AvaliacaoSessaoServiceTest {
                 () -> avaliar(item(criterio1, 5), item(criterio2, 3)));
     }
 
+    @Test
+    void deveRetornarAvaliacaoVaziaParaAlunoAusente() {
+        participacao.setPresente(false);
+
+        AvaliacaoAlunoResponseDTO resposta = service.obterAvaliacaoAluno(sessaoId, alunoId, tutorId);
+
+        assertFalse(resposta.presente());
+        assertTrue(resposta.itens().isEmpty());
+        assertNull(resposta.notaTutorSessao());
+        assertNull(resposta.notaComPapel());
+    }
+
+    @Test
+    void deveRetornarAvaliacaoVaziaQuandoAlunoAindaNaoFoiAvaliado() {
+        AvaliacaoAlunoResponseDTO resposta = service.obterAvaliacaoAluno(sessaoId, alunoId, tutorId);
+
+        assertTrue(resposta.itens().isEmpty());
+        assertNull(resposta.notaTutorSessao());
+        assertNull(resposta.notaComPapel());
+        assertTrue(resposta.presente());
+    }
+
+    @Test
+    void deveRetornarAvaliacaoJaSalvaNaOrdemDosCriterios() {
+        participacao.setNotaTutorSessao(new BigDecimal("7.50"));
+        notasSalvas.add(nota(criterio2, 3, "2.50"));
+        notasSalvas.add(nota(criterio1, 5, "5.00"));
+
+        AvaliacaoAlunoResponseDTO resposta = service.obterAvaliacaoAluno(sessaoId, alunoId, tutorId);
+
+        assertNota("7.50", resposta.notaTutorSessao());
+        assertEquals(2, resposta.itens().size());
+        assertEquals(Integer.valueOf(5), resposta.itens().get(0).nivelOrdem()); // critério de ordem 1 primeiro
+        assertEquals(Integer.valueOf(3), resposta.itens().get(1).nivelOrdem());
+    }
+
+    @Test
+    void naoDeveObterAvaliacaoQuandoTutorNaoEResponsavel() {
+        assertThrows(AutorizacaoInvalidaException.class,
+                () -> service.obterAvaliacaoAluno(sessaoId, alunoId, UUID.randomUUID()));
+
+        verifyNoInteractions(notaCriterioSessaoRepository);
+    }
+
+    @Test
+    void naoDeveObterAvaliacaoQuandoNaoHaParticipacao() {
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.obterAvaliacaoAluno(sessaoId, alunoId, tutorId));
+    }
+
     // ---------- apoio ----------
 
     private AvaliacaoAlunoResponseDTO avaliar(ItemAvaliacaoRequestDTO... itens) {
@@ -364,5 +419,15 @@ public class AvaliacaoSessaoServiceTest {
         usuario.setNome(nome);
         usuario.setTipo(role);
         return usuario;
+    }
+
+    private NotaCriterioSessao nota(TurmaCriterioConfig criterio, int nivel, String valor) {
+        NotaCriterioSessao nota = new NotaCriterioSessao();
+        nota.setParticipacaoSessao(participacao);
+        nota.setTurmaCriterioConfig(criterio);
+        nota.setTurmaRubricaConfig(criterio.getRubricas().get(nivel - 1));
+        nota.setPesoCriterioMomento(criterio.getPeso());
+        nota.setValorCalculado(new BigDecimal(valor));
+        return nota;
     }
 }

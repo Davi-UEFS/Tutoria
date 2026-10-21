@@ -43,6 +43,4 @@ public class AvaliacaoSessaoController {
         AvaliacaoAlunoResponseDTO resposta = avaliacaoSessaoService.obterAvaliacaoAluno(sessaoId, alunoId, tutorId);
         return ResponseEntity.ok(resposta);
     }
-
-
 }

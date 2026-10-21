@@ -39,6 +39,10 @@ public class ChamadaServiceTest {
     private PapelRepository papelRepository;
     @Mock
     private ParticipacaoSessaoRepository participacaoRepository;
+    @Mock
+    private FotoService fotoService;
+    @Mock
+    private CalculoNotaService calculoNotaService;
 
     @InjectMocks
     private ChamadaService chamadaService;
@@ -78,7 +82,7 @@ public class ChamadaServiceTest {
         UUID papelId = UUID.randomUUID();
         Papel papel = papel(papelId, "Coordenador");
         Usuario aluno = usuario(alunoId, "Aluno", Role.ALUNO);
-        ItemChamadaRequestDTO item = new ItemChamadaRequestDTO(alunoId, true, papelId, "Participou");
+        ItemChamadaRequestDTO item = new ItemChamadaRequestDTO(alunoId, true, false, papelId, "Participou");
 
         preparaSessao();
         when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId))
@@ -109,7 +113,7 @@ public class ChamadaServiceTest {
         ParticipacaoSessao existente = new ParticipacaoSessao();
         existente.setSessao(sessao);
         existente.setAluno(usuario(alunoId, "Aluno", Role.ALUNO));
-        ItemChamadaRequestDTO item = new ItemChamadaRequestDTO(alunoId, false, null, null);
+        ItemChamadaRequestDTO item = new ItemChamadaRequestDTO(alunoId, false, true, null, null);
 
         preparaSessao();
         when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId))
@@ -122,6 +126,7 @@ public class ChamadaServiceTest {
 
         verify(participacaoRepository).save(existente);
         assertFalse(existente.isPresente());
+        assertTrue(existente.isFaltaJustificada());
         assertNull(existente.getPapel());
         verify(userRepository, never()).findById(any());
     }
@@ -150,8 +155,8 @@ public class ChamadaServiceTest {
     @Test
     void naoDevePermitirPapelDuplicadoNaMesmaSessao() {
         UUID papelId = UUID.randomUUID();
-        ItemChamadaRequestDTO primeiro = new ItemChamadaRequestDTO(alunoId, true, papelId, null);
-        ItemChamadaRequestDTO segundo = new ItemChamadaRequestDTO(UUID.randomUUID(), true, papelId, null);
+        ItemChamadaRequestDTO primeiro = new ItemChamadaRequestDTO(alunoId, true, false, papelId, null);
+        ItemChamadaRequestDTO segundo = new ItemChamadaRequestDTO(UUID.randomUUID(), true, false, papelId, null);
         preparaSessao();
 
         RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () ->
@@ -185,7 +190,7 @@ public class ChamadaServiceTest {
 
         assertThrows(RegraDeNegocioException.class, () ->
                 chamadaService.realizarChamada(sessaoId, tutorId,
-                        chamadaComItens(new ItemChamadaRequestDTO(alunoId, false, papelId, null))));
+                        chamadaComItens(new ItemChamadaRequestDTO(alunoId, false, true, papelId, null))));
 
         verifyNoInteractions(papelRepository, participacaoRepository);
     }
@@ -200,6 +205,7 @@ public class ChamadaServiceTest {
         ParticipacaoSessao participacao = new ParticipacaoSessao();
         participacao.setAluno(bruno);
         participacao.setPresente(true);
+        participacao.setFaltaJustificada(false);
         participacao.setPapel(papel);
         participacao.setObservacaoIndividual("Boa participação");
 
@@ -208,6 +214,10 @@ public class ChamadaServiceTest {
                 .thenReturn(List.of(inscricaoBruno, inscricaoAna));
         when(participacaoRepository.findBySessao_Id(sessaoId))
                 .thenReturn(List.of(participacao));
+        when(fotoService.gerarUrlAssinada("foto-Bruno", 3600))
+                .thenReturn("https://assinada/bruno");
+        when(fotoService.gerarUrlAssinada("foto-Ana", 3600))
+                .thenReturn("https://assinada/ana");
 
         ChamadaResponseDTO response = chamadaService.obterChamada(sessaoId, tutorId);
 
@@ -215,6 +225,8 @@ public class ChamadaServiceTest {
                 response.participacoes().stream().map(item -> item.nome()).toList());
         var itemBruno = response.participacoes().get(1);
         assertTrue(itemBruno.presente());
+        assertFalse(itemBruno.faltaJustificada());
+        assertEquals("https://assinada/bruno", itemBruno.fotoPerfilUrl());
         assertEquals(papel.getId(), itemBruno.papelId());
         assertEquals("Relator", itemBruno.papelNome());
         assertEquals("Boa participação", itemBruno.observacaoIndividual());
@@ -232,13 +244,37 @@ public class ChamadaServiceTest {
         verifyNoInteractions(inscricaoRepository, participacaoRepository);
     }
 
+    @Test
+    void naoDevePermitirMarcarComoAusenteAlunoComNota() {
+        ParticipacaoSessao existente = new ParticipacaoSessao();
+        existente.setSessao(sessao);
+        existente.setAluno(usuario(alunoId, "Aluno", Role.ALUNO));
+        existente.setNotaTutorSessao(BigDecimal.valueOf(8.5)); // Aluno já possui nota atribuída
+
+        preparaSessao();
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId))
+                .thenReturn(true);
+        when(participacaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(existente));
+
+        ItemChamadaRequestDTO item = new ItemChamadaRequestDTO(alunoId, false, true, null, null);
+
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () ->
+                chamadaService.realizarChamada(sessaoId, tutorId,
+                        new RegistrarChamadaRequestDTO(sessaoId, null, null, List.of(item))));
+
+        assertEquals("Não é permitido marcar como ausente um aluno que já possui nota de avaliação",
+                exception.getMessage());
+        verify(participacaoRepository, never()).save(any());
+    }
+
     private void preparaSessao() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
     }
 
     private RegistrarChamadaRequestDTO chamadaComItens(ItemChamadaRequestDTO... itens) {
         List<ItemChamadaRequestDTO> participacoes = itens.length == 0
-                ? List.of(new ItemChamadaRequestDTO(alunoId, true, null, null))
+                ? List.of(new ItemChamadaRequestDTO(alunoId, true, false, null, null))
                 : List.of(itens);
         return new RegistrarChamadaRequestDTO(sessaoId, null, null, participacoes);
     }

@@ -11,17 +11,13 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.SessaoMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
-import com.Wonderwall.tutoria.repository.ProblemaRepository;
-import com.Wonderwall.tutoria.repository.SessaoRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
+import com.Wonderwall.tutoria.repository.*;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -32,7 +28,8 @@ public class SessaoService {
     private final ProblemaRepository problemaRepository;
     private final TurmaRepository turmaRepository;
     private final SessaoMapper sessaoMapper;
-
+    private final ParticipacaoSessaoRepository participacaoSessaoRepository;
+    private final CalculoNotaService calculoNotaService;
     private final InscricaoRepository inscricaoRepository;
 
     @Transactional
@@ -164,6 +161,7 @@ public class SessaoService {
         sessao.setStatus(StatusSessao.ARQUIVADA);
 
         sessaoRepository.save(sessao);
+        recalcularNotasDoProblema(sessaoId, sessao.getProblema().getId());
 
     }
 
@@ -237,6 +235,7 @@ public class SessaoService {
             throw new RegraDeNegocioException("A turma do problema está desativada");
         }
 
+        UUID problemaAnteriorId = sessao.getProblema().getId();
 
         sessao.setStatus(dto.status());
         sessao.setDataPlanejada(dto.dataPlanejada());
@@ -246,6 +245,12 @@ public class SessaoService {
 
 
         Sessao sessaoSalva = sessaoRepository.save(sessao);
+
+        // Recarrega as notas do problema anterior (caso a sessão tenha mudado de problema)
+        recalcularNotasDoProblema(sessao.getId(), problemaAnteriorId);
+
+        // Recarrega as notas do problema novo
+        recalcularNotasDoProblema(sessao.getId(), problema.getId());
 
         return sessaoMapper.toResponse(sessaoSalva);
 
@@ -271,6 +276,8 @@ public class SessaoService {
         }
     }
 
-
-
+    private void recalcularNotasDoProblema(UUID sessaoId, UUID problemaId) {
+        participacaoSessaoRepository.findBySessao_Id(sessaoId)
+                .forEach(p -> calculoNotaService.recalcularNotaProblema(problemaId, p.getAluno().getId()));
+    }
 }

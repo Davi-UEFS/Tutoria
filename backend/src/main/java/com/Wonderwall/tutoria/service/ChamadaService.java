@@ -25,6 +25,8 @@ public class ChamadaService {
     private final InscricaoRepository inscricaoRepository;
     private final PapelRepository papelRepository;
     private final ParticipacaoSessaoRepository participacaoRepository;
+    private final FotoService fotoService;
+    private final CalculoNotaService calculoNotaService;
 
     @Transactional
     public void realizarChamada(UUID sessaoId, UUID tutorId, RegistrarChamadaRequestDTO requestDTO) {
@@ -82,11 +84,20 @@ public class ChamadaService {
                         return nova;
                     });
 
+            // Valida se o aluno já possui nota e estão tentando marcá-lo como ausente
+            if (participacao.getNotaTutorSessao() != null && !item.presente()) {
+                throw new RegraDeNegocioException("Não é permitido marcar como ausente um aluno que já" +
+                        " possui nota de avaliação");
+            }
+
             participacao.setPresente(item.presente());
+            participacao.setFaltaJustificada(!item.presente() && item.faltaJustificada());
             participacao.setPapel(papel);
             participacao.setObservacaoIndividual(item.observacaoIndividual());
 
             participacaoRepository.save(participacao);
+            calculoNotaService.recalcularNotaSessao(participacao);
+            calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), item.alunoId());
         }
 
         // 5. Atualiza o horário em que a chamada foi consolidada na sessão
@@ -137,8 +148,9 @@ public class ChamadaService {
                             aluno.getId(),
                             aluno.getNome(),
                             aluno.getMatricula(),
-                            aluno.getFotoPerfilUrl(),
+                            fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600),
                             presente,
+                            participacao != null && participacao.isFaltaJustificada(),
                             papelId,
                             papelNome,
                             observacao

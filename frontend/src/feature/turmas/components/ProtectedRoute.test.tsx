@@ -5,12 +5,24 @@ import { ProtectedRoute } from './ProtectedRoute';
 
 // Mock do componente UnauthorizedPage para isolar o teste
 vi.mock('../pages/UnauthorizedPage', () => ({
-  UnauthorizedPage: () => <div data-testid="unauthorized-page">Acesso Não Autorizado</div>
+  UnauthorizedPage: () => (
+    <div data-testid="unauthorized-page">Acesso Não Autorizado</div>
+  ),
 }));
+
+// Gera um JWT simulado com data de expiração.
+function criarToken(expiracao: number = Math.floor(Date.now() / 1000) + 3600) {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload = btoa(JSON.stringify({ exp: expiracao }))
+    .replace(/=/g, '')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_');
+
+  return `${header}.${payload}.assinatura-falsa`;
+}
 
 describe('ProtectedRoute', () => {
   beforeEach(() => {
-    // Limpa a sessão antes de cada teste
     localStorage.clear();
   });
 
@@ -19,67 +31,110 @@ describe('ProtectedRoute', () => {
     vi.clearAllMocks();
   });
 
-  // Função auxiliar para montar as rotas do teste
   function renderRotas(allowedRoles: Array<'tutor' | 'aluno' | 'admin'>) {
     return render(
       <MemoryRouter initialEntries={['/rota-protegida']}>
         <Routes>
-          <Route path="/login" element={<div data-testid="pagina-login">Página de Login</div>} />
-          
-          <Route element={<ProtectedRoute allowedRoles={allowedRoles} />}>
-            <Route path="/rota-protegida" element={<div data-testid="conteudo-protegido">Conteúdo Protegido</div>} />
+          <Route
+            path="/login"
+            element={<div data-testid="pagina-login">Página de Login</div>}
+          />
+
+          <Route
+            element={<ProtectedRoute allowedRoles={allowedRoles} />}
+          >
+            <Route
+              path="/rota-protegida"
+              element={
+                <div data-testid="conteudo-protegido">
+                  Conteúdo Protegido
+                </div>
+              }
+            />
           </Route>
         </Routes>
       </MemoryRouter>
     );
   }
 
-  it('redirecciona para /login se não houver token ou utilizador no localStorage', () => {
-    // Cenário: localStorage está vazio
+  it('redireciona para /login se não houver token ou utilizador', () => {
     renderRotas(['tutor']);
 
-    // Verifica se redireccionou para o login e não renderizou o conteúdo protegido
     expect(screen.getByTestId('pagina-login')).toBeInTheDocument();
     expect(screen.queryByTestId('conteudo-protegido')).not.toBeInTheDocument();
   });
 
-  it('renderiza o UnauthorizedPage se o utilizador não tiver a permissão exigida', () => {
-    // Cenário: Utilizador logado como ALUNO
-    localStorage.setItem('@token', 'fake-jwt-token');
-    localStorage.setItem('@user', JSON.stringify({ tipo: 'ALUNO' }));
+  it('redireciona para /login se o token estiver expirado', () => {
+    const tokenExpirado = criarToken(Math.floor(Date.now() / 1000) - 3600);
 
-    // A rota exige papel de 'tutor'
+    localStorage.setItem('@token', tokenExpirado);
+    localStorage.setItem('@user', JSON.stringify({ tipo: 'TUTOR' }));
+
     renderRotas(['tutor']);
 
-    // Verifica se bloqueou na página de não autorizado
+    expect(screen.getByTestId('pagina-login')).toBeInTheDocument();
+    expect(screen.queryByTestId('conteudo-protegido')).not.toBeInTheDocument();
+    expect(localStorage.getItem('@token')).toBeNull();
+    expect(localStorage.getItem('@user')).toBeNull();
+  });
+
+  it('redireciona para /login se o token estiver malformado', () => {
+    localStorage.setItem('@token', 'fake-jwt-token');
+    localStorage.setItem('@user', JSON.stringify({ tipo: 'TUTOR' }));
+
+    renderRotas(['tutor']);
+
+    expect(screen.getByTestId('pagina-login')).toBeInTheDocument();
+    expect(screen.queryByTestId('conteudo-protegido')).not.toBeInTheDocument();
+  });
+
+  it('redireciona para /login se os dados do utilizador forem inválidos', () => {
+    localStorage.setItem('@token', criarToken());
+    localStorage.setItem('@user', '{json-invalido');
+
+    renderRotas(['tutor']);
+
+    expect(screen.getByTestId('pagina-login')).toBeInTheDocument();
+    expect(screen.queryByTestId('conteudo-protegido')).not.toBeInTheDocument();
+    expect(localStorage.getItem('@token')).toBeNull();
+  });
+
+  it('renderiza UnauthorizedPage se o utilizador não tiver a permissão exigida', () => {
+    localStorage.setItem('@token', criarToken());
+    localStorage.setItem('@user', JSON.stringify({ tipo: 'ALUNO' }));
+
+    renderRotas(['tutor']);
+
     expect(screen.getByTestId('unauthorized-page')).toBeInTheDocument();
     expect(screen.queryByTestId('conteudo-protegido')).not.toBeInTheDocument();
     expect(screen.queryByTestId('pagina-login')).not.toBeInTheDocument();
   });
 
-  it('permite o acesso ao conteúdo protegido se o utilizador for PROFESSOR (normalizado para tutor)', () => {
-    // Cenário: Utilizador logado como PROFESSOR
-    localStorage.setItem('@token', 'fake-jwt-token');
+  it('permite o acesso se o utilizador for PROFESSOR, normalizado para tutor', () => {
+    localStorage.setItem('@token', criarToken());
     localStorage.setItem('@user', JSON.stringify({ tipo: 'PROFESSOR' }));
 
-    // A rota exige papel de 'tutor'
     renderRotas(['tutor']);
 
-    // Verifica se o Outlet foi renderizado com sucesso
     expect(screen.getByTestId('conteudo-protegido')).toBeInTheDocument();
     expect(screen.queryByTestId('unauthorized-page')).not.toBeInTheDocument();
   });
 
-  it('permite o acesso ao conteúdo protegido se o utilizador for ALUNO e a rota permitir alunos', () => {
-    // Cenário: Utilizador logado como ALUNO
-    localStorage.setItem('@token', 'fake-jwt-token');
-    // Qualquer string diferente das de tutor será normalizada para 'aluno'
-    localStorage.setItem('@user', JSON.stringify({ tipo: 'ESTUDANTE' })); 
+  it('permite o acesso se o utilizador for ALUNO e a rota permitir alunos', () => {
+    localStorage.setItem('@token', criarToken());
+    localStorage.setItem('@user', JSON.stringify({ tipo: 'ESTUDANTE' }));
 
-    // A rota exige papel de 'aluno'
     renderRotas(['aluno']);
 
-    // Verifica se o Outlet foi renderizado com sucesso
+    expect(screen.getByTestId('conteudo-protegido')).toBeInTheDocument();
+  });
+
+  it('permite o acesso se o utilizador for ADMIN', () => {
+    localStorage.setItem('@token', criarToken());
+    localStorage.setItem('@user', JSON.stringify({ tipo: 'ADMIN' }));
+
+    renderRotas(['admin']);
+
     expect(screen.getByTestId('conteudo-protegido')).toBeInTheDocument();
   });
 });

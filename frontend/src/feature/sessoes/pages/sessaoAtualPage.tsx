@@ -4,7 +4,7 @@ import {
     Dialog, DialogTitle, DialogContent, Alert, CircularProgress
 } from '@mui/material';
 import { Add } from '@mui/icons-material';
-import { useParams, NavLink } from 'react-router-dom';
+import { useParams, NavLink, useNavigate } from 'react-router-dom';
 
 import { SwitchComponent } from '../../../shared/components/SwitchComponent';
 import { ProblemaDropdown } from '../components/ProblemaDropdown';
@@ -23,6 +23,7 @@ import {
     type Problema
 } from '../services/problemaService';
 import { turmaService } from '../services/turmaService';
+
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 
 const ABAS = [
@@ -35,6 +36,7 @@ const ABAS = [
 
 export default function VerSessaoPage() {
     const { turmaId } = useParams<{ turmaId: string }>();
+    const navigate = useNavigate();
     const base = `/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
@@ -270,7 +272,9 @@ export default function VerSessaoPage() {
                                 titulo={`Sessão ${numeroSessao}`}
                                 data={formatarData(sessao.dataPlanejada)}
                                 hora="Em andamento"
-                                onIniciarAvaliacao={() => { }}
+                                onIniciarAvaliacao={() =>
+                                    navigate(`/turmas/${turmaId}/sessoes/${sessao.id}/avaliacao`)
+                                }
                             />
 
                             <Stack spacing={2} sx={{ width: "100%", alignItems: "center" }}>
