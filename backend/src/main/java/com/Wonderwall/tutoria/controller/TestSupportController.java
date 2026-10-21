@@ -2,6 +2,9 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.response.test.CenarioTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.test.UsuarioTestDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.InscricaoResponseDTO;
+import com.Wonderwall.tutoria.dto.request.inscricao.InscricaoDTO;
+import java.util.List;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.service.TestSupportService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
@@ -11,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 @Controller
 @RequestMapping("/api/test-support")
@@ -38,6 +43,12 @@ public class TestSupportController {
     public ResponseEntity<CenarioTurmaDTO> criarTurmaSemAlunos(){
 
         return ResponseEntity.ok(testSupportService.criarTurma(SecurityUtil.getIdUsuarioAutenticado()));
+    }
+
+    @PostMapping("/popular-turma")
+    public ResponseEntity<List<InscricaoResponseDTO>> popularTurma10Alunos(
+        @RequestBody InscricaoDTO dto){
+        return ResponseEntity.ok(testSupportService.popularTurma(dto.codigoConvite()));
     }
 
 }
