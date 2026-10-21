@@ -385,7 +385,7 @@ class InscricaoServiceTest {
         assertEquals(1, response.getTotalElements());
 
         assertEquals(
-                new AlunoTurmaDTO(alunoDaTurma.getId(), "Outro Aluno", FOTO),
+                new AlunoTurmaDTO(alunoDaTurma.getId(), "Outro Aluno", FOTO, MATRICULA),
                 response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrue(
                 turmaId, Pageable.unpaged());
@@ -417,7 +417,7 @@ class InscricaoServiceTest {
 
         assertEquals(1, response.getTotalElements());
         assertEquals(
-                new AlunoTurmaDTO(outroAluno.getId(), "Outro Aluno", FOTO),
+                new AlunoTurmaDTO(outroAluno.getId(), "Outro Aluno", FOTO, MATRICULA),
                 response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrueAndAluno_IdNot(
                 turmaId, alunoId, Pageable.unpaged());

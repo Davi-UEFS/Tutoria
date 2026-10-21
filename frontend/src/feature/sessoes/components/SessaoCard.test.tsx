@@ -31,9 +31,22 @@ describe('SessaoCard Component', () => {
 
         expect(screen.getByText('Sessão 01')).toBeInTheDocument();
         expect(screen.getByText('Problema de Teste')).toBeInTheDocument();
-        expect(screen.getByText('EM_ANDAMENTO')).toBeInTheDocument();
+        expect(screen.getByText('Em andamento')).toBeInTheDocument();
         // Verifica o dia extraído da data (no formato UTC)
         expect(screen.getByText('16')).toBeInTheDocument(); 
         expect(screen.getByTestId('options-menu-mock')).toBeInTheDocument();
+    });
+
+    it('deve exibir a sessão concluída com o rótulo traduzido', () => {
+        render(
+            <SessaoCard
+                sessao={{ ...mockSessao, status: 'CONCLUIDA' }}
+                titulo="Sessão 01"
+                onEdit={vi.fn()}
+                onDelete={vi.fn()}
+            />
+        );
+
+        expect(screen.getByText('Concluída')).toBeInTheDocument();
     });
 });

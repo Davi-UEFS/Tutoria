@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import VerSessaoPage from './sessaoAtualPage';
@@ -37,5 +37,37 @@ describe('VerSessaoPage', () => {
 
         expect(screen.getByText('Não há nenhuma sessão planejada.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Criar nova sessão' })).toBeInTheDocument();
+    });
+
+    it('deve abrir a avaliação por rubricas ao iniciar a avaliação', async () => {
+        const sessao = {
+            id: 's1',
+            problemaId: 'p1',
+            dataPlanejada: '2026-10-17',
+            status: 'EM_ANDAMENTO',
+            autoavaliacao: false,
+            avaliacaoPares: false,
+        };
+        (listarSessoesPorProblema as any).mockResolvedValue({ content: [sessao] });
+        (listarSessoesPorTurma as any).mockResolvedValue({ content: [sessao] });
+
+        render(
+            <MemoryRouter initialEntries={['/turmas/123/sessao-atual']}>
+                <Routes>
+                    <Route path="/turmas/:turmaId/sessao-atual" element={<VerSessaoPage />} />
+                    <Route
+                        path="/turmas/:turmaId/sessoes/:sessaoId/avaliacao"
+                        element={<div data-testid="pagina-avaliacao">Avaliação por rubricas</div>}
+                    />
+                </Routes>
+            </MemoryRouter>
+        );
+
+        const botaoIniciarAvaliacao = await screen.findByRole('button', {
+            name: /iniciar avaliação/i,
+        });
+        fireEvent.click(botaoIniciarAvaliacao);
+
+        expect(await screen.findByTestId('pagina-avaliacao')).toBeInTheDocument();
     });
 });
