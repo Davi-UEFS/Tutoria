@@ -137,6 +137,10 @@ public class TagService {
             throw new RegraDeNegocioException("Esta tag está desativada");
         }
 
+        if(!participacao.isPresente()){
+            throw new RegraDeNegocioException("O aluno não está marcado como presente");
+        }
+
         boolean adicionada = participacao.getTags().add(tag);
 
         if (!adicionada) {

@@ -898,6 +898,7 @@ class TagServiceTest {
         participacao.setId(id);
         participacao.setSessao(sessao);
         participacao.setAluno(aluno);
+        participacao.setPresente(true);
 
         return participacao;
     }
