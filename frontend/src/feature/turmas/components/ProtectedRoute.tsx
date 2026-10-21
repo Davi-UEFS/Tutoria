@@ -1,7 +1,10 @@
-// src/shared/components/ProtectedRoute.tsx
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { UnauthorizedPage } from '../pages/UnauthorizedPage';
+import {
+  isTokenValid,
+  clearAuthSession,
+} from '../../../shared/utils/authUtils';
 
 interface ProtectedRouteProps {
   allowedRoles: Array<'tutor' | 'aluno' | 'admin'>;
@@ -27,19 +30,24 @@ const normalizeUserRole = (user: any): 'tutor' | 'aluno' | 'admin' => {
   return 'aluno';
 };
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  allowedRoles,
+}) => {
   const token = localStorage.getItem('@token');
   const rawUser = localStorage.getItem('@user');
 
-  // 1. Se não tiver token, redireciona para o login
-  if (!token || !rawUser) {
+  // Verifica a existência e a validade do token.
+  if (!isTokenValid(token) || !rawUser) {
+    clearAuthSession();
     return <Navigate to="/login" replace />;
   }
 
-  let user: any = {};
+  let user: any;
+
   try {
     user = JSON.parse(rawUser);
   } catch {
+    clearAuthSession();
     return <Navigate to="/login" replace />;
   }
 
@@ -49,6 +57,5 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
     return <UnauthorizedPage />;
   }
 
-  // 3. Se estiver tudo OK, renderiza as rotas filhas
   return <Outlet />;
 };
