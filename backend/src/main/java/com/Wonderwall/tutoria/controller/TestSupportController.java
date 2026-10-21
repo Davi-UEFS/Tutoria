@@ -1,0 +1,35 @@
+package com.Wonderwall.tutoria.controller;
+
+import com.Wonderwall.tutoria.dto.response.test.UsuarioTestDTO;
+import com.Wonderwall.tutoria.entity.Role;
+import com.Wonderwall.tutoria.service.TestSupportService;
+import lombok.AllArgsConstructor;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+
+@Controller
+@RequestMapping("/api/test-support")
+@AllArgsConstructor
+@Profile({"dev", "e2e"})
+public class TestSupportController {
+
+    private final TestSupportService testSupportService;
+
+    @PostMapping("/aluno")
+    public ResponseEntity<UsuarioTestDTO> criarTutor(){
+
+        return ResponseEntity.ok(testSupportService.criarUsuario(Role.ALUNO));
+
+    }
+
+    @PostMapping("/tutor")
+    public ResponseEntity<UsuarioTestDTO> criarTutor2(){
+
+        return ResponseEntity.ok(testSupportService.criarUsuario(Role.TUTOR));
+
+    }
+
+}
