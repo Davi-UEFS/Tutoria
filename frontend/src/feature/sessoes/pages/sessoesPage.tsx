@@ -6,7 +6,7 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { useParams, NavLink } from "react-router-dom";
+import { useNavigate, useParams, NavLink } from "react-router-dom";
 import CustomInput from "../../../shared/components/CustomInput";
 import { SessaoCard } from "../components/SessaoCard";
 import { ProblemaDropdown, type ProblemaOption } from "../components/ProblemaDropdown";
@@ -30,7 +30,7 @@ const ABAS = [
 ];
 
 export default function SessoesPage() {
-    //const navigate = useNavigate();
+    const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
     const base = `/turmas/${turmaId}`;
 
@@ -398,6 +398,17 @@ export default function SessoesPage() {
                             ) : null}
                         </DialogContent>
                         <DialogActions>
+                            <Button
+                                variant="contained"
+                                onClick={() => {
+                                    if (!sessaoDetalhes || !turmaId) return;
+                                    const sessaoId = sessaoDetalhes.id;
+                                    setSessaoDetalhes(null);
+                                    navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/chamada`);
+                                }}
+                            >
+                                Editar chamada
+                            </Button>
                             <Button onClick={() => setSessaoDetalhes(null)}>Fechar</Button>
                         </DialogActions>
                     </Dialog>

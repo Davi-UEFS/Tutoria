@@ -144,6 +144,7 @@ export const ChamadaPage: React.FC = () => {
             nome: item.nome,
             fotoUrl: item.fotoPerfilUrl || undefined,
             presente: item.presente,
+            faltaJustificada: item.faltaJustificada === true,
             cargo,
             tags: item.observacaoIndividual
               ? item.observacaoIndividual.split(',').map((t) => t.trim()).filter(Boolean)
@@ -341,6 +342,7 @@ export const ChamadaPage: React.FC = () => {
         participacoes: alunos.map((aluno) => ({
           alunoId: aluno.id,
           presente: aluno.presente,
+          faltaJustificada: !aluno.presente && aluno.faltaJustificada,
           papelId: converterCargoParaPapelId(aluno.cargo),
           observacaoIndividual: aluno.tags.length > 0 ? aluno.tags.join(', ') : null,
         })),

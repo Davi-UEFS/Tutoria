@@ -6,6 +6,8 @@ import {
   Typography,
   Chip,
   Button,
+  Checkbox,
+  FormControlLabel,
   Menu,
   MenuItem,
 } from '@mui/material';
@@ -18,6 +20,7 @@ export interface AlunoChamada {
   nome: string;
   fotoUrl?: string;
   presente: boolean;
+  faltaJustificada: boolean;
   cargo: 'Nenhum' | 'Coordenador(a)' | 'Sec. de Quadro' | 'Sec. de Mesa';
   tags: string[];
 }
@@ -49,6 +52,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
     onUpdateAluno({
       ...aluno,
       presente: novoPresente,
+      faltaJustificada: novoPresente ? false : aluno.faltaJustificada,
       cargo: !novoPresente ? 'Nenhum' : aluno.cargo,
     });
   };
@@ -58,6 +62,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
       ...aluno,
       cargo,
       presente: cargo !== 'Nenhum' ? true : aluno.presente,
+      faltaJustificada: cargo !== 'Nenhum' ? false : aluno.faltaJustificada,
     });
     setAnchorEl(null);
   };
@@ -174,7 +179,13 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
 
         {/* Badge / Toggle de Presença */}
         <Chip
-          label={aluno.presente ? 'Presente' : 'Ausente'}
+          label={
+            aluno.presente
+              ? 'Presente'
+              : aluno.faltaJustificada
+                ? 'Ausente (justificada)'
+                : 'Ausente'
+          }
           onClick={handleTogglePresenca}
           sx={{
             backgroundColor: aluno.presente ? '#DCFCE7' : '#FEE2E2',

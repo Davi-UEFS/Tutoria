@@ -10,4 +10,5 @@ import java.util.UUID;
 public interface ParticipacaoSessaoRepository extends JpaRepository<ParticipacaoSessao, UUID> {
     Optional<ParticipacaoSessao> findBySessao_IdAndAluno_Id(UUID sessaoId, UUID alunoId);
     List<ParticipacaoSessao> findBySessao_Id(UUID sessaoId);
+    List<ParticipacaoSessao> findBySessao_Problema_IdAndAluno_Id(UUID problemaId, UUID alunoId);
 }

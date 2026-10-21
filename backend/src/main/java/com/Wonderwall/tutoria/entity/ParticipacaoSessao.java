@@ -46,6 +46,9 @@ public class ParticipacaoSessao {
     @Column(name = "presente", nullable = false)
     private boolean presente = false;
 
+    @Column(name = "falta_justificada", nullable = false, columnDefinition = "boolean default false")
+    private boolean faltaJustificada = false;
+
     private BigDecimal notaTutorSessao;
 
     private BigDecimal notaSessaoFinal;

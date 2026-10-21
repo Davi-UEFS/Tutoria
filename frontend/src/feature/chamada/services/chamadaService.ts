@@ -13,6 +13,7 @@ export interface ItemChamadaResponse {
   matricula: string;
   fotoPerfilUrl?: string | null;
   presente: boolean;
+  faltaJustificada: boolean;
   papelId?: string | null;
   papelNome?: string | null;
   observacaoIndividual?: string | null;
@@ -30,6 +31,7 @@ export interface ChamadaResponse {
 export interface ItemChamadaRequest {
   alunoId: string;
   presente: boolean;
+  faltaJustificada: boolean;
   papelId?: string | null;
   observacaoIndividual?: string | null;
 }
@@ -51,6 +53,12 @@ export const chamadaService = {
   },
 
   async salvarChamada(payload: RegistrarChamadaPayload): Promise<void> {
-    await api.post('/api/chamada', payload);
+    await api.post('/api/chamada', {
+      ...payload,
+      participacoes: payload.participacoes.map((participacao) => ({
+        ...participacao,
+        faltaJustificada: !participacao.presente && participacao.faltaJustificada,
+      })),
+    });
   },
 };

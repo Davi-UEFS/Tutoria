@@ -12,6 +12,7 @@ public record AvaliacaoAlunoResponseDTO(
         BigDecimal notaTutorSessao, // só rubricas
         String papelNome,
         BigDecimal notaFixaPapel,
-        BigDecimal notaComPapel
+        BigDecimal notaComPapel,
+        BigDecimal notaSessaoFinal
 ) {
 }

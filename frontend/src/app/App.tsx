@@ -42,7 +42,6 @@ export default function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/chamada" element={<ChamadaPage />} />
             <Route path="/chamada/:sessaoId" element={<ChamadaPage />} />
-            <Route path="/turmas/:turmaId/sessoes/:sessaoId/chamada" element={<ChamadaPage />} />
 
 
             <Route path="/login" element={<LoginPage />} />
@@ -106,6 +105,7 @@ export default function App() {
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
                     <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
+                    <Route path="/turmas/:turmaId/sessoes/:sessaoId/chamada" element={<ChamadaPage />} />
                     <Route path="/turmas/:turmaId/sessoes/:sessaoId/avaliacao" element={<AvaliacaoPage />} />
                     <Route path="/turmas/:turmaId/turma/alunos/:alunoId" element={<TurmaAlunosPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<TurmaAlunosPage />} />
