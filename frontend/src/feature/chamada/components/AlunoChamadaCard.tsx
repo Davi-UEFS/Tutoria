@@ -7,6 +7,8 @@ import {
   Chip,
   Menu,
   MenuItem,
+  Checkbox,
+  FormControlLabel,
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import CheckIcon from '@mui/icons-material/Check';
@@ -64,6 +66,14 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
     setAnchorEl(null);
   };
 
+  const handleToggleJustificativa = (checked: boolean) => {
+    if (aluno.presente) return;
+
+    onUpdateAluno({
+      ...aluno,
+      faltaJustificada: checked,
+    });
+  };
 
   const handleRemoveTag = (tagToRemove: string) => {
     onUpdateAluno({
@@ -195,8 +205,31 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
           }}
         />
       </Box>
-
-      {/* {/* Observações anteriores, registradas pelo fluxo antigo */}
+      {/* Checkbox de Falta Justificada */}
+      <FormControlLabel
+        control={
+          <Checkbox
+            size="small"
+            checked={aluno.faltaJustificada}
+            disabled={aluno.presente}
+            inputProps={{
+              'aria-label': 'Marcar falta como justificada',
+            }}
+            onChange={(event) =>
+              handleToggleJustificativa(event.target.checked)
+            }
+          />
+        }
+        label="Falta justificada"
+        sx={{
+          mt: 1,
+          mb: -1,
+          '& .MuiFormControlLabel-label': {
+            fontSize: '12px',
+          },
+        }}
+      />
+      {/* Observações anteriores, registradas pelo fluxo antigo */}
       {aluno.tags.length > 0 && (
         <Box mt={2}>
           <Typography
