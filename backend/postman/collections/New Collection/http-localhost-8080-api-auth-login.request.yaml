@@ -1,0 +1,17 @@
+$kind: http-request
+name: http://localhost:8080/api/auth/login
+description: ""
+url: http://localhost:8080/api/auth/login
+method: POST
+body:
+  type: json
+  content: "{
+
+    \  \"email\": \"kauan@uefs.br\",
+
+    \  \"senha\": \"12345678\"
+
+    }
+
+    \  "
+order: 1000
