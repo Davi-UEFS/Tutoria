@@ -196,7 +196,7 @@ describe('SalaGeralPage configurações da turma', () => {
     expect(screen.getByRole('img', { name: 'Evolução das notas médias em 1 problemas' })).toBeInTheDocument();
     expect(screen.getByText('Participação')).toBeInTheDocument();
     expect(screen.getByText('62%')).toBeInTheDocument();
-    expect(screen.getByText(/1 falta sem justificativa e 1 justificada/)).toBeInTheDocument();
+    expect(screen.getByText(/0 faltas sem justificativa e 1 justificada/)).toBeInTheDocument();
   });
 
   it('exibe ações para editar e excluir a turma', async () => {

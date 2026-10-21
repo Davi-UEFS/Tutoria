@@ -28,6 +28,10 @@ function formatarNota(valor: number): string {
   return formatarNumero(valor, 2);
 }
 
+function formatarResumoFaltas(faltasNaoJustificadas: number, faltasJustificadas: number): string {
+  return `${faltasNaoJustificadas} falta${faltasNaoJustificadas === 1 ? '' : 's'} sem justificativa e ${faltasJustificadas} justificad${faltasJustificadas === 1 ? 'a' : 'as'}`;
+}
+
 function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
   const pontos = metricas.evolucao.pontos;
   const largura = 640;
@@ -257,7 +261,7 @@ export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresP
       {metricas.sessoesConcluidas > 0 ? (
         <Alert severity="info" className="indicador-observacao">
           {sessoesInfo}. Avaliações registradas em {formatarNumero(metricas.coberturaAvaliacao, 0)}% das presenças;
-          {' '}{metricas.faltasNaoJustificadas} faltas sem justificativa e {metricas.faltasJustificadas} justificadas.
+          {' '}{formatarResumoFaltas(metricas.faltasNaoJustificadas, metricas.faltasJustificadas)}.
         </Alert>
       ) : (
         <Alert severity="info" className="indicador-observacao">
