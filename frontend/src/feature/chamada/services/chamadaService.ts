@@ -8,6 +8,7 @@ export interface Papel {
 
 export interface ItemChamadaResponse {
   alunoId: string;
+  participacaoId?: string | null;
   nome: string;
   matricula: string;
   fotoPerfilUrl?: string | null;

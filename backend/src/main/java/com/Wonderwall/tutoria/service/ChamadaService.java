@@ -42,12 +42,14 @@ public class ChamadaService {
             throw new AutorizacaoInvalidaException("Tutor não tem permissão para realizar chamada nesta turma");
         }
 
-        // 3. Validação em memória para impedir papéis duplicados na mesma sessão (ex: 2 Coordenadores)
+        // 3. Validação em memória para impedir papéis duplicados na mesma sessão (ex: 2
+        // Coordenadores)
         Set<UUID> papeisAtribuidos = new HashSet<>();
         for (var item : requestDTO.participacoes()) {
             if (item.papelId() != null) {
                 if (!papeisAtribuidos.add(item.papelId())) {
-                    throw new RegraDeNegocioException("Não é permitido atribuir o mesmo papel para múltiplos alunos na sessão");
+                    throw new RegraDeNegocioException(
+                            "Não é permitido atribuir o mesmo papel para múltiplos alunos na sessão");
                 }
             }
         }
@@ -60,7 +62,8 @@ public class ChamadaService {
                     .existsByAluno_IdAndTurma_IdAndAtivaTrue(item.alunoId(), turma.getId());
 
             if (!alunoMatriculado) {
-                throw new RegraDeNegocioException("Aluno com ID " + item.alunoId() + " não está matriculado nesta turma");
+                throw new RegraDeNegocioException(
+                        "Aluno com ID " + item.alunoId() + " não está matriculado nesta turma");
             }
 
             // Trata o papel (NULL se não informado)
@@ -70,7 +73,8 @@ public class ChamadaService {
                     throw new RegraDeNegocioException("Não é permitido atribuir papel para um aluno ausente");
                 }
                 papel = papelRepository.findById(item.papelId())
-                        .orElseThrow(() -> new ResourceNotFoundException("Papel não encontrado com ID: " + item.papelId()));
+                        .orElseThrow(
+                                () -> new ResourceNotFoundException("Papel não encontrado com ID: " + item.papelId()));
             }
 
             // Busca participação existente ou cria uma nova (Upsert)
@@ -146,6 +150,7 @@ public class ChamadaService {
 
                     return new ItemChamadaResponseDTO(
                             aluno.getId(),
+                            participacao != null ? participacao.getId() : null,
                             aluno.getNome(),
                             aluno.getMatricula(),
                             fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600),
@@ -153,8 +158,7 @@ public class ChamadaService {
                             participacao != null && participacao.isFaltaJustificada(),
                             papelId,
                             papelNome,
-                            observacao
-                    );
+                            observacao);
                 })
                 .sorted(Comparator.comparing(ItemChamadaResponseDTO::nome, String.CASE_INSENSITIVE_ORDER))
                 .toList();
@@ -165,7 +169,6 @@ public class ChamadaService {
                 turma.getNome(),
                 sessao.getDataPlanejada(),
                 sessao.getHorarioChamadaRealizada(),
-                itens
-        );
+                itens);
     }
 }
