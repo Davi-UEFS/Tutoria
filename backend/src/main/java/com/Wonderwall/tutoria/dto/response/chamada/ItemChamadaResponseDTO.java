@@ -9,6 +9,7 @@ public record ItemChamadaResponseDTO(
                 String matricula,
                 String fotoPerfilUrl,
                 boolean presente,
+                boolean faltaJustificada,
                 UUID papelId,
                 String papelNome,
                 String observacaoIndividual) {
