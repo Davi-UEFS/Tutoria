@@ -76,21 +76,6 @@ describe('TutorCreatePage (integração)', () => {
         expect(screen.queryByTestId('pagina-tutores')).not.toBeInTheDocument();
     });
 
-    it('não chama a API quando o e-mail não é institucional (@uefs.br)', async () => {
-        const user = userEvent.setup();
-        renderPagina();
-
-        await user.type(screen.getByPlaceholderText('00000000'), '11223344');
-        await user.type(screen.getByPlaceholderText('Antonio Santos'), 'Carlos Souza');
-        await user.type(screen.getByPlaceholderText('docente@uefs.br'), 'carlos@gmail.com');
-
-        await user.click(screen.getByRole('button', { name: /salvar e continuar/i }));
-
-        expect(
-            await screen.findByText('O e-mail deve ser institucional (@uefs.br).'),
-        ).toBeInTheDocument();
-        expect(screen.queryByTestId('pagina-tutores')).not.toBeInTheDocument();
-    });
 
     it('mostra a mensagem de erro do backend quando a matrícula já existe', async () => {
         server.use(

@@ -11,6 +11,8 @@ import {
 } from "../../sessoes/services/sessaoService";
 import { buscarProblemasPorTurma } from "../../problemas/services/problemasService";
 import { turmaService } from "../../turmas/services/turmaService";
+import FeedbackIndividualDialog, { type FeedbackSelecionado } from "../components/FeedbackIndividualDialog";
+import { buscarMeuFeedback, type MeuFeedbackResponse } from "../services/feedbackIndividualService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 
 const ABAS = [
@@ -21,15 +23,18 @@ const ABAS = [
 ];
 
 export default function SalaSessoesPageAluno() {
-    //const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
     const base = `/aluno/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
+    const [nomeTutor, setNomeTutor] = useState<string>('Tutor(a)');
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
     const [problemas, setProblemas] = useState<ProblemaOption[]>([]);
+    const [feedbacks, setFeedbacks] = useState<Record<string, MeuFeedbackResponse>>({});
+    const [feedbackSelecionado, setFeedbackSelecionado] = useState<FeedbackSelecionado | null>(null);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
+    const [erroPresencas, setErroPresencas] = useState(false);
     const [filtroProblema, setFiltroProblema] = useState("");
 
     const carregarDados = async () => {
@@ -47,10 +52,21 @@ export default function SalaSessoesPageAluno() {
 
             setSessoes(pagina.content);
             setNomeTurma(turmaData.nome);
+            setNomeTutor(turmaData.professorNome || 'Tutor(a)');
             setProblemas(dadosProblemas.map(p => ({
                 id: p.id,
                 titulo: p.titulo
             })));
+
+            const concluidas = pagina.content.filter(sessao => sessao.status === 'CONCLUIDA');
+            const consultas = await Promise.allSettled(concluidas.map(async sessao => ({
+                id: sessao.id,
+                feedback: await buscarMeuFeedback(sessao.id),
+            })));
+            setFeedbacks(Object.fromEntries(consultas
+                .filter((consulta): consulta is PromiseFulfilledResult<{ id: string; feedback: MeuFeedbackResponse }> => consulta.status === 'fulfilled')
+                .map(consulta => [consulta.value.id, consulta.value.feedback])));
+            setErroPresencas(consultas.some(consulta => consulta.status === 'rejected'));
         } catch (e) {
             setErro(e instanceof Error ? e.message : "Erro ao carregar as sessões.");
         } finally {
@@ -60,7 +76,7 @@ export default function SalaSessoesPageAluno() {
 
     useEffect(() => { void carregarDados(); }, [turmaId]);
 
-    const sessoesOrdenadas = sessoes
+    const sessoesOrdenadas = [...sessoes]
         .filter(s => !filtroProblema || s.problemaId === filtroProblema)
         .sort((a, b) => a.dataPlanejada.localeCompare(b.dataPlanejada));
 
@@ -87,6 +103,11 @@ export default function SalaSessoesPageAluno() {
                 <Stack sx={{ maxWidth: { xs: "450px", md: "900px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
                     {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
+                    {erroPresencas && (
+                        <Alert severity="warning" sx={{ width: "100%", mb: 2 }}>
+                            Não foi possível consultar a presença em todas as sessões concluídas.
+                        </Alert>
+                    )}
 
                     <Stack direction="row" sx={{ width: "100%", justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
@@ -120,17 +141,39 @@ export default function SalaSessoesPageAluno() {
                             width: "100%",
                             justifyContent: "center"
                         }}>
-                            {sessoesOrdenadas.map((sessao, index) => (
-                                <SessaoCard
-                                    key={sessao.id}
-                                    sessao={sessao}
-                                    titulo={`Sessão ${String(index + 1).padStart(2, "0")}`}
-                                    nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
-                                />
-                            ))}
+                            {sessoesOrdenadas.map((sessao, index) => {
+                                const numero = String(index + 1).padStart(2, '0');
+                                const problema = problemas.find(p => p.id === sessao.problemaId)?.titulo ?? 'Problema';
+                                const concluida = sessao.status === 'CONCLUIDA';
+                                const presenca = feedbacks[sessao.id];
+                                const podeAbrir = concluida && presenca?.presente;
+                                const card = <SessaoCard sessao={sessao} titulo={`Sessão ${numero}`} nomeProblema={problema} />;
+
+                                return (
+                                    <Box key={sessao.id} sx={{ width: '100%' }}>
+                                        {podeAbrir ? (
+                                            <Box
+                                                component="button"
+                                                type="button"
+                                                onClick={() => setFeedbackSelecionado({ sessao, numero, problema, tutorNome: nomeTutor, texto: presenca.feedbackIndividual })}
+                                                aria-label={`Ver feedback individual da sessão ${numero}`}
+                                                sx={{ width: '100%', p: 0, border: 0, borderRadius: 2, background: 'none', textAlign: 'left', cursor: 'pointer', '&:focus-visible': { outline: '3px solid #fc5020', outlineOffset: 2 } }}
+                                            >
+                                                {card}
+                                            </Box>
+                                        ) : card}
+                                        {concluida && presenca && (
+                                            <Typography variant="body2" sx={{ mt: 0.75, color: presenca.presente ? '#008268' : '#818181', fontWeight: 600 }}>
+                                                {presenca.presente ? 'Presente · Clique para ver seu feedback' : 'Ausente'}
+                                            </Typography>
+                                        )}
+                                    </Box>
+                                );
+                            })}
                         </Box>
                     )}
                 </Stack>
+                <FeedbackIndividualDialog feedback={feedbackSelecionado} onClose={() => setFeedbackSelecionado(null)} />
             </div>
         </div>
     );

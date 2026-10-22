@@ -1,5 +1,5 @@
 import React from "react";
-import { Box, Stack, Typography } from "@mui/material";
+import { Box, Button, Stack, Typography } from "@mui/material";
 //import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import { SessaoOptionsMenu } from "../../../shared/components/SessaoOptionsMenu";
 import { type Sessao } from "../services/sessaoService";
@@ -19,8 +19,15 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     nomeProblema = "Problema", // Valor padrão ou passe via props
     onEdit,
     onDelete,
-    //onDetails
+    onDetails
 }) => {
+    const statusLabel: Record<string, string> = {
+        PLANEJADA: "Planejada",
+        EM_ANDAMENTO: "Em andamento",
+        CONCLUIDA: "Concluída",
+    };
+    const sessaoConcluida = sessao.status === "CONCLUIDA";
+
     const renderDateBox = (dateString: string) => {
         const date = new Date(dateString);
         const month = date.toLocaleString('pt-BR', { month: 'short', timeZone: 'UTC' }).toUpperCase();
@@ -49,26 +56,25 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                 <Stack>
                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>{titulo}</Typography>
                     <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 400, fontSize: "13px", color: "#3F4850" }}>{nomeProblema}</Typography>
-                    <Box sx={{ display: "inline-flex", px: 1, py: 0.2, mt: 0.5, backgroundColor: sessao.status === "Concluída" ? "#DCE9FF" : "#FFDBCA", borderRadius: "9999px" }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "13px", color: sessao.status === "Concluída" ? "#006947" : "#341100", letterSpacing: "0.66px", textTransform: "uppercase" }}>
-                            {sessao.status}
+                    <Box sx={{ display: "inline-flex", px: 1, py: 0.2, mt: 0.5, backgroundColor: sessaoConcluida ? "#DCE9FF" : "#FFDBCA", borderRadius: "9999px" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: "13px", color: sessaoConcluida ? "#006947" : "#341100", letterSpacing: "0.66px", textTransform: "uppercase" }}>
+                            {statusLabel[sessao.status] ?? sessao.status}
                         </Typography>
                     </Box>
                 </Stack>
             </Stack>
 
-            {/* TODO: Verificar se esse botão existe
-            <Stack direction="row" sx={{ justifyContent: "flex-end", alignItems: "center", borderTop: "1px solid #E0E0E0", pt: 1.5 }}>
-                <Button 
-                    size="small" 
-                    endIcon={<ArrowForwardIosIcon sx={{ fontSize: "10px" }} />} 
-                    sx={{ color: "#006194", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "13px" }}
-                    onClick={() => onDetails && onDetails(sessao.id)}
-                >
-                    Detalhe
-                </Button>
-            </Stack>
-            */}
+            {sessaoConcluida && onDetails && (
+                <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 1 }}>
+                    <Button
+                        size="small"
+                        sx={{ color: "#006194", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "13px" }}
+                        onClick={() => onDetails(sessao.id)}
+                    >
+                        Ver detalhes
+                    </Button>
+                </Stack>
+            )}
         </Box>
     );
 };
