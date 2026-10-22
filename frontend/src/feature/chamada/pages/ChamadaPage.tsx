@@ -279,10 +279,16 @@ export const ChamadaPage: React.FC = () => {
       } else {
         setSessaoCriacao(true);
       }
-    } catch (error) {
+    } catch (error: any) {
+      // Extrai a mensagem específica enviada pelo back-end (regra de negócio)
+      const mensagemBackend = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Erro ao tentar iniciar a sessão.';
+
       setSnackbar({
         open: true,
-        message: 'Erro ao tentar iniciar a sessão.',
+        message: mensagemBackend,
         severity: 'error',
       });
     }
@@ -317,8 +323,14 @@ export const ChamadaPage: React.FC = () => {
       setProblemaId('');
 
       await carregarDadosGerais();
-    } catch (error) {
-      setSnackbar({ open: true, message: 'Ocorreu um erro ao criar a sessão.', severity: 'error' });
+    } catch (error: any) {
+      // Extrai a mensagem específica enviada pelo back-end
+      const mensagemBackend = 
+        error?.response?.data?.message || 
+        error?.message || 
+        'Ocorreu um erro ao criar a sessão.';
+
+      setSnackbar({ open: true, message: mensagemBackend, severity: 'error' });
     } finally {
       setCriando(false);
     }
