@@ -39,7 +39,6 @@ export default function SessoesPage() {
     const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
     const [problemas, setProblemas] = useState<Problema[]>([]);
-    const [problemas, setProblemas] = useState<ProblemaOption[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
     const [filtroProblema, setFiltroProblema] = useState("");
