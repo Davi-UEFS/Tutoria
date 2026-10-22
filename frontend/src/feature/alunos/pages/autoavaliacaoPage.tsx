@@ -16,7 +16,11 @@ import type { Sessao } from '../../problemas/services/sessaoService';
 import { buscarSessao, listarSessoesPorProblema } from '../../sessoes/services/sessaoService';
 import { buscarTurma } from '../../turmas/services/salaGeralService';
 import { turmaService } from '../../sessoes/services/turmaService';
-import { enviarAutoavaliacao, enviarAvaliacaoPares } from '../services/avaliacaoService';
+import {
+    autoavaliacaoService,
+    type AvaliacaoParResponseDTO,
+    type MinhasAvaliacoesResponseDTO,
+} from '../services/avaliacaoService';
 import {
     AvaliacaoCard,
     type AvaliacaoCardUsuario,
@@ -31,7 +35,7 @@ interface AlunoTurma {
 
 interface AvaliacaoColega {
     aluno: AlunoTurma;
-    nota: number;
+    nota: number | null;
     justificativa: string;
 }
 
@@ -87,12 +91,22 @@ function formatarData(data?: string): string {
     if (!data) return 'Data não informada';
 
     // Evita que uma data ISO sem horário recue um dia por causa do fuso horário.
-    const dataSomente = data.match(/^\d{4}-\d{2}-\d{2}$/)
+    const dataSomente = /^\d{4}-\d{2}-\d{2}$/.test(data)
         ? new Date(`${data}T12:00:00`)
         : new Date(data);
 
     if (Number.isNaN(dataSomente.getTime())) return data;
     return dataSomente.toLocaleDateString('pt-BR');
+}
+
+function notaDaAvaliacao(avaliacao?: AvaliacaoParResponseDTO | null): number | null {
+    if (!avaliacao) return null;
+    const nota = Number(avaliacao.notaEfetiva ?? avaliacao.nota);
+    return Number.isFinite(nota) ? nota : null;
+}
+
+function justificativaDaAvaliacao(avaliacao?: AvaliacaoParResponseDTO | null): string {
+    return avaliacao?.justificativaAluno ?? '';
 }
 
 export default function AutoavaliacaoPage() {
@@ -106,16 +120,22 @@ export default function AutoavaliacaoPage() {
     const [sessao, setSessao] = useState<Sessao | null>(null);
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
     const [alunos, setAlunos] = useState<AlunoTurma[]>([]);
+    const [minhasAvaliacoes, setMinhasAvaliacoes] = useState<MinhasAvaliacoesResponseDTO | null>(null);
     const [fazAuto, setFazAuto] = useState(false);
     const [fazPares, setFazPares] = useState(false);
-    const [notaAuto, setNotaAuto] = useState(8);
+    const [autoEditavel, setAutoEditavel] = useState(false);
+    const [paresEditavel, setParesEditavel] = useState(false);
+    const [notaAuto, setNotaAuto] = useState<number | null>(null);
     const [justificativaAuto, setJustificativaAuto] = useState('');
     const [avaliacoesColegas, setAvaliacoesColegas] = useState<AvaliacaoColega[]>([]);
     const [erro, setErro] = useState<string | null>(null);
     const [sucesso, setSucesso] = useState<string | null>(null);
 
     const usuarioLocal = useMemo(() => obterUsuarioLocal(), []);
-    const usuarioId = usuarioLocal.id ?? usuarioLocal.usuarioId ?? usuarioLocal.userId ?? usuarioLocal.sub ?? obterIdDoToken();
+    const usuarioIdLocal = useMemo(
+        () => usuarioLocal.id ?? usuarioLocal.usuarioId ?? usuarioLocal.userId ?? usuarioLocal.sub ?? obterIdDoToken(),
+        [usuarioLocal],
+    );
 
     useEffect(() => {
         let ativo = true;
@@ -131,27 +151,64 @@ export default function AutoavaliacaoPage() {
             setErro(null);
 
             try {
-                const [turmaData, sessaoData, alunosData] = await Promise.all([
+                const [turmaData, sessaoData, alunosData, minhasData] = await Promise.all([
                     buscarTurma(turmaId),
                     buscarSessao(sessaoId),
                     turmaService.listarAlunosDaTurma(turmaId),
+                    autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId),
                 ]);
-
-                // TODO: RETIFICAR: confirmar se listarAlunosDaTurma retorna diretamente AlunoTurmaDTO[].
-                const listaAlunos = (alunosData ?? []) as AlunoTurma[];
                 const sessoesPaginadas = await listarSessoesPorProblema(sessaoData.problemaId);
-
                 if (!ativo) return;
+
+                const listaAlunos = (alunosData ?? []) as AlunoTurma[];
+                const idDoAvaliador = minhasData.autoavaliacao?.avaliadorId
+                    ?? minhasData.avaliacoesColegas[0]?.avaliadorId
+                    ?? usuarioIdLocal;
+                const alunoPorId = idDoAvaliador
+                    ? listaAlunos.find((aluno) => aluno.id === idDoAvaliador)
+                    : undefined;
+                const alunoPorNome = usuarioLocal.nome
+                    ? listaAlunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuarioLocal.nome))
+                    : undefined;
+                const idAlunoAtual = alunoPorId?.id ?? alunoPorNome?.id ?? idDoAvaliador;
+
+                // O endpoint consolidado informa os colegas que faltam avaliar e os já avaliados.
+                // A união evita perder avaliações anteriores ao reconstruir a lista exibida.
+                const idsColegas = new Set<string>([
+                    ...(minhasData.colegasPendentes ?? []),
+                    ...(minhasData.avaliacoesColegas ?? []).map((avaliacao) => avaliacao.avaliadoId),
+                ]);
+                const avaliacaoPorColega = new Map(
+                    (minhasData.avaliacoesColegas ?? []).map((avaliacao) => [avaliacao.avaliadoId, avaliacao]),
+                );
+                const colegasDaSessao = listaAlunos
+                    .filter((aluno) => aluno.id !== idAlunoAtual && idsColegas.has(aluno.id))
+                    .map((aluno) => {
+                        const avaliacao = avaliacaoPorColega.get(aluno.id);
+                        return {
+                            aluno,
+                            nota: notaDaAvaliacao(avaliacao),
+                            justificativa: justificativaDaAvaliacao(avaliacao),
+                        };
+                    });
 
                 setNomeTurma(turmaData.nome);
                 setSessao(sessaoData);
-                setAlunos(listaAlunos);
                 setSessoes(sessoesPaginadas.content ?? []);
+                setAlunos(listaAlunos);
+                setMinhasAvaliacoes(minhasData);
                 setFazAuto(Boolean(sessaoData.autoavaliacao));
                 setFazPares(Boolean(sessaoData.avaliacaoPares));
+                setAutoEditavel(Boolean(minhasData.autoavaliacaoEditavel));
+                setParesEditavel(Boolean(minhasData.paresEditavel));
+                setNotaAuto(notaDaAvaliacao(minhasData.autoavaliacao));
+                setJustificativaAuto(justificativaDaAvaliacao(minhasData.autoavaliacao));
+                setAvaliacoesColegas(colegasDaSessao);
             } catch (error) {
                 console.error('Erro ao carregar autoavaliação e avaliação de pares:', error);
-                if (ativo) setErro('Não foi possível carregar os dados da sessão e da turma. Tente novamente.');
+                if (ativo) setErro(error instanceof Error
+                    ? error.message
+                    : 'Não foi possível carregar os dados da sessão e da turma. Tente novamente.');
             } finally {
                 if (ativo) setLoading(false);
             }
@@ -161,34 +218,22 @@ export default function AutoavaliacaoPage() {
         return () => {
             ativo = false;
         };
-    }, [turmaId, sessaoId]);
+    }, [turmaId, sessaoId, usuarioIdLocal, usuarioLocal.nome]);
+
+    const idAvaliador = minhasAvaliacoes?.autoavaliacao?.avaliadorId
+        ?? minhasAvaliacoes?.avaliacoesColegas[0]?.avaliadorId
+        ?? usuarioIdLocal;
 
     const alunoAtual = useMemo(() => {
-        if (usuarioId) {
-            const encontradoPorId = alunos.find((aluno) => aluno.id === usuarioId);
+        if (idAvaliador) {
+            const encontradoPorId = alunos.find((aluno) => aluno.id === idAvaliador);
             if (encontradoPorId) return encontradoPorId;
         }
-
-        // Fallback enquanto o login não fornece o ID do usuário diretamente.
-        // TODO: RETIFICAR: o ideal é o endpoint de login devolver o ID imutável do usuário.
         if (usuarioLocal.nome) {
             return alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuarioLocal.nome)) ?? null;
         }
         return null;
-    }, [alunos, usuarioId, usuarioLocal.nome]);
-
-    useEffect(() => {
-        if (!alunoAtual) {
-            setAvaliacoesColegas([]);
-            return;
-        }
-
-        setAvaliacoesColegas(
-            alunos
-                .filter((aluno) => aluno.id !== alunoAtual.id)
-                .map((aluno) => ({ aluno, nota: 8, justificativa: '' })),
-        );
-    }, [alunos, alunoAtual]);
+    }, [alunos, idAvaliador, usuarioLocal.nome]);
 
     const numeroSessao = useMemo(() => {
         if (!sessao || sessoes.length === 0) return null;
@@ -213,47 +258,72 @@ export default function AutoavaliacaoPage() {
         ));
     };
 
+    const podeEnviarAuto = fazAuto && autoEditavel && Boolean(alunoAtual);
+    const podeEnviarPares = fazPares && paresEditavel && avaliacoesColegas.length > 0;
+    const notasColegasIncompletas = avaliacoesColegas.some((item) => item.nota === null);
+    const podeSubmeter = (podeEnviarAuto || podeEnviarPares)
+        && (!podeEnviarAuto || notaAuto !== null)
+        && (!podeEnviarPares || !notasColegasIncompletas);
+
     async function handleSubmit() {
         if (!sessaoId) return;
         setErro(null);
         setSucesso(null);
 
-        if (fazAuto && !alunoAtual) {
-            setErro('Não foi possível identificar seu usuário entre os alunos da turma. Verifique se o login retorna o ID do usuário.');
+        if (!podeEnviarAuto && !podeEnviarPares) {
+            setErro('Não há avaliações editáveis ou colegas pendentes para enviar nesta sessão.');
             return;
         }
-
-        if (fazPares && avaliacoesColegas.length === 0) {
-            setErro('Não há colegas para avaliar nesta turma.');
+        if (podeEnviarAuto && notaAuto === null) {
+            setErro('Selecione uma nota para sua autoavaliação.');
+            return;
+        }
+        if (podeEnviarPares && notasColegasIncompletas) {
+            setErro('Selecione uma nota para cada colega listado.');
             return;
         }
 
         setEnviando(true);
         try {
-            const requisicoes: Promise<void>[] = [];
-
-            if (fazAuto) {
-                requisicoes.push(enviarAutoavaliacao(sessaoId, {
+            if (podeEnviarAuto && notaAuto !== null) {
+                const autoavaliacaoSalva = await autoavaliacaoService.enviarAutoavaliacao(sessaoId, {
                     nota: notaAuto,
                     justificativa: justificativaAuto.trim() || undefined,
-                }));
+                });
+                setNotaAuto(notaDaAvaliacao(autoavaliacaoSalva));
+                setJustificativaAuto(justificativaDaAvaliacao(autoavaliacaoSalva));
+                setMinhasAvaliacoes((atuais) => atuais ? {
+                    ...atuais,
+                    autoavaliacao: autoavaliacaoSalva,
+                } : atuais);
             }
 
-            if (fazPares) {
-                requisicoes.push(enviarAvaliacaoPares(sessaoId, {
+            if (podeEnviarPares) {
+                const paresSalvos = await autoavaliacaoService.enviarAvaliacaoPares(sessaoId, {
                     avaliacoes: avaliacoesColegas.map((item) => ({
                         avaliadoId: item.aluno.id,
-                        nota: item.nota,
+                        nota: item.nota as number,
                         justificativa: item.justificativa.trim() || undefined,
                     })),
+                });
+                const porAluno = new Map(paresSalvos.map((avaliacao) => [avaliacao.avaliadoId, avaliacao]));
+                setAvaliacoesColegas((atuais) => atuais.map((item) => {
+                    const salva = porAluno.get(item.aluno.id);
+                    return salva
+                        ? { ...item, nota: notaDaAvaliacao(salva), justificativa: justificativaDaAvaliacao(salva) }
+                        : item;
                 }));
+                setMinhasAvaliacoes((atuais) => atuais ? {
+                    ...atuais,
+                    avaliacoesColegas: paresSalvos,
+                } : atuais);
             }
-
-            await Promise.all(requisicoes);
             setSucesso('Avaliação enviada com sucesso.');
         } catch (error) {
             console.error('Erro ao enviar avaliações:', error);
-            setErro('Não foi possível enviar a avaliação. Confira os endpoints no avaliacaoService e tente novamente.');
+            setErro(error instanceof Error
+                ? error.message
+                : 'Não foi possível enviar a avaliação. Tente novamente.');
         } finally {
             setEnviando(false);
         }
@@ -373,6 +443,11 @@ export default function AutoavaliacaoPage() {
 
                 {erro && <Alert severity="error" sx={{ mt: 2 }}>{erro}</Alert>}
                 {sucesso && <Alert severity="success" sx={{ mt: 2 }}>{sucesso}</Alert>}
+                {((fazAuto && !autoEditavel) || (fazPares && !paresEditavel)) && (
+                    <Alert severity="info" sx={{ mt: 2 }}>
+                        Uma ou mais avaliações já não estão disponíveis para edição. As notas salvas serão exibidas apenas para consulta.
+                    </Alert>
+                )}
 
                 {fazAuto && (
                     <Box sx={{ mt: 2 }}>
@@ -384,10 +459,11 @@ export default function AutoavaliacaoPage() {
                                 usuario={alunoCard}
                                 onNotaChange={handleNotaAutoChange}
                                 onJustificativaChange={setJustificativaAuto}
+                                readOnly={!autoEditavel}
                             />
                         ) : (
                             <Alert severity="warning">
-                                Não foi possível identificar você na lista de alunos. Confira se os dados de login incluem o ID do usuário ou se o nome coincide com o cadastro da turma.
+                                Não foi possível identificar você na lista de alunos. Verifique se o usuário autenticado corresponde a um aluno da turma.
                             </Alert>
                         )}
                     </Box>
@@ -411,9 +487,10 @@ export default function AutoavaliacaoPage() {
                                         if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
                                     }}
                                     onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
+                                    readOnly={!paresEditavel}
                                 />
                             )) : (
-                                <Alert severity="info">Não há outros alunos cadastrados nesta turma para avaliar.</Alert>
+                                <Alert severity="info">Não há colegas pendentes ou elegíveis para avaliar nesta sessão.</Alert>
                             )}
                         </Stack>
                     </Box>
@@ -424,7 +501,7 @@ export default function AutoavaliacaoPage() {
                         fullWidth
                         variant="contained"
                         onClick={() => void handleSubmit()}
-                        disabled={enviando || (fazAuto && !alunoAtual) || (fazPares && avaliacoesColegas.length === 0)}
+                        disabled={enviando || !podeSubmeter}
                         sx={{ height: 40, backgroundColor: '#056AB5', borderRadius: '15px', textTransform: 'none', fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 16, '&:hover': { backgroundColor: '#04528d' } }}
                     >
                         {enviando ? 'Enviando...' : 'Enviar avaliação'}
