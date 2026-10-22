@@ -27,7 +27,6 @@ public class ParticipacaoSessao {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-
     @ManyToOne(optional = false)
     @JoinColumn(name = "sessao_id", nullable = false)
     private Sessao sessao;
@@ -40,7 +39,6 @@ public class ParticipacaoSessao {
     @JoinColumn(name = "papel_id", nullable = true)
     private Papel papel;
 
-    // valor padrao = false
     @Column(name = "presente", nullable = false)
     private boolean presente = false;
 

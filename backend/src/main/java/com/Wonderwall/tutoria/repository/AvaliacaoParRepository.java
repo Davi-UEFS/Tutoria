@@ -1,4 +1,4 @@
-package com.Wonderwall.tutoria.repository;   // ajuste ao pacote do projeto
+package com.Wonderwall.tutoria.repository;
 
 import com.Wonderwall.tutoria.entity.AvaliacaoPar;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,14 +12,13 @@ import java.util.UUID;
 
 public interface AvaliacaoParRepository extends JpaRepository<AvaliacaoPar, UUID> {
 
-    // ---------- buscar uma avaliação ----------
+    // ---------- buscar uma avaliação específica ----------
     Optional<AvaliacaoPar> findBySessao_IdAndAvaliador_IdAndAvaliado_Id(
             UUID sessaoId, UUID avaliadorId, UUID avaliadoId);
 
     List<AvaliacaoPar> findBySessao_IdAndAvaliador_Id(UUID sessaoId, UUID avaliadorId);
 
     // ---------- busca todas as avaliações por pares para o ID do aluno ----------
-    // ---------- pode ser usado quando queremos calcular a média por pares ----------
     @Query("""
         select a.nota
         from AvaliacaoPar a
@@ -30,8 +29,7 @@ public interface AvaliacaoParRepository extends JpaRepository<AvaliacaoPar, UUID
     List<BigDecimal> findNotasRecebidasDePares(
             @Param("sessaoId") UUID sessaoId, @Param("avaliadoId") UUID avaliadoId);
 
-    // ---------- busca todas as autoavaliacoes de uma sessao ----------
-    // ---------- para tutores saberem quem falta fazer autoavaliacao ----------
+    // ---------- busca todas as autoavaliações de uma sessão ----------
     @Query("""
         select a
         from AvaliacaoPar a
@@ -41,7 +39,7 @@ public interface AvaliacaoParRepository extends JpaRepository<AvaliacaoPar, UUID
         """)
     List<AvaliacaoPar> findAutoavaliacoesDaSessao(@Param("sessaoId") UUID sessaoId);
 
-    // ---------- busca os IDs dos alunos presentes na sessao que nao foram avaliados pelo avaliadorId fornecido  ----------
+    // ---------- busca os IDs dos alunos presentes na sessão que não foram avaliados pelo avaliadorId fornecido ----------
     @Query("""
         select p.aluno.id
         from ParticipacaoSessao p
@@ -57,8 +55,7 @@ public interface AvaliacaoParRepository extends JpaRepository<AvaliacaoPar, UUID
     List<UUID> findColegasPendentes(
             @Param("sessaoId") UUID sessaoId, @Param("avaliadorId") UUID avaliadorId);
 
-
-    // ---------- busca os IDs dos alunos presentes na sessao que nao fizeram autoavaliacao  ----------
+    // ---------- busca os IDs dos alunos presentes na sessão que não fizeram autoavaliação ----------
     @Query("""
         select p.aluno.id
         from ParticipacaoSessao p

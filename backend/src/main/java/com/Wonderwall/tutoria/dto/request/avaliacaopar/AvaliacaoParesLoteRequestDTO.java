@@ -6,6 +6,6 @@ import jakarta.validation.constraints.NotEmpty;
 import java.util.List;
 
 public record AvaliacaoParesLoteRequestDTO(
-        @NotEmpty @Valid
-        List<NotaColegaRequestDTO> avaliacoes
+        @NotEmpty(message = "A lista de avaliações não pode ser vazia")
+        List<@Valid NotaColegaRequestDTO> avaliacoes
 ) {}

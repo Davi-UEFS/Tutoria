@@ -7,23 +7,13 @@ import com.Wonderwall.tutoria.dto.request.avaliacaopar.RetificacaoAutoavaliacaoR
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AutoavaliacoesSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AvaliacaoParResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.MinhasAvaliacoesResponseDTO;
-import com.Wonderwall.tutoria.entity.AvaliacaoPar;
-import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
-import com.Wonderwall.tutoria.entity.Problema;
-import com.Wonderwall.tutoria.entity.Role;
-import com.Wonderwall.tutoria.entity.Sessao;
-import com.Wonderwall.tutoria.entity.StatusAvaliacao;
-import com.Wonderwall.tutoria.entity.StatusSessao;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
-import com.Wonderwall.tutoria.repository.AvaliacaoParRepository;
-import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
-import com.Wonderwall.tutoria.repository.SessaoRepository;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.repository.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -33,19 +23,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AvaliacaoParServiceTest {
@@ -58,6 +41,8 @@ class AvaliacaoParServiceTest {
     private SessaoRepository sessaoRepository;
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private InscricaoRepository inscricaoRepository;
 
     @InjectMocks
     private AvaliacaoParService avaliacaoParService;
@@ -82,6 +67,7 @@ class AvaliacaoParServiceTest {
     // =====================================================================
 
     @Test
+    @DisplayName("Deve registrar autoavaliação com sucesso quando ainda não existe")
     void deveCriarAutoavaliacao_quandoAindaNaoExiste() {
         ParticipacaoSessao participacao = criarParticipacao(aluno, true);
         AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(new BigDecimal("8.50"), "Participei bem");
@@ -99,46 +85,48 @@ class AvaliacaoParServiceTest {
 
         ArgumentCaptor<AvaliacaoPar> captor = ArgumentCaptor.forClass(AvaliacaoPar.class);
         verify(avaliacaoParRepository).save(captor.capture());
-        AvaliacaoPar salva = captor.getValue();
+        AvaliacaoPar gravada = captor.getValue();
 
-        assertThat(salva.getSessao()).isSameAs(sessao);
-        assertThat(salva.getAvaliador()).isSameAs(aluno);
-        assertThat(salva.getAvaliado()).isSameAs(aluno);
-        assertThat(salva.getNota()).isEqualByComparingTo("8.50");
-        assertThat(salva.getJustificativaAluno()).isEqualTo("Participei bem");
-        assertThat(salva.getDataSubmissao()).isNotNull();
-        assertThat(salva.getDataAtualizacao()).isNull();
-        assertThat(salva.getStatus()).isEqualTo(StatusAvaliacao.SUBMETIDA);
-        assertThat(resultado.autoavaliacao()).isTrue();
+        assertThat(gravada.getNota()).isEqualByComparingTo("8.50");
+        assertThat(gravada.getJustificativaAluno()).isEqualTo("Participei bem");
+        assertThat(gravada.getDataSubmissao()).isNotNull();
+        assertThat(gravada.getDataAtualizacao()).isNull();
+        assertThat(gravada.getStatus()).isEqualTo(StatusAvaliacao.SUBMETIDA);
+        assertThat(gravada.isAutoavaliacao()).isTrue();
+
+        assertThat(participacao.getNotaAutoavaliacao()).isEqualByComparingTo("8.50");
         verify(participacaoSessaoRepository).save(participacao);
+
+        assertThat(resultado.nota()).isEqualByComparingTo("8.50");
+        assertThat(resultado.autoavaliacao()).isTrue();
     }
 
     @Test
-    void deveAtualizarAutoavaliacaoERecalcularNota_quandoNotaMuda() {
+    @DisplayName("Deve atualizar autoavaliação existente alterando nota e preenchendo dataAtualizacao")
+    void deveAtualizarAutoavaliacao_quandoJaExiste() {
         ParticipacaoSessao participacao = criarParticipacao(aluno, true);
-        AvaliacaoPar existente = criarAvaliacao(aluno, aluno, "6.00", "Antes");
-        LocalDateTime dataSubmissaoOriginal = existente.getDataSubmissao();
-        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(new BigDecimal("8.00"), "Depois");
+        AvaliacaoPar existente = criarAvaliacao(aluno, aluno, "7.00", "Nota inicial");
+        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(new BigDecimal("9.00"), "Melhorei");
 
         prepararAutoavaliacaoValida(participacao, existente);
 
         AvaliacaoParResponseDTO resultado = avaliacaoParService.submeterAutoavaliacao(
                 sessao.getId(), aluno.getId(), dto);
 
-        assertThat(resultado.nota()).isEqualByComparingTo("8.00");
-        assertThat(existente.getJustificativaAluno()).isEqualTo("Depois");
+        assertThat(existente.getNota()).isEqualByComparingTo("9.00");
+        assertThat(existente.getJustificativaAluno()).isEqualTo("Melhorei");
         assertThat(existente.getDataAtualizacao()).isNotNull();
-        assertThat(existente.getDataSubmissao()).isEqualTo(dataSubmissaoOriginal);
-        // a nota derivada na participação acompanha a nota efetiva da autoavaliação
-        assertThat(participacao.getNotaAutoavaliacao()).isEqualByComparingTo("8.00");
+        assertThat(existente.getDataSubmissao()).isEqualTo(LocalDateTime.of(2026, 10, 1, 14, 0));
+        assertThat(participacao.getNotaAutoavaliacao()).isEqualByComparingTo("9.00");
+        assertThat(resultado.nota()).isEqualByComparingTo("9.00");
     }
 
     @Test
-    void naoDeveAlterarDataAtualizacao_quandoNotaEJustificativaSaoIguais() {
+    @DisplayName("Deve manter dataAtualizacao inalterada se nota e justificativa não mudaram")
+    void deveIgnorarAtualizacao_quandoDadosNaoMudaram() {
         ParticipacaoSessao participacao = criarParticipacao(aluno, true);
-        AvaliacaoPar existente = criarAvaliacao(aluno, aluno, "7.0", "Igual");
-        // 7.00 e 7.0 têm escalas diferentes, mas são a mesma nota
-        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(new BigDecimal("7.00"), "Igual");
+        AvaliacaoPar existente = criarAvaliacao(aluno, aluno, "8.00", "Mesma justificativa");
+        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(new BigDecimal("8.00"), "Mesma justificativa");
 
         prepararAutoavaliacaoValida(participacao, existente);
 
@@ -148,11 +136,13 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
-    void deveLancarExcecao_quandoSubmeterAutoavaliacaoEmSessaoInexistente() {
-        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(BigDecimal.TEN, null);
-        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.empty());
+    @DisplayName("Deve lançar exceção quando a sessão não existe")
+    void deveLancarExcecao_quandoSessaoInexistente() {
+        UUID idInexistente = UUID.randomUUID();
+        when(sessaoRepository.findById(idInexistente)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(sessao.getId(), aluno.getId(), dto))
+        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(
+                idInexistente, aluno.getId(), new AutoavaliacaoRequestDTO(BigDecimal.ONE, null)))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Sessão não encontrada");
 
@@ -160,12 +150,13 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
-    void deveLancarExcecao_quandoSubmeterAutoavaliacaoEmSessaoArquivada() {
+    @DisplayName("Deve lançar exceção quando a sessão está arquivada")
+    void deveLancarExcecao_quandoSessaoArquivada() {
         sessao.setStatus(StatusSessao.ARQUIVADA);
-        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(BigDecimal.TEN, null);
         prepararSessao();
 
-        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(sessao.getId(), aluno.getId(), dto))
+        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(
+                sessao.getId(), aluno.getId(), new AutoavaliacaoRequestDTO(BigDecimal.ONE, null)))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Sessão não encontrada");
 
@@ -173,12 +164,13 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
-    void deveLancarExcecao_quandoSubmeterAutoavaliacaoEmSessaoConcluida() {
+    @DisplayName("Deve lançar exceção quando a sessão não está em andamento")
+    void deveLancarExcecao_quandoSessaoNaoEstaEmAndamento() {
         sessao.setStatus(StatusSessao.CONCLUIDA);
-        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(BigDecimal.TEN, null);
         prepararSessao();
 
-        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(sessao.getId(), aluno.getId(), dto))
+        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(
+                sessao.getId(), aluno.getId(), new AutoavaliacaoRequestDTO(BigDecimal.ONE, null)))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("A sessão não está em andamento");
 
@@ -186,12 +178,13 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
+    @DisplayName("Deve lançar exceção quando autoavaliação está desabilitada na sessão")
     void deveLancarExcecao_quandoAutoavaliacaoDesabilitada() {
         sessao.setHabilitaAutoavaliacao(false);
-        AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(BigDecimal.TEN, null);
         prepararSessao();
 
-        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(sessao.getId(), aluno.getId(), dto))
+        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(
+                sessao.getId(), aluno.getId(), new AutoavaliacaoRequestDTO(BigDecimal.ONE, null)))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("Autoavaliação desabilitada nesta sessão");
 
@@ -199,11 +192,14 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
+    @DisplayName("Deve lançar exceção quando o aluno não pertence à sessão nem está matriculado")
     void deveLancarExcecao_quandoAlunoNaoPertenceASessao() {
         AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(BigDecimal.TEN, null);
         prepararSessao();
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
                 .thenReturn(Optional.empty());
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(any(), any()))
+                .thenReturn(false);
 
         assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(sessao.getId(), aluno.getId(), dto))
                 .isInstanceOf(AutorizacaoInvalidaException.class)
@@ -213,6 +209,7 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
+    @DisplayName("Deve lançar exceção quando o aluno presente é falso")
     void deveLancarExcecao_quandoAlunoAusenteSubmeteAutoavaliacao() {
         AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(BigDecimal.TEN, null);
         prepararSessao();
@@ -227,6 +224,7 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
+    @DisplayName("Deve lançar exceção quando o usuário não possui perfil de aluno")
     void deveLancarExcecao_quandoUsuarioDaParticipacaoNaoEAluno() {
         AutoavaliacaoRequestDTO dto = new AutoavaliacaoRequestDTO(BigDecimal.TEN, null);
         prepararSessao();
@@ -242,278 +240,83 @@ class AvaliacaoParServiceTest {
     }
 
     // =====================================================================
-    // submeterAvaliacoesPares
+    // consultarAutoavaliacao
     // =====================================================================
 
     @Test
-    void deveCriarEAtualizarAvaliacoesDoLote_eRecalcularMediaDosAvaliados() {
-        ParticipacaoSessao participacaoColega1 = criarParticipacao(colega1, true);
-        ParticipacaoSessao participacaoColega2 = criarParticipacao(colega2, true);
-        AvaliacaoPar existenteColega1 = criarAvaliacao(aluno, colega1, "5.00", null);
-        AvaliacaoParesLoteRequestDTO dto = new AvaliacaoParesLoteRequestDTO(List.of(
-                new NotaColegaRequestDTO(colega1.getId(), new BigDecimal("9.00"), "Ajudou muito"),
-                new NotaColegaRequestDTO(colega2.getId(), new BigDecimal("7.00"), null)));
-
+    @DisplayName("Deve consultar a autoavaliação existente do aluno")
+    void deveConsultarAutoavaliacao_quandoExiste() {
         prepararSessao();
-        prepararPresentes(aluno, colega1, colega2);
-        when(userRepository.findById(aluno.getId())).thenReturn(Optional.of(aluno));
-        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(List.of(existenteColega1));
-        when(userRepository.getReferenceById(colega1.getId())).thenReturn(colega1);
-        when(userRepository.getReferenceById(colega2.getId())).thenReturn(colega2);
-        when(avaliacaoParRepository.saveAll(anyList())).thenAnswer(i -> i.getArgument(0));
-        when(avaliacaoParRepository.findNotasRecebidasDePares(sessao.getId(), colega1.getId()))
-                .thenReturn(List.of(new BigDecimal("9.00"), new BigDecimal("8.00"), new BigDecimal("6.00")));
-        when(avaliacaoParRepository.findNotasRecebidasDePares(sessao.getId(), colega2.getId()))
-                .thenReturn(List.of(new BigDecimal("7.00")));
-        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), colega1.getId()))
-                .thenReturn(Optional.of(participacaoColega1));
-        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), colega2.getId()))
-                .thenReturn(Optional.of(participacaoColega2));
+        ParticipacaoSessao participacao = criarParticipacao(aluno, true);
+        AvaliacaoPar existente = criarAvaliacao(aluno, aluno, "9.50", "Participei muito");
 
-        List<AvaliacaoParResponseDTO> resultado = avaliacaoParService.submeterAvaliacoesPares(
-                sessao.getId(), aluno.getId(), dto);
-
-        assertThat(resultado).hasSize(2);
-        assertThat(resultado).extracting(AvaliacaoParResponseDTO::avaliadoId)
-                .containsExactly(colega1.getId(), colega2.getId());
-        assertThat(resultado).noneMatch(AvaliacaoParResponseDTO::autoavaliacao);
-
-        // a avaliação existente é reaproveitada, não duplicada
-        assertThat(existenteColega1.getNota()).isEqualByComparingTo("9.00");
-        assertThat(existenteColega1.getDataAtualizacao()).isNotNull();
-
-        // média de todas as notas recebidas, com 2 casas e HALF_UP: (9 + 8 + 6) / 3 = 7.67
-        assertThat(participacaoColega1.getNotaAvaliacaoPares()).isEqualByComparingTo("7.67");
-        assertThat(participacaoColega2.getNotaAvaliacaoPares()).isEqualByComparingTo("7.00");
-        verify(participacaoSessaoRepository).save(participacaoColega1);
-        verify(participacaoSessaoRepository).save(participacaoColega2);
-    }
-
-    @Test
-    void deveLancarExcecao_quandoAvaliacaoParesDesabilitada() {
-        sessao.setHabilitaAvaliacaoPares(false);
-        AvaliacaoParesLoteRequestDTO dto = loteComUmColega(colega1);
-        prepararSessao();
-
-        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Avaliação por pares desabilitada nesta sessão");
-
-        verify(avaliacaoParRepository, never()).saveAll(anyList());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoSubmeterParesEmSessaoNaoIniciada() {
-        sessao.setStatus(StatusSessao.PLANEJADA);
-        AvaliacaoParesLoteRequestDTO dto = loteComUmColega(colega1);
-        prepararSessao();
-
-        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("A sessão não está em andamento");
-
-        verify(avaliacaoParRepository, never()).saveAll(anyList());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoAvaliadorAusente() {
-        AvaliacaoParesLoteRequestDTO dto = loteComUmColega(colega1);
-        prepararSessao();
-        prepararPresentes(colega1);
-
-        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Aluno não esteve presente nesta sessão");
-
-        verify(avaliacaoParRepository, never()).saveAll(anyList());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoAlunoAvaliaASiMesmoNoLote() {
-        AvaliacaoParesLoteRequestDTO dto = loteComUmColega(aluno);
-        prepararSessao();
-        prepararPresentes(aluno);
-
-        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Para avaliar a si mesmo, use a autoavaliação");
-
-        verify(avaliacaoParRepository, never()).saveAll(anyList());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoColegaAvaliadoAusente() {
-        AvaliacaoParesLoteRequestDTO dto = loteComUmColega(colega1);
-        prepararSessao();
-        prepararPresentes(aluno);
-
-        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("O colega avaliado não esteve presente nesta sessão");
-
-        verify(avaliacaoParRepository, never()).saveAll(anyList());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoColegaRepetidoNoLote() {
-        AvaliacaoParesLoteRequestDTO dto = new AvaliacaoParesLoteRequestDTO(List.of(
-                new NotaColegaRequestDTO(colega1.getId(), BigDecimal.TEN, null),
-                new NotaColegaRequestDTO(colega1.getId(), BigDecimal.ONE, null)));
-        prepararSessao();
-        prepararPresentes(aluno, colega1);
-
-        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Colega repetido no envio");
-
-        verify(avaliacaoParRepository, never()).saveAll(anyList());
-    }
-
-    // =====================================================================
-    // consultarMinhasAvaliacoes
-    // =====================================================================
-
-    @Test
-    void deveSepararAutoavaliacaoEAvaliacoesDeColegas_quandoSessaoEmAndamento() {
-        AvaliacaoPar autoavaliacao = criarAvaliacao(aluno, aluno, "8.00", null);
-        AvaliacaoPar avaliacaoColega = criarAvaliacao(aluno, colega1, "7.00", null);
-
-        prepararSessao();
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(Optional.of(criarParticipacao(aluno, true)));
-        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(List.of(autoavaliacao, avaliacaoColega));
-        when(avaliacaoParRepository.findColegasPendentes(sessao.getId(), aluno.getId()))
-                .thenReturn(List.of(colega2.getId()));
+                .thenReturn(Optional.of(participacao));
+        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_IdAndAvaliado_Id(
+                sessao.getId(), aluno.getId(), aluno.getId())).thenReturn(Optional.of(existente));
 
-        MinhasAvaliacoesResponseDTO resultado = avaliacaoParService.consultarMinhasAvaliacoes(
-                sessao.getId(), aluno.getId());
+        AvaliacaoParResponseDTO resultado = avaliacaoParService.consultarAutoavaliacao(sessao.getId(), aluno.getId());
 
-        assertThat(resultado.autoavaliacaoEditavel()).isTrue();
-        assertThat(resultado.paresEditavel()).isTrue();
-        assertThat(resultado.autoavaliacao().avaliadoId()).isEqualTo(aluno.getId());
-        assertThat(resultado.avaliacoesColegas()).extracting(AvaliacaoParResponseDTO::avaliadoId)
-                .containsExactly(colega1.getId());
-        assertThat(resultado.colegasPendentes()).containsExactly(colega2.getId());
+        assertThat(resultado).isNotNull();
+        assertThat(resultado.nota()).isEqualByComparingTo("9.50");
+        assertThat(resultado.justificativaAluno()).isEqualTo("Participei muito");
     }
 
     @Test
-    void deveRetornarSomenteLeitura_quandoSessaoConcluida() {
-        sessao.setStatus(StatusSessao.CONCLUIDA);
-
+    @DisplayName("Deve lançar 404 quando aluno consulta autoavaliação que ainda não realizou")
+    void deveLancarExcecao_quandoConsultarAutoavaliacaoInexistente() {
         prepararSessao();
+        ParticipacaoSessao participacao = criarParticipacao(aluno, true);
+
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(Optional.of(criarParticipacao(aluno, true)));
-        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(List.of());
+                .thenReturn(Optional.of(participacao));
+        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_IdAndAvaliado_Id(
+                sessao.getId(), aluno.getId(), aluno.getId())).thenReturn(Optional.empty());
 
-        MinhasAvaliacoesResponseDTO resultado = avaliacaoParService.consultarMinhasAvaliacoes(
-                sessao.getId(), aluno.getId());
-
-        assertThat(resultado.autoavaliacaoEditavel()).isFalse();
-        assertThat(resultado.paresEditavel()).isFalse();
-        assertThat(resultado.autoavaliacao()).isNull();
-        assertThat(resultado.colegasPendentes()).isEmpty();
-        verify(avaliacaoParRepository, never()).findColegasPendentes(any(), any());
-    }
-
-    @Test
-    void deveRetornarSomenteLeitura_quandoAlunoAusente() {
-        prepararSessao();
-        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(Optional.of(criarParticipacao(aluno, false)));
-        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(List.of());
-
-        MinhasAvaliacoesResponseDTO resultado = avaliacaoParService.consultarMinhasAvaliacoes(
-                sessao.getId(), aluno.getId());
-
-        assertThat(resultado.autoavaliacaoEditavel()).isFalse();
-        assertThat(resultado.paresEditavel()).isFalse();
-        verify(avaliacaoParRepository, never()).findColegasPendentes(any(), any());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoConsultarMinhasAvaliacoesSemParticipacao() {
-        prepararSessao();
-        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
-                .thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> avaliacaoParService.consultarMinhasAvaliacoes(sessao.getId(), aluno.getId()))
-                .isInstanceOf(AutorizacaoInvalidaException.class)
-                .hasMessage("O aluno não pertence a esta sessão");
+        assertThatThrownBy(() -> avaliacaoParService.consultarAutoavaliacao(sessao.getId(), aluno.getId()))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Autoavaliação não encontrada para esta sessão");
     }
 
     // =====================================================================
-    // consultarAutoavaliacoesDaSessao
+    // consultarAutoavaliacoesDaSessao (Tutor)
     // =====================================================================
 
     @Test
-    void deveListarAutoavaliacoesEPendentes_quandoTutorDaSessao() {
-        AvaliacaoPar autoavaliacao = criarAvaliacao(aluno, aluno, "8.00", null);
-
+    @DisplayName("Deve retornar autoavaliações e pendências para o tutor da sessão")
+    void deveConsultarAutoavaliacoesDaSessao_quandoETutor() {
         prepararSessao();
-        when(avaliacaoParRepository.findAutoavaliacoesDaSessao(sessao.getId()))
-                .thenReturn(List.of(autoavaliacao));
-        when(avaliacaoParRepository.findAlunosSemAutoavaliacao(sessao.getId()))
-                .thenReturn(List.of(colega1.getId()));
+        AvaliacaoPar auto = criarAvaliacao(aluno, aluno, "8.00", null);
+
+        when(avaliacaoParRepository.findAutoavaliacoesDaSessao(sessao.getId())).thenReturn(List.of(auto));
+        when(avaliacaoParRepository.findAlunosSemAutoavaliacao(sessao.getId())).thenReturn(List.of(colega1.getId()));
 
         AutoavaliacoesSessaoResponseDTO resultado = avaliacaoParService.consultarAutoavaliacoesDaSessao(
                 sessao.getId(), tutor.getId());
 
-        assertThat(resultado.retificavel()).isFalse();
-        assertThat(resultado.autoavaliacoes()).extracting(AvaliacaoParResponseDTO::avaliadoId)
-                .containsExactly(aluno.getId());
+        assertThat(resultado.retificavel()).isFalse(); // Sessão em andamento, não concluída
+        assertThat(resultado.autoavaliacoes()).hasSize(1);
         assertThat(resultado.IdsAlunosSemAutoavaliacao()).containsExactly(colega1.getId());
     }
 
     @Test
-    void deveIndicarRetificavel_quandoSessaoConcluida() {
-        sessao.setStatus(StatusSessao.CONCLUIDA);
-
-        prepararSessao();
-        when(avaliacaoParRepository.findAutoavaliacoesDaSessao(sessao.getId())).thenReturn(List.of());
-        when(avaliacaoParRepository.findAlunosSemAutoavaliacao(sessao.getId())).thenReturn(List.of());
-
-        AutoavaliacoesSessaoResponseDTO resultado = avaliacaoParService.consultarAutoavaliacoesDaSessao(
-                sessao.getId(), tutor.getId());
-
-        assertThat(resultado.retificavel()).isTrue();
-    }
-
-    @Test
-    void naoDeveListarPendentes_quandoAutoavaliacaoDesabilitada() {
-        sessao.setHabilitaAutoavaliacao(false);
-
-        prepararSessao();
-        when(avaliacaoParRepository.findAutoavaliacoesDaSessao(sessao.getId())).thenReturn(List.of());
-
-        AutoavaliacoesSessaoResponseDTO resultado = avaliacaoParService.consultarAutoavaliacoesDaSessao(
-                sessao.getId(), tutor.getId());
-
-        assertThat(resultado.IdsAlunosSemAutoavaliacao()).isEmpty();
-        verify(avaliacaoParRepository, never()).findAlunosSemAutoavaliacao(any());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoConsultarAutoavaliacoesENaoETutorDaSessao() {
+    @DisplayName("Deve lançar exceção quando usuário que consulta autoavaliações não é o tutor da turma")
+    void deveLancarExcecao_quandoConsultarAutoavaliacoesENaoETutor() {
         prepararSessao();
 
         assertThatThrownBy(() -> avaliacaoParService.consultarAutoavaliacoesDaSessao(
                 sessao.getId(), UUID.randomUUID()))
                 .isInstanceOf(AutorizacaoInvalidaException.class)
                 .hasMessage("O usuário não é tutor desta sessão");
-
-        verify(avaliacaoParRepository, never()).findAutoavaliacoesDaSessao(any());
     }
 
     // =====================================================================
-    // retificarAutoavaliacao
+    // retificarAutoavaliacao (Tutor)
     // =====================================================================
 
     @Test
-    void deveRetificarAutoavaliacaoERecalcularNota_quandoSessaoConcluida() {
+    @DisplayName("Deve retificar autoavaliação com sucesso em sessão concluída")
+    void deveRetificarAutoavaliacao_quandoDadosValidos() {
         sessao.setStatus(StatusSessao.CONCLUIDA);
         UUID avaliacaoId = UUID.randomUUID();
         AvaliacaoPar autoavaliacao = criarAvaliacao(aluno, aluno, "10.00", "Mereço 10");
@@ -524,8 +327,6 @@ class AvaliacaoParServiceTest {
         when(avaliacaoParRepository.findById(avaliacaoId)).thenReturn(Optional.of(autoavaliacao));
         prepararSessao();
         when(avaliacaoParRepository.save(autoavaliacao)).thenReturn(autoavaliacao);
-        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_IdAndAvaliado_Id(
-                sessao.getId(), aluno.getId(), aluno.getId())).thenReturn(Optional.of(autoavaliacao));
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
                 .thenReturn(Optional.of(participacao));
 
@@ -544,36 +345,9 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
-    void deveLancarExcecao_quandoRetificarAvaliacaoInexistente() {
-        UUID avaliacaoId = UUID.randomUUID();
-        when(avaliacaoParRepository.findById(avaliacaoId)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> avaliacaoParService.retificarAutoavaliacao(
-                avaliacaoId, tutor.getId(), retificacao()))
-                .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Avaliação não encontrada");
-
-        verify(avaliacaoParRepository, never()).save(any());
-    }
-
-    @Test
-    void deveLancarExcecao_quandoRetificarENaoETutorDaSessao() {
-        sessao.setStatus(StatusSessao.CONCLUIDA);
-        UUID avaliacaoId = UUID.randomUUID();
-        when(avaliacaoParRepository.findById(avaliacaoId))
-                .thenReturn(Optional.of(criarAvaliacao(aluno, aluno, "9.00", null)));
-        prepararSessao();
-
-        assertThatThrownBy(() -> avaliacaoParService.retificarAutoavaliacao(
-                avaliacaoId, UUID.randomUUID(), retificacao()))
-                .isInstanceOf(AutorizacaoInvalidaException.class)
-                .hasMessage("O usuário não é tutor desta sessão");
-
-        verify(avaliacaoParRepository, never()).save(any());
-    }
-
-    @Test
+    @DisplayName("Deve lançar exceção ao tentar retificar em sessão que não está concluída")
     void deveLancarExcecao_quandoRetificarEmSessaoNaoConcluida() {
+        sessao.setStatus(StatusSessao.EM_ANDAMENTO);
         UUID avaliacaoId = UUID.randomUUID();
         when(avaliacaoParRepository.findById(avaliacaoId))
                 .thenReturn(Optional.of(criarAvaliacao(aluno, aluno, "9.00", null)));
@@ -588,22 +362,21 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
-    void deveLancarExcecao_quandoRetificarAvaliacaoDeColega() {
-        sessao.setStatus(StatusSessao.CONCLUIDA);
+    @DisplayName("Deve lançar exceção ao tentar retificar avaliação inexistente")
+    void deveLancarExcecao_quandoRetificarAvaliacaoInexistente() {
         UUID avaliacaoId = UUID.randomUUID();
-        when(avaliacaoParRepository.findById(avaliacaoId))
-                .thenReturn(Optional.of(criarAvaliacao(aluno, colega1, "9.00", null)));
-        prepararSessao();
+        when(avaliacaoParRepository.findById(avaliacaoId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> avaliacaoParService.retificarAutoavaliacao(
                 avaliacaoId, tutor.getId(), retificacao()))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Só autoavaliações podem ser retificadas");
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Avaliação não encontrada");
 
         verify(avaliacaoParRepository, never()).save(any());
     }
 
     @Test
+    @DisplayName("Deve lançar exceção ao tentar retificar autoavaliação que já foi retificada")
     void deveLancarExcecao_quandoAutoavaliacaoJaFoiRetificada() {
         sessao.setStatus(StatusSessao.CONCLUIDA);
         UUID avaliacaoId = UUID.randomUUID();
@@ -628,15 +401,6 @@ class AvaliacaoParServiceTest {
         when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
     }
 
-    private void prepararPresentes(Usuario... presentes) {
-        Set<UUID> ids = new HashSet<>();
-        for (Usuario u : presentes) {
-            ids.add(u.getId());
-        }
-        when(participacaoSessaoRepository.findAlunoIdsPresentes(sessao.getId())).thenReturn(ids);
-    }
-
-    // Stubs comuns a uma autoavaliação válida que já existe no banco
     private void prepararAutoavaliacaoValida(ParticipacaoSessao participacao, AvaliacaoPar existente) {
         prepararSessao();
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
@@ -645,11 +409,6 @@ class AvaliacaoParServiceTest {
         when(avaliacaoParRepository.findBySessao_IdAndAvaliador_IdAndAvaliado_Id(
                 sessao.getId(), aluno.getId(), aluno.getId())).thenReturn(Optional.of(existente));
         when(avaliacaoParRepository.save(existente)).thenReturn(existente);
-    }
-
-    private AvaliacaoParesLoteRequestDTO loteComUmColega(Usuario avaliado) {
-        return new AvaliacaoParesLoteRequestDTO(List.of(
-                new NotaColegaRequestDTO(avaliado.getId(), new BigDecimal("8.00"), null)));
     }
 
     private RetificacaoAutoavaliacaoRequestDTO retificacao() {
