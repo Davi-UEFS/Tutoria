@@ -40,6 +40,8 @@ export default function VerSessaoPage() {
     const base = `/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
+    const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
+    const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
     const [sessao, setSessao] = useState<Sessao | null>(null);
     const [numeroSessao, setNumeroSessao] = useState(0);
     const [problemas, setProblemas] = useState<Problema[]>([]);
@@ -87,6 +89,8 @@ export default function VerSessaoPage() {
 
             setAlunos(alunosFormatados);
             setNomeTurma(turmaData.nome);
+            setAutoAvaliacaoTurma(turmaData.autoavaliacao);
+            setAvaliacaoParesTurma(turmaData.avaliacaoPares);
 
             const atual = resultados
                 .flatMap(({ problema, sessoes }) =>
@@ -180,6 +184,8 @@ export default function VerSessaoPage() {
                     setSessao(novaSessao);
                     await carregarDados();
                 } else {
+                    setFazAutoavaliacao(autoavaliacaoTurma);
+                    setFazAvaliacaoPar(avaliacaoParesTurma);
                     setSessaoCriacao(true);
                 }
             } catch (error) {
@@ -204,6 +210,14 @@ export default function VerSessaoPage() {
                 String(agora.getMonth() + 1).padStart(2, '0'),
                 String(agora.getDate()).padStart(2, '0')
             ].join('-');
+
+            const problemaSelecionado = problemas.find(p => p.id === problemaId);
+            if (problemaSelecionado) {
+                if (dataAtual < problemaSelecionado.dataInicio || dataAtual > problemaSelecionado.dataFim) {
+                    setErro(`Não é possível abrir uma sessão fora do período do problema selecionado (entre ${problemaSelecionado.dataInicio.split('-').reverse().join('/')} e ${problemaSelecionado.dataFim.split('-').reverse().join('/')}).`);
+                    return;
+                }
+            }
 
             const novaSessao = await criarSessao({
                 problema: problemaId,
