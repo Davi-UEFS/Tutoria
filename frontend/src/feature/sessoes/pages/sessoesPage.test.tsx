@@ -21,7 +21,9 @@ describe('SessoesPage', () => {
         
         // Simular o retorno das APIs
         (listarSessoesPorTurma as any).mockResolvedValue({ content: [] });
-        (buscarProblemasPorTurma as any).mockResolvedValue([]);
+        (buscarProblemasPorTurma as any).mockResolvedValue([
+            { id: 'p1', titulo: 'Problema 1', dataInicio: '2026-01-01', dataFim: '2026-12-31' }
+        ]);
         (turmaService.buscarPorId as any).mockResolvedValue({ id: '1', nome: 'Engenharia de Software' });
         (chamadaService.obterChamada as any).mockResolvedValue({
             sessaoId: 's1',
