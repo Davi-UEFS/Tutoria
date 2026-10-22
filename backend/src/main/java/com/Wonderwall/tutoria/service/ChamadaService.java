@@ -147,6 +147,9 @@ public class ChamadaService {
                     String observacao = (participacao != null)
                             ? participacao.getObservacaoIndividual()
                             : null;
+                    String feedbackIndividual = (participacao != null)
+                            ? participacao.getFeedbackIndividual()
+                            : null;
 
                     return new ItemChamadaResponseDTO(
                             aluno.getId(),
@@ -158,7 +161,9 @@ public class ChamadaService {
                             participacao != null && participacao.isFaltaJustificada(),
                             papelId,
                             papelNome,
-                            observacao);
+                            observacao,
+                            feedbackIndividual
+                    );
                 })
                 .sorted(Comparator.comparing(ItemChamadaResponseDTO::nome, String.CASE_INSENSITIVE_ORDER))
                 .toList();

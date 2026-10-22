@@ -54,10 +54,8 @@ export default function AvaliacaoPage() {
   const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
   const [resultados, setResultados] = useState<Record<string, AvaliacaoAlunoResponse>>({});
   const [salvando, setSalvando] = useState(false);
-  const [salvandoFeedback, setSalvandoFeedback] = useState(false);
   const [mensagem, setMensagem] = useState('');
   const [erroAvaliacao, setErroAvaliacao] = useState('');
-  const [erroFeedback, setErroFeedback] = useState('');
 
   useEffect(() => {
     if (!turmaId || !sessaoId) {
@@ -89,14 +87,16 @@ export default function AvaliacaoPage() {
             fotoUrl: participacao.fotoPerfilUrl,
             presente: participacao.presente,
             cargo: participacao.papelNome ?? '',
-            tags: [],
+            tags: participacao.observacaoIndividual
+              ? participacao.observacaoIndividual.split(',').map((tag) => tag.trim()).filter(Boolean)
+              : [],
         }));
         setAlunos(alunosDaChamada);
         setFeedbacks(
           Object.fromEntries(
             chamada.participacoes.map((participacao) => [
               participacao.alunoId,
-              participacao.observacaoIndividual ?? '',
+              participacao.feedbackIndividual ?? '',
             ])
           )
         );
@@ -208,39 +208,17 @@ export default function AvaliacaoPage() {
           resultado.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
         ),
       }));
-      setMensagem(`Avaliação de ${alunoAtual.nome} salva com sucesso.`);
+      const feedbackIndividual = (feedbacks[alunoAtual.id] ?? '').trim();
+      if (feedbackIndividual) {
+        await avaliacaoService.salvarFeedback(sessaoId, alunoAtual.id, { feedbackIndividual });
+      }
+      setMensagem(`Alterações de ${alunoAtual.nome} salvas com sucesso.`);
     } catch (error) {
       setErroAvaliacao(
         error instanceof Error ? error.message : 'Não foi possível salvar a avaliação deste aluno.'
       );
     } finally {
       setSalvando(false);
-    }
-  };
-
-  const salvarFeedback = async () => {
-    if (!sessaoId || !alunoAtual) {
-      setErroFeedback('Não foi possível identificar a sessão ou o aluno para salvar o feedback.');
-      return;
-    }
-
-    const observacaoIndividual = (feedbacks[alunoAtual.id] ?? '').trim();
-    if (!observacaoIndividual) {
-      setErroFeedback('Informe um feedback antes de salvar.');
-      return;
-    }
-
-    setSalvandoFeedback(true);
-    setErroFeedback('');
-    try {
-      await avaliacaoService.salvarFeedback(sessaoId, alunoAtual.id, { observacaoIndividual });
-      setMensagem(`Feedback de ${alunoAtual.nome} salvo com sucesso.`);
-    } catch (error) {
-      setErroFeedback(
-        error instanceof Error ? error.message : 'Não foi possível salvar o feedback deste aluno.'
-      );
-    } finally {
-      setSalvandoFeedback(false);
     }
   };
 
@@ -538,20 +516,6 @@ export default function AvaliacaoPage() {
               onChange={(event) => alterarFeedback(event.target.value)}
               placeholder="Registre um comentário sobre o desempenho deste aluno."
             />
-            {erroFeedback && (
-              <Alert severity="error" sx={{ mt: 1 }}>
-                {erroFeedback}
-              </Alert>
-            )}
-            <Button
-              variant="outlined"
-              onClick={salvarFeedback}
-              disabled={!feedbacks[alunoAtual.id]?.trim() || salvandoFeedback}
-              startIcon={salvandoFeedback ? <CircularProgress size={18} /> : undefined}
-              sx={{ mt: 1.5, textTransform: 'none', fontWeight: 700 }}
-            >
-              {salvandoFeedback ? 'Salvando feedback...' : 'Salvar feedback'}
-            </Button>
           </Paper>
 
           {!alunoAtual.presente && (
@@ -590,7 +554,7 @@ export default function AvaliacaoPage() {
             startIcon={salvando ? <CircularProgress size={18} color="inherit" /> : undefined}
             sx={{ py: 1.5, borderRadius: 3, fontWeight: 700, textTransform: 'none' }}
           >
-            {salvando ? 'Salvando avaliação...' : avaliacaoAtualSalva ? 'Atualizar avaliação' : 'Salvar avaliação'}
+            {salvando ? 'Salvando alterações...' : 'Salvar alterações'}
           </Button>
         </>
       )}

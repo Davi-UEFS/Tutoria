@@ -4,6 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 
 public record FeedbackIndividualDTO(
         @NotBlank(message = "O feedback não pode estar vazio")
-        String observacaoIndividual
+        String feedbackIndividual
 ) {
 }

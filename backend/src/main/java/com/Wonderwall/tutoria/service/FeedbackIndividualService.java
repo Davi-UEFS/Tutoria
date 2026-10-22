@@ -1,13 +1,16 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.sessao.FeedbackIndividualDTO;
+import com.Wonderwall.tutoria.dto.response.sessao.FeedbackIndividualResponseDTO;
 import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
+import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -42,7 +45,34 @@ public class FeedbackIndividualService {
             );
         }
 
-        participacaoSessao.setObservacaoIndividual(feedbackIndividual.observacaoIndividual());
+        participacaoSessao.setFeedbackIndividual(feedbackIndividual.feedbackIndividual());
         participacaoSessaoRepository.save(participacaoSessao);
     }
+
+
+
+    @Transactional(readOnly = true)
+    public FeedbackIndividualResponseDTO alunoVisualizarFeedbackIndividual(
+            UUID sessaoId,
+            UUID alunoId
+    ) {
+        ParticipacaoSessao participacaoSessao =
+                participacaoSessaoRepository
+                        .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Participação do aluno nesta sessão não encontrada"
+                        ));
+
+        if (participacaoSessao.getSessao().getStatus() != StatusSessao.CONCLUIDA) {
+            throw new AutorizacaoInvalidaException("O feedback só fica disponível após a conclusão da sessão");
+        }
+
+        if (!participacaoSessao.isPresente()) {
+            return new FeedbackIndividualResponseDTO(false, null);
+        }
+
+        return new FeedbackIndividualResponseDTO(true, participacaoSessao.getFeedbackIndividual());
+    }
+
+
 }

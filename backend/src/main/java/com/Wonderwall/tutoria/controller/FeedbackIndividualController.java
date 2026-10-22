@@ -1,16 +1,14 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.sessao.FeedbackIndividualDTO;
+import com.Wonderwall.tutoria.dto.response.sessao.FeedbackIndividualResponseDTO;
 import com.Wonderwall.tutoria.service.FeedbackIndividualService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
@@ -32,5 +30,18 @@ public class FeedbackIndividualController {
         // Chama método que irá atribuir feedback ao aluno nasessão pelo professor
         feedbackIndividualService.registrarFeedbackIndividual(feedbackIndividual,sessaoId,alunoId,tutorId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PreAuthorize("hasAnyRole('ALUNO')")
+    @GetMapping("/api/sessoes/{sessaoId}/meu-feedback")
+    public ResponseEntity<FeedbackIndividualResponseDTO> meuFeedback(
+            @PathVariable UUID sessaoId
+    ){
+        UUID alunoId = SecurityUtil.getIdUsuarioAutenticado();
+        FeedbackIndividualResponseDTO feedbackIndividualResponseDTO =
+                feedbackIndividualService.alunoVisualizarFeedbackIndividual(sessaoId,alunoId);
+
+        return ResponseEntity.ok(feedbackIndividualResponseDTO);
+
     }
 }
