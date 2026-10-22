@@ -1,3 +1,4 @@
+
 package com.Wonderwall.tutoria.dto.request.avaliacaopar;
 
 import jakarta.validation.constraints.DecimalMax;
@@ -20,9 +21,16 @@ public record NotaColegaRequestDTO(
         @NotNull(message = "A nota é obrigatória")
         @DecimalMin(value = "0.0", message = "A nota não pode ser menor que 0")
         @DecimalMax(value = "10.0", message = "A nota não pode ser maior que 10")
-        @Digits(integer = 2, fraction = 2, message = "Nota inválida (máximo 2 casas decimais)")
+        @Digits(
+                integer = 2,
+                fraction = 2,
+                message = "Nota inválida (máximo 2 casas decimais)"
+        )
         BigDecimal nota,
 
-        @Size(max = 2000, message = "A justificativa deve ter no máximo 2000 caracteres")
+        @Size(
+                max = 2000,
+                message = "A justificativa deve ter no máximo 2000 caracteres"
+        )
         String justificativa
 ) {}
