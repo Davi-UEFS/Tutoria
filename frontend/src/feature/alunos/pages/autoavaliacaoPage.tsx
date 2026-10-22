@@ -151,9 +151,19 @@ export default function AutoavaliacaoPage() {
             setErro(null);
 
             try {
-                const [turmaData, sessaoData, alunosData, minhasData] = await Promise.all([
+                // Busca a sessão primeiro: se ela não estiver em andamento, não carrega
+                // os dados de avaliação nem libera o formulário.
+                const sessaoData = await buscarSessao(sessaoId);
+                if (!ativo) return;
+                setSessao(sessaoData);
+
+                if (sessaoData.status !== 'EM_ANDAMENTO') {
+                    setErro('Esta sessão não está em andamento. A avaliação só pode ser preenchida e enviada durante uma sessão em andamento.');
+                    return;
+                }
+
+                const [turmaData, alunosData, minhasData] = await Promise.all([
                     buscarTurma(turmaId),
-                    buscarSessao(sessaoId),
                     turmaService.listarAlunosDaTurma(turmaId),
                     autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId),
                 ]);
@@ -258,8 +268,9 @@ export default function AutoavaliacaoPage() {
         ));
     };
 
-    const podeEnviarAuto = fazAuto && autoEditavel && Boolean(alunoAtual);
-    const podeEnviarPares = fazPares && paresEditavel && avaliacoesColegas.length > 0;
+    const sessaoEmAndamento = sessao?.status === 'EM_ANDAMENTO';
+    const podeEnviarAuto = sessaoEmAndamento && fazAuto && autoEditavel && Boolean(alunoAtual);
+    const podeEnviarPares = sessaoEmAndamento && fazPares && paresEditavel && avaliacoesColegas.length > 0;
     const notasColegasIncompletas = avaliacoesColegas.some((item) => item.nota === null);
     const podeSubmeter = (podeEnviarAuto || podeEnviarPares)
         && (!podeEnviarAuto || notaAuto !== null)
@@ -285,6 +296,17 @@ export default function AutoavaliacaoPage() {
 
         setEnviando(true);
         try {
+            // Revalida o estado no momento do envio, pois a sessão pode ter sido
+            // encerrada enquanto a página permanecia aberta.
+            const sessaoAtualizada = await buscarSessao(sessaoId);
+            setSessao(sessaoAtualizada);
+            if (sessaoAtualizada.status !== 'EM_ANDAMENTO') {
+                setAutoEditavel(false);
+                setParesEditavel(false);
+                setErro('Esta sessão não está mais em andamento. A avaliação não foi enviada.');
+                return;
+            }
+
             if (podeEnviarAuto && notaAuto !== null) {
                 const autoavaliacaoSalva = await autoavaliacaoService.enviarAutoavaliacao(sessaoId, {
                     nota: notaAuto,
@@ -349,6 +371,23 @@ export default function AutoavaliacaoPage() {
             <div className="sala">
                 <div className="sala__conteudo">
                     <Alert severity="error" sx={{ mt: 4 }}>{erro ?? 'Sessão não encontrada.'}</Alert>
+                    <Stack sx={{ alignItems: 'center', mt: 2 }}>
+                        <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
+    }
+
+    if (sessao.status !== 'EM_ANDAMENTO') {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Alert severity="warning" sx={{ mt: 4 }}>
+                        {erro ?? 'Esta sessão não está em andamento. A avaliação só pode ser preenchida e enviada durante uma sessão em andamento.'}
+                    </Alert>
                     <Stack sx={{ alignItems: 'center', mt: 2 }}>
                         <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
                             Voltar
@@ -445,7 +484,7 @@ export default function AutoavaliacaoPage() {
                 {sucesso && <Alert severity="success" sx={{ mt: 2 }}>{sucesso}</Alert>}
                 {((fazAuto && !autoEditavel) || (fazPares && !paresEditavel)) && (
                     <Alert severity="info" sx={{ mt: 2 }}>
-                        Uma ou mais avaliações já não estão disponíveis para edição. As notas salvas serão exibidas apenas para consulta.
+                        O back-end não liberou a edição de uma ou mais avaliações. Para enviar, a sessão deve estar em andamento, o tipo de avaliação precisa estar habilitado e sua presença deve estar registrada na chamada. As avaliações já enviadas permanecem disponíveis para consulta.
                     </Alert>
                 )}
 
@@ -459,7 +498,7 @@ export default function AutoavaliacaoPage() {
                                 usuario={alunoCard}
                                 onNotaChange={handleNotaAutoChange}
                                 onJustificativaChange={setJustificativaAuto}
-                                readOnly={!autoEditavel}
+                                readOnly={!sessaoEmAndamento || !autoEditavel}
                             />
                         ) : (
                             <Alert severity="warning">
@@ -487,7 +526,7 @@ export default function AutoavaliacaoPage() {
                                         if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
                                     }}
                                     onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
-                                    readOnly={!paresEditavel}
+                                    readOnly={!sessaoEmAndamento || !paresEditavel}
                                 />
                             )) : (
                                 <Alert severity="info">Não há colegas pendentes ou elegíveis para avaliar nesta sessão.</Alert>
@@ -501,7 +540,7 @@ export default function AutoavaliacaoPage() {
                         fullWidth
                         variant="contained"
                         onClick={() => void handleSubmit()}
-                        disabled={enviando || !podeSubmeter}
+                        disabled={enviando || !sessaoEmAndamento || !podeSubmeter}
                         sx={{ height: 40, backgroundColor: '#056AB5', borderRadius: '15px', textTransform: 'none', fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 16, '&:hover': { backgroundColor: '#04528d' } }}
                     >
                         {enviando ? 'Enviando...' : 'Enviar avaliação'}
