@@ -17,7 +17,7 @@ export interface AlunoTurmaResponse {
     id: string;
     nome: string;
     fotoPerfilUrl: string | null;
-    matricula: string;
+    matricula: string | null;
 }
 
 interface Pagina<T> {

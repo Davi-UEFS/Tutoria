@@ -1,5 +1,5 @@
 import {NavLink, useParams} from "react-router-dom";
-import {useSalaGeral} from "../../turmas/hooks/useSalaGeral.ts";
+import {useSalaGeralAluno} from "../hooks/useSalaGeralAluno.ts";
 import {
     Alert,
     Snackbar,
@@ -17,7 +17,7 @@ const ABAS = [
 
 export default function SalaGeralAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
-    const { data, loading, erro } = useSalaGeral(turmaId);
+    const { data, loading, erro } = useSalaGeralAluno(turmaId);
     const [erroAcao, setErroAcao] = useState('');
     const base = `/aluno/turmas/${turmaId}`;
 

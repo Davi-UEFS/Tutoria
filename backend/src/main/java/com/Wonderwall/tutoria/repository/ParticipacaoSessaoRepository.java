@@ -22,4 +22,5 @@ public interface ParticipacaoSessaoRepository extends JpaRepository<Participacao
       and p.presente = true
     """)
     Set<UUID> findAlunoIdsPresentes(@Param("sessaoId") UUID sessaoId);
+    List<ParticipacaoSessao> findBySessao_Problema_IdAndAluno_Id(UUID problemaId, UUID alunoId);
 }

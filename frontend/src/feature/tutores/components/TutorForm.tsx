@@ -77,9 +77,6 @@ export default function TutorForm({onSubmit, isSubmitting = false}: TutorFormPro
         } else if (!form.email.includes('@')) {
             newErrors.email = 'Insira um e-mail válido.';
             isValid = false;
-        } else if (!form.email.endsWith('@uefs.br')) {
-            newErrors.email = 'O e-mail deve ser institucional (@uefs.br).';
-            isValid = false;
         }
 
         setErrors(newErrors);

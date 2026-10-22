@@ -13,7 +13,6 @@ import HomeAlunoPage from "../feature/alunos/pages/homeAluno.tsx";
 import ProblemasPage from "../feature/problemas/pages/problemasPage.tsx";
 import { VerProblemaPage } from "../feature/problemas/pages/verProblemaPage.tsx";
 import SessoesPage from "../feature/sessoes/pages/sessoesPage.tsx";
-import SessaoAtualPage from "../feature/sessoes/pages/sessaoAtualPage.tsx";
 
 {/*Páginas Relacionados com o Modelo Estrutural (Admin)*/ }
 import ModeloListPage from '../feature/modelos/pages/ModeloListPage.tsx';
@@ -21,12 +20,16 @@ import ModeloCreatePage from '../feature/modelos/pages/ModeloCreatePage.tsx';
 import ModeloEditPage from '../feature/modelos/pages/ModeloEditPage.tsx';
 
 import SalaGeralPage from "../feature/turmas/pages/SalaGeralPage.tsx";
+import TurmaAlunosPage from "../feature/turmas/pages/TurmaAlunosPage.tsx";
 import { HomeTutorPage } from "../feature/turmas/pages/HomeTutorPage.tsx";
 import LayoutComponentLogado from "../shared/components/LayoutComponentLogado.tsx";
 import { CriarTurmaPage } from "../feature/turmas/pages/CriarTurmaPage.tsx";
 import { UnauthorizedPage } from "../feature/turmas/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../feature/turmas/components/ProtectedRoute.tsx";
 import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
+import { ChamadaPage } from "../feature/chamada/pages/ChamadaPage.tsx";
+import AvaliacaoPage from "../feature/avaliacao/pages/AvaliacaoPage.tsx";
+
 import SalaGeralAluno from "../feature/alunos/pages/salaGeralAluno.tsx"
 import SalaProblemasAluno from "../feature/alunos/pages/problemasPageAluno.tsx"
 import { SalaVerProblemaAluno } from "../feature/alunos/pages/verProblemaPageAluno.tsx"
@@ -37,6 +40,9 @@ export default function App() {
     return (
         <Routes>
             <Route path="/" element={<LandingPage />} />
+            <Route path="/chamada" element={<ChamadaPage />} />
+            <Route path="/chamada/:sessaoId" element={<ChamadaPage />} />
+
 
             <Route path="/login" element={<LoginPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
@@ -89,7 +95,7 @@ export default function App() {
 
                 </Route>
 
-
+ 
 
                 {/*Páginas Relacionados com o Home do Tutor (Tutor)*/}
                 <Route element={<ProtectedRoute allowedRoles={['tutor']} />}>
@@ -98,8 +104,11 @@ export default function App() {
                     <Route path="/turmas/criar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/editar" element={<CriarTurmaPage />} />
                     <Route path="/turmas/:turmaId/sessoes" element={<SessoesPage />} />
-                    <Route path="/turmas/:turmaId/sessao-atual" element={<SessaoAtualPage />} />
-                    <Route path="/turmas/:turmaId/turma" element={<SalaGeralPage />} />
+                    <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
+                    <Route path="/turmas/:turmaId/sessoes/:sessaoId/chamada" element={<ChamadaPage />} />
+                    <Route path="/turmas/:turmaId/sessoes/:sessaoId/avaliacao" element={<AvaliacaoPage />} />
+                    <Route path="/turmas/:turmaId/turma/alunos/:alunoId" element={<TurmaAlunosPage />} />
+                    <Route path="/turmas/:turmaId/turma" element={<TurmaAlunosPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
                     <Route path="/professor/notificacoes" element={
                         <Typography sx={{ p: 3 }}>

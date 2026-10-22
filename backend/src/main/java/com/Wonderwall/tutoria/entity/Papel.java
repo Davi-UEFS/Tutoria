@@ -12,14 +12,13 @@ import java.util.UUID;
 @Setter
 @Table(name = "papel")
 public class Papel {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // Ex.: coordenador, relator
+    // ex cordenador
     private String nome;
 
-    // Bonificação pelo papel
+    // bonificacao pelo papel
     private BigDecimal notaFixa;
 }

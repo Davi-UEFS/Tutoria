@@ -3,19 +3,12 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoAtualizarDTO;
 import com.Wonderwall.tutoria.dto.request.sessao.SessaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
-import com.Wonderwall.tutoria.entity.Problema;
-import com.Wonderwall.tutoria.entity.Sessao;
-import com.Wonderwall.tutoria.entity.StatusSessao;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.SessaoMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
-import com.Wonderwall.tutoria.repository.ProblemaRepository;
-import com.Wonderwall.tutoria.repository.SessaoRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
+import com.Wonderwall.tutoria.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,10 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class SessaoServiceTest {
@@ -55,6 +45,10 @@ class SessaoServiceTest {
     private SessaoMapper sessaoMapper;
     @Mock
     private InscricaoRepository inscricaoRepository;
+    @Mock
+    private ParticipacaoSessaoRepository participacaoSessaoRepository;
+    @Mock
+    private CalculoNotaService calculoNotaService;
 
     @InjectMocks
     private SessaoService sessaoService;
@@ -656,6 +650,8 @@ class SessaoServiceTest {
 
         verify(sessaoRepository, never()).save(any());
     }
+
+
 
     // =====================================================================
     // Helpers

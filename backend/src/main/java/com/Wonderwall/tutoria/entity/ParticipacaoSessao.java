@@ -7,6 +7,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -16,16 +18,17 @@ import java.util.UUID;
 @NoArgsConstructor
 @Table(name = "participacao_sessao",
         uniqueConstraints = {
-                @UniqueConstraint(
-                        name = "uk_participacao_sessao_aluno",
-                        columnNames = {"sessao_id", "aluno_id"}
-                )
+            @UniqueConstraint(
+                    name = "uk_participacao_sessao_aluno",
+                    columnNames = {"sessao_id", "aluno_id"}
+            )
         }
 )
 public class ParticipacaoSessao {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "sessao_id", nullable = false)
@@ -39,21 +42,40 @@ public class ParticipacaoSessao {
     @JoinColumn(name = "papel_id", nullable = true)
     private Papel papel;
 
+    // valor padrao = false
     @Column(name = "presente", nullable = false)
     private boolean presente = false;
 
-    @Column(name = "nota_tutor_sessao")
+    @Column(name = "falta_justificada", nullable = false, columnDefinition = "boolean default false")
+    private boolean faltaJustificada = false;
+  
     private BigDecimal notaTutorSessao;
-
+    
     @Column(name = "nota_avaliacao_pares")
     private BigDecimal notaAvaliacaoPares;
 
     @Column(name = "nota_autoavaliacao")
     private BigDecimal notaAutoavaliacao;
 
-    @Column(name = "nota_sessao_final")
     private BigDecimal notaSessaoFinal;
-
+    
     @Column(name = "observacao_individual", columnDefinition = "TEXT")
     private String observacaoIndividual;
+
+    @Column(name = "feedback_individual", columnDefinition = "TEXT")
+    private String feedbackIndividual;
+
+    @ManyToMany
+    @JoinTable(
+            name = "participacao_sessao_tag",
+            joinColumns = @JoinColumn(name = "participacao_sessao_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"),
+            uniqueConstraints = {
+                    @UniqueConstraint(
+                            name = "uk_participacao_sessao_tag",
+                            columnNames = {"participacao_sessao_id", "tag_id"}
+                    )
+            }
+    )
+    private Set<Tag> tags = new HashSet<>();
 }
