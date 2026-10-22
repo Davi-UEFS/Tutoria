@@ -5,23 +5,17 @@ import {
   Avatar,
   Typography,
   Chip,
-  Button,
-  Checkbox,
-  FormControlLabel,
   Menu,
   MenuItem,
-  TextField,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
+  Checkbox,
+  FormControlLabel,
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import CheckIcon from '@mui/icons-material/Check';
-import AddIcon from '@mui/icons-material/Add';
-
+import { TagsAluno } from './TagsAluno';
 export interface AlunoChamada {
   id: string;
+  participacaoId?: string | null;
   nome: string;
   fotoUrl?: string;
   presente: boolean;
@@ -52,10 +46,6 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const openMenu = Boolean(anchorEl);
 
-  // Estado do Dialog de Adicionar Tag
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [novaTag, setNovaTag] = useState('');
-
   const handleTogglePresenca = () => {
     const novoPresente = !aluno.presente;
     onUpdateAluno({
@@ -76,15 +66,13 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
     setAnchorEl(null);
   };
 
-  const handleAddTag = () => {
-    if (novaTag.trim()) {
-      onUpdateAluno({
-        ...aluno,
-        tags: [...aluno.tags, novaTag.trim()],
-      });
-      setNovaTag('');
-      setDialogOpen(false);
-    }
+  const handleToggleJustificativa = (checked: boolean) => {
+    if (aluno.presente) return;
+
+    onUpdateAluno({
+      ...aluno,
+      faltaJustificada: checked,
+    });
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
@@ -217,100 +205,71 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
           }}
         />
       </Box>
-
+      {/* Checkbox de Falta Justificada */}
       <FormControlLabel
         control={
           <Checkbox
             size="small"
             checked={aluno.faltaJustificada}
             disabled={aluno.presente}
-            inputProps={{ 'aria-label': 'Marcar falta como justificada' }}
+            inputProps={{
+              'aria-label': 'Marcar falta como justificada',
+            }}
             onChange={(event) =>
-              onUpdateAluno({ ...aluno, faltaJustificada: event.target.checked })
+              handleToggleJustificativa(event.target.checked)
             }
           />
         }
         label="Falta justificada"
-        sx={{ mt: 1, mb: -1, '& .MuiFormControlLabel-label': { fontSize: '12px' } }}
-      />
-
-      {/* Linha Inferior: Listagem de Tags e Botão Adicionar */}
-      <Box display="flex" flexWrap="wrap" gap={1} alignItems="center" mt={2}>
-        {aluno.tags.map((tag) => (
-          <Chip
-            key={tag}
-            label={tag}
-            onDelete={() => handleRemoveTag(tag)}
-            size="small"
-            sx={{
-              backgroundColor: '#E8F1F8',
-              color: '#0066B3',
-              fontWeight: 600,
-              fontSize: '12px',
-              borderRadius: '6px',
-            }}
-          />
-        ))}
-
-        <Button
-          size="small"
-          startIcon={<AddIcon fontSize="small" />}
-          onClick={() => {
-            if (aluno.presente) {
-              setDialogOpen(true);
-            }
-          }}
-          disabled={!aluno.presente}
-          title={
-            !aluno.presente
-              ? 'Não é possível adicionar tags para um aluno ausente'
-              : 'Adicionar nova tag'
-          }
-          sx={{
-            borderStyle: 'dashed',
-            borderWidth: '1px',
-            borderColor: aluno.presente ? '#0066B3' : '#CBD5E1',
-            color: aluno.presente ? '#0066B3' : '#94A3B8',
-            textTransform: 'none',
+        sx={{
+          mt: 1,
+          mb: -1,
+          '& .MuiFormControlLabel-label': {
             fontSize: '12px',
-            fontWeight: 600,
-            borderRadius: '6px',
-            py: 0.2,
-            px: 1,
-            cursor: aluno.presente ? 'pointer' : 'not-allowed',
-            '&.Mui-disabled': {
-              borderColor: '#CBD5E1',
-              color: '#94A3B8',
-            },
-          }}
-        >
-          Adicionar tag
-        </Button>
-      </Box>
+          },
+        }}
+      />
+      {/* Observações anteriores, registradas pelo fluxo antigo */}
+      {aluno.tags.length > 0 && (
+        <Box mt={2}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', mb: 1 }}
+          >
+            Observações anteriores
+          </Typography>
 
-      {/* Modal para Adicionar Tag */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)}>
-        <DialogTitle sx={{ fontSize: '16px', fontWeight: 700 }}>
-          Adicionar tag/observação
-        </DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            size="small"
-            placeholder="Ex: Usou celular, Conversa paralela"
-            value={novaTag}
-            onChange={(e) => setNovaTag(e.target.value)}
-            sx={{ mt: 1 }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDialogOpen(false)}>Cancelar</Button>
-          <Button variant="contained" onClick={handleAddTag} disabled={!novaTag.trim()}>
-            Adicionar
-          </Button>
-        </DialogActions>
-      </Dialog>
+          <Box display="flex" flexWrap="wrap" gap={1}>
+            {aluno.tags.map((tag, indice) => (
+              <Chip
+                key={`${tag}-${indice}`}
+                label={tag}
+                size="small"
+                onDelete={
+                  aluno.presente
+                    ? () => handleRemoveTag(tag)
+                    : undefined
+                }
+                sx={{
+                  backgroundColor: '#E8F1F8',
+                  color: '#0066B3',
+                  fontSize: 12,
+                  maxWidth: '100%',
+                }}
+              />
+            ))}
+          </Box>
+        </Box>
+      )}
+
+      <TagsAluno
+        key={`${aluno.id}-${aluno.participacaoId ?? 'pendente'}`}
+        participacaoId={aluno.participacaoId}
+        nome={aluno.nome}
+        fotoUrl={aluno.fotoUrl}
+        presente={aluno.presente}
+      />
     </Paper>
   );
 };

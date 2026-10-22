@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record ItemChamadaResponseDTO(
         UUID alunoId,
+        UUID participacaoId,
         String nome,
         String matricula,
         String fotoPerfilUrl,
