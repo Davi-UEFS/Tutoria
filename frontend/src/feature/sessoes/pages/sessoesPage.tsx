@@ -9,12 +9,12 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { useNavigate, useParams, NavLink } from "react-router-dom";
 import CustomInput from "../../../shared/components/CustomInput";
 import { SessaoCard } from "../components/SessaoCard";
-import { ProblemaDropdown, type ProblemaOption } from "../components/ProblemaDropdown";
+import { ProblemaDropdown } from "../components/ProblemaDropdown";
 import {
     type Sessao, criarSessao, arquivarSessao,
     atualizarSessao, listarSessoesPorTurma
 } from "../services/sessaoService";
-import { buscarProblemasPorTurma } from "../services/problemaService";
+import { buscarProblemasPorTurma, type Problema } from "../services/problemaService";
 import { turmaService } from "../services/turmaService";
 import { chamadaService, type ChamadaResponse } from "../../chamada/services/chamadaService";
 import { avaliacaoService, type AvaliacaoAlunoResponse } from "../../avaliacao/services/avaliacaoService";
@@ -38,6 +38,7 @@ export default function SessoesPage() {
     const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
     const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
+    const [problemas, setProblemas] = useState<Problema[]>([]);
     const [problemas, setProblemas] = useState<ProblemaOption[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
@@ -79,10 +80,7 @@ export default function SessoesPage() {
             setNomeTurma(turmaData.nome);
             setAutoAvaliacaoTurma(turmaData.autoavaliacao);
             setAvaliacaoParesTurma(turmaData.avaliacaoPares);
-            setProblemas(dadosProblemas.map(p => ({
-                id: p.id,
-                titulo: p.titulo
-            })));
+            setProblemas(dadosProblemas);
         } catch (e) {
             setErro(e instanceof Error ? e.message : "Erro ao carregar as sessões.");
         } finally {
@@ -175,6 +173,16 @@ export default function SessoesPage() {
         if (!problemaId || !data) {
             setErroFormulario("Selecione o problema e a data planejada.");
             return;
+        }
+        const problemaSelecionado = problemas.find(p => p.id === problemaId);
+        if (problemaSelecionado) {
+            const prob = problemaSelecionado;
+            if (data < prob.dataInicio || data > prob.dataFim) {
+                setErroFormulario(`A data planejada deve estar dentro do período do problema (entre ${prob.dataInicio.split('-').reverse().join('/')} e ${prob.dataFim.split('-').reverse().join('/')}).`);
+                return;
+            }
+        } else {
+            setErroFormulario("O problema não pôde ser encontrado.");
         }
         setSalvando(true);
         setErroFormulario(null);
