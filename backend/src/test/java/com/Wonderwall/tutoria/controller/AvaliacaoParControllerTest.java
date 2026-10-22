@@ -31,13 +31,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class AutoavaliacaoControllerTest {
+class AvaliacaoParControllerTest {
 
     @Mock
     private AvaliacaoParService avaliacaoParService;
 
     @InjectMocks
-    private AutoavaliacaoController autoavaliacaoController;
+    private AvaliacaoParController avaliacaoParController;
 
     private Usuario usuarioAutenticado;
     private final UUID sessaoId = UUID.randomUUID();
@@ -74,7 +74,7 @@ class AutoavaliacaoControllerTest {
                 .thenReturn(mockResponse);
 
         ResponseEntity<AvaliacaoParResponseDTO> response =
-                autoavaliacaoController.submeterAutoavaliacao(sessaoId, dto);
+                avaliacaoParController.submeterAutoavaliacao(sessaoId, dto);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody()).isNotNull();
@@ -96,7 +96,7 @@ class AutoavaliacaoControllerTest {
                 .thenReturn(mockResponse);
 
         ResponseEntity<AvaliacaoParResponseDTO> response =
-                autoavaliacaoController.consultarMinhaAutoavaliacao(sessaoId);
+                avaliacaoParController.consultarMinhaAutoavaliacao(sessaoId);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -116,7 +116,7 @@ class AutoavaliacaoControllerTest {
                 .thenReturn(mockResponse);
 
         ResponseEntity<AutoavaliacoesSessaoResponseDTO> response =
-                autoavaliacaoController.consultarAutoavaliacoesDaSessao(sessaoId);
+                avaliacaoParController.consultarAutoavaliacoesDaSessao(sessaoId);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -142,7 +142,7 @@ class AutoavaliacaoControllerTest {
                 .thenReturn(mockResponse);
 
         ResponseEntity<AvaliacaoParResponseDTO> response =
-                autoavaliacaoController.retificarAutoavaliacao(sessaoId, avaliacaoId, dto);
+                avaliacaoParController.retificarAutoavaliacao(sessaoId, avaliacaoId, dto);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -162,7 +162,7 @@ class AutoavaliacaoControllerTest {
                 .thenReturn(mockResponse);
 
         ResponseEntity<MinhasAvaliacoesResponseDTO> response =
-                autoavaliacaoController.consultarMinhasAvaliacoes(sessaoId);
+                avaliacaoParController.consultarMinhasAvaliacoes(sessaoId);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();

@@ -30,7 +30,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/sessoes/{sessaoId}/avaliacoes")
 @RequiredArgsConstructor
-public class AvaliacaoController {
+public class AvaliacaoParController {
 
     private final AvaliacaoParService avaliacaoParService;
 
