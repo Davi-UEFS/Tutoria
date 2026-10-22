@@ -18,8 +18,9 @@ describe('TutorForm Component', () => {
         expect(handleSubmit).not.toHaveBeenCalled();
     });
 
-    it('deve validar o domínio do e-mail institucional (@uefs.br)', async () => {
-        render(<TutorForm onSubmit={vi.fn()} />);
+    it('deve aceitar e-mail de qualquer domínio', async () => {
+        const handleSubmit = vi.fn();
+        render(<TutorForm onSubmit={handleSubmit} />);
 
         await userEvent.type(screen.getByPlaceholderText('00000000'), '12345678');
         await userEvent.type(screen.getByPlaceholderText('Antonio Santos'), 'Maria Silva');
@@ -27,7 +28,12 @@ describe('TutorForm Component', () => {
 
         await userEvent.click(screen.getByRole('button', { name: /salvar e continuar/i }));
 
-        expect(await screen.findByText('O e-mail deve ser institucional (@uefs.br).')).toBeInTheDocument();
+        expect(handleSubmit).toHaveBeenCalledTimes(1);
+        expect(handleSubmit).toHaveBeenCalledWith({
+            matricula: '12345678',
+            nome: 'Maria Silva',
+            email: 'maria@gmail.com',
+        });
     });
 
     it('deve chamar onSubmit com os dados preenchidos corretamente', async () => {
