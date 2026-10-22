@@ -35,7 +35,11 @@ describe('ChamadaPage', () => {
         vi.mocked(listarSessoesPorProblema).mockResolvedValue({ content: [sessao] } as never);
         vi.mocked(listarSessoesPorTurma).mockResolvedValue({ content: [sessao] } as never);
         vi.mocked(buscarProblemasPorTurma).mockResolvedValue([{ id: 'p1', titulo: 'Problema 1' }] as never);
-        vi.mocked(turmaService.buscarPorId).mockResolvedValue({ nome: 'Turma de teste' } as never);
+        vi.mocked(turmaService.buscarPorId).mockResolvedValue({
+            nome: 'Turma de teste',
+            autoavaliacao: true,
+            avaliacaoPares: false
+        } as never);
         vi.mocked(atualizarSessao).mockResolvedValue({ ...sessao, status: 'CONCLUIDA' });
     });
 
