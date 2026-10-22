@@ -15,7 +15,9 @@ describe('VerSessaoPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         
-        (buscarProblemasPorTurma as any).mockResolvedValue([{ id: 'p1', titulo: 'Problema 1' }]);
+        (buscarProblemasPorTurma as any).mockResolvedValue([
+            { id: 'p1', titulo: 'Problema 1', dataInicio: '2026-01-01', dataFim: '2026-12-31' }
+        ]);
         (listarSessoesPorProblema as any).mockResolvedValue({ content: [] });
         (listarSessoesPorTurma as any).mockResolvedValue({ content: [] });
         (turmaService.listarAlunosDaTurma as any).mockResolvedValue([{ id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: '' }]);
