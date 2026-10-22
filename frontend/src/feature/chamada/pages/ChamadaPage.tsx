@@ -59,12 +59,14 @@ export const ChamadaPage: React.FC = () => {
   const [turmaIdSessao, setTurmaIdSessao] = useState<string>(turmaId || '');
   const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
 
-  // Estados de Sessão (lógica do VerSessaoPage)
+  // Estados de Sessão e Configuração da Turma
   const [sessao, setSessao] = useState<Sessao | null>(null);
   const [numeroSessao, setNumeroSessao] = useState<number>(0);
   const [planejada, setPlanejada] = useState<Sessao | null>(null);
   const [problemas, setProblemas] = useState<Problema[]>([]);
   const [problemaId, setProblemaId] = useState<string>('');
+  const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
+  const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
 
   // Estados de Controle de UI/Carregamento
   const [loading, setLoading] = useState<boolean>(true);
@@ -165,7 +167,7 @@ export const ChamadaPage: React.FC = () => {
     [turmaId]
   );
 
-  // Carrega e orquestra as sessões da turma (lógica do VerSessaoPage)
+  // Carrega e orquestra as sessões da turma
   const carregarDadosGerais = useCallback(async () => {
     setLoading(true);
     try {
@@ -190,6 +192,8 @@ export const ChamadaPage: React.FC = () => {
         ]);
 
         setNomeTurma(turmaData.nome);
+        setAutoAvaliacaoTurma(turmaData.autoavaliacao ?? false);
+        setAvaliacaoParesTurma(turmaData.avaliacaoPares ?? false);
 
         const atual = resultados
           .flatMap(({ problema, sessoes }) =>
@@ -259,7 +263,23 @@ export const ChamadaPage: React.FC = () => {
       ].join('-');
 
       const pagina = await listarSessoesPorTurma(turmaId);
-      const sessaoExistente = pagina.content.find(
+      const sessoesTurma = pagina.content;
+
+      // Validação: verifica se já existe uma sessão CONCLUÍDA ou FINALIZADA hoje
+      const sessaoConcluidaHoje = sessoesTurma.find(
+        (s) => s.dataPlanejada === dataAtual && (s.status === 'CONCLUIDA' || s.status === 'FINALIZADA')
+      );
+
+      if (sessaoConcluidaHoje) {
+        setSnackbar({
+          open: true,
+          message: 'Já existe uma sessão concluída hoje. Não é possível criar uma nova sessão no mesmo dia.',
+          severity: 'error',
+        });
+        return;
+      }
+
+      const sessaoExistente = sessoesTurma.find(
         (s) => s.dataPlanejada === dataAtual && s.status === 'PLANEJADA'
       );
 
@@ -277,12 +297,20 @@ export const ChamadaPage: React.FC = () => {
         setSessaoId(novaSessao.id);
         await carregarDadosGerais();
       } else {
+        // Inicializa com os valores padrão configurados na turma
+        setFazAutoavaliacao(autoavaliacaoTurma);
+        setFazAvaliacaoPar(avaliacaoParesTurma);
         setSessaoCriacao(true);
       }
-    } catch (error) {
+    } catch (error: any) {
+      const mensagemBackend =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Erro ao tentar iniciar a sessão.';
+
       setSnackbar({
         open: true,
-        message: 'Erro ao tentar iniciar a sessão.',
+        message: mensagemBackend,
         severity: 'error',
       });
     }
@@ -303,6 +331,22 @@ export const ChamadaPage: React.FC = () => {
         String(agora.getDate()).padStart(2, '0'),
       ].join('-');
 
+      // Validação: garante que a data atual está dentro do período do problema selecionado
+      const problemaSelecionado = problemas.find((p) => p.id === problemaId);
+      if (problemaSelecionado) {
+        if (dataAtual < problemaSelecionado.dataInicio || dataAtual > problemaSelecionado.dataFim) {
+          const dataInicioFmt = problemaSelecionado.dataInicio.split('-').reverse().join('/');
+          const dataFimFmt = problemaSelecionado.dataFim.split('-').reverse().join('/');
+          setSnackbar({
+            open: true,
+            message: `Não é possível abrir uma sessão fora do período do problema selecionado (entre ${dataInicioFmt} e ${dataFimFmt}).`,
+            severity: 'error',
+          });
+          setCriando(false);
+          return;
+        }
+      }
+
       const novaSessao = await criarSessao({
         problema: problemaId,
         dataPlanejada: dataAtual,
@@ -317,8 +361,13 @@ export const ChamadaPage: React.FC = () => {
       setProblemaId('');
 
       await carregarDadosGerais();
-    } catch (error) {
-      setSnackbar({ open: true, message: 'Ocorreu um erro ao criar a sessão.', severity: 'error' });
+    } catch (error: any) {
+      const mensagemBackend =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Ocorreu um erro ao criar a sessão.';
+
+      setSnackbar({ open: true, message: mensagemBackend, severity: 'error' });
     } finally {
       setCriando(false);
     }
@@ -439,12 +488,10 @@ export const ChamadaPage: React.FC = () => {
 
   const base = `/turmas/${turmaId}`;
 
-
   return (
     <div className="sala">
       <div className="sala__conteudo">
         {/* Cabeçalho da Sala */}
-
         <div className="titulo-linha">
           <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
           <nav className="abas" aria-label="Seções da turma">
@@ -461,12 +508,7 @@ export const ChamadaPage: React.FC = () => {
           </nav>
         </div>
 
-
-        {/* Abas da Sala */}
-
-
         {/* Seção Principal da Sessão Atual */}
-
         <Box sx={{ mt: 3 }}>
           {loading ? (
             <Box display="flex" justifyContent="center" py={6}>
@@ -603,7 +645,6 @@ export const ChamadaPage: React.FC = () => {
             </Stack>
           )}
         </Box>
-
 
         {/* Dialog para Criar Nova Sessão */}
         <Dialog open={sessaoCriacao} onClose={() => setSessaoCriacao(false)} fullWidth maxWidth="xs">
