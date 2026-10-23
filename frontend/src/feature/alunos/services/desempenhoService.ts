@@ -19,6 +19,10 @@ import {
     listarSessoesPorTurma,
     type Sessao,
 } from '../../sessoes/services/sessaoService';
+import {
+    frequenciaService,
+    type FrequenciaResponse,
+} from './frequenciaService';
 
 interface NotasProblemaResponse {
     problemaId: string;
@@ -50,6 +54,8 @@ export interface DadosDesempenho {
     turma: TurmaResponseDTO;
     problemas: ResultadoProblema[];
     sessoes: ResultadoSessao[];
+    frequencia: FrequenciaResponse | null;
+    erroFrequencia: boolean;
 }
 
 export interface TurmaDesempenho {
@@ -122,9 +128,17 @@ async function buscarNota(
             throw new Error('A API retornou uma nota inválida.');
         }
 
-        return { problema, nota, erro: false };
+        return {
+            problema,
+            nota,
+            erro: false,
+        };
     } catch {
-        return { problema, nota: null, erro: true };
+        return {
+            problema,
+            nota: null,
+            erro: true,
+        };
     }
 }
 
@@ -137,11 +151,15 @@ async function carregarTurma(
     };
 
     try {
-        const [turma, problemas, sessoes] = await Promise.all([
-            turmaService.buscarPorId(inscricao.turma_id),
-            buscarProblemasPorTurma(inscricao.turma_id),
-            listarTodasAsSessoes(inscricao.turma_id),
-        ]);
+        const [turma, problemas, sessoes, frequencia] =
+            await Promise.all([
+                turmaService.buscarPorId(inscricao.turma_id),
+                buscarProblemasPorTurma(inscricao.turma_id),
+                listarTodasAsSessoes(inscricao.turma_id),
+                frequenciaService
+                    .buscarPorTurma(inscricao.turma_id)
+                    .catch(() => null),
+            ]);
 
         const notas = await mapearEmLotes(
             problemas,
@@ -175,7 +193,9 @@ async function carregarTurma(
                     const feedback = await buscarMeuFeedback(sessao.id);
 
                     if (typeof feedback.presente !== 'boolean') {
-                        throw new Error('A API retornou uma presença inválida.');
+                        throw new Error(
+                            'A API retornou uma presença inválida.',
+                        );
                     }
 
                     return {
@@ -200,6 +220,8 @@ async function carregarTurma(
                 turma,
                 problemas: notas,
                 sessoes: resultadosSessoes,
+                frequencia,
+                erroFrequencia: frequencia === null,
             },
             erro: null,
         };

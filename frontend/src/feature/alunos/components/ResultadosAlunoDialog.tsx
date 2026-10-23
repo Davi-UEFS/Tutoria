@@ -143,67 +143,81 @@ export default function ResultadosAlunoDialog({
 
                         {aba === 1 && (
                             <Stack spacing={2}>
-
-
-                                {dados.sessoes.length === 0 && (
-                                    <Alert severity="info">
-                                        Nenhuma sessão concluída disponível.
+                                {dados.erroFrequencia || !dados.frequencia ? (
+                                    <Alert severity="error">
+                                        Não foi possível consultar a frequência.
+                                        Feche esta janela e use “Atualizar” para tentar novamente.
                                     </Alert>
+                                ) : dados.frequencia.resumo.totalSessoes === 0 ? (
+                                    <Alert severity="info">
+                                        Nenhuma frequência registrada nesta turma.
+                                    </Alert>
+                                ) : (
+                                    <>
+                                        <Typography fontWeight={700}>
+                                            Frequência:{' '}
+                                            {dados.frequencia.resumo.percentualFrequencia
+                                                .toLocaleString('pt-BR', {
+                                                    maximumFractionDigits: 1,
+                                                })}%
+                                        </Typography>
+
+                                        <Typography variant="body2" color="text.secondary">
+                                            Sessões: {dados.frequencia.resumo.totalSessoes}
+                                            {' · '}
+                                            Presenças: {dados.frequencia.resumo.presencas}
+                                            {' · '}
+                                            Faltas: {dados.frequencia.resumo.faltas}
+                                            {' '}
+                                            ({dados.frequencia.resumo.faltasJustificadas}
+                                            {' '}justificadas)
+                                        </Typography>
+
+                                        {dados.frequencia.historico.map(item => (
+                                            <Box
+                                                key={item.sessaoId}
+                                                sx={{
+                                                    border: '1px solid #e2e8f0',
+                                                    borderRadius: 2,
+                                                    p: 2,
+                                                }}
+                                            >
+                                                <Typography
+                                                    fontWeight={700}
+                                                    sx={{ color: '#14243b' }}
+                                                >
+                                                    {item.problemaNome}
+                                                </Typography>
+
+                                                <Typography
+                                                    variant="body2"
+                                                    color="text.secondary"
+                                                    sx={{ mb: 1 }}
+                                                >
+                                                    {formatarData(item.sessaoData)}
+                                                </Typography>
+
+                                                <Chip
+                                                    size="small"
+                                                    label={
+                                                        item.presente
+                                                            ? 'Presente'
+                                                            : item.faltaJustificada
+                                                                ? 'Falta justificada'
+                                                                : 'Ausente'
+                                                    }
+                                                    color={
+                                                        item.presente
+                                                            ? 'success'
+                                                            : item.faltaJustificada
+                                                                ? 'warning'
+                                                                : 'info'
+                                                    }
+                                                />
+                                            </Box>
+                                        ))}
+                                    </>
                                 )}
-
-                                {dados.sessoes.map(resultado => (
-                                    <Box
-                                        key={resultado.sessao.id}
-                                        sx={{
-                                            border: '1px solid #e2e8f0',
-                                            borderRadius: 2,
-                                            p: 2,
-                                        }}
-                                    >
-                                        <Typography
-                                            fontWeight={700}
-                                            sx={{ color: '#14243b' }}
-                                        >
-                                            {resultado.problema}
-                                        </Typography>
-
-                                        <Typography
-                                            variant="body2"
-                                            color="text.secondary"
-                                            sx={{ mb: 1 }}
-                                        >
-                                            {formatarData(resultado.sessao.dataPlanejada)}
-                                        </Typography>
-
-                                        <Chip
-                                            size="small"
-                                            label={
-                                                resultado.erro || !resultado.feedback
-                                                    ? 'Não foi possível consultar'
-                                                    : resultado.feedback.presente
-                                                        ? 'Presente'
-                                                        : resultado.feedback.faltaJustificada
-                                                            ? 'Falta justificada'
-                                                            : 'Ausente'
-                                            }
-                                            color={
-                                                resultado.erro || !resultado.feedback
-                                                    ? 'default'
-                                                    : resultado.feedback.presente
-                                                        ? 'success'
-                                                        : resultado.feedback.faltaJustificada
-                                                            ? 'warning'
-                                                            : 'info'
-                                            }
-                                            sx={
-                                                resultado.feedback?.faltaJustificada && !resultado.feedback.presente
-                                                    ? { bgcolor: '#FFF8E8', color: '#946200', border: '1px solid #F4DFAE' }
-                                                    : undefined
-                                            }
-                                        />
-
-                                    </Box>
-                                ))}
                             </Stack>
                         )}
 

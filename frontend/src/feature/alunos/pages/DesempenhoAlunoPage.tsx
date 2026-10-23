@@ -19,6 +19,13 @@ import {
     type TurmaDesempenho,
 } from '../services/desempenhoService';
 
+import {
+    frequenciaService,
+    type FrequenciaResponse,
+} from '../services/frequenciaService';
+
+
+
 function formatarNumero(valor: number | null): string {
     return valor === null
         ? '—'
@@ -34,17 +41,16 @@ function media(valores: number[]): number | null {
         : null;
 }
 
-function calcularResumo(turmas: TurmaDesempenho[]) {
+function calcularResumo(
+    turmas: TurmaDesempenho[],
+    frequenciaGeral?: FrequenciaResponse | null,
+) {
     const notas: number[] = [];
-    let totalSessoes = 0;
-    let presentes = 0;
     let notasComErro = false;
-    let presencasComErro = false;
 
     for (const turma of turmas) {
         if (!turma.dados) {
             notasComErro = true;
-            presencasComErro = true;
             continue;
         }
 
@@ -55,29 +61,21 @@ function calcularResumo(turmas: TurmaDesempenho[]) {
                 notas.push(problema.nota);
             }
         }
-
-        for (const resultado of turma.dados.sessoes) {
-            if (resultado.erro || !resultado.feedback) {
-                presencasComErro = true;
-                continue;
-            }
-
-            totalSessoes += 1;
-
-            if (resultado.feedback.presente) {
-                presentes += 1;
-            }
-        }
     }
+
+    // Os cards passam uma turma. A página passa a frequência geral.
+    const frequencia = frequenciaGeral === undefined
+        ? turmas[0]?.dados?.frequencia ?? null
+        : frequenciaGeral;
 
     return {
         media: notasComErro ? null : media(notas),
         avaliados: notasComErro ? null : notas.length,
         presenca:
-            presencasComErro || totalSessoes === 0
-                ? null
-                : (presentes / totalSessoes) * 100,
-        incompleto: notasComErro || presencasComErro,
+            frequencia && frequencia.resumo.totalSessoes > 0
+                ? frequencia.resumo.percentualFrequencia
+                : null,
+        incompleto: notasComErro || frequencia === null,
     };
 }
 
@@ -315,6 +313,8 @@ export default function DesempenhoAlunoPage() {
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState('');
     const [tentativa, setTentativa] = useState(0);
+    const [frequenciaGeral, setFrequenciaGeral] =
+        useState<FrequenciaResponse | null>(null);
     const [selecionada, setSelecionada] =
         useState<DadosDesempenho | null>(null);
 
@@ -325,32 +325,40 @@ export default function DesempenhoAlunoPage() {
         setErro('');
         setTurmas([]);
         setSelecionada(null);
+        setFrequenciaGeral(null);
 
-        desempenhoService.carregar()
-            .then(resultado => {
-                if (!cancelado) {
-                    setTurmas(resultado);
-                }
-            })
-            .catch(() => {
-                if (!cancelado) {
-                    setErro(
-                        'Não foi possível carregar seu desempenho. Tente novamente.',
-                    );
-                }
-            })
-            .finally(() => {
-                if (!cancelado) {
-                    setCarregando(false);
-                }
-            });
+        async function carregar() {
+            const [resultadoTurmas, resultadoFrequencia] =
+                await Promise.allSettled([
+                    desempenhoService.carregar(),
+                    frequenciaService.buscarGeral(),
+                ]);
+
+            if (cancelado) return;
+
+            if (resultadoTurmas.status === 'fulfilled') {
+                setTurmas(resultadoTurmas.value);
+            } else {
+                setErro(
+                    'Não foi possível carregar seu desempenho. Tente novamente.',
+                );
+            }
+
+            if (resultadoFrequencia.status === 'fulfilled') {
+                setFrequenciaGeral(resultadoFrequencia.value);
+            }
+
+            setCarregando(false);
+        }
+
+        void carregar();
 
         return () => {
             cancelado = true;
         };
     }, [tentativa]);
 
-    const resumo = calcularResumo(turmas);
+    const resumo = calcularResumo(turmas, frequenciaGeral);
 
     const grupos = [
         { id: 'vigente', titulo: 'Semestre vigente' },
