@@ -30,7 +30,7 @@ então testar a funcionalidade.
 
 ## Pré-requisitos
 
-- [Postman](https://www.postman.com/downloads/) (o app de desktop)
+- [Postman](https://www.postman.com/downloads/)
 - Docker (sobe o Postgres)
 - JDK 21 (sobe o backend)
 - Node 22 (roda o Newman via `npx`; não precisa instalar nada globalmente)
@@ -52,10 +52,39 @@ Ou **uma só**:
 ```bash
 npx newman run postman-tests/collections/<SeuControllerASerTestado>.postman_collection.json
 ```
+## Endpoints de auxílio
+
+Para poupar trabalho, disponibilizei alguns endpoints que ajudam a fazer o setup. Lembrem-se de rodar o back usando modo "e2e" ou "dev", pois os endpoints só são habilitados nestes perfis.
+Utilizem o Swagger (`/swagger-ui/index.html`) para encontrar os DTOs de Response.
+
+### ```/api/test-support/aluno```
+
+Cria um aluno e retorna um response com os dados E O TOKEN PARA AUTENTICAÇÃO. Não é necessário fazer login. Apenas pegue o token criado e utilize como Auth nas requisições seguintes.
+
+### ```/api/test-support/tutor```
+
+Cria um tutor e retorna um response com os dados E O TOKEN PARA AUTENTICAÇÃO. Não é necessário fazer login. Apenas pegue o token criado e utilize como Auth nas requisições seguintes.
+
+### ```/api/test-support/turma2problema2sessao```
+
+Cria uma turma com dois problemas e duas sessões para cada. Um modelo padrão é criado e vinculado à turma, já configurando os critérios e rubricas. É necessário fornecer o token do professor a ser o dono da turma (pode usar o endpoint anterior para criar).
+
+### ```/api/test-support/popular-turma```
+
+Não precisa de auth. Cria 10 alunos e os ingressa utilizando o código da turma dado. Você pode obter o código no response do método anterior de turma. É necessário montar o body do Request como JSON, com corpo:
+
+```
+    {
+    "codigoConvite":"<codigode6digitosaqui>"
+    }
+```
+
+> [!NOTE]
+> Me avisem se precisarem de mais endpoints.
 
 ## Como criar uma coleção nova
 
-Para as rotas e os campos de cada requisição, consulte o Swagger (`/swagger-ui/index.html`).
+Para as rotas e os campos de cada requisição, consulte o Swagger.
 
 ### 1. Crie a coleção e a variável `baseUrl`
 
@@ -67,28 +96,9 @@ No Postman, crie uma coleção chamada pelo controller (ex.: `turma`). Na aba **
 
 Todas as requisições usam `{{baseUrl}}/...` em vez de escrever o endereço.
 
-### 2. Autenticação em um lugar só
+### 2. Prepare as entidades necessárias para o teste
 
-Na aba **Authorization** da coleção, escolha **Bearer Token** e preencha com `{{token}}`.
-Todas as requisições da coleção herdam isso e usam o token para passar pela autorização do backend.
-
-### 3. Crie uma pasta de setup (cadastro e login)
-
-Dentro dela, crie duas requisições: uma de cadastro e outra de login.
-
-Lembre-se de colocar um email único na criação para não gerar duplicidade.
-
-**Login** Nas configurações da requisição, na aba **Scripts → Post-response**, guarde o token:
-
-```js
-const json = pm.response.json();
-pm.collectionVariables.set("token", json.token); // ajuste ao nome do campo da resposta real
-```
-Isso salva o token retornado pelo backend e guarda para o resto das requisições.
-
-Como esta é a requisição que faz a autoricação, escolha **No Auth** na aba **Authorization**.
-
-### 4. Crie as requisições do controller e escreva os testes
+### 3. Crie as requisições do controller e escreva os testes
 
 As requisições devem seguir como o Swagger (ou seja, seguindo os endpoints e DTOs usados no Controller).
 
@@ -129,12 +139,8 @@ Para cada endpoint, procure cobrir pelo menos:
 
 ### 5. Exporte a coleção para JSON
 
-No Postman: botão **⋯** da coleção → **Export** → **Collection v2.1** → salve em `postman-tests/collections/<controller>.postman_collection.json`. Se o arquivo já existir, sobrescreva.
-
-### 6. Rode no Newman antes de abrir o PR
-
-Execute o comando da seção "Como rodar localmente" com a coleção nova. O Postman e o Newman podem se comportar de forma diferente (por exemplo, em variáveis não definidas), então confirme que passa no terminal.
+A exportação difere de versão para versão. Nesse caso, pesquisa na Internet como fazer.
 
 ## Quando o endpoint muda
 
-Se você criou ou alterou um endpoint, atualize a coleção correspondente no mesmo PR: ajuste as requisições, refaça o export e rode o Newman. Se a mudança afetar o cadastro ou o login, ajuste a pasta de setup em **todas** as coleções.
+Se você criou ou alterou um endpoint, atualize a coleção correspondente no mesmo PR: ajuste as requisições, refaça o export e rode o Newman
