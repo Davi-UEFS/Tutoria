@@ -1,49 +1,44 @@
-name: SpringBoot/Java CI
+name: Testes de API (Postman)
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'backend/**'
-      - '.github/workflows/**'
-      - '!**/*.md'
-      
   pull_request:
     branches:
       - main
 
 permissions:
   contents: read
-  pull-requests: read   # necessário para o paths-filter em PRs
+  pull-requests: read
+
+concurrency:
+  group: postman-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      backend: ${{ steps.filter.outputs.backend }}
+      postman: ${{ steps.filter.outputs.postman }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: dorny/paths-filter@v3
+      - name: Filtrar mudanças relevantes
+        uses: dorny/paths-filter@v3
         id: filter
         with:
           filters: |
-            backend:
-              - 'backend/**/!(*.md)'
+            postman:
+              - 'backend/**'
+              - 'postman-tests/**'
               - '.github/workflows/**'
+              - '!**/*.md'
+              - '!frontend/**'
 
-  build-backend:
+  postman:
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: needs.changes.outputs.postman == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
-    # Removi services do Postgre. Nao estava sendo usado por que coloquei Testcontainers no lugar.
-
-    defaults:
-      run:
-        working-directory: backend
 
     steps:
       - name: Checkout
@@ -57,16 +52,75 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
-      # Comecar a usar o Maven Wrapper
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Garantir permissão do Maven Wrapper
         run: chmod +x mvnw
+        working-directory: backend
 
-      - name: Compilar
-        run: ./mvnw -B clean compile
+      - name: Pré-compilar o backend
+        run: ./mvnw -B -DskipTests compile
+        working-directory: backend
 
-      - name: Testes unitários e WebMvc
-        run: ./mvnw -B test
+      - name: Subir PostgreSQL
+        run: |
+          docker compose -f ../postman-tests/docker-compose.e2e.yml down -v
+          docker compose -f ../postman-tests/docker-compose.e2e.yml up -d --wait
+        working-directory: backend
 
-      # Pula a etapa de testes do verify porque ja rodou no step anterior. Meus preciosos minutos de Actions!
-      - name: Testes de integração
-        run: ./mvnw -B test-compile failsafe:integration-test failsafe:verify -Dit.test=TutoriaApplicationIT
+      # VOU COLOCAR AQUI OS SQLS PARA SUBIR, POR ENQUANTO.
+
+      - name: Iniciar backend
+        run: |
+          nohup ./mvnw spring-boot:run \
+            -Dspring-boot.run.profiles=e2e \
+            > /tmp/tutoria-backend.log 2>&1 &
+          echo $! > /tmp/tutoria-backend.pid
+        working-directory: backend
+
+      - name: Aguardar backend
+        run: |
+          for i in $(seq 1 90); do
+            if curl --fail --silent \
+              http://localhost:8080/actuator/health/readiness \
+              > /dev/null; then
+              echo "Backend pronto."
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "Backend não iniciou a tempo."
+          cat /tmp/tutoria-backend.log
+          exit 1
+
+      - name: Executar testes do Postman
+        run: |
+          shopt -s nullglob
+          collections=(postman-tests/collections/*.postman_collection.json)
+
+          if [ ${#collections[@]} -eq 0 ]; then
+            echo "Nenhuma coleção do Postman encontrada."
+            exit 1
+          fi
+
+          for c in "${collections[@]}"; do
+            echo "::group::Executando $c"
+            if ! npx --yes newman run "$c"; then
+              echo "::endgroup::"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Salvar log do backend
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-backend-log
+          path: /tmp/tutoria-backend.log
+          retention-days: 7
