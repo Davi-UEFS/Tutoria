@@ -40,6 +40,8 @@ export default function VerSessaoPage() {
     const base = `/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
+    const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
+    const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
     const [sessao, setSessao] = useState<Sessao | null>(null);
     const [numeroSessao, setNumeroSessao] = useState(0);
     const [problemas, setProblemas] = useState<Problema[]>([]);
@@ -76,7 +78,7 @@ export default function VerSessaoPage() {
                 ),
                 turmaService.listarAlunosDaTurma(turmaId),
                 turmaService.buscarPorId(turmaId),
-                listarSessoesPorTurma(turmaId) // <-- Busca todas as sessões da turma para verificar as planejadas
+                listarSessoesPorTurma(turmaId)
             ]);
 
             const alunosFormatados = listaAlunos.map(a => ({
@@ -87,6 +89,8 @@ export default function VerSessaoPage() {
 
             setAlunos(alunosFormatados);
             setNomeTurma(turmaData.nome);
+            setAutoAvaliacaoTurma(turmaData.autoavaliacao);
+            setAvaliacaoParesTurma(turmaData.avaliacaoPares);
 
             const atual = resultados
                 .flatMap(({ problema, sessoes }) =>
@@ -106,7 +110,6 @@ export default function VerSessaoPage() {
                 setSessao(null);
                 setNumeroSessao(0);
 
-                // VERIFICA SE EXISTE SESSÃO PLANEJADA PARA HOJE
                 const agora = new Date();
                 const dataAtual = [
                     agora.getFullYear(),
@@ -155,21 +158,28 @@ export default function VerSessaoPage() {
                     String(agora.getDate()).padStart(2, '0')
                 ].join('-');
 
-                // 1. Busca todas as sessões do problema selecionado
                 const pagina = await listarSessoesPorTurma(turmaId);
-                const sessoesDoProblema = pagina.content;
+                const sessoesTurma = pagina.content;
 
-                // 2. Verifica se já existe uma sessão para hoje que ainda não tenha começado
-                const sessaoExistente = sessoesDoProblema.find(s =>
+                // Validação preventiva: verifica se já existe uma sessão CONCLUÍDA (ou finalizada) hoje
+                const sessaoConcluidaHoje = sessoesTurma.find(s =>
+                    s.dataPlanejada === dataAtual && (s.status === 'CONCLUIDA' || s.status === 'FINALIZADA')
+                );
+
+                if (sessaoConcluidaHoje) {
+                    setErro('Já existe uma sessão concluída hoje. Não é possível criar uma nova sessão no mesmo dia.');
+                    return;
+                }
+
+                const sessaoExistente = sessoesTurma.find(s =>
                     s.dataPlanejada === dataAtual && s.status === 'PLANEJADA'
                 );
 
                 if (sessaoExistente) {
-                    // Se já existir, apenas edita o status e as configs para Em Andamento
-                    const probId = sessaoExistente.problemaId
+                    const probId = sessaoExistente.problemaId;
                     setProblemaId(probId);
                     const novaSessao = await atualizarSessao({
-                        sessao: sessaoExistente.id, // O DTO de atualizar exige o ID
+                        sessao: sessaoExistente.id,
                         problema: probId,
                         dataPlanejada: dataAtual,
                         status: 'EM_ANDAMENTO',
@@ -180,10 +190,14 @@ export default function VerSessaoPage() {
                     setSessao(novaSessao);
                     await carregarDados();
                 } else {
+                    setFazAutoavaliacao(autoavaliacaoTurma);
+                    setFazAvaliacaoPar(avaliacaoParesTurma);
                     setSessaoCriacao(true);
                 }
             } catch (error) {
-                setErro(error instanceof Error ? error.message : 'Ocorreu um erro ao iniciar a sessão.');
+                // Se o erro vier do back-end, tratamos e exibimos uma mensagem mais clara caso seja referente à duplicidade/regra de negócio
+                const mensagemErro = error instanceof Error ? error.message : '';
+                setErro(mensagemErro || 'Ocorreu um erro ao iniciar a sessão.');
             }
         }
     }
@@ -205,6 +219,14 @@ export default function VerSessaoPage() {
                 String(agora.getDate()).padStart(2, '0')
             ].join('-');
 
+            const problemaSelecionado = problemas.find(p => p.id === problemaId);
+            if (problemaSelecionado) {
+                if (dataAtual < problemaSelecionado.dataInicio || dataAtual > problemaSelecionado.dataFim) {
+                    setErro(`Não é possível abrir uma sessão fora do período do problema selecionado (entre ${problemaSelecionado.dataInicio.split('-').reverse().join('/')} e ${problemaSelecionado.dataFim.split('-').reverse().join('/')}).`);
+                    return;
+                }
+            }
+
             const novaSessao = await criarSessao({
                 problema: problemaId,
                 dataPlanejada: dataAtual,
@@ -215,7 +237,6 @@ export default function VerSessaoPage() {
 
             setSessao(novaSessao);
 
-            // Re-busca as sessões atualizadas para calcular o número da sessão corretamente
             const paginaAtualizada = await listarSessoesPorProblema(problemaId);
             const ordenadas = [...paginaAtualizada.content].sort(
                 (a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime()
@@ -225,7 +246,8 @@ export default function VerSessaoPage() {
             setSessaoCriacao(false);
             setProblemaId('');
         } catch (error) {
-            setErro(error instanceof Error ? error.message : 'Ocorreu um erro ao iniciar a sessão.');
+            const mensagemErro = error instanceof Error ? error.message : '';
+            setErro(mensagemErro || 'Ocorreu um erro ao iniciar a sessão.');
         } finally {
             setCriando(false);
         }
