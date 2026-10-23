@@ -1,0 +1,103 @@
+name: Testes de API (Postman)
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postman-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Garantir permissão do Maven Wrapper
+        run: chmod +x mvnw
+        working-directory: backend
+
+      - name: Pré-compilar o backend
+        run: ./mvnw -B -DskipTests compile
+        working-directory: backend
+
+      - name: Subir PostgreSQL
+        run: |
+          docker compose -f ../postman-tests/docker-compose.e2e.yml down -v
+          docker compose -f ../postman-tests/docker-compose.e2e.yml up -d --wait
+        working-directory: backend
+
+      # VOU COLOCAR AQUI OS SQLS PARA SUBIR, POR ENQUANTO.
+
+      - name: Iniciar backend
+        run: |
+          nohup ./mvnw spring-boot:run \
+            -Dspring-boot.run.profiles=e2e \
+            > /tmp/tutoria-backend.log 2>&1 &
+          echo $! > /tmp/tutoria-backend.pid
+        working-directory: backend
+
+      - name: Aguardar backend
+        run: |
+          for i in $(seq 1 90); do
+            if curl --fail --silent \
+              http://localhost:8080/actuator/health/readiness \
+              > /dev/null; then
+              echo "Backend pronto."
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          echo "Backend não iniciou a tempo."
+          cat /tmp/tutoria-backend.log
+          exit 1
+
+      - name: Executar testes do Postman
+        run: |
+          shopt -s nullglob
+          collections=(postman-tests/collections/*.postman_collection.json)
+
+          if [ ${#collections[@]} -eq 0 ]; then
+            echo "Nenhuma coleção do Postman encontrada."
+            exit 1
+          fi
+
+          for c in "${collections[@]}"; do
+            echo "::group::Executando $c"
+            if ! npx --yes newman run "$c"; then
+              echo "::endgroup::"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
+
+      - name: Salvar log do backend
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-backend-log
+          path: /tmp/tutoria-backend.log
+          retention-days: 7
