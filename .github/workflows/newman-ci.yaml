@@ -48,8 +48,6 @@ jobs:
           docker compose -f ../postman-tests/docker-compose.e2e.yml up -d --wait
         working-directory: backend
 
-      # VOU COLOCAR AQUI OS SQLS PARA SUBIR, POR ENQUANTO.
-
       - name: Iniciar backend
         run: |
           nohup ./mvnw spring-boot:run \
