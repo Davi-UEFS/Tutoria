@@ -37,6 +37,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     # Removi services do Postgre. Nao estava sendo usado por que coloquei Testcontainers no lugar.
 
