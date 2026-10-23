@@ -6,6 +6,8 @@ import { http, HttpResponse } from 'msw';
 import { server } from '../../../mocks/server';
 import { CriarTurmaPage } from './CriarTurmaPage';
 
+import userEvent from '@testing-library/user-event';
+
 const API_BASE = 'http://localhost:8080';
 
 function renderPagina() {
@@ -17,6 +19,22 @@ function renderPagina() {
         </Routes>
       </MemoryRouter>
   );
+}
+function renderEdicao() {
+    return render(
+        <MemoryRouter initialEntries={['/turmas/123/editar']}>
+            <Routes>
+                <Route
+                    path="/turmas/:id/editar"
+                    element={<CriarTurmaPage />}
+                />
+                <Route
+                    path="/turmas/:id"
+                    element={<div data-testid="pagina-sala" />}
+                />
+            </Routes>
+        </MemoryRouter>
+    );
 }
 
 describe('CriarTurmaPage (Integração)', () => {
