@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
 public interface FrequenciaMapper {
 
     @Mapping(target = "sessaoId", source = "sessao.id")
-    @Mapping(target = "problemaId", source = "sessao.turma.id")
+    @Mapping(target = "problemaId", source = "sessao.problema.id")
+    @Mapping(target = "problemaNome", source = "sessao.problema.nome")
     @Mapping(target = "sessaoData", source = "sessao.dataPlanejada")
     @Mapping(target = "horarioChamada", source = "sessao.horarioChamadaRealizada")
     ItemFrequenciaResponseDTO toResponse(ParticipacaoSessao participacaoSessao);
