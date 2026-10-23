@@ -29,8 +29,9 @@ public class FrequenciaService {
     private final InscricaoRepository inscricaoRepository;
     private final FrequenciaMapper frequenciaMapper;
 
+    // Os métodos no momento não funcionam com paginação
 
-    public ItemFrequenciaResponseDTO buscarFrequenciDaSessao(UUID sessaoId, UUID alunoId){
+    public ItemFrequenciaResponseDTO buscarFrequenciaDaSessao(UUID sessaoId, UUID alunoId){
 
         Sessao sessao = sessaoRepository.findById(sessaoId).
                 orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
@@ -38,7 +39,11 @@ public class FrequenciaService {
         validarSeEAlunoDaTurma(sessao.getProblema().getTurma(), alunoId);
 
         if(sessao.getStatus() != StatusSessao.CONCLUIDA){
-            throw new RegraDeNegocioException("Está sessão não está concluída");
+            throw new RegraDeNegocioException("Esta sessão não está concluída");
+        }
+
+        if(sessao.getHorarioChamadaRealizada() == null){
+            throw new RegraDeNegocioException("Esta sessão não possui chamada");
         }
 
         ParticipacaoSessao chamada = participacaoSessaoRepository.
@@ -58,7 +63,9 @@ public class FrequenciaService {
         validarSeEAlunoDaTurma(problema.getTurma(), alunoId);
 
         List<ParticipacaoSessao> chamadas = participacaoSessaoRepository.
-                findBySessao_Problema_IdAndAluno_IdAndSessao_Status_Concluida(problemaId, alunoId);
+                findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA
+                );
 
         return calcularResumoDaFrequencia(chamadas);
     }
@@ -71,8 +78,8 @@ public class FrequenciaService {
         validarSeEAlunoDaTurma(turma, alunoId);
 
         List<ParticipacaoSessao> chamadas = participacaoSessaoRepository.
-                findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_Status_Concluida(
-                        turmaId, alunoId
+                findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, alunoId, StatusSessao.CONCLUIDA
                 );
 
         return calcularResumoDaFrequencia(chamadas);
@@ -81,7 +88,9 @@ public class FrequenciaService {
     public FrequenciaResponseDTO buscarFrequenciaGeral(UUID alunoId){
 
         List<ParticipacaoSessao> chamadas = participacaoSessaoRepository.
-                findByAluno_IdAndSessao_Status_Concluida(alunoId);
+                findByAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        alunoId, StatusSessao.CONCLUIDA
+                );
 
         List<Inscricao> inscricoesAtivas = inscricaoRepository.
                 findByAluno_IdAndAtivaTrue(alunoId);
