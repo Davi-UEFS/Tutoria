@@ -13,13 +13,6 @@ public interface ParticipacaoSessaoRepository extends JpaRepository<Participacao
     List<ParticipacaoSessao> findBySessao_Id(UUID sessaoId);
     List<ParticipacaoSessao> findBySessao_Problema_IdAndAluno_Id(UUID problemaId, UUID alunoId);
 
-    List<ParticipacaoSessao> findBySessao_Problema_IdAndAluno_IdAndSessao_Status_Concluida(
-            UUID problemaId, UUID alunoId);
-
-    List<ParticipacaoSessao> findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_Status_Concluida(
-            UUID turmaId, UUID alunoID
-    );
-
     List<ParticipacaoSessao>
     findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
             UUID problemaId,
@@ -40,5 +33,4 @@ public interface ParticipacaoSessaoRepository extends JpaRepository<Participacao
             StatusSessao status
     );
 
-    List<ParticipacaoSessao> findByAluno_IdAndSessao_Status_Concluida(UUID alunoId);
 }
