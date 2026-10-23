@@ -1,0 +1,541 @@
+import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    CardContent,
+    CircularProgress,
+    LinearProgress,
+    Stack,
+    Typography,
+} from '@mui/material';
+
+import ResultadosAlunoDialog from '../components/ResultadosAlunoDialog';
+import {
+    desempenhoService,
+    type DadosDesempenho,
+    type TurmaDesempenho,
+} from '../services/desempenhoService';
+
+function formatarNumero(valor: number | null): string {
+    return valor === null
+        ? '—'
+        : valor.toLocaleString('pt-BR', {
+            maximumFractionDigits: 1,
+        });
+}
+
+function media(valores: number[]): number | null {
+    return valores.length
+        ? valores.reduce((total, valor) => total + valor, 0) /
+        valores.length
+        : null;
+}
+
+function calcularResumo(turmas: TurmaDesempenho[]) {
+    const notas: number[] = [];
+    let totalSessoes = 0;
+    let presentes = 0;
+    let notasComErro = false;
+    let presencasComErro = false;
+
+    for (const turma of turmas) {
+        if (!turma.dados) {
+            notasComErro = true;
+            presencasComErro = true;
+            continue;
+        }
+
+        for (const problema of turma.dados.problemas) {
+            if (problema.erro) {
+                notasComErro = true;
+            } else if (problema.nota !== null) {
+                notas.push(problema.nota);
+            }
+        }
+
+        for (const resultado of turma.dados.sessoes) {
+            if (resultado.erro || !resultado.feedback) {
+                presencasComErro = true;
+                continue;
+            }
+
+            totalSessoes += 1;
+
+            if (resultado.feedback.presente) {
+                presentes += 1;
+            }
+        }
+    }
+
+    return {
+        media: notasComErro ? null : media(notas),
+        avaliados: notasComErro ? null : notas.length,
+        presenca:
+            presencasComErro || totalSessoes === 0
+                ? null
+                : (presentes / totalSessoes) * 100,
+        incompleto: notasComErro || presencasComErro,
+    };
+}
+
+function semestre(dataInicio: string): string {
+    const [ano, mes] = dataInicio.split('-');
+
+    if (!ano || !mes) {
+        return 'Período não informado';
+    }
+
+    return `${ano}.${Number(mes) <= 6 ? 1 : 2}`;
+}
+
+function hojeLocal(): string {
+    const hoje = new Date();
+
+    return [
+        hoje.getFullYear(),
+        String(hoje.getMonth() + 1).padStart(2, '0'),
+        String(hoje.getDate()).padStart(2, '0'),
+    ].join('-');
+}
+
+function grupoDaTurma(
+    item: TurmaDesempenho,
+): 'vigente' | 'anterior' | 'outro' {
+    if (!item.dados) {
+        return 'outro';
+    }
+
+    const { dataInicioPeriodo, dataFimPeriodo } = item.dados.turma;
+    const hoje = hojeLocal();
+
+    if (!dataInicioPeriodo || !dataFimPeriodo) {
+        return 'outro';
+    }
+
+    if (dataFimPeriodo < hoje) {
+        return 'anterior';
+    }
+
+    if (dataInicioPeriodo <= hoje && dataFimPeriodo >= hoje) {
+        return 'vigente';
+    }
+
+    return 'outro';
+}
+
+function Indicador({
+    valor,
+    rotulo,
+    cor = '#056ab5',
+}: {
+    valor: string;
+    rotulo: string;
+    cor?: string;
+}) {
+    return (
+        <Box
+            sx={{
+                flex: 1,
+                minWidth: 0,
+                textAlign: 'center',
+                bgcolor: '#fff',
+                border: '1px solid #e8eef5',
+                borderRadius: 2,
+                px: 0.75,
+                py: 1.5,
+            }}
+        >
+            <Typography
+                sx={{
+                    color: cor,
+                    fontSize: { xs: 20, sm: 26 },
+                    fontWeight: 800,
+                }}
+            >
+                {valor}
+            </Typography>
+
+            <Typography
+                sx={{
+                    color: '#475569',
+                    fontSize: 10,
+                    mt: 0.5,
+                }}
+            >
+                {rotulo}
+            </Typography>
+        </Box>
+    );
+}
+
+function CardTurma({
+    item,
+    onResultados,
+}: {
+    item: TurmaDesempenho;
+    onResultados: (dados: DadosDesempenho) => void;
+}) {
+    const dados = item.dados;
+
+    if (!dados) {
+        return (
+            <Card variant="outlined" sx={{ borderRadius: 3 }}>
+                <CardContent>
+                    <Typography fontWeight={700}>{item.nome}</Typography>
+
+                    <Alert severity="warning" sx={{ mt: 1 }}>
+                        {item.erro}
+                    </Alert>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    const resumo = calcularResumo([item]);
+    const totalProblemas = dados.problemas.length;
+    const progresso =
+        resumo.avaliados !== null && totalProblemas > 0
+            ? (resumo.avaliados / totalProblemas) * 100
+            : 0;
+
+    return (
+        <Card
+            variant="outlined"
+            sx={{
+                borderRadius: 3,
+                borderColor: '#dceafa',
+                boxShadow: '0 3px 10px rgba(15, 23, 42, 0.03)',
+            }}
+        >
+            <CardContent>
+                <Typography
+                    sx={{
+                        color: '#14243b',
+                        fontWeight: 700,
+                        fontSize: 14,
+                    }}
+                >
+                    {dados.turma.nome}
+                </Typography>
+
+                <Typography
+                    sx={{
+                        color: '#64748b',
+                        fontSize: 11,
+                        mt: 0.5,
+                    }}
+                >
+                    {dados.turma.nomeDisciplina}
+                    {' · '}
+                    {semestre(dados.turma.dataInicioPeriodo)}
+                </Typography>
+
+                <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
+                    <Indicador
+                        valor={formatarNumero(resumo.media)}
+                        rotulo="Média dos problemas"
+                    />
+
+                    <Indicador
+                        valor={
+                            resumo.presenca === null
+                                ? '—'
+                                : `${formatarNumero(resumo.presenca)}%`
+                        }
+                        rotulo="Presença registrada"
+                        cor="#009b72"
+                    />
+
+                    <Indicador
+                        valor={
+                            resumo.avaliados === null
+                                ? '—'
+                                : `${resumo.avaliados} de ${totalProblemas}`
+                        }
+                        rotulo="Problemas com nota"
+                        cor="#fc5020"
+                    />
+                </Stack>
+
+                {resumo.avaliados !== null && totalProblemas > 0 && (
+                    <LinearProgress
+                        variant="determinate"
+                        value={progresso}
+                        aria-label="Proporção de problemas com nota"
+                        sx={{
+                            mt: 1.5,
+                            height: 5,
+                            borderRadius: 5,
+                            bgcolor: '#e2e8f0',
+                        }}
+                    />
+                )}
+
+                {resumo.incompleto && (
+                    <Typography
+                        role="status"
+                        variant="caption"
+                        color="error"
+                        display="block"
+                        sx={{ mt: 1 }}
+                    >
+                        Alguns dados não puderam ser carregados.
+                    </Typography>
+                )}
+
+                <Stack spacing={1} sx={{ mt: 2 }}>
+                    <Button
+                        variant="contained"
+                        disableElevation
+                        fullWidth
+                        onClick={() => onResultados(dados)}
+                    >
+                        Ver resultados
+                    </Button>
+
+                    <Button
+                        component={RouterLink}
+                        to={`/aluno/turmas/${item.id}/sessoes`}
+                        variant="outlined"
+                        fullWidth
+                    >
+                        Ver sessões tutoriais
+                    </Button>
+                </Stack>
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function DesempenhoAlunoPage() {
+    const [turmas, setTurmas] = useState<TurmaDesempenho[]>([]);
+    const [carregando, setCarregando] = useState(true);
+    const [erro, setErro] = useState('');
+    const [tentativa, setTentativa] = useState(0);
+    const [selecionada, setSelecionada] =
+        useState<DadosDesempenho | null>(null);
+
+    useEffect(() => {
+        let cancelado = false;
+
+        setCarregando(true);
+        setErro('');
+        setTurmas([]);
+        setSelecionada(null);
+
+        desempenhoService.carregar()
+            .then(resultado => {
+                if (!cancelado) {
+                    setTurmas(resultado);
+                }
+            })
+            .catch(() => {
+                if (!cancelado) {
+                    setErro(
+                        'Não foi possível carregar seu desempenho. Tente novamente.',
+                    );
+                }
+            })
+            .finally(() => {
+                if (!cancelado) {
+                    setCarregando(false);
+                }
+            });
+
+        return () => {
+            cancelado = true;
+        };
+    }, [tentativa]);
+
+    const resumo = calcularResumo(turmas);
+
+    const grupos = [
+        { id: 'vigente', titulo: 'Semestre vigente' },
+        { id: 'anterior', titulo: 'Módulos anteriores' },
+        { id: 'outro', titulo: 'Outras turmas' },
+    ] as const;
+
+    return (
+        <Box
+            sx={{
+                width: '100%',
+                maxWidth: 720,
+                mx: 'auto',
+                px: { xs: 1.5, sm: 3 },
+                py: 2,
+                boxSizing: 'border-box',
+            }}
+        >
+            <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="center"
+                spacing={1}
+                sx={{ mb: 2 }}
+            >
+                <Typography
+                    component="h1"
+                    sx={{
+                        color: 'primary.main',
+                        fontWeight: 800,
+                        fontSize: 22,
+                    }}
+                >
+                    Desempenho
+                </Typography>
+
+                <Button
+                    disabled={carregando}
+                    onClick={() => setTentativa(valor => valor + 1)}
+                >
+                    Atualizar
+                </Button>
+            </Stack>
+
+            {carregando ? (
+                <Stack
+                    role="status"
+                    spacing={2}
+                    alignItems="center"
+                    sx={{ py: 5 }}
+                >
+                    <CircularProgress size={30} />
+                    <Typography color="text.secondary">
+                        Carregando seu desempenho…
+                    </Typography>
+                </Stack>
+            ) : erro ? (
+                <Alert
+                    severity="error"
+                    action={
+                        <Button
+                            color="inherit"
+                            onClick={() => setTentativa(valor => valor + 1)}
+                        >
+                            Tentar novamente
+                        </Button>
+                    }
+                >
+                    {erro}
+                </Alert>
+            ) : turmas.length === 0 ? (
+                <Alert severity="info">
+                    Você ainda não possui turmas para consultar.
+                </Alert>
+            ) : (
+                <>
+                    <Typography
+                        component="h2"
+                        sx={{
+                            color: '#374151',
+                            fontSize: 12,
+                            fontWeight: 800,
+                            textTransform: 'uppercase',
+                            mb: 1,
+                        }}
+                    >
+                        Métricas acumuladas
+                    </Typography>
+
+                    <Stack direction="row" spacing={1}>
+                        <Indicador
+                            valor={formatarNumero(resumo.media)}
+                            rotulo="Média dos problemas"
+                        />
+
+                        <Indicador
+                            valor={
+                                resumo.presenca === null
+                                    ? '—'
+                                    : `${formatarNumero(resumo.presenca)}%`
+                            }
+                            rotulo="Presença registrada"
+                            cor="#009b72"
+                        />
+
+                        <Indicador
+                            valor={formatarNumero(resumo.avaliados)}
+                            rotulo="Problemas com nota"
+                            cor="#fc5020"
+                        />
+                    </Stack>
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        display="block"
+                        sx={{ mt: 1 }}
+                    >
+                        Média simples das notas disponíveis por problema.
+                        Presença nas sessões concluídas consultadas.
+                        “—” indica ausência de dados suficientes.
+                    </Typography>
+
+                    {resumo.incompleto && (
+                        <Alert severity="warning" sx={{ mt: 2 }}>
+                            Algumas consultas falharam. Os indicadores afetados
+                            não foram calculados. Use “Atualizar” para tentar novamente.
+                        </Alert>
+                    )}
+
+                    {grupos.map(grupo => {
+                        const itens = turmas
+                            .filter(item => grupoDaTurma(item) === grupo.id)
+                            .sort((a, b) =>
+                                (b.dados?.turma.dataInicioPeriodo ?? '')
+                                    .localeCompare(
+                                        a.dados?.turma.dataInicioPeriodo ?? '',
+                                    ),
+                            );
+
+                        if (!itens.length) {
+                            return null;
+                        }
+
+                        return (
+                            <Box
+                                component="section"
+                                aria-labelledby={`grupo-${grupo.id}`}
+                                key={grupo.id}
+                                sx={{ mt: 3 }}
+                            >
+                                <Typography
+                                    component="h2"
+                                    id={`grupo-${grupo.id}`}
+                                    sx={{
+                                        color: '#374151',
+                                        fontSize: 12,
+                                        fontWeight: 800,
+                                        textTransform: 'uppercase',
+                                        mb: 1,
+                                    }}
+                                >
+                                    {grupo.titulo}
+                                </Typography>
+
+                                <Stack spacing={1.5}>
+                                    {itens.map(item => (
+                                        <CardTurma
+                                            key={item.id}
+                                            item={item}
+                                            onResultados={setSelecionada}
+                                        />
+                                    ))}
+                                </Stack>
+                            </Box>
+                        );
+                    })}
+                </>
+            )}
+
+            {selecionada && (
+                <ResultadosAlunoDialog
+                    dados={selecionada}
+                    onClose={() => setSelecionada(null)}
+                />
+            )}
+        </Box>
+    );
+}
