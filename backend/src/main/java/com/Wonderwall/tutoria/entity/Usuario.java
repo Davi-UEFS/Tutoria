@@ -53,9 +53,6 @@ public class Usuario implements UserDetails{
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm = LocalDateTime.now();
 
-    public Usuario(FotoService fotoService) {
-        this.fotoService = fotoService;
-    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
