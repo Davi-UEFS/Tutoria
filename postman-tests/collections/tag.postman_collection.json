@@ -277,7 +277,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sessaoId\": \"{{sessaoId}}\",\r\n    \"notaTutorSessao\": 8.0,\r\n    \"notaSessaoFinal\": 8.0,\r\n    \"participacoes\": [\r\n        {\r\n            \"alunoId\": \"{{alunoId}}\",\r\n            \"presente\": true,\r\n            \"papelId\": null,\r\n            \"observacaoIndividual\": \"Aluno presente na sessão\"\r\n        }\r\n    ]\r\n}",
+              "raw": "{\r\n    \"sessaoId\": \"{{sessaoId}}\",\r\n    \"notaTutorSessao\": 8.0,\r\n    \"notaSessaoFinal\": 8.0,\r\n    \"participacoes\": [\r\n        {\r\n            \"alunoId\": \"{{alunoId}}\",\r\n            \"presente\": true,\r\n            \"papelId\": null,\r\n            \"faltaJustificada\": false,\n            \"observacaoIndividual\": \"Aluno presente na sessão\"\r\n        }\r\n    ]\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
