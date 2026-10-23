@@ -10,7 +10,7 @@ public record ItemFrequenciaResponseDTO(
         UUID problemaId,
         String problemaNome,
         LocalDate sessaoData,
-        LocalDateTime horariaChamada,
+        LocalDateTime horarioChamada,
         boolean presente,
         boolean faltaJustificada
 
