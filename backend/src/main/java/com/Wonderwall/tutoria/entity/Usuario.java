@@ -1,7 +1,10 @@
 package com.Wonderwall.tutoria.entity;
 
+import com.Wonderwall.tutoria.service.FotoService;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
@@ -17,6 +20,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "usuario")
 @Getter @Setter
+@AllArgsConstructor
+@NoArgsConstructor
 public class Usuario implements UserDetails{
 
     @Id
@@ -47,6 +52,10 @@ public class Usuario implements UserDetails{
 
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm = LocalDateTime.now();
+
+    public Usuario(FotoService fotoService) {
+        this.fotoService = fotoService;
+    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
@@ -85,5 +94,6 @@ public class Usuario implements UserDetails{
     public boolean isEnabled() {
         return this.isAtivo();
     }
+    
 
 }

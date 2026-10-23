@@ -14,6 +14,7 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final TokenService tokenService;
+    private final FotoService fotoService;
 
 
     public AuthResponseDTO autenticar(LoginDTO loginDTO){
@@ -30,7 +31,7 @@ public class AuthService {
         return new AuthResponseDTO(tokenJwt,
                 usuarioValidado.getNome(),
                 usuarioValidado.getTipo().name(),
-                usuarioValidado.getFotoPerfilUrl());
+                fotoService.gerarUrlAssinada(usuarioValidado.getFotoPerfilUrl(), 3600)); // retorna a URL da foto corretamenta agora
     }
 
 
