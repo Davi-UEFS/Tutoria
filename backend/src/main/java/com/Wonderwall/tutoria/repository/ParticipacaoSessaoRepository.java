@@ -11,4 +11,13 @@ public interface ParticipacaoSessaoRepository extends JpaRepository<Participacao
     Optional<ParticipacaoSessao> findBySessao_IdAndAluno_Id(UUID sessaoId, UUID alunoId);
     List<ParticipacaoSessao> findBySessao_Id(UUID sessaoId);
     List<ParticipacaoSessao> findBySessao_Problema_IdAndAluno_Id(UUID problemaId, UUID alunoId);
+
+    List<ParticipacaoSessao> findBySessao_Problema_IdAndAluno_IdAndSessao_Status_Concluida(
+            UUID problemaId, UUID alunoId);
+
+    List<ParticipacaoSessao> findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_Status_Concluida(
+            UUID turmaId, UUID alunoID
+    );
+
+    List<ParticipacaoSessao> findByAluno_IdAndSessao_Status_Concluida(UUID alunoId);
 }
