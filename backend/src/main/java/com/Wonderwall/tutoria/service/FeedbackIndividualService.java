@@ -18,61 +18,55 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class FeedbackIndividualService {
 
-    private final ParticipacaoSessaoRepository participacaoSessaoRepository;
+        private final ParticipacaoSessaoRepository participacaoSessaoRepository;
 
-    public void registrarFeedbackIndividual(
-            FeedbackIndividualDTO feedbackIndividual,
-            UUID sessaoId,
-            UUID alunoId,
-            UUID tutorId) {
+        public void registrarFeedbackIndividual(
+                        FeedbackIndividualDTO feedbackIndividual,
+                        UUID sessaoId,
+                        UUID alunoId,
+                        UUID tutorId) {
 
-        ParticipacaoSessao participacaoSessao =
-                participacaoSessaoRepository
-                        .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
-                        .orElseThrow(() -> new ResourceNotFoundException(
-                                "Participação do aluno nesta sessão não encontrada"
-                        ));
+                ParticipacaoSessao participacaoSessao = participacaoSessaoRepository
+                                .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Participação do aluno nesta sessão não encontrada"));
 
-        Turma turma = participacaoSessao.getSessao()
-                .getProblema()
-                .getTurma();
+                Turma turma = participacaoSessao.getSessao()
+                                .getProblema()
+                                .getTurma();
 
-        UUID idTutorResponsavel = turma.getProfessor().getId();
+                UUID idTutorResponsavel = turma.getProfessor().getId();
 
-        if (!idTutorResponsavel.equals(tutorId)) {
-            throw new AutorizacaoInvalidaException(
-                    "O tutor não é responsável por esta turma"
-            );
+                if (!idTutorResponsavel.equals(tutorId)) {
+                        throw new AutorizacaoInvalidaException(
+                                        "O tutor não é responsável por esta turma");
+                }
+
+                participacaoSessao.setFeedbackIndividual(feedbackIndividual.feedbackIndividual());
+                participacaoSessaoRepository.save(participacaoSessao);
         }
 
-        participacaoSessao.setFeedbackIndividual(feedbackIndividual.feedbackIndividual());
-        participacaoSessaoRepository.save(participacaoSessao);
-    }
+        @Transactional(readOnly = true)
+        public FeedbackIndividualResponseDTO alunoVisualizarFeedbackIndividual(
+                        UUID sessaoId,
+                        UUID alunoId) {
+                ParticipacaoSessao participacaoSessao = participacaoSessaoRepository
+                                .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Participação do aluno nesta sessão não encontrada"));
 
+                if (participacaoSessao.getSessao().getStatus() != StatusSessao.CONCLUIDA) {
+                        throw new AutorizacaoInvalidaException(
+                                        "O feedback só fica disponível após a conclusão da sessão");
+                }
 
-
-    @Transactional(readOnly = true)
-    public FeedbackIndividualResponseDTO alunoVisualizarFeedbackIndividual(
-            UUID sessaoId,
-            UUID alunoId
-    ) {
-        ParticipacaoSessao participacaoSessao =
-                participacaoSessaoRepository
-                        .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
-                        .orElseThrow(() -> new ResourceNotFoundException(
-                                "Participação do aluno nesta sessão não encontrada"
-                        ));
-
-        if (participacaoSessao.getSessao().getStatus() != StatusSessao.CONCLUIDA) {
-            throw new AutorizacaoInvalidaException("O feedback só fica disponível após a conclusão da sessão");
+                return new FeedbackIndividualResponseDTO(
+                                participacaoSessao.isPresente(),
+                                participacaoSessao.isFaltaJustificada(),
+                                participacaoSessao.getNotaSessaoFinal(),
+                                participacaoSessao.isPresente()
+                                                ? participacaoSessao.getFeedbackIndividual()
+                                                : null);
         }
-
-        if (!participacaoSessao.isPresente()) {
-            return new FeedbackIndividualResponseDTO(false, null);
-        }
-
-        return new FeedbackIndividualResponseDTO(true, participacaoSessao.getFeedbackIndividual());
-    }
-
 
 }

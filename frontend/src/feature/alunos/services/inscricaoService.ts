@@ -30,26 +30,47 @@ interface Pagina<T> {
 
 export const inscricaoService = {
     async listarMinhasTurmas(): Promise<InscricaoResponse[]> {
+        async function carregarInscricoes(
+            ativa: boolean,
+        ): Promise<InscricaoResponse[]> {
+            const inscricoes: InscricaoResponse[] = [];
+            let pagina = 0;
+            let totalPaginas = 1;
+
+            while (pagina < totalPaginas) {
+                const response = await api.get<Pagina<InscricaoResponse>>(
+                    '/api/me/turmas',
+                    {
+                        params: {
+                            ativa,
+                            page: pagina,
+                            size: 100,
+                        },
+                    },
+                );
+
+                inscricoes.push(...response.data.content);
+                totalPaginas = response.data.totalPages;
+                pagina += 1;
+            }
+
+            return inscricoes;
+        }
+
         const [ativas, inativas] = await Promise.all([
-            api.get<Pagina<InscricaoResponse>>('/api/me/turmas', {
-                params: { ativa: true, page: 0, size: 100 },
-            }),
-            api.get<Pagina<InscricaoResponse>>('/api/me/turmas', {
-                params: { ativa: false, page: 0, size: 100 },
-            }),
+            carregarInscricoes(true),
+            carregarInscricoes(false),
         ]);
 
-        const turmasAtivas = ativas.data?.content ?? [];
-        const turmasInativas = inativas.data?.content ?? [];
+        const porTurma = new Map<string, InscricaoResponse>();
 
-        const turmasMap = new Map<string, InscricaoResponse>();
-        for (const inscricao of [...turmasAtivas, ...turmasInativas]) {
-            if (!turmasMap.has(inscricao.turma_id)) {
-                turmasMap.set(inscricao.turma_id, inscricao);
+        for (const inscricao of [...ativas, ...inativas]) {
+            if (!porTurma.has(inscricao.turma_id)) {
+                porTurma.set(inscricao.turma_id, inscricao);
             }
         }
 
-        return Array.from(turmasMap.values());
+        return Array.from(porTurma.values());
     },
 
     async entrarEmTurma(codigoConvite: string): Promise<InscricaoResponse> {
