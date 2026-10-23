@@ -26,6 +26,7 @@ import {
     type AvaliacaoCardUsuario,
 } from '../components/AvaliacaoCard';
 import '../../turmas/pages/SalaGeralPage.css';
+import { alunoService, type PerfilUsuario } from '../services/alunoService';
 
 interface AlunoTurma {
     id: string;
@@ -39,45 +40,12 @@ interface AvaliacaoColega {
     justificativa: string;
 }
 
-interface UsuarioLocalStorage {
-    id?: string;
-    usuarioId?: string;
-    userId?: string;
-    sub?: string;
-    nome?: string;
-    tipo?: string;
-    fotoPerfilUrl?: string;
-}
-
 const ABAS = [
     { rotulo: 'Geral', caminho: '' },
     { rotulo: 'Problemas', caminho: '/problemas' },
     { rotulo: 'Sessões', caminho: '/sessoes' },
     { rotulo: 'Turma', caminho: '/integrantes' },
 ];
-
-function obterUsuarioLocal(): UsuarioLocalStorage {
-    try {
-        return JSON.parse(localStorage.getItem('@user') ?? '{}') as UsuarioLocalStorage;
-    } catch {
-        return {};
-    }
-}
-
-function obterIdDoToken(): string | undefined {
-    try {
-        const token = localStorage.getItem('@token');
-        if (!token) return undefined;
-        const payload = token.split('.')[1];
-        if (!payload) return undefined;
-        const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-        const decoded = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
-        const claims = JSON.parse(decoded) as { sub?: string; id?: string; usuarioId?: string };
-        return claims.sub ?? claims.id ?? claims.usuarioId;
-    } catch {
-        return undefined;
-    }
-}
 
 function normalizarNome(nome?: string): string {
     return (nome ?? '').trim().toLocaleLowerCase('pt-BR');
@@ -90,7 +58,6 @@ function compararData(a: Sessao, b: Sessao): number {
 function formatarData(data?: string): string {
     if (!data) return 'Data não informada';
 
-    // Evita que uma data ISO sem horário recue um dia por causa do fuso horário.
     const dataSomente = /^\d{4}-\d{2}-\d{2}$/.test(data)
         ? new Date(`${data}T12:00:00`)
         : new Date(data);
@@ -115,6 +82,7 @@ export default function AutoavaliacaoPage() {
     const base = `/aluno/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState('');
+    const [usuario, setUsuario] = useState<PerfilUsuario | null>(null);
     const [loading, setLoading] = useState(true);
     const [enviando, setEnviando] = useState(false);
     const [sessao, setSessao] = useState<Sessao | null>(null);
@@ -131,12 +99,6 @@ export default function AutoavaliacaoPage() {
     const [erro, setErro] = useState<string | null>(null);
     const [sucesso, setSucesso] = useState<string | null>(null);
 
-    const usuarioLocal = useMemo(() => obterUsuarioLocal(), []);
-    const usuarioIdLocal = useMemo(
-        () => usuarioLocal.id ?? usuarioLocal.usuarioId ?? usuarioLocal.userId ?? usuarioLocal.sub ?? obterIdDoToken(),
-        [usuarioLocal],
-    );
-
     useEffect(() => {
         let ativo = true;
 
@@ -151,8 +113,6 @@ export default function AutoavaliacaoPage() {
             setErro(null);
 
             try {
-                // Busca a sessão primeiro: se ela não estiver em andamento, não carrega
-                // os dados de avaliação nem libera o formulário.
                 const sessaoData = await buscarSessao(sessaoId);
                 if (!ativo) return;
                 setSessao(sessaoData);
@@ -162,28 +122,32 @@ export default function AutoavaliacaoPage() {
                     return;
                 }
 
-                const [turmaData, alunosData, minhasData] = await Promise.all([
+                const [turmaData, alunosData, minhasData, meuPerfil] = await Promise.all([
                     buscarTurma(turmaId),
                     turmaService.listarAlunosDaTurma(turmaId),
                     autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId),
+                    alunoService.buscarMeuPerfil(),
                 ]);
                 const sessoesPaginadas = await listarSessoesPorProblema(sessaoData.problemaId);
                 if (!ativo) return;
 
+                setUsuario(meuPerfil);
+
                 const listaAlunos = (alunosData ?? []) as AlunoTurma[];
                 const idDoAvaliador = minhasData.autoavaliacao?.avaliadorId
                     ?? minhasData.avaliacoesColegas[0]?.avaliadorId
-                    ?? usuarioIdLocal;
+                    ?? meuPerfil?.id;
+
                 const alunoPorId = idDoAvaliador
                     ? listaAlunos.find((aluno) => aluno.id === idDoAvaliador)
                     : undefined;
-                const alunoPorNome = usuarioLocal.nome
-                    ? listaAlunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuarioLocal.nome))
+
+                const alunoPorNome = meuPerfil?.nome
+                    ? listaAlunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(meuPerfil.nome))
                     : undefined;
+
                 const idAlunoAtual = alunoPorId?.id ?? alunoPorNome?.id ?? idDoAvaliador;
 
-                // O endpoint consolidado informa os colegas que faltam avaliar e os já avaliados.
-                // A união evita perder avaliações anteriores ao reconstruir a lista exibida.
                 const idsColegas = new Set<string>([
                     ...(minhasData.colegasPendentes ?? []),
                     ...(minhasData.avaliacoesColegas ?? []).map((avaliacao) => avaliacao.avaliadoId),
@@ -228,22 +192,25 @@ export default function AutoavaliacaoPage() {
         return () => {
             ativo = false;
         };
-    }, [turmaId, sessaoId, usuarioIdLocal, usuarioLocal.nome]);
+    }, [turmaId, sessaoId]);
 
     const idAvaliador = minhasAvaliacoes?.autoavaliacao?.avaliadorId
         ?? minhasAvaliacoes?.avaliacoesColegas[0]?.avaliadorId
-        ?? usuarioIdLocal;
+        ?? usuario?.id;
 
+    // Se não encontrar estritamente na lista da turma, usa os dados vindos do próprio perfil para não travar a tela
     const alunoAtual = useMemo(() => {
         if (idAvaliador) {
             const encontradoPorId = alunos.find((aluno) => aluno.id === idAvaliador);
             if (encontradoPorId) return encontradoPorId;
         }
-        if (usuarioLocal.nome) {
-            return alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuarioLocal.nome)) ?? null;
+        if (usuario?.nome) {
+            const encontradoPorNome = alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuario.nome));
+            if (encontradoPorNome) return encontradoPorNome;
         }
-        return null;
-    }, [alunos, idAvaliador, usuarioLocal.nome]);
+        // Fallback direto com o perfil do usuário logado
+        return usuario ? { id: usuario.id, nome: usuario.nome, fotoPerfilUrl: usuario.fotoPerfilUrl } : null;
+    }, [alunos, idAvaliador, usuario]);
 
     const numeroSessao = useMemo(() => {
         if (!sessao || sessoes.length === 0) return null;
@@ -296,8 +263,6 @@ export default function AutoavaliacaoPage() {
 
         setEnviando(true);
         try {
-            // Revalida o estado no momento do envio, pois a sessão pode ter sido
-            // encerrada enquanto a página permanecia aberta.
             const sessaoAtualizada = await buscarSessao(sessaoId);
             setSessao(sessaoAtualizada);
             if (sessaoAtualizada.status !== 'EM_ANDAMENTO') {
@@ -502,7 +467,7 @@ export default function AutoavaliacaoPage() {
                             />
                         ) : (
                             <Alert severity="warning">
-                                Não foi possível identificar você na lista de alunos. Verifique se o usuário autenticado corresponde a um aluno da turma.
+                                Carregando dados do usuário...
                             </Alert>
                         )}
                     </Box>
