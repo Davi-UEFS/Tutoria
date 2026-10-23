@@ -5,7 +5,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../../problemas/services/problemasService";
-import { SessaoCard } from "../../problemas/components/SessaoCard";
+import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { type Sessao, listarSessoesPorProblema } from "../../sessoes/services/sessaoService";
 import { turmaService } from "../../sessoes/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
