@@ -20,16 +20,17 @@ function renderPagina() {
       </MemoryRouter>
   );
 }
+
 function renderEdicao() {
     return render(
         <MemoryRouter initialEntries={['/turmas/123/editar']}>
             <Routes>
                 <Route
-                    path="/turmas/:id/editar"
+                    path="/turmas/:turmaId/editar"
                     element={<CriarTurmaPage />}
                 />
                 <Route
-                    path="/turmas/:id"
+                    path="/turmas/:turmaId"
                     element={<div data-testid="pagina-sala" />}
                 />
             </Routes>
