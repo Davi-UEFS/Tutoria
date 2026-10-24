@@ -1,8 +1,10 @@
 package com.Wonderwall.tutoria.dto.response.sessao;
 
-public record FeedbackIndividualResponseDTO(
-        boolean presente,
-        String feedbackIndividual
-) {
+import java.math.BigDecimal;
 
+public record FeedbackIndividualResponseDTO(
+                boolean presente,
+                boolean faltaJustificada,
+                BigDecimal notaSessaoFinal,
+                String feedbackIndividual) {
 }

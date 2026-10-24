@@ -8,7 +8,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { useNavigate, useParams, NavLink } from "react-router-dom";
 import CustomInput from "../../../shared/components/CustomInput";
-import { SessaoCard } from "../components/SessaoCard";
+import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { ProblemaDropdown } from "../components/ProblemaDropdown";
 import {
     type Sessao, criarSessao, arquivarSessao,
@@ -20,6 +20,7 @@ import { chamadaService, type ChamadaResponse } from "../../chamada/services/cha
 import { avaliacaoService, type AvaliacaoAlunoResponse } from "../../avaliacao/services/avaliacaoService";
 import type { CriterioConfigurado } from "../../turmas/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
+
 
 const ABAS = [
     { rotulo: 'Geral', caminho: '' },
