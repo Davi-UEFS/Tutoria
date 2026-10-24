@@ -1,7 +1,22 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-import { Box, Button, Grid, Paper, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Grid,
+  Paper,
+  Snackbar,
+  Typography,
+} from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
+import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../landing/LandingPage/components/PageHeader';
 import CustomInput from '../../../shared/components/CustomInput';
@@ -29,6 +44,27 @@ export default function CadastroAlunoDesktopPage() {
   });
 
   const [foto, setFoto] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [sucessoModalAberto, setSucessoModalAberto] = useState(false);
+  const [snackbarErro, setSnackbarErro] = useState<{
+    open: boolean;
+    message: string;
+  }>({
+    open: false,
+    message: '',
+  });
+
+  const mostrarErro = (mensagem: string) => {
+    setSnackbarErro({
+      open: true,
+      message: mensagem,
+    });
+  };
+
+  const handleIrParaLogin = () => {
+    setSucessoModalAberto(false);
+    navigate('/login');
+  };
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -41,11 +77,11 @@ export default function CadastroAlunoDesktopPage() {
       return;
     }
     if (!TIPOS_ACEITOS.includes(arquivo.type)) {
-      alert('Envie uma imagem PNG ou JPG.');
+      mostrarErro('Envie uma imagem PNG ou JPG.');
       return;
     }
     if (arquivo.size > TAMANHO_MAXIMO_FOTO) {
-      alert('A fotografia deve ter no máximo 1MB.');
+      mostrarErro('A fotografia deve ter no máximo 1MB.');
       return;
     }
     setFoto(arquivo);
@@ -55,16 +91,17 @@ export default function CadastroAlunoDesktopPage() {
     e.preventDefault();
 
     if (formData.senha !== formData.confirmarSenha) {
-      alert('As senhas não coincidem!');
+      mostrarErro('As senhas não coincidem!');
       return;
     }
 
     if (!foto) {
-      alert('A fotografia de perfil é obrigatória para o carômetro.');
+      mostrarErro('A fotografia de perfil é obrigatória para o carômetro.');
       return;
     }
 
     try {
+      setLoading(true);
       await alunoService.cadastrar({
         nome: formData.nome,
         matricula: formData.matricula,
@@ -73,15 +110,16 @@ export default function CadastroAlunoDesktopPage() {
         fotoPerfil: foto,
       });
 
-      alert('Cadastro realizado com sucesso!');
-      navigate('/login');
+      setSucessoModalAberto(true);
     } catch (error: any) {
       console.error('Erro na integração:', error);
       const mensagemErro =
         error.response?.data?.erro ||
         error.response?.data?.message ||
         'Erro ao conectar com o servidor.';
-      alert(`Erro no cadastro: ${mensagemErro}`);
+      mostrarErro(`Erro no cadastro: ${mensagemErro}`);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -218,8 +256,9 @@ export default function CadastroAlunoDesktopPage() {
                 type="submit"
                 variant="contained"
                 color="primary"
+                disabled={loading}
                 disableElevation
-                endIcon={<ArrowForwardIcon />}
+                endIcon={!loading ? <ArrowForwardIcon /> : undefined}
                 sx={{
                   width: '100%',
                   fontFamily: "'Poppins', sans-serif",
@@ -230,12 +269,83 @@ export default function CadastroAlunoDesktopPage() {
                   borderRadius: '8px',
                 }}
               >
-                Concluir o meu cadastro
+                {loading ? <CircularProgress size={24} color="inherit" /> : 'Concluir o meu cadastro'}
               </Button>
             </Box>
           </form>
         </Paper>
       </Box>
+
+      {/* Popup de sucesso: só redireciona quando o usuário clica em OK */}
+      <Dialog
+        open={sucessoModalAberto}
+        onClose={handleIrParaLogin}
+        maxWidth="xs"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: '16px',
+            p: 2,
+            textAlign: 'center',
+          },
+        }}
+      >
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1, mb: 1 }}>
+          <CheckCircleOutlineRoundedIcon color="success" sx={{ fontSize: 56 }} />
+        </Box>
+        <DialogTitle sx={{ fontWeight: 700, pb: 1, pt: 0, fontFamily: "'Poppins', sans-serif" }}>
+          Cadastro realizado com sucesso!
+        </DialogTitle>
+        <DialogContent sx={{ pb: 2 }}>
+          <DialogContentText sx={{ color: 'text.secondary', fontSize: '14px', fontFamily: "'Poppins', sans-serif" }}>
+            Sua conta foi criada com sucesso. Clique em OK para acessar a tela de login.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center', pb: 1 }}>
+          <Button
+            onClick={handleIrParaLogin}
+            variant="contained"
+            color="primary"
+            autoFocus
+            sx={{
+              minWidth: '120px',
+              fontFamily: "'Poppins', sans-serif",
+              fontWeight: 600,
+              borderRadius: '8px',
+              textTransform: 'none',
+              px: 4,
+              py: 1,
+            }}
+          >
+            OK
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Feedback de erro com Snackbar e Alert do MUI */}
+      <Snackbar
+        open={snackbarErro.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbarErro({ open: false, message: '' })}
+        anchorOrigin={{
+          vertical: 'bottom',
+          horizontal: 'center',
+        }}
+      >
+        <Alert
+          severity="error"
+          variant="filled"
+          onClose={() => setSnackbarErro({ open: false, message: '' })}
+          sx={{
+            borderRadius: '12px',
+            fontFamily: "'Poppins', sans-serif",
+            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.12)',
+            fontWeight: 500,
+          }}
+        >
+          {snackbarErro.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }
