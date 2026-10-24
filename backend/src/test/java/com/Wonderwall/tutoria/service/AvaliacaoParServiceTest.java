@@ -1,12 +1,9 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AutoavaliacaoRequestDTO;
-import com.Wonderwall.tutoria.dto.request.avaliacaopar.AvaliacaoParesLoteRequestDTO;
-import com.Wonderwall.tutoria.dto.request.avaliacaopar.NotaColegaRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.RetificacaoAutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AutoavaliacoesSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AvaliacaoParResponseDTO;
-import com.Wonderwall.tutoria.dto.response.avaliacaopar.MinhasAvaliacoesResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
@@ -23,7 +20,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -198,12 +197,10 @@ class AvaliacaoParServiceTest {
         prepararSessao();
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
                 .thenReturn(Optional.empty());
-        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(any(), any()))
-                .thenReturn(false);
 
         assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(sessao.getId(), aluno.getId(), dto))
-                .isInstanceOf(AutorizacaoInvalidaException.class)
-                .hasMessage("O aluno não pertence a esta sessão");
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O aluno não participou da sessão");
 
         verify(avaliacaoParRepository, never()).save(any());
     }

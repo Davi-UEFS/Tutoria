@@ -336,23 +336,7 @@ public class AvaliacaoParService {
 
     private ParticipacaoSessao buscarParticipacao(UUID sessaoId, UUID alunoId) {
         return participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId)
-                .orElseGet(() -> {
-                    Sessao sessao = sessaoRepository.findById(sessaoId)
-                            .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
-                    Turma turma = sessao.getProblema().getTurma();
-                    boolean matriculado = inscricaoRepository
-                            .existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turma.getId());
-
-                    if (!matriculado) {
-                        throw new AutorizacaoInvalidaException("O aluno não pertence a esta sessão");
-                    }
-                    Usuario aluno = buscarAluno(alunoId);
-                    ParticipacaoSessao nova = new ParticipacaoSessao();
-                    nova.setSessao(sessao);
-                    nova.setAluno(aluno);
-                    nova.setPresente(true);
-                    return participacaoSessaoRepository.save(nova);
-                });
+                .orElseThrow(() -> new RegraDeNegocioException("O aluno não participou da sessão"));
     }
 
     private void exigirPresente(ParticipacaoSessao participacao) {
