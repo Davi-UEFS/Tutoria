@@ -46,7 +46,7 @@ export const HomeTutorPage: React.FC = () => {
         id: dto.id,
         nome: dto.nome,
         tutor: dto.professorNome, // Ou pegue o nome dinâmico
-        problema: dto.nomeDisciplina || 'Geral', // Mapeamento fallback
+        disciplina: dto.nomeDisciplina || 'Geral', // Mapeamento fallback
         status: dto.ativa ? 'Ativa' : 'Finalizado',
       }));
 

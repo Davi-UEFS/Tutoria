@@ -8,7 +8,7 @@ export interface Turma {
   id: string;
   nome: string;
   tutor: string;
-  problema: string;
+  disciplina: string;
   status: 'Ativa' | 'Finalizado';
 }
 
@@ -62,7 +62,7 @@ export const TurmaCardComponent: React.FC<TurmaCardProps> = ({ turma, onVerSala 
         </Box>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            <strong>Problema:</strong> {turma.problema}
+            <strong>Disciplina:</strong> {turma.disciplina}
           </Typography>
         </Box>
       </CardContent>
