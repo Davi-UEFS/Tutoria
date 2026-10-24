@@ -109,9 +109,11 @@ public class NotaService {
 
             if(part.isFaltaJustificada()) continue;
 
-            sessoesComNotaFinal++;
-            somaNotasFinais = somaNotasFinais.add(part.getNotaSessaoFinal());
-            somaNotasTutor = somaNotasTutor.add(part.getNotaTutorSessao());
+            if(part.getNotaTutorSessao() != null) {
+                sessoesComNotaFinal++;
+                somaNotasFinais = somaNotasFinais.add(part.getNotaSessaoFinal());
+                somaNotasTutor = somaNotasTutor.add(part.getNotaTutorSessao());
+            }
 
             if(part.getNotaAutoavaliacao() != null) {
                 sessoesComAuto++;
