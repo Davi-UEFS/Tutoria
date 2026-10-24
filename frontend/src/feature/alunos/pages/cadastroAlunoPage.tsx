@@ -18,19 +18,20 @@ import {
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import { useNavigate } from 'react-router-dom';
-import PageHeader from '../../landing/LandingPage/components/PageHeader';
+import PageHeaderCadastro from '../components/PageHeaderCadastro';
 import CustomInput from '../../../shared/components/CustomInput';
 import { alunoService } from '../services/alunoService';
 import AppPhotoUpload from '../../../shared/components/AppPhotoUpload';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
+import DesktopBrandPanel from '../../../shared/components/DesktopBrandPanel';
 
 const TAMANHO_MAXIMO_FOTO = 1 * 1024 * 1024; // 1MB
 const TIPOS_ACEITOS = ['image/png', 'image/jpeg'];
 
-// Largura do container central. Acima dela o card aparece;
-// na largura dela (ou menor) o card some e ficam só os campos.
-const LARGURA_CARD = 640;
-const COM_CARD = `@media (min-width: ${LARGURA_CARD + 1}px)`;
+// O layout compacto é usado diretamente até o breakpoint desktop,
+// evitando uma terceira versão intermediária da tela.
+const DESKTOP = '@media (min-width: 900px)';
+const LARGURA_FORMULARIO = 640;
 
 export default function CadastroAlunoDesktopPage() {
   const navigate = useNavigate();
@@ -130,38 +131,59 @@ export default function CadastroAlunoDesktopPage() {
         display: 'flex',
         flexDirection: 'column',
         bgcolor: '#fff',
-        [COM_CARD]: { bgcolor: '#f5f6f8' },
-      }}
-    >
-      <PageHeader />
-
-      <Box
-        sx={{
-          flex: 1,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'flex-start',
-          py: 3,
-          [COM_CARD]: { py: 6 },
+        [DESKTOP]: {
+            height: '100vh',
+            overflow: 'hidden',
+            flexDirection: 'row',
+            bgcolor: '#fff',
+          },
         }}
       >
-        <Paper
+        <Box
+          sx={{
+            display: 'block',
+            [DESKTOP]: { display: 'none' },
+          }}
+        >
+          <PageHeaderCadastro />
+        </Box>
+
+        <DesktopBrandPanel />
+
+        <Box
+          sx={{
+            flex: 1,
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'flex-start',
+            py: 3,
+            [DESKTOP]: {
+              alignItems: 'center',
+              boxSizing: 'border-box',
+              minWidth: 0,
+              px: { md: 5, lg: 9 },
+              py: 3,
+            },
+          }}
+        >
+          <Paper
           elevation={0}
           sx={{
             boxSizing: 'border-box',
             width: '100%',
-            maxWidth: LARGURA_CARD,
+            maxWidth: LARGURA_FORMULARIO,
             // Sem card: só espaçamento lateral
             px: 2,
             bgcolor: 'transparent',
             border: 'none',
             borderRadius: 0,
             // Com card
-            [COM_CARD]: {
-              p: 5,
-              bgcolor: '#fff',
-              border: '1px solid #e5e7eb',
-              borderRadius: '16px',
+            [DESKTOP]: {
+              maxWidth: 540,
+              p: 0,
+              bgcolor: 'transparent',
+              border: 'none',
+              borderRadius: 0,
             },
           }}
         >
@@ -176,40 +198,49 @@ export default function CadastroAlunoDesktopPage() {
                 fontSize: { xs: 20, sm: 24 },
                 fontWeight: 700,
                 lineHeight: 1.2,
+                [DESKTOP]: {
+                  fontSize: 30,
+                  color: 'primary.main',
+                },
               },
             }}
           />
-          <Typography sx={{ fontSize: '13px', color: 'text.secondary', mt: 0.5, mb: 3 }}>
+          <Typography sx={{ fontSize: '13px', color: 'text.secondary', mt: 0.5, mb: 3, [DESKTOP]: { mb: 2 } }}>
             Preencha seus dados para habilitar o seu perfil nas salas PBL.
           </Typography>
 
           <form onSubmit={handleSubmit}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-              <AppPhotoUpload value={foto} onChange={handleSelecionarFoto} required />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, [DESKTOP]: { gap: 1.5 } }}>
+              <AppPhotoUpload value={foto} onChange={handleSelecionarFoto} required compact />
 
-              <CustomInput
-                type="text"
-                maxWidth="100%"
-                placeholder="Ex: Rafael Silva Santos"
-                name="nome"
-                icon={null}
-                question="Nome completo"
-                value={formData.nome}
-                onChange={handleChange}
-                required
-              />
-
-              <CustomInput
-                type="text"
-                maxWidth="100%"
-                placeholder="24159805"
-                name="matricula"
-                icon={null}
-                question="Número de Matrícula"
-                value={formData.matricula}
-                onChange={handleChange}
-                required
-              />
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <CustomInput
+                    type="text"
+                    maxWidth="100%"
+                    placeholder="Ex: Rafael Silva Santos"
+                    name="nome"
+                    icon={null}
+                    question="Nome completo"
+                    value={formData.nome}
+                    onChange={handleChange}
+                    required
+                  />
+                </Grid>
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <CustomInput
+                    type="text"
+                    maxWidth="100%"
+                    placeholder="24159805"
+                    name="matricula"
+                    icon={null}
+                    question="Número de Matrícula"
+                    value={formData.matricula}
+                    onChange={handleChange}
+                    required
+                  />
+                </Grid>
+              </Grid>
 
               <CustomInput
                 type="email"
@@ -267,6 +298,9 @@ export default function CadastroAlunoDesktopPage() {
                   textTransform: 'none',
                   height: '44px',
                   borderRadius: '8px',
+                  [DESKTOP]: {
+                    height: '42px',
+                  },
                 }}
               >
                 {loading ? <CircularProgress size={24} color="inherit" /> : 'Concluir o meu cadastro'}
