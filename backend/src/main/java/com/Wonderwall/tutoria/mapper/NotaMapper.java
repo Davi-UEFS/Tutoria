@@ -14,8 +14,11 @@ public interface NotaMapper {
     @Mapping(target = "problemaId", source = "sessao.problema.id")
     @Mapping(target = "sessaoData", source = "sessao.dataPlanejada")
     @Mapping(target = "notaFinal", source = "notaSessaoFinal")
-    @Mapping(target = "notaTutorSessao", source = "notaTutorSessao")
-    @Mapping(target = "notaAvaliacaoPares", source = "notaAvaliacaoPares")
-    @Mapping(target = "notaAutoavaliacao", source = "notaAutoavaliacao")
+    @Mapping(target = "notaTutor", source = "notaTutorSessao")
+    @Mapping(target = "notaPares", source = "notaAvaliacaoPares")
+    @Mapping(target = "notaAuto", source = "notaAutoavaliacao")
+    @Mapping(target = "pesoNotaTutor", source = "sessao.pesoNotaTutor")
+    @Mapping(target = "pesoNotaAutoavaliacao", source = "sessao.pesoAutoavaliacao")
+    @Mapping(target = "pesoNotaAvaliacaoPares", source = "sessao.pesoAvaliacaoPares")
     ItemNotaResponseDTO toResponse(ParticipacaoSessao participacaoSessao);
 }
