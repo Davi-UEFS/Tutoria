@@ -17,6 +17,7 @@ interface SessaoCardProps {
     onEdit?: (sessao: Sessao) => void;
     onDelete?: (sessao: Sessao) => void;
     onDetails?: (sessaoId: string) => void;
+    onEvaluate?: (sessaoId: string) => void;
 }
 
 const FONTE = "'Poppins', sans-serif";
@@ -29,12 +30,17 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     onEdit,
     onDelete,
     onDetails,
+    onEvaluate,
 }) => {
     const temMenu = Boolean(onEdit && onDelete);
 
     const concluida =
         sessao.status === 'CONCLUIDA' ||
         sessao.status === 'Concluída';
+
+    const sessaoEmAndamento =
+        (sessao.status === "EM_ANDAMENTO" || sessao.status === "Em andamento") &&
+        (sessao.autoavaliacao || sessao.avaliacaoPares);
 
     const statusExibido = ({
         CONCLUIDA: 'Concluída',
@@ -162,17 +168,31 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         gap={1}
                         sx={{ mt: 'auto', pr: temMenu ? 4 : 0 }}
                     >
-                        <Typography
-                            sx={{
-                                fontFamily: FONTE,
-                                fontWeight: 600,
-                                fontSize: '16px',
-                                color: '#0B1C30',
-                                minWidth: 0,
-                            }}
-                        >
-                            {titulo}
-                        </Typography>
+
+                        <Stack direction="column" spacing={0} sx={{ mb: 2 }}>
+                            <Typography
+                                sx={{
+                                    fontFamily: FONTE,
+                                    fontWeight: 600,
+                                    fontSize: '16px',
+                                    color: '#0B1C30',
+                                    minWidth: 0,
+                                }}
+                            >
+                                {titulo}
+                            </Typography>
+
+                            <Typography
+                                sx={{
+                                    fontFamily: FONTE,
+                                    fontWeight: 400,
+                                    fontSize: '13px',
+                                    color: '#3F4850',
+                                }}
+                            >
+                                {nomeProblema}
+                            </Typography>
+                        </Stack>
 
                         <Box
                             sx={{
@@ -199,16 +219,6 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         </Box>
                     </Stack>
 
-                    <Typography
-                        sx={{
-                            fontFamily: FONTE,
-                            fontWeight: 400,
-                            fontSize: '13px',
-                            color: '#3F4850',
-                        }}
-                    >
-                        {nomeProblema}
-                    </Typography>
                 </Stack>
             </Stack>
 
@@ -252,6 +262,24 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                             {textoNota}
                         </Typography>
                     </Box>
+                </Stack>
+            )}
+
+            {sessaoEmAndamento && onEvaluate && (
+                <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 1 }}>
+                    <Button
+                        size="small"
+                        variant="contained"
+                        sx={{color: "primary.constrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
+                            "&:hover": {
+                                backgroundColor: "secondary.dark",
+
+                            },
+                        }}
+                        onClick={() => onEvaluate(sessao.id)}
+                    >
+                        Fazer avaliações
+                    </Button>
                 </Stack>
             )}
 
