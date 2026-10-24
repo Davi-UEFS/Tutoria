@@ -3,14 +3,13 @@ import { Box, Button, Stack, Typography } from "@mui/material";
 //import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import { SessaoOptionsMenu } from "../../../shared/components/SessaoOptionsMenu";
 import { type Sessao } from "../services/sessaoService";
-import theme from "../../../app/theme.ts"
 
 interface SessaoCardProps {
     sessao: Sessao;
     titulo: string;
     nomeProblema?: string;
-    onEdit: (sessao: Sessao) => void;
-    onDelete: (sessao: Sessao) => void;
+    onEdit?: (sessao: Sessao) => void;
+    onDelete?: (sessao: Sessao) => void;
     onDetails?: (sessaoId: string) => void;
     onEvaluate?: (sessaoId: string) => void;
 }
@@ -19,10 +18,10 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     sessao,
     titulo,
     nomeProblema = "Problema", // Valor padrão ou passe via props
-    onEdit = null,
-    onDelete = null,
-    onDetails = null,
-    onEvaluate = null,
+    onEdit,
+    onDelete,
+    onDetails,
+    onEvaluate,
 }) => {
     const statusLabel: Record<string, string> = {
         PLANEJADA: "Planejada",
@@ -74,7 +73,13 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                 <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 1 }}>
                     <Button
                         size="small"
-                        sx={{ color: "#006194", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px", color: 'primary.main'}}
+                        variant="contained"
+                        sx={{color: "primary.constrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
+                            "&:hover": {
+                                backgroundColor: "secondary.dark",
+
+                            },
+                        }}
                         onClick={() => onEvaluate(sessao.id)}
                     >
                         Fazer avaliações
