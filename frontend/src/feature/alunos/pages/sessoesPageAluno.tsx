@@ -3,8 +3,8 @@ import {
     Alert, Box, Typography, Stack, CircularProgress, Select, MenuItem
 } from "@mui/material";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { useParams, NavLink } from "react-router-dom";
-import { SessaoCard } from "../../problemas/components/SessaoCard";
+import {useParams, NavLink, useNavigate} from "react-router-dom";
+import { SessaoCard } from "../../sessoes/components/SessaoCard";
 import { type ProblemaOption } from "../../sessoes/components/ProblemaDropdown";
 import {
     type Sessao, listarSessoesPorTurma
@@ -22,8 +22,10 @@ const ABAS = [
     { rotulo: 'Turma', caminho: '/integrantes' },
 ];
 
+
 export default function SalaSessoesPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
+    const navigate = useNavigate();
     const base = `/aluno/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
@@ -73,6 +75,10 @@ export default function SalaSessoesPageAluno() {
             setCarregando(false);
         }
     };
+
+    const handleAvaliar = (sessaoId : string) => {
+        navigate(`${base}/sessoes/${sessaoId}/avaliar`);
+    }
 
     useEffect(() => { void carregarDados(); }, [turmaId]);
 
@@ -147,7 +153,7 @@ export default function SalaSessoesPageAluno() {
                                 const concluida = sessao.status === 'CONCLUIDA';
                                 const presenca = feedbacks[sessao.id];
                                 const podeAbrir = concluida && presenca?.presente;
-                                const card = <SessaoCard sessao={sessao} titulo={`Sessão ${numero}`} nomeProblema={problema} />;
+                                const card = <SessaoCard sessao={sessao} titulo={`Sessão ${numero}`} nomeProblema={problema} onEvaluate={handleAvaliar} />;
 
                                 return (
                                     <Box key={sessao.id} sx={{ width: '100%' }}>

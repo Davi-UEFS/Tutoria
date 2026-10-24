@@ -76,6 +76,28 @@ function justificativaDaAvaliacao(avaliacao?: AvaliacaoParResponseDTO | null): s
     return avaliacao?.justificativaAluno ?? '';
 }
 
+function ehErroAlunoAusente(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+
+    const response = (
+        error as {
+            response?: {
+                status?: number;
+                data?: unknown;
+            };
+        }
+    ).response;
+
+    if (response?.status !== 409) return false;
+
+    const corpo =
+        typeof response.data === 'string'
+            ? response.data
+            : JSON.stringify(response.data ?? '');
+
+    return corpo.includes('O aluno não participou da sessão');
+}
+
 export default function AutoavaliacaoPage() {
     const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
     const navigate = useNavigate();
@@ -97,6 +119,7 @@ export default function AutoavaliacaoPage() {
     const [justificativaAuto, setJustificativaAuto] = useState('');
     const [avaliacoesColegas, setAvaliacoesColegas] = useState<AvaliacaoColega[]>([]);
     const [erro, setErro] = useState<string | null>(null);
+    const [alunoAusente, setAlunoAusente] = useState(false);
     const [sucesso, setSucesso] = useState<string | null>(null);
 
     useEffect(() => {
@@ -111,6 +134,7 @@ export default function AutoavaliacaoPage() {
 
             setLoading(true);
             setErro(null);
+            setAlunoAusente(false);
 
             try {
                 const sessaoData = await buscarSessao(sessaoId);
@@ -122,10 +146,29 @@ export default function AutoavaliacaoPage() {
                     return;
                 }
 
-                const [turmaData, alunosData, minhasData, meuPerfil] = await Promise.all([
+                let minhasData: MinhasAvaliacoesResponseDTO;
+
+                try {
+                    minhasData =
+                        await autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId);
+                } catch (error: unknown) {
+                    console.error('Erro em consultarMinhasAvaliacoes:', error);
+
+                    if (ativo && ehErroAlunoAusente(error)) {
+                        setErro(null);
+                        setAlunoAusente(true);
+                        setLoading(false);
+                        return;
+                    }
+
+                    throw error;
+                }
+
+                if (!ativo) return;
+
+                const [turmaData, alunosData, meuPerfil] = await Promise.all([
                     buscarTurma(turmaId),
                     turmaService.listarAlunosDaTurma(turmaId),
-                    autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId),
                     alunoService.buscarMeuPerfil(),
                 ]);
                 const sessoesPaginadas = await listarSessoesPorProblema(sessaoData.problemaId);
@@ -180,9 +223,14 @@ export default function AutoavaliacaoPage() {
                 setAvaliacoesColegas(colegasDaSessao);
             } catch (error) {
                 console.error('Erro ao carregar autoavaliação e avaliação de pares:', error);
-                if (ativo) setErro(error instanceof Error
-                    ? error.message
-                    : 'Não foi possível carregar os dados da sessão e da turma. Tente novamente.');
+
+                if (ativo) {
+                    setErro(
+                        error instanceof Error
+                            ? error.message
+                            : 'Não foi possível carregar os dados da sessão e da turma. Tente novamente.'
+                    );
+                }
             } finally {
                 if (ativo) setLoading(false);
             }
@@ -331,6 +379,23 @@ export default function AutoavaliacaoPage() {
         );
     }
 
+    if (alunoAusente) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Alert severity="error" sx={{ mt: 4 }}>
+                        Você consta como ausente nesta sessão. Não concorda? Verifique a situação com seu tutor.
+                    </Alert>
+                    <Stack sx={{ alignItems: 'center', mt: 2 }}>
+                        <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
+    }
+
     if (!sessao) {
         return (
             <div className="sala">
@@ -453,52 +518,62 @@ export default function AutoavaliacaoPage() {
                     </Alert>
                 )}
 
-                {fazAuto && (
-                    <Box sx={{ mt: 2 }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
-                            Sua autoavaliação
-                        </Typography>
-                        {alunoCard ? (
-                            <AvaliacaoCard
-                                usuario={alunoCard}
-                                onNotaChange={handleNotaAutoChange}
-                                onJustificativaChange={setJustificativaAuto}
-                                readOnly={!sessaoEmAndamento || !autoEditavel}
-                            />
-                        ) : (
-                            <Alert severity="warning">
-                                Carregando dados do usuário...
-                            </Alert>
-                        )}
-                    </Box>
-                )}
 
-                {fazPares && (
-                    <Box sx={{ mt: 2 }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
-                            Avaliação de pares
-                        </Typography>
-                        <Stack spacing={1} sx={{ width: '100%', maxHeight: 600, overflowY: 'auto', pb: 1 }}>
-                            {avaliacoesColegas.length > 0 ? avaliacoesColegas.map((item) => (
+
+                {fazAuto ? (
+                        <Box sx={{ mt: 2 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
+                                Sua autoavaliação
+                            </Typography>
+                            {alunoCard ? (
                                 <AvaliacaoCard
-                                    key={item.aluno.id}
-                                    usuario={{
-                                        ...item.aluno,
-                                        nota: item.nota,
-                                        justificativa: item.justificativa,
-                                    }}
-                                    onNotaChange={(_event, value) => {
-                                        if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
-                                    }}
-                                    onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
-                                    readOnly={!sessaoEmAndamento || !paresEditavel}
+                                    usuario={alunoCard}
+                                    onNotaChange={handleNotaAutoChange}
+                                    onJustificativaChange={setJustificativaAuto}
+                                    readOnly={!sessaoEmAndamento || !autoEditavel}
                                 />
-                            )) : (
-                                <Alert severity="info">Não há colegas pendentes ou elegíveis para avaliar nesta sessão.</Alert>
+                            ) : (
+                                <Alert severity="warning">
+                                    Carregando dados do usuário...
+                                </Alert>
                             )}
-                        </Stack>
-                    </Box>
-                )}
+                        </Box>
+                    ) :
+                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary'}}>
+                        Autoavaliação indisponível para esta sessão.
+                    </Alert>
+                }
+
+                {fazPares ? (
+                        <Box sx={{ mt: 2 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
+                                Avaliação de pares
+                            </Typography>
+                            <Stack spacing={1} sx={{ width: '100%', maxHeight: 600, overflowY: 'auto', pb: 1 }}>
+                                {avaliacoesColegas.length > 0 ? avaliacoesColegas.map((item) => (
+                                    <AvaliacaoCard
+                                        key={item.aluno.id}
+                                        usuario={{
+                                            ...item.aluno,
+                                            nota: item.nota,
+                                            justificativa: item.justificativa,
+                                        }}
+                                        onNotaChange={(_event, value) => {
+                                            if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
+                                        }}
+                                        onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
+                                        readOnly={!sessaoEmAndamento || !paresEditavel}
+                                    />
+                                )) : (
+                                    <Alert severity="info">Não há colegas pendentes ou elegíveis para avaliar nesta sessão.</Alert>
+                                )}
+                            </Stack>
+                        </Box>
+                    ) :
+                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary'}}>
+                        Avaliação por pares indisponível para esta sessão.
+                    </Alert>
+                }
 
                 <Box sx={{ width: '100%', mt: 2, mb: 3 }}>
                     <Button

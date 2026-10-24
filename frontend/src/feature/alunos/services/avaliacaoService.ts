@@ -41,7 +41,7 @@ export interface MinhasAvaliacoesResponseDTO {
     colegasPendentes: string[];
 }
 
-function extrairMensagemErro(error: unknown): string {
+export function extrairMensagemErro(error: unknown): string {
     if (axios.isAxiosError(error)) {
         if (!error.response) {
             return 'Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.';
