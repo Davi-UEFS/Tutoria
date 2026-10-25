@@ -7,13 +7,36 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: postman-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      postman: ${{ steps.filter.outputs.postman }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Filtrar mudanças relevantes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            postman:
+              - 'backend/**'
+              - 'postman-tests/**'
+              - '.github/workflows/**'
+              - '!**/*.md'
+              - '!frontend/**'
+
   postman:
+    needs: changes
+    if: needs.changes.outputs.postman == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
