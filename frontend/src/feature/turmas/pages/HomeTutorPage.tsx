@@ -68,6 +68,7 @@ export const HomeTutorPage: React.FC = () => {
   };
 
   const turmasAtivasCount = turmas.filter((t) => t.status === 'Ativa').length;
+  
 
   // Estado de Carregamento
   if (loading) {

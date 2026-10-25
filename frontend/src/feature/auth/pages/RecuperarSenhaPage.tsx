@@ -79,7 +79,7 @@ export default function RecuperarSenhaPage() {
         >
           <AppScreenHeader
             title=""
-            onBack={() => navigate('/login')}
+            onBack={() => navigate(-1)}
             sx={{
               py: 0,
               ml: 0,

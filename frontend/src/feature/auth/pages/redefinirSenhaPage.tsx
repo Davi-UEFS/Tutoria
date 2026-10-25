@@ -132,7 +132,7 @@ export default function RedefinirSenhaPage() {
         >
           <AppScreenHeader
             title=""
-            onBack={() => navigate("/recuperar-senha")}
+            onBack={() => navigate(-1)}
             sx={{
               py: 0,
               ml: 0,

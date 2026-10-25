@@ -17,6 +17,7 @@ import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useNavigate } from 'react-router-dom';
 import { alunoService } from '../../alunos/services/alunoService';
+import { turmaService } from '../../turmas/services/turmaService';
 
 export const PerfilPage: React.FC = () => {
     const navigate = useNavigate();
@@ -71,11 +72,18 @@ export const PerfilPage: React.FC = () => {
                     ativo: perfil.ativo,
                 };
 
-                localStorage.setItem('@user', JSON.stringify(updatedUser));
-
                 const isTutor =
                     updatedUser.tipo === 'TUTOR' ||
                     updatedUser.tipo === 'PROFESSOR';
+                let turmasAtivas = updatedUser.turmasAtivasCount;
+
+                if (isTutor) {
+                    const respostaTurmas = await turmaService.listarMinhasTurmas(false, 0, 100);
+                    turmasAtivas = respostaTurmas.content.filter((turma) => turma.ativa).length;
+                    updatedUser.turmasAtivasCount = turmasAtivas;
+                }
+
+                localStorage.setItem('@user', JSON.stringify(updatedUser));
 
                 setUsuario({
                     nome: perfil.nome,
@@ -83,7 +91,7 @@ export const PerfilPage: React.FC = () => {
                     cargo: isTutor ? 'Tutor / Professor' : 'Estudante',
                     isTutor,
                     fotoUrl: perfil.fotoPerfilUrl,
-                    turmasAtivas: updatedUser.turmasAtivasCount,
+                    turmasAtivas,
                     alunosSobTutoria: updatedUser.alunosCount,
                 });
             } catch (error) {
