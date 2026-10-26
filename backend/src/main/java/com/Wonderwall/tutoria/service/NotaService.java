@@ -11,6 +11,7 @@ import com.Wonderwall.tutoria.mapper.NotaMapper;
 import com.Wonderwall.tutoria.repository.*;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -29,15 +30,12 @@ public class NotaService {
     private final InscricaoRepository inscricaoRepository;
     private final NotaMapper notaMapper;
 
-    // Os métodos no momento não funcionam com paginação
+    @Transactional(readOnly = true)
+    public ItemNotaResponseDTO buscarNotaDaSessaoAluno(UUID sessaoId, UUID alunoId, UUID usuarioAutenticadoId){
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
 
-    public ItemNotaResponseDTO buscarNotaDaSessaoAluno(UUID sessaoId, UUID alunoId, UUID tutorId){
-
-        Sessao sessao = sessaoRepository.findById(sessaoId).
-                orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
-
-        validarSeETutorDaTurma(sessao.getProblema().getTurma(), tutorId);
-        validarSeAlunoPertenceATurma(sessao.getProblema().getTurma(), alunoId);
+        validarAcessoVisualizacaoNotas(sessao.getProblema().getTurma(), alunoId, usuarioAutenticadoId);
 
         if(sessao.getStatus() != StatusSessao.CONCLUIDA){
             throw new RegraDeNegocioException("Esta sessão não foi concluída e, portanto, não foi avaliada");
@@ -47,56 +45,46 @@ public class NotaService {
             throw new RegraDeNegocioException("O professor ainda não fez a chamada desta sessão.");
         }
 
-        ParticipacaoSessao participacao = participacaoSessaoRepository.
-                findBySessao_IdAndAluno_Id(sessaoId, alunoId).
-                orElseThrow(() -> new ResourceNotFoundException("Participação não encontrada"));
+        ParticipacaoSessao participacao = participacaoSessaoRepository
+                .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Participação não encontrada"));
 
         return notaMapper.toResponse(participacao);
-
     }
 
-    public NotasResponseDTO buscarNotasDoProblemaPorAluno(UUID problemaId, UUID alunoId, UUID tutorId){
+    @Transactional(readOnly = true)
+    public NotasResponseDTO buscarNotasDoProblemaPorAluno(UUID problemaId, UUID alunoId, UUID usuarioAutenticadoId){
+        Problema problema = problemaRepository.findById(problemaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado"));
 
-        Problema problema = problemaRepository.findById(problemaId).
-                orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado"));
+        validarAcessoVisualizacaoNotas(problema.getTurma(), alunoId, usuarioAutenticadoId);
 
-        validarSeETutorDaTurma(problema.getTurma(), tutorId);
-        validarSeAlunoPertenceATurma(problema.getTurma(), alunoId);
-
-        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository.
-                findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
                         problemaId, alunoId, StatusSessao.CONCLUIDA
                 );
 
         return montarResposta(participacoes);
     }
 
-    public NotasResponseDTO buscarNotasDaTurmaPorAluno(UUID turmaId, UUID alunoId, UUID tutorId){
+    @Transactional(readOnly = true)
+    public NotasResponseDTO buscarNotasDaTurmaPorAluno(UUID turmaId, UUID alunoId, UUID usuarioAutenticadoId){
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada"));
 
-        Turma turma = turmaRepository.findById(turmaId).
-                orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada"));
+        validarAcessoVisualizacaoNotas(turma, alunoId, usuarioAutenticadoId);
 
-        validarSeETutorDaTurma(turma, tutorId);
-        validarSeAlunoPertenceATurma(turma, alunoId);
-
-        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository.
-                findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository
+                .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
                         turmaId, alunoId, StatusSessao.CONCLUIDA
                 );
 
         return montarResposta(participacoes);
     }
 
-    /**
-     * Calcula a média das notas finais das participações dadas.
-     * Se a participação possuir falta justificada, a nota não entra no cálculo.
-     *
-     * @param participacoes A lista de participações.
-     * @return O resumo das notas.
-     */
     private ResumoNotasResponseDTO calcularMediaDasSessoes(List<ParticipacaoSessao> participacoes){
-
         int sessoesComNotaFinal = 0;
+        int sessoesComNotaTutor = 0;
         int sessoesComAuto = 0;
         int sessoesComPares = 0;
 
@@ -106,13 +94,17 @@ public class NotaService {
         BigDecimal somaNotasPares = BigDecimal.ZERO;
 
         for(ParticipacaoSessao part : participacoes){
+            if(part.isFaltaJustificada() || !part.isPresente()) continue;
 
-            if(part.isFaltaJustificada()) continue;
-
+            // BUG CORRIGIDO: Separação das verificações de null para evitar NullPointerException
             if(part.getNotaTutorSessao() != null) {
+                sessoesComNotaTutor++;
+                somaNotasTutor = somaNotasTutor.add(part.getNotaTutorSessao());
+            }
+
+            if(part.getNotaSessaoFinal() != null) {
                 sessoesComNotaFinal++;
                 somaNotasFinais = somaNotasFinais.add(part.getNotaSessaoFinal());
-                somaNotasTutor = somaNotasTutor.add(part.getNotaTutorSessao());
             }
 
             if(part.getNotaAutoavaliacao() != null) {
@@ -130,7 +122,7 @@ public class NotaService {
                 participacoes.size(),
                 sessoesComNotaFinal,
                 calcularMedia(somaNotasFinais, sessoesComNotaFinal),
-                calcularMedia(somaNotasTutor, sessoesComNotaFinal),
+                calcularMedia(somaNotasTutor, sessoesComNotaTutor),
                 calcularMedia(somaNotasAuto, sessoesComAuto),
                 calcularMedia(somaNotasPares, sessoesComPares)
         );
@@ -139,8 +131,7 @@ public class NotaService {
     private NotasResponseDTO montarResposta(List<ParticipacaoSessao> participacoes) {
         List<ItemNotaResponseDTO> historico = participacoes.stream()
                 .sorted(Comparator.comparing(
-                        (ParticipacaoSessao p) ->
-                                p.getSessao().getDataPlanejada()
+                        (ParticipacaoSessao p) -> p.getSessao().getDataPlanejada()
                 ).reversed())
                 .map(notaMapper::toResponse)
                 .toList();
@@ -151,44 +142,22 @@ public class NotaService {
     }
 
     private BigDecimal calcularMedia(BigDecimal soma, int quantidade) {
-        if (quantidade == 0) {
-            return null;
-        }
-
-        return soma.divide(
-                BigDecimal.valueOf(quantidade),
-                2,
-                RoundingMode.HALF_UP
-        );
+        if (quantidade == 0) return null;
+        return soma.divide(BigDecimal.valueOf(quantidade), 2, RoundingMode.HALF_UP);
     }
 
-    /** Verifica se o aluno pertence a uma turma ativa.
-     * <p></p>
-    *  Um aluno expulso não é considerado pertencente.
-    *  @param turma A turma a ser verificada.
-    *  @param alunoId O ID do aluno a ser verificado.
-    *
-    *  @throws RegraDeNegocioException, se o aluno não pertence a uma turma ativa.
-    *
-    */
-    private void validarSeAlunoPertenceATurma(Turma turma, UUID alunoId) {
-        boolean inscricaoAtiva = inscricaoRepository
-                .existsByAluno_IdAndTurma_IdAndAtivaTrue(
-                        alunoId,
-                        turma.getId()
-                );
+    // NOVA VALIDAÇÃO UNIFICADA: Permite que o Aluno veja suas próprias notas ou o Tutor da turma as veja
+    private void validarAcessoVisualizacaoNotas(Turma turma, UUID alunoAlvoId, UUID usuarioAutenticadoId) {
+        boolean isProprioAluno = alunoAlvoId.equals(usuarioAutenticadoId);
+        boolean isTutorDaTurma = turma.getProfessor().getId().equals(usuarioAutenticadoId);
 
-        if (!inscricaoAtiva) {
-            throw new RegraDeNegocioException(
-                    "O aluno não possui inscrição ativa nesta turma."
-            );
-        }
-    }
-
-    private void validarSeETutorDaTurma(Turma turma, UUID tutorId){
-
-        if(!turma.getProfessor().getId().equals(tutorId)){
-            throw new AutorizacaoInvalidaException("O usuário não é tutor desta turma");
+        if (isProprioAluno) {
+            boolean inscricaoAtiva = inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoAlvoId, turma.getId());
+            if (!inscricaoAtiva) {
+                throw new RegraDeNegocioException("O aluno não possui inscrição ativa nesta turma.");
+            }
+        } else if (!isTutorDaTurma) {
+            throw new AutorizacaoInvalidaException("O usuário não tem permissão para visualizar estas notas.");
         }
     }
 }
