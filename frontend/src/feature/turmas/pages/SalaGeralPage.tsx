@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Stack, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CodigoConvite from '../components/CodigoConvite';
@@ -7,18 +7,10 @@ import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
 import { IconGraduationCap, IconSettings } from '../components/icons';
 import { useSalaGeral } from '../hooks/useSalaGeral';
 import { turmaService } from '../services/turmaService';
+import { TurmaNavegacao } from '../components/TurmaNavegacao';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import './SalaGeralPage.css';
-
-// TODO: ajustar os caminhos das outras abas quando as telas existirem.
-const ABAS = [
-  { rotulo: 'Geral', caminho: '' },
-  { rotulo: 'Problemas', caminho: '/problemas' },
-  { rotulo: 'Sessões', caminho: '/sessoes' },
-  { rotulo: 'Sessão Atual', caminho: '/sessao-atual' },
-  { rotulo: 'Turma', caminho: '/turma' },
-];
 
 export default function SalaGeralPage() {
   const { turmaId } = useParams<{ turmaId: string }>();
@@ -34,6 +26,8 @@ export default function SalaGeralPage() {
   return (
     <div className="sala">
       <div className="sala__conteudo">
+        <TurmaNavegacao turmaId={turmaId} nomeTurma={data?.turma.nome} />
+
         {loading && (
           <p className="sala__estado" role="status">
             Carregando sala…
@@ -47,22 +41,6 @@ export default function SalaGeralPage() {
 
         {data && !loading && (
           <>
-            <div className="titulo-linha">
-              <h1 className="titulo-linha__nome">{data.turma.nome}</h1>
-              <nav className="abas" aria-label="Seções da turma">
-                {ABAS.map((aba) => (
-                  <NavLink
-                    key={aba.rotulo}
-                    to={`${base}${aba.caminho}`}
-                    end
-                    className={({ isActive }) => (isActive ? 'aba aba--ativa' : 'aba')}
-                  >
-                    {aba.rotulo}
-                  </NavLink>
-                ))}
-              </nav>
-            </div>
-
             <section className="banner" aria-label="Resumo da turma">
               <div className="banner__turma">
                 <span className="banner__semestre">Semestre · {data.turma.semestre}</span>

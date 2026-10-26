@@ -31,6 +31,9 @@ class AuthServiceTest {
     @Mock
     private TokenService tokenService;
 
+    @Mock
+    private FotoService fotoService;
+
     @Test
     @DisplayName("Deve autenticar usuário e retornar token com sucesso")
     void deveAutenticarComSucesso() {

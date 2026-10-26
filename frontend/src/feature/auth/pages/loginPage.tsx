@@ -89,10 +89,23 @@ export default function LoginPage() {
             const targetPath = getHomePathForUser(data);
             navigate(targetPath, { replace: true });
         } catch (err: any) {
-            const message =
-                err.response?.data?.erro ||
-                err.response?.data?.message ||
-                "E-mail ou senha incorretos.";
+            let message = "Ocorreu um erro ao tentar entrar. Tente novamente.";
+
+            if (!err.response) {
+                // Backend desligado, falha de conexão ou timeout                
+                message = "Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.";                                   
+            } else if (err.response.status === 401) {
+                // Credenciais realmente inválidas
+                message = err.response.data?.erro || err.response.data?.message ||
+                    "E-mail ou senha incorretos.";
+            } else if (err.response.status >= 500) {
+                // Erro interno no servidor / gateway
+                message = "Serviço temporariamente indisponível. Tente novamente mais tarde.";
+            } else {
+                message = err.response.data?.erro || err.response.data?.message ||
+                    message;
+            }
+
             setErrorMessage(message);
         } finally {
             setLoading(false);

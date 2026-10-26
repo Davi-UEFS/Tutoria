@@ -1,288 +1,313 @@
 import { useState } from "react";
-import { Box, Button } from "@mui/material";
+import type { FormEvent } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Typography,
+} from "@mui/material";
+import { useNavigate } from "react-router-dom";
 import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 import CustomInput from "../../../shared/components/CustomInput";
-import { useNavigate } from "react-router-dom";
+import VerticalLogo from "../../../shared/components/VerticalLogo";
 import { authService } from "../services/authService";
 
-
 export default function RedefinirSenhaPage() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
 
-    const [successMessage, setSuccessMessage] = useState("");
-    const [codigo, setCodigo] = useState("");
-    const [novaSenha, setNovaSenha] = useState("");
-    const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
 
-    const handleSubmit = async () => {
-        setErrorMessage("");
-        setSuccessMessage("");
+  const handleSubmit = async (e?: FormEvent) => {
+    if (e) e.preventDefault();
+    setErrorMessage("");
+    setSuccessMessage("");
 
-        if (!codigo.trim()) {
-            setErrorMessage("Digite o código de redefinição.");
-            return;
-        }
+    if (!codigo.trim()) {
+      setErrorMessage("Digite o código de redefinição.");
+      return;
+    }
 
-        if (!/^\d{6}$/.test(codigo)) {
-            setErrorMessage("O código deve conter 6 números.");
-            return;
-        }
+    if (!/^\d{6}$/.test(codigo)) {
+      setErrorMessage("O código deve conter 6 números.");
+      return;
+    }
 
-        if (!novaSenha.trim()) {
-            setErrorMessage("Digite uma nova senha.");
-            return;
-        }
+    if (!novaSenha.trim()) {
+      setErrorMessage("Digite uma nova senha.");
+      return;
+    }
 
-        if (novaSenha.length < 6) {
-            setErrorMessage("A senha deve ter no mínimo 6 caracteres.");
-            return;
-        }
+    if (novaSenha.length < 6) {
+      setErrorMessage("A senha deve ter no mínimo 6 caracteres.");
+      return;
+    }
 
-        const email = sessionStorage.getItem("recuperacaoEmail");
+    const email = sessionStorage.getItem("recuperacaoEmail");
 
-        if (!email) {
-            setErrorMessage("Não foi possível identificar o e-mail.");
-            return;
-        }
+    if (!email) {
+      setErrorMessage("Não foi possível identificar o e-mail.");
+      return;
+    }
 
-        try {
-            await authService.redefinirSenha({
-                email: email,
-                codigo: Number(codigo),
-                novaSenha: novaSenha,
-            });
+    try {
+      setLoading(true);
+      await authService.redefinirSenha({
+        email: email,
+        codigo: Number(codigo),
+        novaSenha: novaSenha,
+      });
 
-            sessionStorage.removeItem("recuperacaoEmail");
+      sessionStorage.removeItem("recuperacaoEmail");
 
-            navigate("/login");
-        } catch (error: any) {
-            setErrorMessage(
-                error.response?.data?.message ||
-                error.response?.data?.erro ||
-                "Código inválido ou expirado."
-            );
-        }
-    };
+      navigate("/login");
+    } catch (error: any) {
+      setErrorMessage(
+        error.response?.data?.message ||
+          error.response?.data?.erro ||
+          "Código inválido ou expirado."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    const handleResendCode = async () => {
-        setErrorMessage("");
-        setSuccessMessage("");
+  const handleResendCode = async () => {
+    setErrorMessage("");
+    setSuccessMessage("");
 
-        const email = sessionStorage.getItem("recuperacaoEmail");
+    const email = sessionStorage.getItem("recuperacaoEmail");
 
-        if (!email) {
-            setErrorMessage("Não foi possível identificar o e-mail.");
-            return;
-        }
+    if (!email) {
+      setErrorMessage("Não foi possível identificar o e-mail.");
+      return;
+    }
 
-        try {
-            await authService.solicitarRecuperacao({
-                email: email,
-            });
+    try {
+      setReenviando(true);
+      await authService.solicitarRecuperacao({
+        email: email,
+      });
 
-            setSuccessMessage("Novo código enviado!");
-        } catch (error) {
-            setErrorMessage("Não foi possível reenviar o código.");
-        }
-    };
+      setSuccessMessage("Novo código enviado!");
+    } catch {
+      setErrorMessage("Não foi possível reenviar o código.");
+    } finally {
+      setReenviando(false);
+    }
+  };
 
-    return (
-        <main
-            style={{
-                minHeight: "100vh",
-                backgroundColor: "#FFFFFF",
-                fontFamily: 'Poppins, sans-serif',
-                display: 'flex',
-                flexDirection: "column",
-                width: "100%",
-                margin: 0,
-                padding: 0,
-            }}
+  return (
+    <main
+      style={{
+        display: "grid",
+        minHeight: "100vh",
+        placeItems: "center",
+        padding: "20px",
+        backgroundColor: "#FFFFFF",
+        fontFamily: "Poppins, sans-serif",
+      }}
+    >
+      <section
+        style={{
+          width: "100%",
+          maxWidth: "360px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "20px",
+        }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            width: "100%",
+            justifyContent: "flex-start",
+          }}
         >
-            <Box
-                sx={{
-                    width: "100%",
-                    maxWidth: "340px",
-                    margin: "0 auto",
-                    alignSelf: "center",
-                    display: "flex",
-                    flexDirection: "column",
-                }}
+          <AppScreenHeader
+            title=""
+            onBack={() => navigate(-1)}
+            sx={{
+              py: 0,
+              ml: 0,
+            }}
+          />
+        </Box>
+
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "center",
+            textAlign: "center",
+            width: "100%",
+          }}
+        >
+          <VerticalLogo className="logo" height={53} width={247} />
+          <Typography
+            variant="h6"
+            component="h1"
+            sx={{
+              fontWeight: 700,
+              fontFamily: "'Poppins', sans-serif",
+              fontSize: "20px",
+              mt: 2,
+              color: "text.primary",
+            }}
+          >
+            Redefinir senha
+          </Typography>
+          <Typography
+            sx={{
+              fontSize: "13px",
+              color: "text.secondary",
+              fontFamily: "'Poppins', sans-serif",
+              mt: 0.5,
+              maxWidth: "300px",
+            }}
+          >
+            Digite o código de 6 dígitos enviado para seu e-mail e informe a nova senha.
+          </Typography>
+        </Box>
+
+        <Box
+          component="form"
+          noValidate
+          onSubmit={handleSubmit}
+          sx={{
+            width: "100%",
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+          }}
+        >
+          <CustomInput
+            variantType="text"
+            question="Código de verificação:"
+            placeholder="512207"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            maxWidth="100%"
+          />
+
+          <Button
+            variant="outlined"
+            color="primary"
+            onClick={handleResendCode}
+            disabled={reenviando}
+            sx={{
+              width: "100%",
+              height: "40px",
+              borderRadius: "8px",
+              fontFamily: "'Poppins', sans-serif",
+              fontSize: "13px",
+              fontWeight: 600,
+              textTransform: "none",
+            }}
+          >
+            {reenviando ? (
+              <CircularProgress size={20} color="inherit" />
+            ) : (
+              "Reenviar código"
+            )}
+          </Button>
+
+          {successMessage && (
+            <Alert
+              severity="success"
+              sx={{
+                borderRadius: "8px",
+                fontSize: "13px",
+                fontFamily: "'Poppins', sans-serif",
+                py: 0.5,
+              }}
             >
-                    <AppScreenHeader
-                        title="Redefinir senha"
-                        onBack={() => navigate('/perfil')}
-                        sx={{
-                            py: 2.5,
-                            marginLeft: 0,
-                            '& .MuiTypography-root': {
-                                fontSize: 20,
-                            },
-                        }}
-                    />
+              {successMessage}
+            </Alert>
+          )}
 
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
-                        <CustomInput
-                            variantType="text"
-                            question="CÓDIGO DE REDEFINIÇÃO"
-                            placeholder="512207"
-                            value={codigo}
-                            onChange={(e) => setCodigo(e.target.value)}
-                            questionSx={{
-                                fontFamily: 'Poppins, sans-serif',
-                                fontWeight: 600,
-                                fontSize: '12px',
-                                lineHeight: '14.8px',
-                                letterSpacing: '0.49px',
-                                color: '#475569',
-                            }}
-                            sx={{
-                                width: '100%',
-                                '& .MuiOutlinedInput-root': {
-                                    height: '52px',
-                                    backgroundColor: '#F8FAFC',
-                                    borderRadius: '12px',
+          <CustomInput
+            variantType="password"
+            question="Nova senha:"
+            placeholder="Digite sua nova senha"
+            value={novaSenha}
+            onChange={(e) => setNovaSenha(e.target.value)}
+            maxWidth="100%"
+            isHideable
+          />
 
-                                    '& fieldset': {
-                                        borderColor: '#E2E8F0',
-                                        borderWidth: '1.5px',
-                                    },
+          {errorMessage && (
+            <Alert
+              severity="error"
+              sx={{
+                borderRadius: "8px",
+                fontSize: "13px",
+                fontFamily: "'Poppins', sans-serif",
+                py: 0.5,
+              }}
+            >
+              {errorMessage}
+            </Alert>
+          )}
 
-                                    '&:hover fieldset': {
-                                        borderColor: '#CBD5E1',
-                                    },
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            disabled={loading}
+            disableElevation
+            sx={{
+              width: "100%",
+              height: "44px",
+              borderRadius: "8px",
+              fontFamily: "'Poppins', sans-serif",
+              fontSize: "14px",
+              fontWeight: 600,
+              textTransform: "none",
+              mt: 1,
+            }}
+          >
+            {loading ? (
+              <CircularProgress size={24} color="inherit" />
+            ) : (
+              "Redefinir"
+            )}
+          </Button>
 
-                                    '&.Mui-focused fieldset': {
-                                        borderColor: '#0066B3',
-                                    },
-                                },
-
-                                '& .MuiOutlinedInput-input': {
-                                    fontFamily: 'Poppins, sans-serif',
-                                    fontSize: '14px',
-                                    fontWeight: 600,
-                                    color: '#334155',
-                                },
-                            }}
-                        />
-
-                        <Button
-                            variant="contained"
-                            fullWidth
-                            onClick={handleResendCode}
-                            sx={{
-                                width: '100%',
-                                height: '48px',
-                                borderRadius: '10px',
-                                backgroundColor: '#0066B3',
-                                fontFamily: 'Poppins, sans-serif',
-                                fontSize: '14px',
-                                fontWeight: 700,
-                                textTransform: 'none',
-                                boxShadow: 'none',
-                                '&:hover': {
-                                    backgroundColor: '#005290',
-                                    boxShadow: 'none',
-                                },
-                            }}
-                        >
-                            Reenviar código
-                        </Button>
-
-                        {successMessage && (
-                            <Box
-                                sx={{
-                                    color: '#16A34A',
-                                    fontFamily: 'Poppins, sans-serif',
-                                    fontSize: '12px',
-                                }}
-                            >
-                                {successMessage}
-                            </Box>
-                        )}
-
-                        <CustomInput
-                            variantType="password"
-                            question="NOVA SENHA"
-                            placeholder="Digite sua nova senha"
-                            value={novaSenha}
-                            onChange={(e) => setNovaSenha(e.target.value)}
-                            questionSx={{
-                                marginTop: 10,
-                                fontFamily: 'Poppins, sans-serif',
-                                fontWeight: 600,
-                                fontSize: '12px',
-                                lineHeight: '14.8px',
-                                letterSpacing: '0.49px',
-                                color: '#475569',
-                            }}
-                            sx={{
-                                width: '100%',
-                                marginTop: 1,
-                                '& .MuiOutlinedInput-root': {
-                                    height: '52px',
-                                    backgroundColor: '#F8FAFC',
-                                    borderRadius: '12px',
-
-                                    '& fieldset': {
-                                        borderColor: '#E2E8F0',
-                                        borderWidth: '1.5px',
-                                    },
-
-                                    '&:hover fieldset': {
-                                        borderColor: '#CBD5E1',
-                                    },
-
-                                    '&.Mui-focused fieldset': {
-                                        borderColor: '#0066B3',
-                                    },
-                                },
-
-                                '& .MuiOutlinedInput-input': {
-                                    fontFamily: 'Poppins, sans-serif',
-                                    fontSize: '14px',
-                                    fontWeight: 600,
-                                    color: '#334155',
-                                },
-                            }}
-                        />
-
-                        {errorMessage && (
-                            <Box
-                                sx={{
-                                    color: '#DC2626',
-                                    fontFamily: 'Poppins, sans-serif',
-                                    fontSize: '12px',
-                                }}
-                            >
-                                {errorMessage}
-                            </Box>
-                        )}
-
-                        <Button
-                            variant="contained"
-                            fullWidth
-                            onClick={handleSubmit}
-                            sx={{
-                                width: '100%',
-                                height: '48px',
-                                borderRadius: '10px',
-                                backgroundColor: '#0066B3',
-                                fontFamily: 'Poppins, sans-serif',
-                                fontSize: '14px',
-                                fontWeight: 700,
-                                textTransform: 'none',
-                                boxShadow: 'none',
-                                '&:hover': {
-                                    backgroundColor: '#005290',
-                                    boxShadow: 'none',
-                                },
-                            }}
-                        >
-                            Redefinir
-                        </Button>
-                    </Box>
-            </Box>
-        </main>
-    );
+          <Box sx={{ display: "flex", justifyContent: "center", mt: 0.5 }}>
+            <Button
+              variant="text"
+              onClick={() => navigate("/login")}
+              sx={{
+                color: "text.secondary",
+                fontFamily: "'Poppins', sans-serif",
+                fontSize: "13px",
+                textTransform: "none",
+                fontWeight: 500,
+                "&:hover": {
+                  color: "primary.main",
+                  backgroundColor: "transparent",
+                },
+              }}
+            >
+              Lembrou a senha?{" "}
+              <Box
+                component="span"
+                sx={{ color: "primary.main", fontWeight: 600, ml: 0.5 }}
+              >
+                Voltar ao login
+              </Box>
+            </Button>
+          </Box>
+        </Box>
+      </section>
+    </main>
+  );
 }

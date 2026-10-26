@@ -12,6 +12,7 @@ type AppPhotoUploadProps = {
   maxSizeMB?: number;
   acceptedTypes?: string[];
   helperText?: string;
+  compact?: boolean;
 };
 
 /**
@@ -36,6 +37,7 @@ export default function AppPhotoUpload({
   maxSizeMB = 1,
   acceptedTypes = DEFAULT_ACCEPTED_TYPES,
   helperText = 'Uma fotografia clara ajuda o grupo a reconhecer você com naturalidade na sala.',
+  compact = false,
 }: AppPhotoUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
@@ -87,7 +89,7 @@ export default function AppPhotoUpload({
           justifyContent: 'center',
           flexDirection: 'column',
           gap: 0.5,
-          py: 3,
+          py: compact ? 1.5 : 3,
           px: 2,
           borderRadius: 2,
           border: '2px dashed',
@@ -149,7 +151,7 @@ export default function AppPhotoUpload({
               </Typography>
             </Stack>
 
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, fontSize: compact ? 11 : undefined }}>
               {required ? 'Obrigatória' : 'Opcional'} para o carômetro
               {' • '}
               {acceptedTypes.map((t) => t.split('/')[1].toUpperCase()).join(' ou ')} até{' '}
@@ -162,7 +164,7 @@ export default function AppPhotoUpload({
               sx={{ color: 'primary.main', mt: 0.5, alignItems: 'center' }}
             >
               <FileUploadOutlinedIcon fontSize="small" />
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: compact ? 12 : undefined }}>
                 Escolher foto
               </Typography>
             </Stack>
@@ -172,7 +174,13 @@ export default function AppPhotoUpload({
 
       <Typography
         variant="body2"
-        sx={{ color: error ? 'error.main' : '#9E9E9E', opacity: 1, mt: 1, fontFamily: '"Poppins", sans-serif', fontSize: 15 }}
+        sx={{
+          color: error ? 'error.main' : '#9E9E9E',
+          opacity: 1,
+          mt: compact ? 0.5 : 1,
+          fontFamily: '"Poppins", sans-serif',
+          fontSize: compact ? 11 : 15,
+        }}
 
       >
         {error || helperText}
