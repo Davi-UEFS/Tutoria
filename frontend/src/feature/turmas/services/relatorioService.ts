@@ -2,21 +2,45 @@ import axios from 'axios';
 import { api } from '../../../shared/services/api';
 
 export interface OpcoesRelatorio {
-    notasFrequencias: boolean;
-    mediasPonderadas: boolean;
-    faltas: boolean;
-    cargos: boolean;
+    incluirPresenca: boolean;
+    incluirDetalhes: boolean;
+    incluirCargos: boolean;
 }
 
-export interface ConfiguracaoRelatorio extends OpcoesRelatorio {
-    formato: 'xlsx' | 'pdf';
-    escopo: 'sessao' | 'problema';
+export type FormatoRelatorio = 'xlsx' | 'pdf';
+
+export type EscopoRelatorio = 'turma' | 'problema';
+
+export interface ParametrosGeracaoRelatorio extends OpcoesRelatorio{
+    formato: FormatoRelatorio;
+    escopo: EscopoRelatorio;
+    problemaId?: string;
 }
 
 const TIPOS_ARQUIVO = {
     pdf: 'application/pdf',
     xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 } as const;
+
+function montarEndpointRelatorio(
+    turmaId: string,
+    { formato, escopo, problemaId }: ParametrosGeracaoRelatorio,
+): string {
+    const turma = encodeURIComponent(turmaId);
+    const tipoArquivo = formato === 'xlsx' ? 'excel' : 'pdf';
+
+    if (escopo === 'turma') {
+        return `/api/relatorios/turmas/${turma}/${tipoArquivo}`;
+    }
+
+    if (!problemaId) {
+        throw new Error('Selecione um problema para gerar o relatório.');
+    }
+
+    const problema = encodeURIComponent(problemaId);
+
+    return `/api/relatorios/turmas/${turma}/problemas/${problema}/${tipoArquivo}`;
+}
 
 async function extrairMensagemErro(error: unknown): Promise<string> {
     if (axios.isAxiosError(error)) {
@@ -48,7 +72,7 @@ async function extrairMensagemErro(error: unknown): Promise<string> {
         }
 
         if (error.response?.status === 404) {
-            return 'O serviço de relatório ou a turma não foi encontrado.';
+            return 'O serviço de relatório, a turma ou o problema não foi encontrado.';
         }
 
         if (!error.response) {
@@ -66,15 +90,19 @@ async function extrairMensagemErro(error: unknown): Promise<string> {
 export const relatorioService = {
     async gerar(
         turmaId: string,
-        configuracao: ConfiguracaoRelatorio,
+        parametros: ParametrosGeracaoRelatorio,
     ): Promise<Blob | null> {
         try {
-            const tipoEsperado = TIPOS_ARQUIVO[configuracao.formato];
+            const tipoEsperado = TIPOS_ARQUIVO[parametros.formato];
 
             const response = await api.get<Blob>(
-                `/api/turmas/${encodeURIComponent(turmaId)}/relatorio`,
+                montarEndpointRelatorio(turmaId, parametros),
                 {
-                    params: configuracao,
+                    params: {
+                        incluirPresenca: parametros.incluirPresenca,
+                        incluirDetalhes: parametros.incluirDetalhes,
+                        incluirCargos: parametros.incluirCargos,
+                    },
                     responseType: 'blob',
                     headers: {
                         Accept: tipoEsperado,
