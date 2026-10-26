@@ -492,7 +492,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -502,6 +502,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -529,7 +543,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -539,6 +553,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -573,7 +601,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -583,6 +611,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -623,7 +665,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -633,6 +675,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -673,7 +729,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -683,6 +739,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -723,7 +793,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -733,6 +803,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -773,7 +857,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -783,6 +867,20 @@
 								"turmas",
 								"{{$guid}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -817,7 +915,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/id-invalido/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/id-invalido/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -827,6 +925,20 @@
 								"turmas",
 								"id-invalido",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -871,7 +983,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -881,6 +993,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -908,7 +1034,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -918,6 +1044,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -952,7 +1092,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -962,6 +1102,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1002,7 +1156,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1012,6 +1166,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1052,7 +1220,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1062,6 +1230,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1102,7 +1284,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1112,6 +1294,20 @@
 								"turmas",
 								"{{turmaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1152,7 +1348,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1162,6 +1358,20 @@
 								"turmas",
 								"{{$guid}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1196,7 +1406,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/id-invalido/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/id-invalido/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1206,6 +1416,20 @@
 								"turmas",
 								"id-invalido",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1250,7 +1474,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1262,6 +1486,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1289,7 +1527,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1301,6 +1539,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1335,7 +1587,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1347,6 +1599,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1387,7 +1653,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1399,6 +1665,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1439,7 +1719,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1451,6 +1731,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1491,7 +1785,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1503,6 +1797,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1543,7 +1851,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/problemas/{{problemaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1555,6 +1863,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1595,7 +1917,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{$guid}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{$guid}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1607,6 +1929,20 @@
 								"problemas",
 								"{{$guid}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1647,7 +1983,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutroTutorId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutroTutorId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1659,6 +1995,20 @@
 								"problemas",
 								"{{problemaOutroTutorId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1699,7 +2049,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutraTurmaId}}/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutraTurmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1711,6 +2061,20 @@
 								"problemas",
 								"{{problemaOutraTurmaId}}",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1745,7 +2109,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/id-invalido/pdf",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/id-invalido/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1757,6 +2121,20 @@
 								"problemas",
 								"id-invalido",
 								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1801,7 +2179,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1813,6 +2191,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1840,7 +2232,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1852,6 +2244,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1886,7 +2292,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1898,6 +2304,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1938,7 +2358,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -1950,6 +2370,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -1990,7 +2424,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2002,6 +2436,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -2042,7 +2490,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2054,6 +2502,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -2094,7 +2556,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/problemas/{{problemaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2106,6 +2568,20 @@
 								"problemas",
 								"{{problemaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -2146,7 +2622,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{$guid}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{$guid}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2158,6 +2634,20 @@
 								"problemas",
 								"{{$guid}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -2198,7 +2688,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutroTutorId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutroTutorId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2210,6 +2700,20 @@
 								"problemas",
 								"{{problemaOutroTutorId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -2250,7 +2754,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutraTurmaId}}/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutraTurmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2262,6 +2766,20 @@
 								"problemas",
 								"{{problemaOutraTurmaId}}",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
 							]
 						}
 					},
@@ -2296,7 +2814,7 @@
 						"method": "GET",
 						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/id-invalido/excel",
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/id-invalido/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -2308,6 +2826,253 @@
 								"problemas",
 								"id-invalido",
 								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Relatório - Parâmetros das opções",
+			"description": "Testes de controller para o binding dos query params incluirPresenca, incluirDetalhes e incluirCargos.",
+			"item": [
+				{
+					"name": "PDF da turma - todas as opções habilitadas",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o tipo de arquivo esperado\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});",
+									"",
+									"pm.test(\"A requisição contém as options esperadas\", () => {",
+									"    const query = pm.request.url.query.reduce((acc, item) => {",
+									"        acc[item.key] = item.value;",
+									"        return acc;",
+									"    }, {});",
+									"",
+									"    pm.expect(query).to.include({\"incluirPresenca\": \"true\", \"incluirDetalhes\": \"true\", \"incluirCargos\": \"true\"});",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=true",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "true"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "PDF da turma - presença e detalhes desabilitados",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o tipo de arquivo esperado\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});",
+									"",
+									"pm.test(\"A requisição contém as options esperadas\", () => {",
+									"    const query = pm.request.url.query.reduce((acc, item) => {",
+									"        acc[item.key] = item.value;",
+									"        return acc;",
+									"    }, {});",
+									"",
+									"    pm.expect(query).to.include({\"incluirPresenca\": \"false\", \"incluirDetalhes\": \"false\", \"incluirCargos\": \"false\"});",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=false&incluirDetalhes=false&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "false"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "false"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Excel do problema - combinação mista de opções",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o tipo de arquivo esperado\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\");",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});",
+									"",
+									"pm.test(\"A requisição contém as options esperadas\", () => {",
+									"    const query = pm.request.url.query.reduce((acc, item) => {",
+									"        acc[item.key] = item.value;",
+									"        return acc;",
+									"    }, {});",
+									"",
+									"    pm.expect(query).to.include({\"incluirPresenca\": \"true\", \"incluirDetalhes\": \"false\", \"incluirCargos\": \"true\"});",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=false&incluirCargos=true",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "false"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "true"
+								}
 							]
 						}
 					},
