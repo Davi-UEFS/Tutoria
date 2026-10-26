@@ -4,10 +4,13 @@ import com.Wonderwall.tutoria.dto.response.test.CenarioTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.test.UsuarioTestDTO;
 import com.Wonderwall.tutoria.dto.response.inscricao.InscricaoResponseDTO;
 import com.Wonderwall.tutoria.dto.request.inscricao.InscricaoDTO;
+import com.Wonderwall.tutoria.dto.request.test.AvaliarSessaoTestDTO;
+import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
 import java.util.List;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.service.TestSupportService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +52,15 @@ public class TestSupportController {
     public ResponseEntity<List<InscricaoResponseDTO>> popularTurma10Alunos(
         @RequestBody InscricaoDTO dto){
         return ResponseEntity.ok(testSupportService.popularTurma(dto.codigoConvite()));
+    }
+
+    @PostMapping("/avaliar-sessao")
+    public ResponseEntity<SessaoResponseDTO> avaliarSessao(
+            @RequestBody @Valid AvaliarSessaoTestDTO dto) {
+        return ResponseEntity.ok(testSupportService.avaliarSessao(
+                dto.turmaId(),
+                dto.sessaoId(),
+                SecurityUtil.getIdUsuarioAutenticado()));
     }
 
 }
