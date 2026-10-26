@@ -1,7 +1,7 @@
 # Define o shell padrão para garantir compatibilidade
 SHELL := /bin/bash
 
-.PHONY: test build build-fast run resetdb help
+.PHONY: test build build-fast run run-dev resetdb help
 
 # Alvo padrão executado ao digitar apenas 'make'
 .DEFAULT_GOAL := help
@@ -18,8 +18,6 @@ build:
 build-fast:
 	./mvnw clean install -DskipTests -DskipITs
 
-## run: Inicializa a aplicação Spring Boot localmente
-run:
 ## run: Inicializa a aplicação Spring Boot injetando as variáveis do arquivo *.env
 run:
 	@if [ -f *.env ]; then \
@@ -29,6 +27,17 @@ run:
 	else \
 		echo "Aviso: Arquivo *.env não encontrado. Executando normalmente..."; \
 		./mvnw spring-boot:run; \
+	fi
+
+## run-dev: Inicializa a aplicação Spring Boot usando o perfil dev.
+run-dev:
+	@if [ -f *.env ]; then \
+		echo "Carregando variáveis de *.env..."; \
+		export $$(grep -v '^#' *.env | xargs); \
+		./mvnw spring-boot:run -Dspring-boot.run.profiles=dev; \
+	else \
+		echo "Aviso: Arquivo *.env não encontrado. Executando normalmente..."; \
+		./mvnw spring-boot:run -Dspring-boot.run.profiles=dev; \
 	fi
 
 

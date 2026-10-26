@@ -1,0 +1,421 @@
+package com.Wonderwall.tutoria.service;
+
+import com.Wonderwall.tutoria.dto.request.relatorio.RelatorioOptions;
+import com.Wonderwall.tutoria.dto.response.frequencia.FrequenciaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.frequencia.ItemFrequenciaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.frequencia.ResumoFrequenciaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
+import com.Wonderwall.tutoria.dto.response.notas.ItemNotaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.notas.NotasResponseDTO;
+import com.Wonderwall.tutoria.dto.response.notas.ResumoNotasResponseDTO;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class RelatorioServiceTest {
+
+    @Mock
+    private NotaService notaService;
+
+    @Mock
+    private FrequenciaService frequenciaService;
+
+    @Mock
+    private InscricaoService inscricaoService;
+
+    @InjectMocks
+    private RelatorioService relatorioService;
+
+    private UUID turmaId;
+    private UUID problemaId;
+    private UUID tutorId;
+    private UUID alunoId;
+    private UUID sessaoId;
+
+    private AlunoTurmaDTO aluno;
+    private NotasResponseDTO notas;
+    private FrequenciaResponseDTO frequencia;
+
+    private RelatorioOptions todasOptions;
+    private RelatorioOptions semPresenca;
+    private RelatorioOptions semDetalhes;
+    private RelatorioOptions apenasNotas;
+
+    @BeforeEach
+    void setUp() {
+        turmaId = UUID.randomUUID();
+        problemaId = UUID.randomUUID();
+        tutorId = UUID.randomUUID();
+        alunoId = UUID.randomUUID();
+        sessaoId = UUID.randomUUID();
+
+        aluno = new AlunoTurmaDTO(alunoId, "Aluno Teste", null, "2024001");
+        notas = notas();
+        frequencia = frequencia();
+
+        todasOptions = new RelatorioOptions(true, true, false);
+        semPresenca = new RelatorioOptions(false, true, false);
+        semDetalhes = new RelatorioOptions(true, false, false);
+        apenasNotas = new RelatorioOptions(false, false, false);
+    }
+
+    @Test
+    void deveGerarPlanilhaDaTurmaComResumoHistoricoDetalhesEPresenca() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+        prepararFrequenciaDaTurma();
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, todasOptions);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            assertEquals(2, workbook.getNumberOfSheets());
+            assertEquals("Resumo da Turma", workbook.getSheetName(0));
+            assertEquals("Histórico Detalhado", workbook.getSheetName(1));
+
+            var resumo = workbook.getSheet("Resumo da Turma");
+
+            assertEquals("Matrícula", resumo.getRow(0).getCell(0).getStringCellValue());
+            assertEquals("Nome", resumo.getRow(0).getCell(1).getStringCellValue());
+            assertEquals("Média Tutor", resumo.getRow(0).getCell(5).getStringCellValue());
+            assertEquals("Média Autoavaliações", resumo.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Média por Pares", resumo.getRow(0).getCell(7).getStringCellValue());
+            assertEquals("Frequência (%)", resumo.getRow(0).getCell(8).getStringCellValue());
+            assertEquals("Faltas Justificadas", resumo.getRow(0).getCell(9).getStringCellValue());
+
+            assertEquals("2024001", resumo.getRow(1).getCell(0).getStringCellValue());
+            assertEquals("Aluno Teste", resumo.getRow(1).getCell(1).getStringCellValue());
+            assertEquals(1, resumo.getRow(1).getCell(2).getNumericCellValue());
+            assertEquals(8.5, resumo.getRow(1).getCell(4).getNumericCellValue());
+            assertEquals(8.0, resumo.getRow(1).getCell(5).getNumericCellValue());
+            assertEquals(9.0, resumo.getRow(1).getCell(6).getNumericCellValue());
+            assertEquals(8.5, resumo.getRow(1).getCell(7).getNumericCellValue());
+            assertEquals(100.0, resumo.getRow(1).getCell(8).getNumericCellValue());
+            assertEquals(0, resumo.getRow(1).getCell(9).getNumericCellValue());
+
+            var historico = workbook.getSheet("Histórico Detalhado");
+
+            assertEquals("Aluno", historico.getRow(0).getCell(0).getStringCellValue());
+            assertEquals("Matrícula", historico.getRow(0).getCell(1).getStringCellValue());
+            assertEquals("Data da Sessão", historico.getRow(0).getCell(2).getStringCellValue());
+            assertEquals("Problema", historico.getRow(0).getCell(3).getStringCellValue());
+            assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Nota Tutor", historico.getRow(0).getCell(5).getStringCellValue());
+            assertEquals("Presença", historico.getRow(0).getCell(8).getStringCellValue());
+            assertEquals("Falta Justificada", historico.getRow(0).getCell(9).getStringCellValue());
+
+            assertEquals("Aluno Teste", historico.getRow(1).getCell(0).getStringCellValue());
+            assertEquals("2024001", historico.getRow(1).getCell(1).getStringCellValue());
+            assertEquals("2026-03-10", historico.getRow(1).getCell(2).getStringCellValue());
+            assertEquals("Problema Teste", historico.getRow(1).getCell(3).getStringCellValue());
+            assertEquals(8.5, historico.getRow(1).getCell(4).getNumericCellValue());
+            assertEquals(8.0, historico.getRow(1).getCell(5).getNumericCellValue());
+            assertEquals("Sim", historico.getRow(1).getCell(8).getStringCellValue());
+            assertEquals("Não", historico.getRow(1).getCell(9).getStringCellValue());
+        }
+
+        verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId);
+    }
+
+    @Test
+    void naoDeveBuscarFrequenciaQuandoPresencaNaoFoiSolicitada() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, semPresenca);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
+        verify(frequenciaService, never()).buscarFrequenciaDaTurma(any(UUID.class), any(UUID.class));
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var resumo = workbook.getSheet("Resumo da Turma");
+            var historico = workbook.getSheet("Histórico Detalhado");
+
+            assertEquals(8, resumo.getRow(0).getLastCellNum());
+
+            assertEquals("Média Final", resumo.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Média Tutor", resumo.getRow(0).getCell(5).getStringCellValue());
+            assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Nota Tutor", historico.getRow(0).getCell(5).getStringCellValue());
+            assertEquals(8.0, resumo.getRow(1).getCell(5).getNumericCellValue());
+        }
+    }
+
+    @Test
+    void naoDeveGerarColunasDeDetalhesQuandoDetalhesNaoForamSolicitados() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+        prepararFrequenciaDaTurma();
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, semDetalhes);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var resumo = workbook.getSheet("Resumo da Turma");
+            var historico = workbook.getSheet("Histórico Detalhado");
+
+            assertEquals(7, resumo.getRow(0).getLastCellNum());
+            assertEquals("Média Final", resumo.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Frequência (%)", resumo.getRow(0).getCell(5).getStringCellValue());
+            assertEquals("Faltas Justificadas", resumo.getRow(0).getCell(6).getStringCellValue());
+
+            assertEquals(7, historico.getRow(0).getLastCellNum());
+            assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Presença", historico.getRow(0).getCell(5).getStringCellValue());
+            assertEquals("Falta Justificada", historico.getRow(0).getCell(6).getStringCellValue());
+        }
+    }
+
+    @Test
+    void devePermitirGerarRelatorioSemPresencaEsemDetalhes() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, apenasNotas);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var resumo = workbook.getSheet("Resumo da Turma");
+            var historico = workbook.getSheet("Histórico Detalhado");
+
+            assertEquals(5, resumo.getRow(0).getLastCellNum());
+            assertEquals(5, historico.getRow(0).getLastCellNum());
+            assertEquals("Média Final", resumo.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
+        }
+
+        verify(frequenciaService, never()).buscarFrequenciaDaTurma(any(UUID.class), any(UUID.class));
+    }
+
+    @Test
+    void deveGerarRelatorioDoProblemaComAsOptions() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDoProblema();
+        prepararFrequenciaDoProblema();
+
+        byte[] arquivo = relatorioService.gerarPlanilhaProblema(turmaId, problemaId, tutorId, todasOptions);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            assertEquals("Resumo do Problema", workbook.getSheetName(0));
+            assertEquals("Histórico Detalhado", workbook.getSheetName(1));
+        }
+
+        verify(notaService).buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId);
+        verify(frequenciaService).buscarFrequenciaDoProblema(problemaId, alunoId);
+    }
+
+    @Test
+    void deveBuscarTodosOsAlunosDeTodasAsPaginas() throws IOException {
+        UUID outroAlunoId = UUID.randomUUID();
+        AlunoTurmaDTO outroAluno = new AlunoTurmaDTO(outroAlunoId, "Outro Aluno", null, "2024002");
+
+        when(inscricaoService.listarAlunosDaTurma(eq(turmaId), eq(tutorId), any(Pageable.class)))
+                .thenReturn(
+                        new PageImpl<>(List.of(aluno), Pageable.ofSize(10), 11),
+                        new PageImpl<>(List.of(outroAluno), Pageable.ofSize(10).withPage(1), 11)
+                );
+
+        when(notaService.buscarNotasDaTurmaPorAluno(eq(turmaId), any(UUID.class), eq(tutorId)))
+                .thenReturn(notas);
+
+        when(frequenciaService.buscarFrequenciaDaTurma(eq(turmaId), any(UUID.class)))
+                .thenReturn(frequencia);
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, todasOptions);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var resumo = workbook.getSheet("Resumo da Turma");
+            assertEquals(2, resumo.getLastRowNum());
+            assertEquals("Aluno Teste", resumo.getRow(1).getCell(1).getStringCellValue());
+            assertEquals("Outro Aluno", resumo.getRow(2).getCell(1).getStringCellValue());
+        }
+
+        verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
+        verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, outroAlunoId, tutorId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, outroAlunoId);
+    }
+
+    @Test
+    void deveGerarPdfDaTurmaComAsOptions() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+        prepararFrequenciaDaTurma();
+
+        byte[] arquivo = relatorioService.gerarPdfTurma(turmaId, tutorId, todasOptions);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId);
+    }
+
+    @Test
+    void deveGerarPdfDoProblemaComAsOptions() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDoProblema();
+        prepararFrequenciaDoProblema();
+
+        byte[] arquivo = relatorioService.gerarPdfProblema(turmaId, problemaId, tutorId, todasOptions);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        verify(notaService).buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId);
+        verify(frequenciaService).buscarFrequenciaDoProblema(problemaId, alunoId);
+    }
+
+    @Test
+    void deveUsarDataDaFrequenciaQuandoNotaNaoPossuiData() throws IOException {
+        prepararAlunoDaTurma();
+
+        LocalDate dataDaFrequencia = LocalDate.of(2026, 4, 20);
+
+        ItemNotaResponseDTO itemNotaSemData = new ItemNotaResponseDTO(
+                sessaoId, problemaId, null, BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0),
+                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE
+        );
+
+        NotasResponseDTO notasSemData = new NotasResponseDTO(notas.resumo(), List.of(itemNotaSemData));
+
+        ItemFrequenciaResponseDTO itemFrequenciaComData = new ItemFrequenciaResponseDTO(
+                sessaoId, problemaId, "Problema Teste", dataDaFrequencia,
+                LocalDateTime.of(2026, 4, 20, 10, 0), true, false
+        );
+
+        FrequenciaResponseDTO frequenciaComData = new FrequenciaResponseDTO(
+                frequencia.resumo(), List.of(itemFrequenciaComData)
+        );
+
+        when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId)).thenReturn(notasSemData);
+        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId)).thenReturn(frequenciaComData);
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, todasOptions);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var historico = workbook.getSheet("Histórico Detalhado");
+            assertEquals("2026-04-20", historico.getRow(1).getCell(2).getStringCellValue());
+        }
+    }
+
+    @Test
+    void deveContinuarGerandoQuandoFrequenciaForNula() throws IOException {
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+
+        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId)).thenReturn(null);
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, todasOptions);
+
+        assertNotNull(arquivo);
+        assertTrue(arquivo.length > 0);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var resumo = workbook.getSheet("Resumo da Turma");
+            var historico = workbook.getSheet("Histórico Detalhado");
+
+            assertEquals("—", resumo.getRow(1).getCell(8).getStringCellValue());
+            assertEquals("—", resumo.getRow(1).getCell(9).getStringCellValue());
+            assertEquals("—", historico.getRow(1).getCell(8).getStringCellValue());
+            assertEquals("—", historico.getRow(1).getCell(9).getStringCellValue());
+        }
+    }
+
+    private void prepararAlunoDaTurma() {
+        when(inscricaoService.listarAlunosDaTurma(eq(turmaId), eq(tutorId), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(aluno)));
+    }
+
+    private void prepararNotasDaTurma() {
+        when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId))
+                .thenReturn(notas);
+    }
+
+    private void prepararFrequenciaDaTurma() {
+        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId))
+                .thenReturn(frequencia);
+    }
+
+    private void prepararNotasDoProblema() {
+        when(notaService.buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId))
+                .thenReturn(notas);
+    }
+
+    private void prepararFrequenciaDoProblema() {
+        when(frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId))
+                .thenReturn(frequencia);
+    }
+
+    private XSSFWorkbook abrirWorkbook(byte[] arquivo) throws IOException {
+        return new XSSFWorkbook(new ByteArrayInputStream(arquivo));
+    }
+
+    private NotasResponseDTO notas() {
+        ResumoNotasResponseDTO resumo = new ResumoNotasResponseDTO(
+                1, 1,
+                BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0),
+                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5)
+        );
+
+        ItemNotaResponseDTO item = new ItemNotaResponseDTO(
+                sessaoId, problemaId, LocalDate.of(2026, 3, 10),
+                BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0), BigDecimal.valueOf(9.0),
+                BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE
+        );
+
+        return new NotasResponseDTO(resumo, List.of(item));
+    }
+
+    private FrequenciaResponseDTO frequencia() {
+        ResumoFrequenciaResponseDTO resumo = new ResumoFrequenciaResponseDTO(1, 1, 0, 0, 100.0);
+
+        ItemFrequenciaResponseDTO item = new ItemFrequenciaResponseDTO(
+                sessaoId, problemaId, "Problema Teste",
+                LocalDate.of(2026, 3, 10), LocalDateTime.of(2026, 3, 10, 10, 0),
+                true, false
+        );
+
+        return new FrequenciaResponseDTO(resumo, List.of(item));
+    }
+}
