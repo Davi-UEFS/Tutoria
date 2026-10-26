@@ -8,7 +8,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { useNavigate, useParams } from "react-router-dom";
 import CustomInput from "../../../shared/components/CustomInput";
-import { SessaoCard } from "../components/SessaoCard";
+import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { ProblemaDropdown } from "../components/ProblemaDropdown";
 import {
     type Sessao, criarSessao, arquivarSessao,

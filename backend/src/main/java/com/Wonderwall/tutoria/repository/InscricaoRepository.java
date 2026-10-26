@@ -35,4 +35,8 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, UUID> {
     void deleteByTurma_Id(UUID turmaId);
 
     List<Inscricao> findByTurma_IdAndAtivaTrue(UUID turmaId);
+
+    List<Inscricao> findByAluno_IdAndAtivaTrue(UUID alunoId);
+
+    UUID aluno(Usuario aluno);
 }

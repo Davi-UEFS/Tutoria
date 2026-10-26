@@ -5,7 +5,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../services/problemasService";
-import { SessaoCard } from "../components/SessaoCard";
+import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { type Sessao, listarSessoesPorProblema } from "../../sessoes/services/sessaoService";
 import { turmaService } from "../services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
@@ -115,7 +115,7 @@ export const VerProblemaPage: React.FC = () => {
 
                 {/* Container centralizado para as informações do problema */}
                 <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
-                    
+
                     {/* Botão de voltar para a lista de todos os problemas */}
                     <Stack sx={{ width: "100%", alignItems: "flex-start", mb: 2 }}>
                         <Button

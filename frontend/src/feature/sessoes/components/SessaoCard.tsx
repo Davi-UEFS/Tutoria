@@ -8,9 +8,10 @@ interface SessaoCardProps {
     sessao: Sessao;
     titulo: string;
     nomeProblema?: string;
-    onEdit: (sessao: Sessao) => void;
-    onDelete: (sessao: Sessao) => void;
+    onEdit?: (sessao: Sessao) => void;
+    onDelete?: (sessao: Sessao) => void;
     onDetails?: (sessaoId: string) => void;
+    onEvaluate?: (sessaoId: string) => void;
 }
 
 export const SessaoCard: React.FC<SessaoCardProps> = ({
@@ -19,7 +20,8 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     nomeProblema = "Problema", // Valor padrão ou passe via props
     onEdit,
     onDelete,
-    onDetails
+    onDetails,
+    onEvaluate,
 }) => {
     const statusLabel: Record<string, string> = {
         PLANEJADA: "Planejada",
@@ -27,6 +29,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
         CONCLUIDA: "Concluída",
     };
     const sessaoConcluida = sessao.status === "CONCLUIDA";
+    const sessaoEmAndamento = sessao.status === "EM_ANDAMENTO" && (sessao.autoavaliacao || sessao.avaliacaoPares);
 
     const renderDateBox = (dateString: string) => {
         const date = new Date(dateString);
@@ -45,10 +48,12 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
         <Box sx={{ width: "100%", backgroundColor: "#F2F2F2", borderRadius: "12px", p: 2, boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.05)", position: "relative" }}>
             
             <Box sx={{ position: "absolute", top: 8, right: 8 }}>
-                <SessaoOptionsMenu 
+                {onEdit && onDelete && (
+                <SessaoOptionsMenu
                     onEdit={() => onEdit(sessao)}
                     onDelete={() => onDelete(sessao)} 
                 />
+                )}
             </Box>
             
             <Stack direction="row" spacing={2}>
@@ -63,6 +68,24 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                     </Box>
                 </Stack>
             </Stack>
+
+            {sessaoEmAndamento && onEvaluate && (
+                <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 1 }}>
+                    <Button
+                        size="small"
+                        variant="contained"
+                        sx={{color: "primary.constrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
+                            "&:hover": {
+                                backgroundColor: "secondary.dark",
+
+                            },
+                        }}
+                        onClick={() => onEvaluate(sessao.id)}
+                    >
+                        Fazer avaliações
+                    </Button>
+                </Stack>
+            )}
 
             {sessaoConcluida && onDetails && (
                 <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 1 }}>

@@ -1,0 +1,305 @@
+import React from 'react';
+import { Box, Button, Stack, Typography } from '@mui/material';
+import { SessaoOptionsMenu } from './SessaoOptionsMenu';
+import type { Sessao } from '../../feature/sessoes/services/sessaoService';
+
+interface ResultadoAluno {
+    presente: boolean;
+    faltaJustificada?: boolean;
+    notaSessaoFinal?: number | null;
+}
+
+interface SessaoCardProps {
+    sessao: Sessao;
+    titulo: string;
+    nomeProblema?: string;
+    resultadoAluno?: ResultadoAluno;
+    onEdit?: (sessao: Sessao) => void;
+    onDelete?: (sessao: Sessao) => void;
+    onDetails?: (sessaoId: string) => void;
+    onEvaluate?: (sessaoId: string) => void;
+}
+
+const FONTE = "'Poppins', sans-serif";
+
+export const SessaoCard: React.FC<SessaoCardProps> = ({
+    sessao,
+    titulo,
+    nomeProblema = 'Problema',
+    resultadoAluno,
+    onEdit,
+    onDelete,
+    onDetails,
+    onEvaluate,
+}) => {
+    const temMenu = Boolean(onEdit && onDelete);
+
+    const concluida =
+        sessao.status === 'CONCLUIDA' ||
+        sessao.status === 'Concluída';
+
+    const sessaoEmAndamento =
+        (sessao.status === "EM_ANDAMENTO" || sessao.status === "Em andamento") &&
+        (sessao.autoavaliacao || sessao.avaliacaoPares);
+
+    const statusExibido = ({
+        CONCLUIDA: 'Concluída',
+        EM_ANDAMENTO: 'Em andamento',
+        PLANEJADA: 'Planejada',
+        ARQUIVADA: 'Arquivada',
+    } as Record<string, string>)[sessao.status] ?? sessao.status;
+
+    const justificada =
+        resultadoAluno?.presente === false &&
+        resultadoAluno.faltaJustificada === true;
+
+    const nota = resultadoAluno?.notaSessaoFinal;
+
+    let textoNota = 'Nota indisponível';
+
+    if (justificada) {
+        textoNota = 'Fora da média';
+    } else if (typeof nota === 'number' && Number.isFinite(nota)) {
+        textoNota = `Nota: ${nota.toLocaleString('pt-BR', {
+            maximumFractionDigits: 2,
+        })}`;
+    } else if (resultadoAluno?.presente && nota === null) {
+        textoNota = 'Avaliação pendente';
+    }
+
+    const textoPresenca = justificada
+        ? 'Falta justificada'
+        : resultadoAluno?.presente
+            ? 'Presente'
+            : 'Ausente';
+
+    const corPresenca = justificada
+        ? '#946200'
+        : resultadoAluno?.presente
+            ? '#008268'
+            : '#818181';
+
+    const renderDateBox = (dateString: string) => {
+        const date = new Date(dateString);
+
+        const month = date
+            .toLocaleString('pt-BR', { month: 'short', timeZone: 'UTC' })
+            .toUpperCase();
+
+        const day = date.getUTCDate().toString().padStart(2, '0');
+
+        return (
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    width: 44,
+                    height: 44,
+                    flexShrink: 0,
+                    backgroundColor: '#DCE9FF',
+                    borderRadius: '12px',
+                }}
+            >
+                <Typography
+                    sx={{
+                        fontFamily: FONTE,
+                        fontWeight: 700,
+                        fontSize: '10.4px',
+                        lineHeight: '10px',
+                        color: '#006194',
+                        textTransform: 'uppercase',
+                    }}
+                >
+                    {month}
+                </Typography>
+
+                <Typography
+                    sx={{
+                        fontFamily: FONTE,
+                        fontWeight: 700,
+                        fontSize: '18.4px',
+                        lineHeight: '18px',
+                        color: '#006194',
+                        mt: 0.5,
+                    }}
+                >
+                    {day}
+                </Typography>
+            </Box>
+        );
+    };
+
+    return (
+        <Box
+            sx={{
+                width: '100%',
+                backgroundColor: '#F2F2F2',
+                borderRadius: '12px',
+                p: 2,
+                boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.05)',
+                position: 'relative',
+                minHeight: 132,
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+            }}
+        >
+            {temMenu && (
+                <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
+                    <SessaoOptionsMenu
+                        onEdit={() => onEdit?.(sessao)}
+                        onDelete={() => onDelete?.(sessao)}
+                    />
+                </Box>
+            )}
+
+            <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
+                {renderDateBox(sessao.dataPlanejada)}
+
+                <Stack sx={{ flex: 1, minWidth: 0 }}>
+                    <Stack
+                        direction="row"
+                        alignItems="center"
+                        justifyContent="space-between"
+                        useFlexGap
+                        flexWrap="wrap"
+                        gap={1}
+                        sx={{ mt: 'auto', pr: temMenu ? 4 : 0 }}
+                    >
+
+                        <Stack direction="column" spacing={0} sx={{ mb: 2 }}>
+                            <Typography
+                                sx={{
+                                    fontFamily: FONTE,
+                                    fontWeight: 600,
+                                    fontSize: '16px',
+                                    color: '#0B1C30',
+                                    minWidth: 0,
+                                }}
+                            >
+                                {titulo}
+                            </Typography>
+
+                            <Typography
+                                sx={{
+                                    fontFamily: FONTE,
+                                    fontWeight: 400,
+                                    fontSize: '13px',
+                                    color: '#3F4850',
+                                }}
+                            >
+                                {nomeProblema}
+                            </Typography>
+                        </Stack>
+
+                        <Box
+                            sx={{
+                                display: 'inline-flex',
+                                flexShrink: 0,
+                                px: 1,
+                                py: 0.2,
+                                backgroundColor: concluida ? '#DCE9FF' : '#FFDBCA',
+                                borderRadius: '9999px',
+                            }}
+                        >
+                            <Typography
+                                sx={{
+                                    fontFamily: FONTE,
+                                    fontWeight: 700,
+                                    fontSize: '13px',
+                                    color: concluida ? '#006947' : '#341100',
+                                    letterSpacing: '0.66px',
+                                    textTransform: 'uppercase',
+                                }}
+                            >
+                                {statusExibido}
+                            </Typography>
+                        </Box>
+                    </Stack>
+
+                </Stack>
+            </Stack>
+
+            {concluida && resultadoAluno && (
+                <Stack
+                    direction="row"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    useFlexGap
+                    flexWrap="wrap"
+                    gap={1}
+                >
+                    <Typography
+                        sx={{
+                            fontFamily: FONTE,
+                            fontWeight: 600,
+                            fontSize: '13px',
+                            color: corPresenca,
+                        }}
+                    >
+                        {textoPresenca}
+                    </Typography>
+
+                    <Box
+                        sx={{
+                            px: 1,
+                            py: 0.25,
+                            borderRadius: '9999px',
+                            backgroundColor: justificada ? '#FFF8E8' : '#EFF9FF',
+                            border: '1px solid',
+                            borderColor: justificada ? '#F4DFAE' : '#D7EFFF',
+                        }}
+                    >
+                        <Typography
+                            sx={{
+                                fontFamily: FONTE,
+                                fontSize: '13px',
+                                color: justificada ? '#946200' : '#056AB5',
+                            }}
+                        >
+                            {textoNota}
+                        </Typography>
+                    </Box>
+                </Stack>
+            )}
+
+            {sessaoEmAndamento && onEvaluate && (
+                <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 1 }}>
+                    <Button
+                        size="small"
+                        variant="contained"
+                        sx={{color: "primary.constrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
+                            "&:hover": {
+                                backgroundColor: "secondary.dark",
+
+                            },
+                        }}
+                        onClick={() => onEvaluate(sessao.id)}
+                    >
+                        Fazer avaliações
+                    </Button>
+                </Stack>
+            )}
+
+            {concluida && onDetails && (
+                <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 'auto' }}>
+                    <Button
+                        size="small"
+                        onClick={() => onDetails(sessao.id)}
+                        sx={{
+                            color: '#006194',
+                            textTransform: 'none',
+                            fontFamily: FONTE,
+                            fontWeight: 600,
+                            fontSize: '13px',
+                        }}
+                    >
+                        Ver detalhes
+                    </Button>
+                </Stack>
+            )}
+        </Box>
+    );
+};

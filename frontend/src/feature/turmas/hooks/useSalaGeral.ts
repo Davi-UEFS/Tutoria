@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { buscarTurma } from '../services/salaGeralService';
-import type { MetricasSala, SalaGeralData } from '../types/salaGeral';
+import type {
+  MetricasSala,
+  SalaGeralData,
+  ResultadoSessao,
+} from '../types/salaGeral';
 import { listarSessoesPorTurma, type Pagina, type Sessao } from '../../sessoes/services/sessaoService';
-import { chamadaService, type ChamadaResponse } from '../../chamada/services/chamadaService';
+import { chamadaService } from '../../chamada/services/chamadaService';
 import { avaliacaoService, type AvaliacaoAlunoResponse } from '../../avaliacao/services/avaliacaoService';
 import { inscricaoService } from '../../alunos/services/inscricaoService';
 import { buscarProblemasPorTurma, type Problema } from '../../problemas/services/problemasService';
@@ -11,11 +15,13 @@ import type { CriterioConfigurado } from '../services/turmaService';
 const TAMANHO_PAGINA = 100;
 const TAMANHO_LOTE = 8;
 
-interface ResultadoSessao {
-  sessao: Sessao;
-  chamada: ChamadaResponse;
-  avaliacoes: AvaliacaoAlunoResponse[];
-}
+
+
+//interface ResultadoSessao {
+//  sessao: Sessao;
+//  chamada: ChamadaResponse;
+//  avaliacoes: AvaliacaoAlunoResponse[];
+//}
 
 async function listarTodasAsPaginas<T>(
   carregarPagina: (pagina: number) => Promise<Pagina<T>>

@@ -1,3 +1,8 @@
+
+import type { Sessao } from '../../sessoes/services/sessaoService';
+import type { ChamadaResponse } from '../../chamada/services/chamadaService';
+import type { AvaliacaoAlunoResponse } from '../../avaliacao/services/avaliacaoService';
+
 // Dados reais da tela "Sala Geral" do professor, carregados de TurmaResponseDTO.
 
 export interface TurmaSala {
@@ -44,6 +49,12 @@ export interface MetricasSala {
     mediaPercentual: number;
     avaliacoes: number;
   }[];
+}
+
+export interface ResultadoSessao {
+  sessao: Sessao;
+  chamada: ChamadaResponse;
+  avaliacoes: AvaliacaoAlunoResponse[];
 }
 
 export interface SalaGeralData {

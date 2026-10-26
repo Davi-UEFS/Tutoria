@@ -8,6 +8,8 @@ import { IconGraduationCap, IconSettings } from '../components/icons';
 import { useSalaGeral } from '../hooks/useSalaGeral';
 import { turmaService } from '../services/turmaService';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import './SalaGeralPage.css';
 
 export default function SalaGeralPage() {
@@ -19,6 +21,7 @@ export default function SalaGeralPage() {
   const [arquivando, setArquivando] = useState(false);
   const [erroAcao, setErroAcao] = useState('');
   const base = `/turmas/${turmaId}`;
+  const [relatorioAberto, setRelatorioAberto] = useState(false);
 
   return (
     <div className="sala">
@@ -66,7 +69,24 @@ export default function SalaGeralPage() {
                 <IconSettings width={17} height={17} />
                 Configurações
               </button>
+
+              <Button
+                variant="contained"
+                disableElevation
+                startIcon={<DescriptionOutlinedIcon />}
+                onClick={() => setRelatorioAberto(true)}
+              >
+                Gerar Relatório
+              </Button>
             </div>
+
+            {relatorioAberto && (
+              <GerarRelatorioDialog
+                open={relatorioAberto}
+                onClose={() => setRelatorioAberto(false)}
+                turmaId={data.turma.id}
+              />
+            )}
 
             <Dialog
               open={configuracoesAbertas}
