@@ -19,54 +19,62 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class RelatorioController {
 
+    private static final MediaType EXCEL_MEDIA_TYPE = MediaType.parseMediaType(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+
     private final RelatorioService relatorioService;
 
-    @GetMapping("/turmas/{turmaId}")
-    public ResponseEntity<byte[]> gerarRelatorioDaTurma(
-            @PathVariable UUID turmaId
-    ) throws IOException {
-
+    @GetMapping("/turmas/{turmaId}/excel")
+    public ResponseEntity<byte[]> gerarExcelTurma(@PathVariable UUID turmaId) throws IOException {
         UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
 
-        byte[] arquivo = relatorioService.gerarPlanilhaTurma(
-                turmaId,
-                tutorId
-        );
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                ))
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"relatorio-turma.xlsx\""
-                )
-                .body(arquivo);
+        return respostaArquivo(arquivo, "relatorio-turma.xlsx", EXCEL_MEDIA_TYPE);
     }
 
-    @GetMapping("/turmas/{turmaId}/problemas/{problemaId}")
-    public ResponseEntity<byte[]> gerarRelatorioDaTurma(
+    @GetMapping("/turmas/{turmaId}/pdf")
+    public ResponseEntity<byte[]> gerarPdfTurma(@PathVariable UUID turmaId) throws IOException {
+        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
+
+        byte[] arquivo = relatorioService.gerarPdfTurma(turmaId, tutorId);
+
+        return respostaArquivo(arquivo, "relatorio-turma.pdf", MediaType.APPLICATION_PDF);
+    }
+
+    @GetMapping("/turmas/{turmaId}/problemas/{problemaId}/excel")
+    public ResponseEntity<byte[]> gerarExcelProblema(
             @PathVariable UUID turmaId,
             @PathVariable UUID problemaId
     ) throws IOException {
-
         UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
 
-        byte[] arquivo = relatorioService.gerarPlanilhaProblema(
-                turmaId,
-                problemaId,
-                tutorId
-        );
+        byte[] arquivo = relatorioService.gerarPlanilhaProblema(turmaId, problemaId, tutorId);
 
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                ))
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"relatorio-problema.xlsx\""
-                )
-                .body(arquivo);
+        return respostaArquivo(arquivo, "relatorio-problema.xlsx", EXCEL_MEDIA_TYPE);
     }
 
+    @GetMapping("/turmas/{turmaId}/problemas/{problemaId}/pdf")
+    public ResponseEntity<byte[]> gerarPdfProblema(
+            @PathVariable UUID turmaId,
+            @PathVariable UUID problemaId
+    ) throws IOException {
+        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
+
+        byte[] arquivo = relatorioService.gerarPdfProblema(turmaId, problemaId, tutorId);
+
+        return respostaArquivo(arquivo, "relatorio-problema.pdf", MediaType.APPLICATION_PDF);
+    }
+
+    private ResponseEntity<byte[]> respostaArquivo(
+            byte[] arquivo,
+            String nomeArquivo,
+            MediaType tipoConteudo
+    ) {
+        return ResponseEntity.ok()
+                .contentType(tipoConteudo)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nomeArquivo + "\"")
+                .body(arquivo);
+    }
 }
