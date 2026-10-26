@@ -1,0 +1,210 @@
+{
+  "info": {
+    "name": "Tutoria - Histórico de Desempenho do Tutor",
+    "description": "Valida o histórico consolidado da turma: notas por sessão, por problema, por aluno e média final da turma. Execute com o backend no perfil e2e.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "tokenOutroTutor", "value": "", "type": "string" },
+    { "key": "turmaId", "value": "", "type": "string" },
+    { "key": "codigoConvite", "value": "", "type": "string" },
+    { "key": "sessaoId1", "value": "", "type": "string" },
+    { "key": "sessaoId2", "value": "", "type": "string" },
+    { "key": "sessaoId3", "value": "", "type": "string" },
+    { "key": "sessaoId4", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Preparar cenário",
+      "item": [
+        {
+          "name": "Criar tutor proprietário da turma",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Deve criar o tutor', () => pm.response.to.have.status(200));",
+              "const tutor = pm.response.json();",
+              "pm.expect(tutor.tipo).to.eql('TUTOR');",
+              "pm.collectionVariables.set('token', tutor.token);"
+            ] }
+          }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/tutor"
+          }
+        },
+        {
+          "name": "Criar turma com dois problemas e quatro sessões",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Deve criar o cenário da turma', () => pm.response.to.have.status(200));",
+              "const cenario = pm.response.json();",
+              "pm.collectionVariables.set('turmaId', cenario.turmaId);",
+              "pm.collectionVariables.set('codigoConvite', cenario.codigoConvite);",
+              "pm.expect(cenario.problemaIds).to.have.lengthOf(2);",
+              "pm.expect(cenario.sessaoIds).to.have.lengthOf(4);",
+              "cenario.sessaoIds.forEach((id, indice) => pm.collectionVariables.set(`sessaoId${indice + 1}`, id));"
+            ] }
+          }],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/turma2problemas2sessoes"
+          }
+        },
+        {
+          "name": "Matricular dez alunos na turma",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Deve matricular os alunos', () => pm.response.to.have.status(200));",
+              "const inscricoes = pm.response.json();",
+              "pm.expect(inscricoes).to.have.lengthOf(10);",
+              "pm.expect(inscricoes.every(inscricao => inscricao.ativa)).to.eql(true);"
+            ] }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{codigoConvite}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/test-support/popular-turma"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Gerar notas das sessões",
+      "item": [
+        {
+          "name": "Concluir sessão 1",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve concluir a sessão 1', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"turmaId\": \"{{turmaId}}\",\n  \"sessaoId\": \"{{sessaoId1}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao"
+          }
+        },
+        {
+          "name": "Concluir sessão 2",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve concluir a sessão 2', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"turmaId\": \"{{turmaId}}\",\n  \"sessaoId\": \"{{sessaoId2}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao"
+          }
+        },
+        {
+          "name": "Concluir sessão 3",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve concluir a sessão 3', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"turmaId\": \"{{turmaId}}\",\n  \"sessaoId\": \"{{sessaoId3}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao"
+          }
+        },
+        {
+          "name": "Concluir sessão 4",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve concluir a sessão 4', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"turmaId\": \"{{turmaId}}\",\n  \"sessaoId\": \"{{sessaoId4}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Consultar histórico consolidado",
+      "item": [
+        {
+          "name": "Tutor proprietário consulta o histórico da turma",
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('Deve retornar o histórico consolidado', () => pm.response.to.have.status(200));",
+              "const historico = pm.response.json();",
+              "pm.expect(historico.turmaId).to.eql(pm.collectionVariables.get('turmaId'));",
+              "pm.expect(historico.alunos).to.have.lengthOf(10);",
+              "pm.expect(historico.mediaFinalTurma).to.be.a('number');",
+              "historico.alunos.forEach(aluno => {",
+              "  pm.expect(aluno.alunoId).to.be.a('string').and.not.empty;",
+              "  pm.expect(aluno.nome).to.be.a('string').and.not.empty;",
+              "  pm.expect(aluno.notasDaTurma.resumo.totalSessoes).to.eql(4);",
+              "  pm.expect(aluno.notasDaTurma.historico).to.have.lengthOf(4);",
+              "  pm.expect(aluno.problemas).to.have.lengthOf(2);",
+              "  aluno.problemas.forEach(problema => pm.expect(problema.notas.historico).to.have.lengthOf(2));",
+              "});",
+              "const medias = historico.alunos.map(aluno => aluno.notasDaTurma.resumo.mediaFinal).filter(media => media !== null);",
+              "const mediaCalculada = Number((medias.reduce((soma, media) => soma + media, 0) / medias.length).toFixed(2));",
+              "pm.expect(Number(historico.mediaFinalTurma)).to.eql(mediaCalculada);"
+            ] }
+          }],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{turmaId}}/historico-desempenho"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Segurança e erros",
+      "item": [
+        {
+          "name": "Consulta sem token é recusada",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve retornar 401', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{turmaId}}/historico-desempenho"
+          }
+        },
+        {
+          "name": "Criar outro tutor",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve criar outro tutor', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('tokenOutroTutor', pm.response.json().token);"
+          ] } }],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/tutor"
+          }
+        },
+        {
+          "name": "Tutor sem vínculo não pode consultar a turma",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve retornar 403', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenOutroTutor}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{turmaId}}/historico-desempenho"
+          }
+        },
+        {
+          "name": "Turma inexistente retorna 404",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve retornar 404', () => pm.response.to.have.status(404));"] } }],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/00000000-0000-0000-0000-000000000000/historico-desempenho"
+          }
+        }
+      ]
+    }
+  ]
+}
