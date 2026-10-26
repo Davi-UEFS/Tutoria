@@ -107,11 +107,14 @@ function extrairMensagemErro(error: unknown): string {
 
 // Listar sessões de um problema
 export async function listarSessoesPorProblema(
-    problemaId: string
+    problemaId: string,
+    page?: number,
+    size?: number,
 ): Promise<Pagina<Sessao>> {
     try {
         const response = await api.get<Pagina<Sessao>>(
-            `/api/problemas/${problemaId}/sessoes`
+            `/api/problemas/${problemaId}/sessoes`,
+            page === undefined && size === undefined ? undefined : { params: { page, size } }
         );
 
         return response.data;
