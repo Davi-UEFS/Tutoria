@@ -649,7 +649,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Status deve ser 200\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Deve retornar resumo de notas e histórico de sessões\", function () {\n    const json = pm.response.json();\n    pm.expect(json).to.have.property('resumo');\n    pm.expect(json).to.have.property('historico');\n});"
+              "pm.test(\"Status deve ser 200\", function () {\n    pm.response.to.have.status(200);\n});\n\npm.test(\"Deve retornar os detalhes da sessão específica\", function () {\n    const json = pm.response.json();\n    pm.expect(json).to.have.property('sessaoId');\n    pm.expect(json).to.have.property('notaFinal');\n});"
             ]
           }
         }
