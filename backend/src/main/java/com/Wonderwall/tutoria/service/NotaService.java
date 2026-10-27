@@ -11,6 +11,7 @@ import com.Wonderwall.tutoria.mapper.NotaMapper;
 import com.Wonderwall.tutoria.repository.*;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -29,7 +30,10 @@ public class NotaService {
     private final InscricaoRepository inscricaoRepository;
     private final NotaMapper notaMapper;
 
-    // Os métodos no momento não funcionam com paginação
+    @Transactional(readOnly = true)
+    public ItemNotaResponseDTO buscarNotaDaSessaoAluno(UUID sessaoId, UUID alunoId, UUID usuarioAutenticadoId){
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
 
     /** Consulta notas do próprio aluno autenticado. */
     public ItemNotaResponseDTO buscarMinhaNotaDaSessao(UUID sessaoId, UUID alunoId) {
@@ -88,7 +92,6 @@ public class NotaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Participação não encontrada"));
 
         return notaMapper.toResponse(participacao);
-
     }
 
     public NotasResponseDTO buscarNotasDoProblemaPorAluno(UUID problemaId, UUID alunoId, UUID tutorId) {
@@ -111,8 +114,7 @@ public class NotaService {
         Turma turma = turmaRepository.findById(turmaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada"));
 
-        validarSeETutorDaTurma(turma, tutorId);
-        validarSeAlunoPertenceATurma(turma, alunoId);
+        validarAcessoVisualizacaoNotas(turma, alunoId, usuarioAutenticadoId);
 
         List<ParticipacaoSessao> participacoes = participacaoSessaoRepository
                 .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
@@ -211,7 +213,6 @@ public class NotaService {
             throw new RegraDeNegocioException(
                     "O aluno não possui inscrição ativa nesta turma.");
         }
-    }
 
     private void validarSeETutorDaTurma(Turma turma, UUID tutorId) {
 

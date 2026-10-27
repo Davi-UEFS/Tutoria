@@ -1,0 +1,811 @@
+{
+  "info": {
+    "_postman_id": "6e634bc2-834e-450d-b80c-364cf1414af3",
+    "name": "aluno-notas",
+    "description": "Testes dos endpoints de relatório (Excel e PDF) da turma e do problema: autenticação, autorização e recursos inexistentes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "57855547",
+    "_collection_link": "https://go.postman.co/collection/57855547-6e634bc2-834e-450d-b80c-364cf1414af3?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Setup",
+      "item": [
+        {
+          "name": "Criar Tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.collectionVariables.set(\"tutorId\", json.id);",
+                  "pm.collectionVariables.set(\"token\", json.token);",
+                  "",
+                  "pm.test(\"Deve criar um tutor\", function () {",
+                  "    pm.expect(json.tipo).to.eql(\"TUTOR\");",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"baseUrl\", \"http://localhost:8080\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/tutor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "tutor"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar outro Tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.collectionVariables.set(\"outroTutorId\", json.id);",
+                  "pm.collectionVariables.set(\"tokenOutroTutor\", json.token);",
+                  "",
+                  "pm.test(\"Deve criar um tutor\", function () {",
+                  "    pm.expect(json.tipo).to.eql(\"TUTOR\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/tutor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "tutor"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Aluno da turma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.collectionVariables.set(\"alunoId\", json.id);",
+                  "pm.collectionVariables.set(\"tokenAluno\", json.token);",
+                  "",
+                  "pm.test(\"Deve criar um aluno\", function () {",
+                  "    pm.expect(json.tipo).to.eql(\"ALUNO\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "aluno"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar Aluno de fora da turma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.collectionVariables.set(\"alunoForaId\", json.id);",
+                  "pm.collectionVariables.set(\"tokenAlunoFora\", json.token);",
+                  "",
+                  "pm.test(\"Deve criar um aluno\", function () {",
+                  "    pm.expect(json.tipo).to.eql(\"ALUNO\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "aluno"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar turma do Tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.collectionVariables.set(\"turmaId\", json.turmaId);",
+                  "pm.collectionVariables.set(\"problemaId\", json.problemaIds[0]);",
+                  "pm.collectionVariables.set(\"codigoConvite\", json.codigoConvite);",
+                  "",
+                  "pm.test(\"Deve retornar turma com problemas\", function () {",
+                  "    pm.expect(json.turmaId).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(json.problemaIds).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "turma2problemas2sessoes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar segunda turma do Tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.collectionVariables.set(\"outraTurmaId\", json.turmaId);",
+                  "pm.collectionVariables.set(\"problemaOutraTurmaId\", json.problemaIds[0]);",
+                  "",
+                  "pm.test(\"Deve retornar turma com problemas\", function () {",
+                  "    pm.expect(json.turmaId).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(json.problemaIds).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "turma2problemas2sessoes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar turma do outro Tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.collectionVariables.set(\"turmaOutroTutorId\", json.turmaId);",
+                  "pm.collectionVariables.set(\"problemaOutroTutorId\", json.problemaIds[0]);",
+                  "",
+                  "pm.test(\"Deve retornar turma com problemas\", function () {",
+                  "    pm.expect(json.turmaId).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(json.problemaIds).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOutroTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "turma2problemas2sessoes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Aluno entra na turma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 201\", () => {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAluno}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"codigoConvite\": \"{{codigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/turmas/inscricao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "turmas",
+                "inscricao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Popular turma com 10 alunos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", () => {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"codigoConvite\": \"{{codigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/popular-turma",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "popular-turma"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obter ID da Sessao Planejada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if(json.content && json.content.length > 0) {",
+                  "    pm.collectionVariables.set(\"sessaoId\", json.content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/problemas/{{problemaId}}/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "problemas",
+                "{{problemaId}}",
+                "sessoes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Avaliar Sessao Falsa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Sessao avaliada com sucesso\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"turmaId\": \"{{turmaId}}\",\n    \"sessaoId\": \"{{sessaoId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/avaliar-sessao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "avaliar-sessao"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Buscar Notas Da Turma (Aluno)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status deve ser 200\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Deve retornar resumo de notas e histórico de sessões\", function () {\n    const json = pm.response.json();\n    pm.expect(json).to.have.property('resumo');\n    pm.expect(json).to.have.property('historico');\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenAluno}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/alunos/me/turmas/{{turmaId}}/notas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "alunos",
+            "me",
+            "turmas",
+            "{{turmaId}}",
+            "notas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Buscar Notas do Problema (Aluno)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status deve ser 200\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Deve retornar resumo de notas e histórico de sessões\", function () {\n    const json = pm.response.json();\n    pm.expect(json).to.have.property('resumo');\n    pm.expect(json).to.have.property('historico');\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenAluno}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/alunos/me/problemas/{{problemaId}}/notas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "alunos",
+            "me",
+            "problemas",
+            "{{problemaId}}",
+            "notas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Buscar Nota da Sessão (Aluno)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status deve ser 200\", function () {\n    pm.response.to.have.status(200);\n});\n\npm.test(\"Deve retornar os detalhes da sessão específica\", function () {\n    const json = pm.response.json();\n    pm.expect(json).to.have.property('sessaoId');\n    pm.expect(json).to.have.property('notaFinal');\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenAluno}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/alunos/me/sessoes/{{sessaoId}}/notas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "alunos",
+            "me",
+            "sessoes",
+            "{{sessaoId}}",
+            "notas"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Buscar Notas Da Turma (AlunoFORA) - deve falhar",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status deve ser 409\", function () {\n    pm.response.to.have.status(409);\n});\n"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tokenAlunoFora}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/alunos/me/turmas/{{turmaId}}/notas",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "alunos",
+            "me",
+            "turmas",
+            "{{turmaId}}",
+            "notas"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tokenAluno}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": ""
+    },
+    {
+      "key": "token"
+    },
+    {
+      "key": "tokenOutroTutor"
+    },
+    {
+      "key": "tokenAluno"
+    },
+    {
+      "key": "tokenAlunoFora"
+    },
+    {
+      "key": "tutorId",
+      "value": ""
+    },
+    {
+      "key": "outroTutorId",
+      "value": ""
+    },
+    {
+      "key": "alunoId",
+      "value": ""
+    },
+    {
+      "key": "alunoForaId",
+      "value": ""
+    },
+    {
+      "key": "turmaId",
+      "value": ""
+    },
+    {
+      "key": "codigoConvite",
+      "value": ""
+    },
+    {
+      "key": "problemaId",
+      "value": ""
+    },
+    {
+      "key": "outraTurmaId",
+      "value": ""
+    },
+    {
+      "key": "problemaOutraTurmaId",
+      "value": ""
+    },
+    {
+      "key": "turmaOutroTutorId",
+      "value": ""
+    },
+    {
+      "key": "problemaOutroTutorId",
+      "value": ""
+    },
+    {
+      "key": "tokenInvalido",
+      "value": "token.invalido.qualquer"
+    },
+    {
+      "key": "sessaoId",
+      "value": ""
+    }
+  ]
+}
