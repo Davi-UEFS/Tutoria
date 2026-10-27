@@ -5,7 +5,6 @@ import com.Wonderwall.tutoria.dto.response.notas.NotasResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
-import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.NotaMapper;
 import com.Wonderwall.tutoria.repository.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +22,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -120,18 +118,19 @@ class NotaServiceTest {
     @Test
     void buscarNotaDaSessaoAluno_DeveRetornarNotaComSucesso_QuandoSolicitadoPeloTutor() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        // Agora precisamos simular que a inscrição do aluno é válida, pois o tutor também passa por essa checagem
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
                 .thenReturn(Optional.of(participacao));
 
         ItemNotaResponseDTO mockResponse = mock(ItemNotaResponseDTO.class);
         when(notaMapper.toResponse(participacao)).thenReturn(mockResponse);
 
-        // O terceiro parâmetro é o tutorId (usuário logado)
         ItemNotaResponseDTO response = notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, tutorId);
 
         assertNotNull(response);
-        // Não deve chamar validação de inscrição de aluno, pois reconheceu que é o tutor
-        verify(inscricaoRepository, never()).existsByAluno_IdAndTurma_IdAndAtivaTrue(any(), any());
+        verify(inscricaoRepository).existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId);
     }
 
     @Test

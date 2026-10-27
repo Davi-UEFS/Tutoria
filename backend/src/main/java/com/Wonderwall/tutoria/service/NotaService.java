@@ -146,18 +146,20 @@ public class NotaService {
         return soma.divide(BigDecimal.valueOf(quantidade), 2, RoundingMode.HALF_UP);
     }
 
-    // NOVA VALIDAÇÃO UNIFICADA: Permite que o Aluno veja suas próprias notas ou o Tutor da turma as veja
+    // NOVA VALIDAÇÃO UNIFICADA E CORRIGIDA
     private void validarAcessoVisualizacaoNotas(Turma turma, UUID alunoAlvoId, UUID usuarioAutenticadoId) {
         boolean isProprioAluno = alunoAlvoId.equals(usuarioAutenticadoId);
         boolean isTutorDaTurma = turma.getProfessor().getId().equals(usuarioAutenticadoId);
 
-        if (isProprioAluno) {
-            boolean inscricaoAtiva = inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoAlvoId, turma.getId());
-            if (!inscricaoAtiva) {
-                throw new RegraDeNegocioException("O aluno não possui inscrição ativa nesta turma.");
-            }
-        } else if (!isTutorDaTurma) {
+        // 1. Valida se o usuário tem permissão para acessar (ou é o próprio aluno ou é o dono da turma)
+        if (!isProprioAluno && !isTutorDaTurma) {
             throw new AutorizacaoInvalidaException("O usuário não tem permissão para visualizar estas notas.");
+        }
+
+        // 2. Garante que o aluno cujas notas estão sendo buscadas de fato está matriculado na turma do problema
+        boolean inscricaoAtiva = inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoAlvoId, turma.getId());
+        if (!inscricaoAtiva) {
+            throw new RegraDeNegocioException("O aluno não possui inscrição ativa nesta turma.");
         }
     }
 }
