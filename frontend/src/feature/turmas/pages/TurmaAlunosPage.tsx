@@ -35,6 +35,7 @@ import type { Problema } from '../../problemas/services/problemasService';
 import type { CriterioConfigurado } from '../services/turmaService';
 import './SalaGeralPage.css';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
+import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 
 const TAMANHO_PAGINA = 100;
 const TAMANHO_PAGINA_SESSOES = 100;
@@ -101,6 +102,7 @@ export default function TurmaAlunosPage() {
   const [erro, setErro] = useState('');
   const [alunoParaRemover, setAlunoParaRemover] = useState<AlunoTurmaResponse | null>(null);
   const [removendo, setRemovendo] = useState(false);
+  const [relatorioAberto, setRelatorioAberto] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [alunoMenu, setAlunoMenu] = useState<AlunoTurmaResponse | null>(null);
   const [aviso, setAviso] = useState<{
@@ -549,12 +551,8 @@ export default function TurmaAlunosPage() {
                   <Button
                     variant="contained"
                     startIcon={<DownloadRoundedIcon />}
-                    onClick={() =>
-                      setAviso({
-                        mensagem: 'A exportação das notas estará disponível quando o relatório de avaliações estiver pronto.',
-                        severidade: 'info',
-                      })
-                    }
+                    onClick={() => setRelatorioAberto(true)}
+                    disabled={!turmaId}
                     sx={{ alignSelf: { xs: 'stretch', sm: 'center' }, textTransform: 'none', fontWeight: 700 }}
                   >
                     Exportar notas
@@ -700,6 +698,14 @@ export default function TurmaAlunosPage() {
             </Button>
           </DialogActions>
         </Dialog>
+
+        {turmaId && (
+          <GerarRelatorioDialog
+            open={relatorioAberto}
+            onClose={() => setRelatorioAberto(false)}
+            turmaId={turmaId}
+          />
+        )}
 
         <Snackbar
           open={Boolean(aviso)}
