@@ -5,12 +5,14 @@ import {
     Box,
     Button,
     Card,
+    CardActionArea,
     CardContent,
     CircularProgress,
     LinearProgress,
     Stack,
     Typography,
 } from '@mui/material';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 import ResultadosAlunoDialog from '../components/ResultadosAlunoDialog';
 import {
@@ -308,6 +310,118 @@ function CardTurma({
     );
 }
 
+function CardModuloAnterior({
+    item,
+    onResultados,
+}: {
+    item: TurmaDesempenho;
+    onResultados: (dados: DadosDesempenho) => void;
+}) {
+    const dados = item.dados;
+
+    if (!dados) {
+        return (
+            <Card variant="outlined" sx={{ borderRadius: 3 }}>
+                <CardContent>
+                    <Typography fontWeight={700}>{item.nome}</Typography>
+
+                    <Alert severity="warning" sx={{ mt: 1 }}>
+                        {item.erro}
+                    </Alert>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    const resumo = calcularResumo([item]);
+    const titulo =
+        `${semestre(dados.turma.dataInicioPeriodo)} - ` +
+        dados.turma.nomeDisciplina;
+
+    return (
+        <Card
+            variant="outlined"
+            sx={{
+                borderRadius: 3,
+                borderColor: '#e8eef5',
+                boxShadow: '0 3px 10px rgba(15, 23, 42, 0.03)',
+            }}
+        >
+            <CardActionArea
+                onClick={() => onResultados(dados)}
+                aria-label={`Ver resultados de ${titulo}`}
+            >
+                <CardContent>
+                    <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        alignItems="flex-start"
+                        spacing={1}
+                    >
+                        <Typography
+                            sx={{
+                                color: '#14243b',
+                                fontWeight: 700,
+                                fontSize: 14,
+                            }}
+                        >
+                            {titulo}
+                        </Typography>
+
+                        <ExpandMoreIcon
+                            fontSize="small"
+                            sx={{ color: '#64748b', flexShrink: 0 }}
+                        />
+                    </Stack>
+
+                    <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        spacing={1}
+                        sx={{ mt: 1 }}
+                    >
+                        <Typography sx={{ color: '#475569', fontSize: 12 }}>
+                            Média Final:{' '}
+                            <Box
+                                component="span"
+                                sx={{ color: '#009b72', fontWeight: 700 }}
+                            >
+                                {resumo.media === null
+                                    ? '—'
+                                    : `${formatarNumero(resumo.media)} / 10`}
+                            </Box>
+                        </Typography>
+
+                        <Typography sx={{ color: '#475569', fontSize: 12 }}>
+                            Frequência:{' '}
+                            <Box
+                                component="span"
+                                sx={{ color: '#14243b', fontWeight: 700 }}
+                            >
+                                {resumo.presenca === null
+                                    ? '—'
+                                    : `${formatarNumero(resumo.presenca)}%`}
+                            </Box>
+                        </Typography>
+                    </Stack>
+
+                    {resumo.incompleto && (
+                        <Typography
+                            role="status"
+                            variant="caption"
+                            color="error"
+                            display="block"
+                            sx={{ mt: 1 }}
+                        >
+                            Alguns dados não puderam ser carregados.
+                        </Typography>
+                    )}
+                </CardContent>
+            </CardActionArea>
+        </Card>
+    );
+}
+
 export default function DesempenhoAlunoPage() {
     const [turmas, setTurmas] = useState<TurmaDesempenho[]>([]);
     const [carregando, setCarregando] = useState(true);
@@ -524,13 +638,21 @@ export default function DesempenhoAlunoPage() {
                                 </Typography>
 
                                 <Stack spacing={1.5}>
-                                    {itens.map(item => (
-                                        <CardTurma
-                                            key={item.id}
-                                            item={item}
-                                            onResultados={setSelecionada}
-                                        />
-                                    ))}
+                                    {itens.map(item =>
+                                        grupo.id === 'anterior' ? (
+                                            <CardModuloAnterior
+                                                key={item.id}
+                                                item={item}
+                                                onResultados={setSelecionada}
+                                            />
+                                        ) : (
+                                            <CardTurma
+                                                key={item.id}
+                                                item={item}
+                                                onResultados={setSelecionada}
+                                            />
+                                        ),
+                                    )}
                                 </Stack>
                             </Box>
                         );
