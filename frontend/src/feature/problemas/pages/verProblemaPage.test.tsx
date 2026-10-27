@@ -6,6 +6,10 @@ import * as problemasService from '../services/problemasService';
 import { turmaService } from '../services/turmaService';
 import { listarSessoesPorProblema } from '../../sessoes/services/sessaoService';
 
+vi.mock('../services/detalhesProblemaService', () => ({
+    detalhesProblemaService: { carregarIndicadores: vi.fn().mockResolvedValue({ media: null, frequencia: null, avisos: [] }) },
+}));
+
 vi.mock('../services/problemasService', () => ({
     buscarProblemaPorId: vi.fn(),
 }));
@@ -60,12 +64,12 @@ describe('VerProblemaPage', () => {
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
 
         await waitFor(() => {
-            expect(screen.getByText('Análise de Algoritmos')).toBeInTheDocument();
+            expect(screen.getAllByText('Análise de Algoritmos')).toHaveLength(2);
             expect(screen.getByText('Turma de Teste')).toBeInTheDocument(); // Valida se o cabeçalho novo renderizou
         });
         
-        expect(screen.getByText(/2024-02-01 a 2024-03-01/i)).toBeInTheDocument();
-        expect(screen.getByText(/feedback coletivo/i)).toBeInTheDocument();
+        expect(screen.getByText(/01\/02\/2024 a 01\/03\/2024/i)).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: /feedback coletivo/i })).toBeInTheDocument();
     });
 
     it('mostra mensagem de não encontrado se ocorrer falha na busca', async () => {

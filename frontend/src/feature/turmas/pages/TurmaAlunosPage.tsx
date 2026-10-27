@@ -15,15 +15,13 @@ import {
   Menu,
   MenuItem,
   Chip,
-  Divider,
   Snackbar,
   Stack,
   Typography,
 } from '@mui/material';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded';
+import HistoricoAluno from '../components/HistoricoAluno';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inscricaoService, type AlunoTurmaResponse } from '../../alunos/services/inscricaoService';
 import { turmaService, type TurmaResponseDTO } from '../services/turmaService';
@@ -34,6 +32,7 @@ import { buscarProblemasPorTurma } from '../../problemas/services/problemasServi
 import type { Problema } from '../../problemas/services/problemasService';
 import type { CriterioConfigurado } from '../services/turmaService';
 import './SalaGeralPage.css';
+import '../components/HistoricoAluno.css';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
 
 const TAMANHO_PAGINA = 100;
@@ -74,12 +73,6 @@ async function listarTodasSessoes(turmaId: string): Promise<Sessao[]> {
   }
 
   return sessoes;
-}
-
-function formatarNota(nota: number | null | undefined): string {
-  return nota == null
-    ? '—'
-    : nota.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export default function TurmaAlunosPage() {
@@ -267,12 +260,12 @@ export default function TurmaAlunosPage() {
       : null;
   };
 
-  const desempenhoPorProblema = Object.entries(
+  const desempenhoPorProblema: [string, DesempenhoSessaoAluno[]][] = Object.values(
     desempenhoAluno.reduce<Record<string, DesempenhoSessaoAluno[]>>((grupos, desempenho) => {
-      (grupos[desempenho.problemaNome] ??= []).push(desempenho);
+      (grupos[desempenho.sessao.problemaId] ??= []).push(desempenho);
       return grupos;
     }, {})
-  );
+  ).map((sessoes) => [sessoes[0].problemaNome, sessoes]);
 
   const notasFinais = desempenhoAluno
     .map((item) => item.avaliacao?.notaComPapel)
@@ -317,7 +310,7 @@ export default function TurmaAlunosPage() {
   const nomeTurma = turma?.nome || 'Turma';
 
   return (
-    <div className="sala">
+    <div className={alunoId ? "sala historico-sala" : "sala"}>
       <div className="sala__conteudo">
         <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
@@ -337,187 +330,17 @@ export default function TurmaAlunosPage() {
           <>
             {alunoId ? (
               <Box sx={{ mt: 3 }}>
-                <Button
-                  startIcon={<ArrowBackRoundedIcon />}
-                  onClick={() => navigate(`/turmas/${turmaId}/turma`)}
-                  sx={{ mb: 2, textTransform: 'none' }}
-                >
-                  Voltar para os alunos
-                </Button>
-
                 {alunoSelecionado ? (
-                  <Card variant="outlined" sx={{ borderRadius: 3 }}>
-                    <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-                      <Stack direction="row" alignItems="center" spacing={2} mb={3}>
-                        <Avatar
-                          src={alunoSelecionado.fotoPerfilUrl ?? undefined}
-                          alt={alunoSelecionado.nome}
-                          sx={{ width: 56, height: 56 }}
-                        >
-                          {alunoSelecionado.nome.charAt(0)}
-                        </Avatar>
-                        <Box>
-                          <Typography variant="h6" fontWeight={700}>
-                            {alunoSelecionado.nome}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            Matrícula: {alunoSelecionado.matricula || 'Não informada'}
-                          </Typography>
-                        </Box>
-                        <Chip
-                          color={taxaFrequencia(alunoSelecionado) == null
-                            ? 'default'
-                            : (taxaFrequencia(alunoSelecionado) ?? 0) >= 75 ? 'success' : 'error'}
-                          variant="outlined"
-                          label={`Freq. ${taxaFrequencia(alunoSelecionado) == null
-                            ? '—'
-                            : `${taxaFrequencia(alunoSelecionado)}%`}`}
-                        />
-                      </Stack>
-                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                        Média geral:{' '}
-                        <Box component="strong" sx={{ color: 'text.primary' }}>
-                          {formatarNota(mediaGeral)}
-                        </Box>
-                      </Typography>
-
-                      {carregandoResumo && (
-                        <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2 }}>
-                          <CircularProgress size={16} />
-                          <Typography variant="body2" color="text.secondary">
-                            Atualizando frequência e funções...
-                          </Typography>
-                        </Stack>
-                      )}
-                      {erroResumo && (
-                        <Alert severity="error" sx={{ mb: 2 }}>
-                          Não foi possível calcular presença e funções: {erroResumo}
-                        </Alert>
-                      )}
-
-                      {!erroResumo && !carregandoResumo && (
-                        <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mb: 2 }}>
-                          {contarPapeisDoAluno(alunoSelecionado).length > 0
-                            ? contarPapeisDoAluno(alunoSelecionado).map((papel) => (
-                              <Chip key={papel} size="small" color="info" variant="outlined" label={papel} />
-                            ))
-                            : <Chip size="small" variant="outlined" label="Nenhuma função registrada" />}
-                        </Stack>
-                      )}
-
-                      {carregandoResumo || carregandoDesempenho ? (
-                        <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} sx={{ py: 4 }}>
-                          <CircularProgress size={24} />
-                          <Typography color="text.secondary">
-                            {carregandoResumo ? 'Carregando frequência e sessões...' : 'Carregando notas...'}
-                          </Typography>
-                        </Stack>
-                      ) : erroDesempenho ? (
-                        <Alert severity="error">{erroDesempenho}</Alert>
-                      ) : erroResumo ? (
-                        <Alert severity="error">
-                          Os dados das sessões não foram carregados. Frequência, funções e notas por problema não estão disponíveis.
-                        </Alert>
-                      ) : desempenhoPorProblema.length === 0 ? (
-                        <Alert severity="info">
-                          {sessoesConcluidas.length === 0
-                            ? 'Ainda não há sessões concluídas para exibir o desempenho deste aluno.'
-                            : 'Não há participações registradas para este aluno nas sessões concluídas.'}
-                        </Alert>
-                      ) : (
-                        <Stack spacing={2}>
-                          {desempenhoPorProblema.map(([problemaNome, desempenhos]) => (
-                            <Card key={problemaNome} variant="outlined" sx={{ borderRadius: 2 }}>
-                              <Stack
-                                direction={{ xs: 'column', sm: 'row' }}
-                                alignItems={{ xs: 'flex-start', sm: 'center' }}
-                                justifyContent="space-between"
-                                gap={1}
-                                sx={{ p: 1.5, bgcolor: '#EEF4FF', borderRadius: '8px 8px 0 0' }}
-                              >
-                                <Typography fontWeight={700}>{problemaNome}</Typography>
-                                <Typography variant="body2" fontWeight={700} color="success.main">
-                                  {desempenhos.filter((item) => item.avaliacao?.itens.length).length} avaliação(ões)
-                                </Typography>
-                              </Stack>
-
-                              <Stack divider={<Divider flexItem />}>
-                                {desempenhos.map(({ sessao, participacao, avaliacao }, index) => (
-                                  <Box key={sessao.id} sx={{ p: 1.5 }}>
-                                    <Stack
-                                      direction={{ xs: 'column', sm: 'row' }}
-                                      alignItems={{ xs: 'flex-start', sm: 'center' }}
-                                      justifyContent="space-between"
-                                      gap={1}
-                                    >
-                                      <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}>
-                                        <Typography variant="body2" fontWeight={700}>
-                                          Sessão {String(index + 1).padStart(2, '0')}
-                                        </Typography>
-                                        <Chip
-                                          size="small"
-                                          label={participacao.papelNome ?? 'Sem função'}
-                                          color={participacao.papelNome ? 'info' : 'default'}
-                                        />
-                                        <Chip
-                                          size="small"
-                                          label={participacao.presente ? 'Presente' : 'Ausente'}
-                                          color={participacao.presente ? 'success' : 'error'}
-                                        />
-                                        <Typography variant="caption" color="text.secondary">
-                                          {new Date(`${sessao.dataPlanejada}T00:00:00`).toLocaleDateString('pt-BR')}
-                                        </Typography>
-                                      </Stack>
-                                      <Button
-                                        size="small"
-                                        startIcon={<EditNoteRoundedIcon />}
-                                        onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessao.id}/avaliacao`)}
-                                        sx={{ textTransform: 'none', fontWeight: 700 }}
-                                      >
-                                        Editar notas
-                                      </Button>
-                                    </Stack>
-
-                                    {participacao.observacaoIndividual?.trim() && (
-                                      <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-wrap' }}>
-                                        <strong>Observações:</strong> {participacao.observacaoIndividual}
-                                      </Typography>
-                                    )}
-
-                                    {participacao.presente && (
-                                      <Box sx={{ mt: 1 }}>
-                                        {avaliacao?.itens.length ? (
-                                          <>
-                                            <Stack spacing={0.5}>
-                                              {avaliacao.itens.map((item) => (
-                                                <Typography variant="body2" key={item.criterioModeloId}>
-                                                  {criterios.find((criterio) => criterio.criterioModeloId === item.criterioModeloId)?.nome ?? 'Critério'}:
-                                                  {' '}nível {item.nivelOrdem} ({item.percentual}%) — {formatarNota(item.valorCalculado)}
-                                                </Typography>
-                                              ))}
-                                            </Stack>
-                                            <Typography variant="body2" sx={{ mt: 0.75 }}>
-                                              <strong>Nota das rubricas:</strong> {formatarNota(avaliacao.notaTutorSessao)}
-                                              {' · '}<strong>Nota fixa da função:</strong> {formatarNota(avaliacao.notaFixaPapel)}
-                                              {' · '}<strong>Nota final:</strong> {formatarNota(avaliacao.notaComPapel)}
-                                            </Typography>
-                                          </>
-                                        ) : (
-                                          <Typography variant="body2" color="text.secondary">
-                                            Notas ainda não registradas.
-                                          </Typography>
-                                        )}
-                                      </Box>
-                                    )}
-                                  </Box>
-                                ))}
-                              </Stack>
-                            </Card>
-                          ))}
-                        </Stack>
-                      )}
-                    </CardContent>
-                  </Card>
+                  <HistoricoAluno
+                    aluno={alunoSelecionado}
+                    frequencia={taxaFrequencia(alunoSelecionado)}
+                    media={mediaGeral}
+                    grupos={desempenhoPorProblema}
+                    criterios={criterios}
+                    carregando={carregandoResumo || carregandoDesempenho}
+                    erro={erroResumo || erroDesempenho}
+                    onEditar={(sessaoId) => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)}
+                  />
                 ) : (
                   <Alert severity="info">O aluno não está mais inscrito nesta turma.</Alert>
                 )}

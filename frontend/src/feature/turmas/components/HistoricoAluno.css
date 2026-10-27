@@ -1,0 +1,50 @@
+.historico-sala { background: #fff; min-height: 85vh; padding: 0 12px; color: #0d1e33; }
+.historico-sala .titulo-linha { justify-content: flex-start; border: 0; gap: 12px; }
+.historico-sala .titulo-linha__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(22px, 5vw, 32px); }
+.historico { font-family: 'Poppins', sans-serif; }
+.historico__perfil { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; border: 1px solid #e1e5ea; border-radius: 14px; padding: 14px 12px; }
+.historico__foto.MuiAvatar-root { width: 46px; height: 46px; border: 2px solid #98c1d2; }
+.historico__identidade { flex: 1; min-width: 100px; }
+.historico__identidade h2 { font-size: 15px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.historico__cadastro { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: #434c55; }
+.historico__frequencia { display: inline-flex; align-items: center; gap: 4px; color: #007451; font-weight: 700; }
+.historico__media { border-left: 1px solid #e6e9ef; padding-left: 10px; display: grid; justify-items: center; gap: 3px; font-size: 10px; color: #434c55; }
+.historico__media strong { display: flex; align-items: center; gap: 4px; padding: 2px 9px; border: 1px solid #b4d6ed; border-radius: 9px; background: #e0efff; color: #006b99; font-size: 19px; }
+.historico__media svg { color: #ff7518; font-size: 20px; }
+.historico__titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 0 12px; }
+.historico__titulo h2 { display: flex; align-items: center; gap: 5px; font-size: 12px; text-transform: uppercase; margin: 0; }
+.historico__titulo svg { color: #006b99; font-size: 19px; }
+.historico__titulo button { font-weight: 800; font-size: 11px; text-transform: none; white-space: nowrap; padding: 4px; min-width: 0; }
+.historico__problemas { display: grid; gap: 14px; scroll-margin-top: 90px; }
+.historico__problema { border: 1px solid #dadfe8; border-radius: 14px; overflow: hidden; }
+.historico__problema header { display: flex; align-items: center; gap: 7px; padding: 10px 12px; background: #eff3ff; border-bottom: 1px solid #dfe5f1; }
+.historico__problema h3 { display: flex; align-items: center; gap: 7px; font-size: 15px; flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.historico__ponto { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.historico__status { color: #007451; background: #d9e9ed; border-radius: 5px; padding: 5px 7px; font-weight: 700; font-size: 10px; }
+.historico__nota-problema { background: #006b99; color: #fff; border-radius: 5px; padding: 3px 8px; font-size: 18px; }
+.historico__sessao + .historico__sessao { border-top: 1px solid #eef0f4; }
+.historico__sessao { padding: 11px 12px 6px; }
+.historico__linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+.historico__papel { border-radius: 20px; background: #e5eeff; color: #434c55; padding: 2px 8px; font-size: 11px; }
+.historico__papel--destaque { color: #ff7518; background: #ffede5; font-weight: 700; }
+.historico__linha time { margin-left: auto; color: #434c55; font-size: 12px; }
+.historico__nota { color: #006b99; font-size: 17px; min-width: 29px; text-align: right; }
+.historico__desconsiderada { background: #e5eeff; border-radius: 5px; padding: 4px 7px; font-size: 10px; color: #434c55; }
+.historico details { margin-top: 5px; font-size: 11px; color: #52677c; }
+.historico summary { cursor: pointer; width: fit-content; }
+.historico__estado { padding: 40px; text-align: center; }
+@media (min-width: 600px) {
+  .historico-sala { padding: 12px 28px 40px; border-radius: 20px; }
+  .historico__perfil { padding: 20px; gap: 16px; }
+  .historico__foto.MuiAvatar-root { width: 64px; height: 64px; }
+  .historico__identidade h2 { font-size: 20px; }
+  .historico__cadastro { font-size: 14px; }
+  .historico__media { font-size: 13px; padding-left: 20px; }
+  .historico__titulo h2 { font-size: 17px; }
+  .historico__titulo button { font-size: 14px; }
+  .historico__problema header, .historico__sessao { padding: 16px 20px; }
+  .historico__problema h3 { font-size: 19px; }
+  .historico__status { font-size: 13px; }
+  .historico__linha { font-size: 16px; }
+  .historico__papel, .historico__linha time { font-size: 14px; }
+}

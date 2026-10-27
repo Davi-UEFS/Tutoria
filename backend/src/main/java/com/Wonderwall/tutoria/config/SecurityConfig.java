@@ -95,6 +95,9 @@ public class SecurityConfig {
                         // Rota de check de health
                         .requestMatchers("/actuator/health/**").permitAll()
 
+                        // Utilitários disponíveis exclusivamente nos perfis dev e e2e
+                        .requestMatchers("/api/test-support/**").permitAll()
+
                         // Rotas do Swagger
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 

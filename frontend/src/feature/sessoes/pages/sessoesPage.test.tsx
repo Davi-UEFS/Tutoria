@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import SessoesPage from './sessoesPage'; // Ajuste conforme o nome exportado
@@ -114,7 +114,7 @@ describe('SessoesPage', () => {
         expect(screen.getByText('Contribuiu na discussão')).toBeInTheDocument();
         expect(screen.getByText(/Participação:/)).toBeInTheDocument();
         expect(screen.getByText('Nota final com papel:')).toBeInTheDocument();
-        expect(screen.getByText('8,40')).toBeInTheDocument();
+        expect(within(screen.getByRole('region', { name: 'Média geral da sessão' })).getByText('8,40')).toBeInTheDocument();
         expect(avaliacaoService.obterAvaliacao).toHaveBeenCalledWith('s1', 'a1');
     });
 });

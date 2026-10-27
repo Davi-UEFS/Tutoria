@@ -132,6 +132,14 @@ export default function SessoesPage() {
         };
     }, [sessaoDetalhes?.id, turmaId]);
 
+    const notasDaSessao = Object.values(avaliacoesDetalhes)
+        .filter(avaliacao => avaliacao.presente && avaliacao.itens.length > 0)
+        .map(avaliacao => avaliacao.notaComPapel)
+        .filter((nota): nota is number => typeof nota === 'number' && Number.isFinite(nota));
+    const mediaDaSessao = notasDaSessao.length > 0
+        ? notasDaSessao.reduce((soma, nota) => soma + nota, 0) / notasDaSessao.length
+        : null;
+
     const abrirCriacao = () => {
         setSessaoEdicao(null);
         setData("");
@@ -318,6 +326,25 @@ export default function SessoesPage() {
                                 <Alert severity="error">{erroDetalhes}</Alert>
                             ) : chamadaDetalhes ? (
                                 <Stack spacing={2}>
+                                    <Paper
+                                        component="section"
+                                        aria-label="Média geral da sessão"
+                                        variant="outlined"
+                                        sx={{ p: 2, borderRadius: 2, bgcolor: '#EFF7FF', borderColor: '#C9E2F5' }}
+                                    >
+                                        <Typography sx={{ fontWeight: 700, color: '#0B1C30' }}>
+                                            Média geral da sessão
+                                        </Typography>
+                                        <Typography sx={{ fontSize: 30, fontWeight: 800, color: 'primary.main', my: 0.5 }}>
+                                            {formatarNota(mediaDaSessao)}
+                                            {mediaDaSessao !== null && <Box component="span" sx={{ fontSize: 16, fontWeight: 500 }}> / 10</Box>}
+                                        </Typography>
+                                        <Typography variant="body2" color="text.secondary">
+                                            {notasDaSessao.length > 0
+                                                ? `Média das notas finais com papel de ${notasDaSessao.length} aluno(s) presente(s) com avaliação registrada.`
+                                                : 'Ainda não há avaliações registradas para calcular a média.'}
+                                        </Typography>
+                                    </Paper>
                                     {chamadaDetalhes.participacoes.map(participacao => {
                                         const avaliacao = avaliacoesDetalhes[participacao.alunoId];
                                         return (
