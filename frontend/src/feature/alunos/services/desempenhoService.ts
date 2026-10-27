@@ -37,6 +37,19 @@ interface NotasProblemaResponse {
     }[];
 }
 
+export interface NotaSessaoAluno {
+    sessaoId: string;
+    problemaId: string;
+    sessaoData: string;
+    notaFinal: number | null;
+    notaTutor: number | null;
+    notaAuto: number | null;
+    notaPares: number | null;
+    pesoNotaTutor: number | null;
+    pesoNotaAutoavaliacao: number | null;
+    pesoNotaAvaliacaoPares: number | null;
+}
+
 export interface ResultadoProblema {
     problema: Problema;
     nota: number | null;
@@ -48,6 +61,8 @@ export interface ResultadoSessao {
     problema: string;
     feedback: MeuFeedbackResponse | null;
     erro: boolean;
+    nota: NotaSessaoAluno | null;
+    erroNota: boolean;
 }
 
 export interface DadosDesempenho {
@@ -142,6 +157,16 @@ async function buscarNota(
     }
 }
 
+async function buscarNotaDaSessao(sessaoId: string): Promise<NotaSessaoAluno> {
+    const response = await api.get<NotaSessaoAluno>(
+        `/api/alunos/me/sessoes/${encodeURIComponent(sessaoId)}/notas`,
+    );
+    if (response.data.sessaoId !== sessaoId) {
+        throw new Error('A API retornou notas de outra sessão.');
+    }
+    return response.data;
+}
+
 async function carregarTurma(
     inscricao: InscricaoResponse,
 ): Promise<TurmaDesempenho> {
@@ -189,28 +214,36 @@ async function carregarTurma(
                         'Problema não identificado',
                 };
 
-                try {
-                    const feedback = await buscarMeuFeedback(sessao.id);
+                const [resultadoFeedback, resultadoNota] = await Promise.allSettled([
+                    buscarMeuFeedback(sessao.id),
+                    buscarNotaDaSessao(sessao.id),
+                ]);
 
-                    if (typeof feedback.presente !== 'boolean') {
-                        throw new Error(
-                            'A API retornou uma presença inválida.',
-                        );
-                    }
+                const feedback = resultadoFeedback.status === 'fulfilled'
+                    ? resultadoFeedback.value
+                    : null;
+                const nota = resultadoNota.status === 'fulfilled'
+                    ? resultadoNota.value
+                    : null;
 
-                    return {
-                        ...resultadoBase,
-                        feedback,
-                        erro: false,
-                    };
-                } catch {
-                    // Não interpretar erro ou ausência de registro como falta.
+                if (feedback && typeof feedback.presente !== 'boolean') {
                     return {
                         ...resultadoBase,
                         feedback: null,
                         erro: true,
+                        nota,
+                        erroNota: resultadoNota.status === 'rejected',
                     };
                 }
+
+                // Erros de notas e feedback são independentes; não viram nota zero nem falta.
+                return {
+                    ...resultadoBase,
+                    feedback,
+                    erro: resultadoFeedback.status === 'rejected',
+                    nota,
+                    erroNota: resultadoNota.status === 'rejected',
+                };
             },
         );
 
