@@ -18,23 +18,20 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/usuarios/alunos")
 @AllArgsConstructor
-public class    AlunoController {
+public class AlunoController {
 
     private final AlunoService alunoService;
-
 
     // GET /api/alunos (Com paginação)
     @GetMapping
     public ResponseEntity<Page<AlunoResponseDTO>> listarAlunos(
             @RequestParam(required = false) String nome,
             @RequestParam(defaultValue = "false") boolean incluirInativos, // Nova flag
-            @PageableDefault(sort = "nome", direction = Sort.Direction.ASC)
-            Pageable pageable) {
+            @PageableDefault(sort = "nome", direction = Sort.Direction.ASC) Pageable pageable) {
 
         Page<AlunoResponseDTO> alunos = alunoService.listarAlunos(nome, incluirInativos, pageable);
         return ResponseEntity.ok(alunos);
     }
-
 
     // POST /api/alunos (consumindo multipart/form-data para upload de foto)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

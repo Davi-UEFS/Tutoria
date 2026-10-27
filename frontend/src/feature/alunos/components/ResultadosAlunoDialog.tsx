@@ -78,7 +78,7 @@ export default function ResultadosAlunoDialog({
                     aria-label="Resultados do aluno"
                     sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
                 >
-                    {['Notas', 'Frequência', 'Feedbacks'].map(
+                    {['Notas por problema', 'Frequência', 'Feedbacks', 'Notas por sessão'].map(
                         (rotulo, indice) => (
                             <Tab
                                 key={rotulo}
@@ -288,6 +288,61 @@ export default function ResultadosAlunoDialog({
                                         </Box>
                                     );
                                 })}
+                            </Stack>
+                        )}
+
+                        {aba === 3 && (
+                            <Stack spacing={2}>
+                                <Typography variant="body2" color="text.secondary">
+                                    Notas registradas em sessões concluídas com chamada realizada.
+                                    Valores ausentes são exibidos como traço, não como zero.
+                                </Typography>
+
+                                {dados.sessoes.length === 0 && (
+                                    <Alert severity="info">
+                                        Nenhuma sessão concluída disponível.
+                                    </Alert>
+                                )}
+
+                                {dados.sessoes.map(resultado => (
+                                    <Box
+                                        key={resultado.sessao.id}
+                                        sx={{ border: '1px solid #e2e8f0', borderRadius: 2, p: 2 }}
+                                    >
+                                        <Typography fontWeight={700} sx={{ color: '#14243b' }}>
+                                            {resultado.problema}
+                                        </Typography>
+                                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                                            {formatarData(resultado.sessao.dataPlanejada)}
+                                        </Typography>
+
+                                        {resultado.erroNota || !resultado.nota ? (
+                                            <Alert severity="info">
+                                                {resultado.erroNota
+                                                    ? 'Não foi possível consultar a nota desta sessão.'
+                                                    : 'Ainda não há nota disponível para esta sessão.'}
+                                            </Alert>
+                                        ) : (
+                                            <Stack spacing={1}>
+                                                {[
+                                                    ['Nota final', resultado.nota.notaFinal],
+                                                    ['Nota do tutor', resultado.nota.notaTutor],
+                                                    ['Autoavaliação', resultado.nota.notaAuto],
+                                                    ['Avaliação dos pares', resultado.nota.notaPares],
+                                                ].map(([rotulo, valor]) => (
+                                                    <Stack key={String(rotulo)} direction="row" justifyContent="space-between" spacing={2}>
+                                                        <Typography variant="body2" color="text.secondary">{rotulo}</Typography>
+                                                        <Typography variant="body2" fontWeight={700}>
+                                                            {typeof valor === 'number'
+                                                                ? valor.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 })
+                                                                : '—'}
+                                                        </Typography>
+                                                    </Stack>
+                                                ))}
+                                            </Stack>
+                                        )}
+                                    </Box>
+                                ))}
                             </Stack>
                         )}
                     </Box>
