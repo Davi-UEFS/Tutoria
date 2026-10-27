@@ -9,7 +9,7 @@ describe('TurmaCardComponent', () => {
     id: 'turma-123',
     nome: 'Engenharia de Software 2026.1',
     tutor: 'Prof. Adalberto',
-    problema: 'Problema 1: O Início',
+    disciplina: 'Problema 1: O Início',
     status: 'Ativa',
   };
 
@@ -17,7 +17,7 @@ describe('TurmaCardComponent', () => {
     id: 'turma-456',
     nome: 'Sistemas Operacionais',
     tutor: 'Profa. Maria',
-    problema: 'Geral',
+    disciplina: 'Geral',
     status: 'Finalizado',
   };
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 // O Header antigo foi removido
 import { Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import { useNavigate, useParams, NavLink } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../components/ProblemaCard";
 import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema, atualizarProblema } from "../services/problemasService";
@@ -11,21 +11,12 @@ import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
 import { listarSessoesPorProblema, type Sessao } from "../services/sessaoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
-
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Sessão Atual', caminho: '/sessao-atual' },
-    { rotulo: 'Turma', caminho: '/turma' },
-];
+import { TurmaNavegacao } from "../../turmas/components/TurmaNavegacao";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
     const currentTurmaId = turmaId;
-    const base = `/turmas/${turmaId}`;
-
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
 
@@ -223,21 +214,7 @@ export default function ProblemasPage() {
             <div className="sala__conteudo">
                 
                 {/* Header EXATAMENTE igual ao de SalaGeralPage */}
-                <div className="titulo-linha">
-                    <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
-                    <nav className="abas" aria-label="Seções da turma">
-                        {ABAS.map((aba) => (
-                            <NavLink
-                                key={aba.rotulo}
-                                to={`${base}${aba.caminho}`}
-                                end
-                                className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
-                            >
-                                {aba.rotulo}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </div>
+                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
                 {/* Container centralizado para a lista de problemas */}
                 <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>

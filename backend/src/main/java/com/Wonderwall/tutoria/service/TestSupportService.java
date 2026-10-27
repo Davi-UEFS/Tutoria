@@ -74,6 +74,7 @@ public class TestSupportService {
     private final InscricaoRepository inscricaoRepository;
     private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
 
+
     @Transactional
     public UsuarioTestDTO criarUsuario(Role tipo) {
         String sufixo = UUID.randomUUID().toString().substring(0, 8);

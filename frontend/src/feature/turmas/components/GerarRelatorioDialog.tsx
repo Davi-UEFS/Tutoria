@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
     Alert,
     Box,
@@ -22,6 +22,10 @@ import {
     type OpcoesRelatorio,
 } from '../services/relatorioService';
 import { baixarArquivoRelatorio } from '../utils/relatorio';
+import {
+    buscarProblemasPorTurma,
+    type Problema,
+} from '../../problemas/services/problemasService';
 
 interface GerarRelatorioDialogProps {
     open: boolean;
@@ -29,15 +33,15 @@ interface GerarRelatorioDialogProps {
     turmaId: string;
 }
 
-const CAMPOS: {
+const OPCOES_RELATORIO: {
     chave: keyof OpcoesRelatorio;
     rotulo: string;
+    visivel: boolean;
 }[] = [
-        { chave: 'notasFrequencias', rotulo: 'Notas e frequências' },
-        { chave: 'mediasPonderadas', rotulo: 'Médias ponderadas' },
-        { chave: 'faltas', rotulo: 'Faltas' },
-        { chave: 'cargos', rotulo: 'Cargos' },
-    ];
+    { chave: 'incluirPresenca', rotulo: 'Incluir presença', visivel: true },
+    { chave: 'incluirDetalhes', rotulo: 'Incluir detalhes', visivel: true },
+    { chave: 'incluirCargos', rotulo: 'Incluir cargos', visivel: false },
+];
 
 const rotuloSx = {
     color: '#71839d',
@@ -54,24 +58,76 @@ const seletorSx = {
 };
 
 export default function GerarRelatorioDialog({
-    open,
-    onClose,
-    turmaId,
-}: GerarRelatorioDialogProps) {
+                                                 open,
+                                                 onClose,
+                                                 turmaId,
+                                             }: GerarRelatorioDialogProps) {
     const [opcoes, setOpcoes] = useState<OpcoesRelatorio>({
-        notasFrequencias: true,
-        mediasPonderadas: true,
-        faltas: true,
-        cargos: true,
+        incluirPresenca: true,
+        incluirDetalhes: true,
+        incluirCargos: false,
     });
 
-    const [escopo, setEscopo] = useState<'sessao' | 'problema'>('sessao');
+    const [escopo, setEscopo] = useState<'turma' | 'problema'>('turma');
+    const [problemaId, setProblemaId] = useState('');
+    const [problemas, setProblemas] = useState<Problema[]>([]);
+    const [carregandoProblemas, setCarregandoProblemas] = useState(false);
     const [formato, setFormato] = useState<'xlsx' | 'pdf'>('xlsx');
     const [vazio, setVazio] = useState(false);
     const [gerando, setGerando] = useState(false);
     const [erro, setErro] = useState('');
 
-    const temOpcaoSelecionada = Object.values(opcoes).some(Boolean);
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        let ativo = true;
+
+        async function carregarProblemas() {
+            setCarregandoProblemas(true);
+            setErro('');
+
+            try {
+                const problemasDaTurma = await buscarProblemasPorTurma(turmaId);
+
+                if (!ativo) {
+                    return;
+                }
+
+                setProblemas(problemasDaTurma);
+                setProblemaId(anterior => {
+                    if (anterior && problemasDaTurma.some(problema => problema.id === anterior)) {
+                        return anterior;
+                    }
+
+                    return problemasDaTurma[0]?.id ?? '';
+                });
+            } catch (error) {
+                if (!ativo) {
+                    return;
+                }
+
+                setProblemas([]);
+                setProblemaId('');
+                setErro(
+                    error instanceof Error
+                        ? error.message
+                        : 'Não foi possível carregar os problemas da turma.',
+                );
+            } finally {
+                if (ativo) {
+                    setCarregandoProblemas(false);
+                }
+            }
+        }
+
+        carregarProblemas();
+
+        return () => {
+            ativo = false;
+        };
+    }, [open, turmaId]);
 
     function handleFechar() {
         if (gerando) {
@@ -84,7 +140,12 @@ export default function GerarRelatorioDialog({
     }
 
     async function handleBaixar() {
-        if (gerando || !temOpcaoSelecionada) {
+        if (gerando) {
+            return;
+        }
+
+        if (escopo === 'problema' && !problemaId) {
+            setErro('Selecione um problema para gerar o relatório.');
             return;
         }
 
@@ -96,7 +157,10 @@ export default function GerarRelatorioDialog({
             const arquivo = await relatorioService.gerar(turmaId, {
                 formato,
                 escopo,
-                ...opcoes,
+                problemaId: escopo === 'problema' ? problemaId : undefined,
+                incluirPresenca: opcoes.incluirPresenca,
+                incluirCargos: opcoes.incluirCargos,
+                incluirDetalhes: opcoes.incluirDetalhes,
             });
 
             if (arquivo === null) {
@@ -175,8 +239,7 @@ export default function GerarRelatorioDialog({
                             mb: 2,
                         }}
                     >
-                        Nenhum dado encontrado para gerar o relatório com as opções
-                        selecionadas.
+                        Nenhum dado encontrado para gerar o relatório.
                     </Typography>
 
                     <Button
@@ -223,17 +286,58 @@ export default function GerarRelatorioDialog({
                                     onChange={(event) => {
                                         const valor = event.target.value;
 
-                                        if (valor === 'sessao' || valor === 'problema') {
+                                        if (valor === 'turma' || valor === 'problema') {
                                             setEscopo(valor);
                                             setErro('');
                                         }
                                     }}
                                     sx={seletorSx}
                                 >
-                                    <MenuItem value="sessao">Por sessão</MenuItem>
+                                    <MenuItem value="turma">Por turma</MenuItem>
                                     <MenuItem value="problema">Por problema</MenuItem>
                                 </Select>
                             </FormControl>
+
+                            {escopo === 'problema' && (
+                                <FormControl fullWidth size="small">
+                                    <Typography
+                                        id="relatorio-problema"
+                                        sx={{ ...rotuloSx, mb: 0.75 }}
+                                    >
+                                        Problema
+                                    </Typography>
+
+                                    <Select
+                                        disabled={gerando || carregandoProblemas || problemas.length === 0}
+                                        labelId="relatorio-problema"
+                                        value={problemaId}
+                                        displayEmpty
+                                        onChange={(event) => {
+                                            setProblemaId(event.target.value);
+                                            setErro('');
+                                        }}
+                                        sx={seletorSx}
+                                    >
+                                        {carregandoProblemas && (
+                                            <MenuItem value="" disabled>
+                                                Carregando problemas...
+                                            </MenuItem>
+                                        )}
+
+                                        {!carregandoProblemas && problemas.length === 0 && (
+                                            <MenuItem value="" disabled>
+                                                Nenhum problema encontrado
+                                            </MenuItem>
+                                        )}
+
+                                        {problemas.map(problema => (
+                                            <MenuItem key={problema.id} value={problema.id}>
+                                                {problema.titulo}
+                                            </MenuItem>
+                                        ))}
+                                    </Select>
+                                </FormControl>
+                            )}
 
                             <FormControl fullWidth size="small">
                                 <Typography
@@ -261,36 +365,39 @@ export default function GerarRelatorioDialog({
                                     <MenuItem value="pdf">PDF (.pdf)</MenuItem>
                                 </Select>
                             </FormControl>
+
                         </Stack>
 
                         <Stack spacing={1.5} sx={{ mt: 2 }}>
-                            {CAMPOS.map(({ chave, rotulo }) => (
-                                <FormControlLabel
-                                    key={chave}
-                                    label={rotulo}
-                                    labelPlacement="start"
-                                    disabled={gerando}
-                                    sx={{
-                                        m: 0,
-                                        justifyContent: 'space-between',
-                                        gap: 1,
-                                        '& .MuiFormControlLabel-label': rotuloSx,
-                                    }}
-                                    control={
-                                        <SwitchComponent
-                                            disabled={gerando}
-                                            checked={opcoes[chave]}
-                                            onChange={(_, checked) => {
-                                                setOpcoes(anterior => ({
-                                                    ...anterior,
-                                                    [chave]: checked,
-                                                }));
-                                                setErro('');
-                                            }}
-                                        />
-                                    }
-                                />
-                            ))}
+                            {OPCOES_RELATORIO
+                                .filter(({ visivel }) => visivel)
+                                .map(({ chave, rotulo }) => (
+                                    <FormControlLabel
+                                        key={chave}
+                                        label={rotulo}
+                                        labelPlacement="start"
+                                        disabled={gerando}
+                                        sx={{
+                                            m: 0,
+                                            justifyContent: 'space-between',
+                                            gap: 1,
+                                            '& .MuiFormControlLabel-label': rotuloSx,
+                                        }}
+                                        control={
+                                            <SwitchComponent
+                                                disabled={gerando}
+                                                checked={opcoes[chave]}
+                                                onChange={(_, checked) => {
+                                                    setOpcoes(anterior => ({
+                                                        ...anterior,
+                                                        [chave]: checked,
+                                                    }));
+                                                    setErro('');
+                                                }}
+                                            />
+                                        }
+                                    />
+                                ))}
                         </Stack>
 
                         <Typography
@@ -301,23 +408,8 @@ export default function GerarRelatorioDialog({
                                 mt: 2,
                             }}
                         >
-                            {formato === 'xlsx'
-                                ? 'Uma aba com o resumo da turma e uma aba para cada aluno.'
-                                : 'Resumo da turma seguido dos relatórios individuais dos alunos.'}
+                            A funcionalidade de incluir cargos será implementada em breve.
                         </Typography>
-
-                        {!temOpcaoSelecionada && (
-                            <Typography
-                                role="status"
-                                sx={{
-                                    fontSize: 12,
-                                    mt: 1,
-                                    color: 'error.main',
-                                }}
-                            >
-                                Selecione ao menos uma opção.
-                            </Typography>
-                        )}
 
                         {gerando && (
                             <Typography
@@ -365,7 +457,11 @@ export default function GerarRelatorioDialog({
                         <Button
                             variant="contained"
                             disableElevation
-                            disabled={gerando || !temOpcaoSelecionada}
+                            disabled={
+                                gerando ||
+                                carregandoProblemas ||
+                                (escopo === 'problema' && !problemaId)
+                            }
                             onClick={handleBaixar}
                             sx={{
                                 flex: 1.3,

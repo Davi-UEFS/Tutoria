@@ -1,17 +1,12 @@
-    import { render, screen, waitFor } from '@testing-library/react';
+    import { render, screen } from '@testing-library/react';
     import userEvent from '@testing-library/user-event';
-    import { describe, it, expect, vi, beforeEach } from 'vitest';
+    import { describe, it, expect } from 'vitest';
     import { MemoryRouter, Routes, Route } from 'react-router-dom';
     import { http, HttpResponse } from 'msw';
     import { server } from '../../../mocks/server';
     import { erroBackend } from '../../../mocks/handlers';
     import CadastroAlunoPage from './cadastroAlunoPage';
     import { File as NodeFile } from 'node:buffer';
-
-
-    // A página usa window.alert() para feedback — não é o ideal para acessibilidade/teste,
-    // mas por ora espionamos ele. Vale sugerir trocar por um Snackbar/Alert do MUI depois.
-    const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {});
 
     // Helper: preenche todos os campos obrigatórios com dados válidos.
     // Os seletores por placeholder seguem o mesmo padrão que o time já usa no teste do CustomInput.
@@ -45,10 +40,6 @@
 
 
     describe('CadastroAlunoPage (integração)', () => {
-        beforeEach(() => {
-            alertMock.mockClear();
-        });
-
         // Temporário. Só para testar o ambiente de testes.
         it('usa File nativo no ambiente de testes', () => {
             const arquivo = new File(['teste'], 'teste.png', {
@@ -67,10 +58,13 @@
             await preencherFormularioValido(user);
             await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
 
-            // handleSubmit é assíncrono (await fetch); waitFor aguarda o alert() aparecer.
-            await waitFor(() => {
-                expect(alertMock).toHaveBeenCalledWith(expect.stringContaining('sucesso'));
-            });
+            expect(
+                await screen.findByText(/cadastro realizado com sucesso/i),
+            ).toBeInTheDocument();
+
+            // Clica no botão OK do popup para ser direcionado ao login
+            await user.click(screen.getByRole('button', { name: /^ok$/i }));
+
             expect(
                 await screen.findByTestId('pagina-login'),
             ).toBeInTheDocument();
@@ -89,7 +83,7 @@
 
             await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
 
-            expect(alertMock).toHaveBeenCalledWith('As senhas não coincidem!');
+            expect(await screen.findByText('As senhas não coincidem!')).toBeInTheDocument();
             // Verifica se não foi para a pagina de login
             expect(
                 screen.queryByTestId('pagina-login'),
@@ -110,9 +104,11 @@
 
             await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
 
-            expect(alertMock).toHaveBeenCalledWith(
-                'A fotografia de perfil é obrigatória para o carômetro.',
-            );
+            expect(
+                await screen.findByText(
+                    'A fotografia de perfil é obrigatória para o carômetro.',
+                ),
+            ).toBeInTheDocument();
             // Verifica se não foi para a pagina de login
             expect(
                 screen.queryByTestId('pagina-login'),
@@ -130,14 +126,9 @@
             await preencherFormularioValido(user);
             await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
 
-            // Este teste falha HOJE por dois motivos, não só a URL:
-            // CadastroAlunoPage.tsx lê errorData.message, mas o backend manda errorData.erro.
-            // Enquanto isso não for corrigido, o alert sempre mostra o texto genérico de fallback.
-            await waitFor(() => {
-                expect(alertMock).toHaveBeenCalledWith(
-                    expect.stringContaining('E-mail já cadastrado'),
-                );
-            });
+            expect(
+                await screen.findByText(/e-mail já cadastrado/i),
+            ).toBeInTheDocument();
             // Verifica se não foi para a pagina login
             expect(
                 screen.queryByTestId('pagina-login'),
@@ -177,10 +168,10 @@
             await preencherFormularioValido(user);
             await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
 
-            await waitFor(() => {
-                expect(alertMock).toHaveBeenCalledWith(
-                    expect.stringContaining('Erro no cadastro: Erro ao conectar com o servidor.'),
-                );
-            });
+            expect(
+                await screen.findByText(
+                    /erro no cadastro: erro ao conectar com o servidor/i,
+                ),
+            ).toBeInTheDocument();
         });
     });

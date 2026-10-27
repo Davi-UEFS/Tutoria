@@ -1,0 +1,3164 @@
+{
+	"info": {
+		"_postman_id": "5b0c8f2e-7a41-4d8e-9c3a-2f6e1d4b8a90",
+		"name": "relatorio",
+		"description": "Testes dos endpoints de relatório (Excel e PDF) da turma e do problema: autenticação, autorização e recursos inexistentes.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Setup",
+			"item": [
+				{
+					"name": "Criar Tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.collectionVariables.set(\"tutorId\", json.id);",
+									"pm.collectionVariables.set(\"token\", json.token);",
+									"",
+									"pm.test(\"Deve criar um tutor\", function () {",
+									"    pm.expect(json.tipo).to.eql(\"TUTOR\");",
+									"});"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.set(\"baseUrl\", \"http://localhost:8080\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/tutor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"tutor"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Criar outro Tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.collectionVariables.set(\"outroTutorId\", json.id);",
+									"pm.collectionVariables.set(\"tokenOutroTutor\", json.token);",
+									"",
+									"pm.test(\"Deve criar um tutor\", function () {",
+									"    pm.expect(json.tipo).to.eql(\"TUTOR\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/tutor",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"tutor"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Criar Aluno da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.collectionVariables.set(\"alunoId\", json.id);",
+									"pm.collectionVariables.set(\"tokenAluno\", json.token);",
+									"",
+									"pm.test(\"Deve criar um aluno\", function () {",
+									"    pm.expect(json.tipo).to.eql(\"ALUNO\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/aluno",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"aluno"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Criar Aluno de fora da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.collectionVariables.set(\"alunoForaId\", json.id);",
+									"pm.collectionVariables.set(\"tokenAlunoFora\", json.token);",
+									"",
+									"pm.test(\"Deve criar um aluno\", function () {",
+									"    pm.expect(json.tipo).to.eql(\"ALUNO\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/aluno",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"aluno"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Criar turma do Tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.collectionVariables.set(\"turmaId\", json.turmaId);",
+									"pm.collectionVariables.set(\"problemaId\", json.problemaIds[0]);",
+									"pm.collectionVariables.set(\"codigoConvite\", json.codigoConvite);",
+									"",
+									"pm.test(\"Deve retornar turma com problemas\", function () {",
+									"    pm.expect(json.turmaId).to.be.a(\"string\").and.not.empty;",
+									"    pm.expect(json.problemaIds).to.be.an(\"array\").that.is.not.empty;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"turma2problemas2sessoes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Criar segunda turma do Tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.collectionVariables.set(\"outraTurmaId\", json.turmaId);",
+									"pm.collectionVariables.set(\"problemaOutraTurmaId\", json.problemaIds[0]);",
+									"",
+									"pm.test(\"Deve retornar turma com problemas\", function () {",
+									"    pm.expect(json.turmaId).to.be.a(\"string\").and.not.empty;",
+									"    pm.expect(json.problemaIds).to.be.an(\"array\").that.is.not.empty;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"turma2problemas2sessoes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Criar turma do outro Tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.collectionVariables.set(\"turmaOutroTutorId\", json.turmaId);",
+									"pm.collectionVariables.set(\"problemaOutroTutorId\", json.problemaIds[0]);",
+									"",
+									"pm.test(\"Deve retornar turma com problemas\", function () {",
+									"    pm.expect(json.turmaId).to.be.a(\"string\").and.not.empty;",
+									"    pm.expect(json.problemaIds).to.be.an(\"array\").that.is.not.empty;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenOutroTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"turma2problemas2sessoes"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Aluno entra na turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 201\", () => {",
+									"    pm.response.to.have.status(201);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAluno}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/turmas/inscricao",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"turmas",
+								"inscricao"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"codigoConvite\": \"{{codigoConvite}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Popular turma com 10 alunos",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/test-support/popular-turma",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"test-support",
+								"popular-turma"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"codigoConvite\": \"{{codigoConvite}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Relatório da Turma - PDF",
+			"item": [
+				{
+					"name": "Pedir PDF da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF da turma - sem token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa requisição sem autenticação\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF da turma - token inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa token inválido\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenInvalido}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF da turma - tutor não é dono",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenOutroTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF da turma - aluno da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAluno}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF da turma - aluno de fora da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAlunoFora}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF da turma - turma inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 404 Not Found\", () => {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{$guid}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF da turma - id inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 400 Bad Request\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/id-invalido/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"id-invalido",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Relatório da Turma - EXCEL",
+			"item": [
+				{
+					"name": "Pedir EXCEL da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\");",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL da turma - sem token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa requisição sem autenticação\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL da turma - token inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa token inválido\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenInvalido}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL da turma - tutor não é dono",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenOutroTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL da turma - aluno da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAluno}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL da turma - aluno de fora da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAlunoFora}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL da turma - turma inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 404 Not Found\", () => {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{$guid}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL da turma - id inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 400 Bad Request\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/id-invalido/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"id-invalido",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Relatório do Problema - PDF",
+			"item": [
+				{
+					"name": "Pedir PDF do problema",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - sem token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa requisição sem autenticação\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - token inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa token inválido\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenInvalido}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - tutor não é dono",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenOutroTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - aluno da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAluno}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - aluno de fora da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAlunoFora}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - turma inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 404 Not Found\", () => {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/problemas/{{problemaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{$guid}}",
+								"problemas",
+								"{{problemaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - problema inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 404 Not Found\", () => {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{$guid}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{$guid}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - problema de turma de outro tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutroTutorId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaOutroTutorId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - problema de outra turma do tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa problema que não pertence à turma\", () => {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutraTurmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaOutraTurmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir PDF do problema - id do problema inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 400 Bad Request\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/id-invalido/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"id-invalido",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Relatório do Problema - EXCEL",
+			"item": [
+				{
+					"name": "Pedir EXCEL do problema",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\");",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - sem token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa requisição sem autenticação\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - token inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa token inválido\", () => {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenInvalido}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - tutor não é dono",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenOutroTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - aluno da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAluno}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - aluno de fora da turma",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenAlunoFora}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - turma inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 404 Not Found\", () => {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{$guid}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{$guid}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - problema inexistente",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 404 Not Found\", () => {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{$guid}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{$guid}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - problema de turma de outro tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Autorizacao invalida\", () => {",
+									"    pm.response.to.have.status(403);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutroTutorId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaOutroTutorId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - problema de outra turma do tutor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"recusa problema que não pertence à turma\", () => {",
+									"    pm.response.to.have.status(409);",
+									"});",
+									"",
+									"const json = pm.response.json();",
+									"",
+									"pm.test(\"retorna mensagem de erro\", () => {",
+									"    pm.expect(json).to.have.property(\"erro\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaOutraTurmaId}}/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaOutraTurmaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pedir EXCEL do problema - id do problema inválido",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"retorna 400 Bad Request\", () => {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/id-invalido/excel?incluirPresenca=true&incluirDetalhes=true&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"id-invalido",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Relatório - Parâmetros das opções",
+			"description": "Testes de controller para o binding dos query params incluirPresenca, incluirDetalhes e incluirCargos.",
+			"item": [
+				{
+					"name": "PDF da turma - todas as opções habilitadas",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o tipo de arquivo esperado\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});",
+									"",
+									"pm.test(\"A requisição contém as options esperadas\", () => {",
+									"    const query = pm.request.url.query.reduce((acc, item) => {",
+									"        acc[item.key] = item.value;",
+									"        return acc;",
+									"    }, {});",
+									"",
+									"    pm.expect(query).to.include({\"incluirPresenca\": \"true\", \"incluirDetalhes\": \"true\", \"incluirCargos\": \"true\"});",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=true&incluirDetalhes=true&incluirCargos=true",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "true"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "true"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "PDF da turma - presença e detalhes desabilitados",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o tipo de arquivo esperado\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});",
+									"",
+									"pm.test(\"A requisição contém as options esperadas\", () => {",
+									"    const query = pm.request.url.query.reduce((acc, item) => {",
+									"        acc[item.key] = item.value;",
+									"        return acc;",
+									"    }, {});",
+									"",
+									"    pm.expect(query).to.include({\"incluirPresenca\": \"false\", \"incluirDetalhes\": \"false\", \"incluirCargos\": \"false\"});",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/pdf?incluirPresenca=false&incluirDetalhes=false&incluirCargos=false",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"pdf"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "false"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "false"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Excel do problema - combinação mista de opções",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status deve ser 200\", () => {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Retorna o tipo de arquivo esperado\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\");",
+									"});",
+									"",
+									"pm.test(\"Retorna o arquivo como anexo\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\");",
+									"});",
+									"",
+									"pm.test(\"A requisição contém as options esperadas\", () => {",
+									"    const query = pm.request.url.query.reduce((acc, item) => {",
+									"        acc[item.key] = item.value;",
+									"        return acc;",
+									"    }, {});",
+									"",
+									"    pm.expect(query).to.include({\"incluirPresenca\": \"true\", \"incluirDetalhes\": \"false\", \"incluirCargos\": \"true\"});",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/relatorios/turmas/{{turmaId}}/problemas/{{problemaId}}/excel?incluirPresenca=true&incluirDetalhes=false&incluirCargos=true",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"relatorios",
+								"turmas",
+								"{{turmaId}}",
+								"problemas",
+								"{{problemaId}}",
+								"excel"
+							],
+							"query": [
+								{
+									"key": "incluirPresenca",
+									"value": "true"
+								},
+								{
+									"key": "incluirDetalhes",
+									"value": "false"
+								},
+								{
+									"key": "incluirCargos",
+									"value": "true"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": ""
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "tokenOutroTutor",
+			"value": ""
+		},
+		{
+			"key": "tokenAluno",
+			"value": ""
+		},
+		{
+			"key": "tokenAlunoFora",
+			"value": ""
+		},
+		{
+			"key": "tutorId",
+			"value": ""
+		},
+		{
+			"key": "outroTutorId",
+			"value": ""
+		},
+		{
+			"key": "alunoId",
+			"value": ""
+		},
+		{
+			"key": "alunoForaId",
+			"value": ""
+		},
+		{
+			"key": "turmaId",
+			"value": ""
+		},
+		{
+			"key": "codigoConvite",
+			"value": ""
+		},
+		{
+			"key": "problemaId",
+			"value": ""
+		},
+		{
+			"key": "outraTurmaId",
+			"value": ""
+		},
+		{
+			"key": "problemaOutraTurmaId",
+			"value": ""
+		},
+		{
+			"key": "turmaOutroTutorId",
+			"value": ""
+		},
+		{
+			"key": "problemaOutroTutorId",
+			"value": ""
+		},
+		{
+			"key": "tokenInvalido",
+			"value": "token.invalido.qualquer"
+		}
+	]
+}

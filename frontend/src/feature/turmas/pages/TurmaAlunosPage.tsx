@@ -22,7 +22,7 @@ import {
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import HistoricoAluno from '../components/HistoricoAluno';
-import { NavLink, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { inscricaoService, type AlunoTurmaResponse } from '../../alunos/services/inscricaoService';
 import { turmaService, type TurmaResponseDTO } from '../services/turmaService';
 import { listarSessoesPorTurma, type Sessao } from '../../sessoes/services/sessaoService';
@@ -33,14 +33,7 @@ import type { Problema } from '../../problemas/services/problemasService';
 import type { CriterioConfigurado } from '../services/turmaService';
 import './SalaGeralPage.css';
 import '../components/HistoricoAluno.css';
-
-const ABAS = [
-  { rotulo: 'Geral', caminho: '' },
-  { rotulo: 'Problemas', caminho: '/problemas' },
-  { rotulo: 'Sessões', caminho: '/sessoes' },
-  { rotulo: 'Sessão Atual', caminho: '/sessao-atual' },
-  { rotulo: 'Turma', caminho: '/turma' },
-];
+import { TurmaNavegacao } from '../components/TurmaNavegacao';
 
 const TAMANHO_PAGINA = 100;
 const TAMANHO_PAGINA_SESSOES = 100;
@@ -319,22 +312,7 @@ export default function TurmaAlunosPage() {
   return (
     <div className={alunoId ? "sala historico-sala" : "sala"}>
       <div className="sala__conteudo">
-        <div className="titulo-linha">
-          {alunoId && <Button aria-label="Voltar para os alunos" onClick={() => navigate(`/turmas/${turmaId}/turma`)} sx={{ minWidth: 40, fontSize: 30 }}>←</Button>}
-          <h1 className="titulo-linha__nome">{nomeTurma}</h1>
-          <nav className="abas" aria-label="Seções da turma" style={alunoId ? { display: 'none' } : undefined}>
-            {ABAS.map((aba) => (
-              <NavLink
-                key={aba.rotulo}
-                to={`/turmas/${turmaId}${aba.caminho}`}
-                end
-                className={({ isActive }) => (isActive ? 'aba aba--ativa' : 'aba')}
-              >
-                {aba.rotulo}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+        <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
         {carregando && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>

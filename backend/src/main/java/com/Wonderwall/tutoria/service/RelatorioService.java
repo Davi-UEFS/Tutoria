@@ -1,5 +1,6 @@
 package com.Wonderwall.tutoria.service;
 
+import com.Wonderwall.tutoria.dto.request.relatorio.RelatorioOptions;
 import com.Wonderwall.tutoria.dto.response.frequencia.FrequenciaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.frequencia.ItemFrequenciaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
@@ -50,36 +51,58 @@ public class RelatorioService {
     }
 
     // Entradas públicas: Excel
-    public byte[] gerarPlanilhaTurma(UUID turmaId, UUID tutorId) throws IOException {
+    public byte[] gerarPlanilhaTurma(UUID turmaId, UUID tutorId,
+                                     RelatorioOptions options ) throws IOException {
         return gerarPlanilha(
-                buscarDadosTurma(turmaId, tutorId),
-                "Resumo da Turma");
+                buscarDadosTurma(turmaId, tutorId, options),
+                "Resumo da Turma",
+                options);
     }
 
-    public byte[] gerarPlanilhaProblema(UUID turmaId, UUID problemaId, UUID tutorId) throws IOException {
+    public byte[] gerarPlanilhaProblema(UUID turmaId, UUID problemaId, UUID tutorId,
+                                        RelatorioOptions options) throws IOException {
         return gerarPlanilha(
-                buscarDadosProblema(turmaId, problemaId, tutorId),
-                "Resumo do Problema");
+                buscarDadosProblema(turmaId, problemaId, tutorId, options),
+                "Resumo do Problema",
+                options);
     }
 
-    public byte[] gerarPdfTurma(UUID turmaId, UUID tutorId) throws IOException {
-        return gerarPdf(buscarDadosTurma(turmaId, tutorId), "Relatório Consolidado da Turma");
+    public byte[] gerarPdfTurma(UUID turmaId, UUID tutorId,
+                                RelatorioOptions options) throws IOException {
+        return gerarPdf(
+                buscarDadosTurma(turmaId, tutorId, options),
+                "Relatório Consolidado da Turma",
+                        options);
     }
 
-    public byte[] gerarPdfProblema(UUID turmaId, UUID problemaId, UUID tutorId) throws IOException {
-        return gerarPdf(buscarDadosProblema(turmaId, problemaId, tutorId), "Relatório do Problema");
+    public byte[] gerarPdfProblema(UUID turmaId, UUID problemaId, UUID tutorId,
+                                   RelatorioOptions options) throws IOException {
+        return gerarPdf(
+                buscarDadosProblema(turmaId, problemaId, tutorId, options),
+                "Relatório do Problema",
+                options);
     }
 
-    private Map<UUID, DadosAlunoRelatorio> buscarDadosTurma(UUID turmaId, UUID tutorId) {
+    private Map<UUID, DadosAlunoRelatorio> buscarDadosTurma(UUID turmaId, UUID tutorId, RelatorioOptions options) {
         return carregarDadosRelatorio(turmaId, tutorId,
                 alunoId -> notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId),
-                alunoId -> frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId));
+
+                // Pula a busca por frequencia se o usuario nao pediu
+                options.incluirPresenca() ?
+                alunoId -> frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId)
+                : alunoId -> null
+        );
     }
 
-    private Map<UUID, DadosAlunoRelatorio> buscarDadosProblema(UUID turmaId, UUID problemaId, UUID tutorId) {
+    private Map<UUID, DadosAlunoRelatorio> buscarDadosProblema(UUID turmaId, UUID problemaId, UUID tutorId, RelatorioOptions options) {
         return carregarDadosRelatorio(turmaId, tutorId,
                 alunoId -> notaService.buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId),
-                alunoId -> frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId));
+
+                // Pula a busca por frequencia se o usuario nao pediu
+                options.incluirPresenca() ?
+                alunoId -> frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId)
+                : alunoId -> null
+        );
     }
 
     private Map<UUID, DadosAlunoRelatorio> carregarDadosRelatorio(
@@ -112,7 +135,7 @@ public class RelatorioService {
     }
 
     // Geração compartilhada: Excel
-    private byte[] gerarPlanilha(Map<UUID, DadosAlunoRelatorio> dados, String nomeAbaResumo) throws IOException {
+    private byte[] gerarPlanilha(Map<UUID, DadosAlunoRelatorio> dados, String nomeAbaResumo, RelatorioOptions options) throws IOException {
 
         // Cria um workbook pra fazer a planilha e o Stream de Array que seria o xslx em byte.
         try (XSSFWorkbook workbook = new XSSFWorkbook();
@@ -125,15 +148,15 @@ public class RelatorioService {
 
             // Aba de resumo geral
             Sheet resumo = workbook.createSheet(nomeAbaResumo);
-            criarResumoExcel(resumo, dados, cabecalho, celula, nota, percentual);
+            criarResumoExcel(resumo, dados, cabecalho, celula, nota, percentual, options);
 
             // Aba de historico detalhado
             Sheet historico = workbook.createSheet("Histórico Detalhado");
-            criarHistoricoExcel(historico, dados, cabecalho, celula, nota);
+            criarHistoricoExcel(historico, dados, cabecalho, celula, nota, options);
 
             // Organizacao
-            configurarPlanilha(resumo, 10);
-            configurarPlanilha(historico, 10);
+            configurarPlanilha(resumo, criarTitulosResumo(options).size());
+            configurarPlanilha(historico, criarTitulosHistorico(options).size());
             workbook.write(output);
             // O array que vai pro Controller
             return output.toByteArray();
@@ -152,28 +175,45 @@ public class RelatorioService {
      *
      */
     private void criarResumoExcel(Sheet sheet, Map<UUID, DadosAlunoRelatorio> dados,
-                                  CellStyle cabecalho, CellStyle celula, CellStyle nota, CellStyle percentual) {
+                                  CellStyle cabecalho, CellStyle celula, CellStyle nota, CellStyle percentual, RelatorioOptions options) {
+
+        List<String> titulos = criarTitulosResumo(options);
 
         criarCabecalhoExcel(
                 sheet,
-                new String[]{"Matrícula", "Nome", "Sessões Realizadas", "Sessões com Avaliações",
-                "Média Final", "Média Tutor", "Média Autoavaliações", "Média por Pares", "Frequência (%)",
-                "Faltas Justificadas"},
-                cabecalho);
+                titulos.toArray(new String[0]),
+                cabecalho
+        );
 
         int linha = 1;
         for (DadosAlunoRelatorio d : dados.values()) {
             Row row = sheet.createRow(linha++);
-            criarCelulaTexto(row, 0, d.aluno().matricula(), celula);
-            criarCelulaTexto(row, 1, d.aluno().nome(), celula);
-            criarCelulaInteiro(row, 2, d.notas().resumo().totalSessoes(), celula);
-            criarCelulaInteiro(row, 3, d.notas().resumo().sessoesComNotaFinal(), celula);
-            criarCelulaNota(row, 4, d.notas().resumo().mediaFinal(), nota, celula);
-            criarCelulaNota(row, 5, d.notas().resumo().mediaTutor(), nota, celula);
-            criarCelulaNota(row, 6, d.notas().resumo().mediaAuto(), nota, celula);
-            criarCelulaNota(row, 7, d.notas().resumo().mediaPares(), nota, celula);
-            criarCelulaPercentual(row, 8, d.frequencia().resumo().percentualFrequencia(), percentual);
-            criarCelulaInteiro(row, 9, d.frequencia().resumo().faltasJustificadas(), celula);
+            int coluna = 0;
+
+            criarCelulaTexto(row, coluna++, d.aluno().matricula(), celula);
+            criarCelulaTexto(row, coluna++, d.aluno().nome(), celula);
+            criarCelulaInteiro(row, coluna++, d.notas().resumo().totalSessoes(), celula);
+            criarCelulaInteiro(row, coluna++, d.notas().resumo().sessoesComNotaFinal(), celula);
+            criarCelulaNota(row, coluna++, d.notas().resumo().mediaFinal(), nota, celula);
+
+            if(options.incluirDetalhes()){
+                criarCelulaNota(row, coluna++, d.notas().resumo().mediaTutor(), nota, celula);
+                criarCelulaNota(row, coluna++, d.notas().resumo().mediaAuto(), nota, celula);
+                criarCelulaNota(row, coluna++, d.notas().resumo().mediaPares(), nota, celula);
+            }
+
+            if (options.incluirPresenca()) {
+                FrequenciaResponseDTO frequencia = d.frequencia();
+
+                if (frequencia == null || frequencia.resumo() == null) {
+                    criarCelulaTexto(row, coluna++, "—", celula);
+                    criarCelulaTexto(row, coluna++, "—", celula);
+                } else {
+                    criarCelulaPercentual(row, coluna++, frequencia.resumo().percentualFrequencia(), percentual);
+                    criarCelulaInteiro(row, coluna++, frequencia.resumo().faltasJustificadas(), celula);
+                }
+            }
+
             row.setHeightInPoints(24);
         }
     }
@@ -189,26 +229,40 @@ public class RelatorioService {
      *
      */
     private void criarHistoricoExcel(Sheet sheet, Map<UUID, DadosAlunoRelatorio> dados,
-                                     CellStyle cabecalho, CellStyle celula, CellStyle nota) {
-        criarCabecalhoExcel(sheet, new String[]{"Aluno", "Matrícula", "Data da Sessão", "Problema", "Nota Final",
-                "Nota Tutor", "Autoavaliação", "Avaliação por Pares", "Presença", "Falta Justificada"}, cabecalho);
+                                     CellStyle cabecalho, CellStyle celula, CellStyle nota, RelatorioOptions options) {
+
+        List<String> titulos = criarTitulosHistorico(options);
+
+        criarCabecalhoExcel(
+                sheet,
+                titulos.toArray(new String[0]),
+                cabecalho
+        );
 
         int linha = 1;
         for (DadosAlunoRelatorio d : dados.values()) {
             for (DadosSessaoRelatorio s : obterSessoesOrdenadas(d)) {
                 ItemNotaResponseDTO n = s.nota();
                 ItemFrequenciaResponseDTO f = s.frequencia();
+
                 Row row = sheet.createRow(linha++);
-                criarCelulaTexto(row, 0, d.aluno().nome(), celula);
-                criarCelulaTexto(row, 1, d.aluno().matricula(), celula);
-                criarCelulaTexto(row, 2, s.data() == null ? "—" : s.data().toString(), celula);
-                criarCelulaTexto(row, 3, f == null ? "—" : f.problemaNome(), celula);
-                criarCelulaNota(row, 4, n == null ? null : n.notaFinal(), nota, celula);
-                criarCelulaNota(row, 5, n == null ? null : n.notaTutor(), nota, celula);
-                criarCelulaNota(row, 6, n == null ? null : n.notaAuto(), nota, celula);
-                criarCelulaNota(row, 7, n == null ? null : n.notaPares(), nota, celula);
-                criarCelulaTexto(row, 8, f == null ? "—" : f.presente() ? "Sim" : "Não", celula);
-                criarCelulaTexto(row, 9, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", celula);
+                int coluna = 0;
+                criarCelulaTexto(row, coluna++, d.aluno().nome(), celula);
+                criarCelulaTexto(row, coluna++, d.aluno().matricula(), celula);
+                criarCelulaTexto(row, coluna++, s.data() == null ? "—" : s.data().toString(), celula);
+                criarCelulaTexto(row, coluna++, f == null ? "—" : f.problemaNome(), celula);
+                criarCelulaNota(row, coluna++, n == null ? null : n.notaFinal(), nota, celula);
+
+                if(options.incluirDetalhes()) {
+                    criarCelulaNota(row, coluna++, n == null ? null : n.notaTutor(), nota, celula);
+                    criarCelulaNota(row, coluna++, n == null ? null : n.notaAuto(), nota, celula);
+                    criarCelulaNota(row, coluna++, n == null ? null : n.notaPares(), nota, celula);
+                }
+
+                if(options.incluirPresenca()) {
+                    criarCelulaTexto(row, coluna++, f == null ? "—" : f.presente() ? "Sim" : "Não", celula);
+                    criarCelulaTexto(row, coluna++, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", celula);
+                }
                 row.setHeightInPoints(24);
             }
         }
@@ -218,12 +272,18 @@ public class RelatorioService {
 
         // Obtem as sessoes ordenadas. Associa cada ID ao seu DTO de historico.
         Map<UUID, DadosSessaoRelatorio> sessoes = new LinkedHashMap<>();
-        for (ItemFrequenciaResponseDTO f : dados.frequencia().historico()) {
-            sessoes.putIfAbsent(f.sessaoId(), new DadosSessaoRelatorio(null, f));
+
+        if (dados.frequencia() != null && dados.frequencia().historico() != null) {
+            for (ItemFrequenciaResponseDTO f : dados.frequencia().historico()) {
+                sessoes.putIfAbsent(f.sessaoId(), new DadosSessaoRelatorio(null, f));
+            }
         }
-        for (ItemNotaResponseDTO n : dados.notas().historico()) {
-            sessoes.merge(n.sessaoId(), new DadosSessaoRelatorio(n, null),
-                    (existente, nova) -> new DadosSessaoRelatorio(nova.nota(), existente.frequencia()));
+        if (dados.notas() != null && dados.notas().historico() != null) {
+
+            for (ItemNotaResponseDTO n : dados.notas().historico()) {
+                sessoes.merge(n.sessaoId(), new DadosSessaoRelatorio(n, null),
+                        (existente, nova) -> new DadosSessaoRelatorio(nova.nota(), existente.frequencia()));
+            }
         }
         return sessoes.values().stream()
                 .sorted(Comparator.comparing(DadosSessaoRelatorio::data,
@@ -323,7 +383,9 @@ public class RelatorioService {
     }
 
     // Geração compartilhada: PDF
-    private byte[] gerarPdf(Map<UUID, DadosAlunoRelatorio> dados, String titulo) throws IOException {
+    private byte[] gerarPdf(
+            Map<UUID, DadosAlunoRelatorio> dados, String titulo, RelatorioOptions options
+    ) throws IOException {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Document documento = new Document(PageSize.A4.rotate(), 24, 24, 30, 30);
             try {
@@ -341,14 +403,14 @@ public class RelatorioService {
                 data.setAlignment(Element.ALIGN_CENTER);
                 data.setSpacingAfter(18);
                 documento.add(data);
-                documento.add(criarTabelaResumoPdf(dados));
+                documento.add(criarTabelaResumoPdf(dados, options));
 
                 documento.newPage();
                 Paragraph historicoTitulo = new Paragraph("Histórico Detalhado", fonteTitulo);
                 historicoTitulo.setAlignment(Element.ALIGN_CENTER);
                 historicoTitulo.setSpacingAfter(12);
                 documento.add(historicoTitulo);
-                documento.add(criarTabelaHistoricoPdf(dados));
+                documento.add(criarTabelaHistoricoPdf(dados, options));
                 documento.close();
                 return output.toByteArray();
             } catch (DocumentException e) {
@@ -358,12 +420,19 @@ public class RelatorioService {
         }
     }
 
-    private PdfPTable criarTabelaResumoPdf(Map<UUID, DadosAlunoRelatorio> dados) throws DocumentException {
-        PdfPTable tabela = new PdfPTable(new float[]{1.4f, 2.0f, 1.2f, 1.4f, 1.1f, 1.1f, 1.3f, 1.2f, 1.2f, 1.3f});
+    private PdfPTable criarTabelaResumoPdf(
+            Map<UUID, DadosAlunoRelatorio> dados,
+            RelatorioOptions options
+    ) throws DocumentException {
+
+        List<String> titulos = criarTitulosResumo(options);
+
+        PdfPTable tabela = new PdfPTable(titulos.size());
         tabela.setWidthPercentage(100);
         tabela.setHeaderRows(1);
-        adicionarCabecalhosPdf(tabela, "Matrícula", "Nome", "Sessões", "Sessões com Notas", "Média Final",
-                "Média Tutor", "Média Auto", "Média Pares", "Frequência", "Faltas Justificadas");
+
+
+        adicionarCabecalhosPdf(tabela, titulos.toArray(new String[0]));
 
         for (DadosAlunoRelatorio d : dados.values()) {
             adicionarCelulaPdf(tabela, d.aluno().matricula(), false);
@@ -371,21 +440,50 @@ public class RelatorioService {
             adicionarCelulaPdf(tabela, String.valueOf(d.notas().resumo().totalSessoes()), false);
             adicionarCelulaPdf(tabela, String.valueOf(d.notas().resumo().sessoesComNotaFinal()), false);
             adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaFinal()), false);
-            adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaTutor()), false);
-            adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaAuto()), false);
-            adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaPares()), false);
-            adicionarCelulaPdf(tabela, formatarNumero(d.frequencia().resumo().percentualFrequencia()) + "%", false);
-            adicionarCelulaPdf(tabela, String.valueOf(d.frequencia().resumo().faltasJustificadas()), false);
+            if (options.incluirDetalhes()) {
+                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaTutor()), false);
+                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaAuto()), false);
+                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaPares()), false);
+            }
+
+            if (options.incluirPresenca()) {
+                FrequenciaResponseDTO frequencia = d.frequencia();
+
+                if (frequencia == null || frequencia.resumo() == null) {
+                    adicionarCelulaPdf(tabela, "—", false);
+                    adicionarCelulaPdf(tabela, "—", false);
+                } else {
+                    adicionarCelulaPdf(tabela, formatarNumero(
+                            frequencia.resumo().percentualFrequencia()
+                            ) + "%",
+                            false
+                    );
+
+                    adicionarCelulaPdf(tabela,
+                            String.valueOf(
+                                    frequencia.resumo().faltasJustificadas()),
+                            false
+                    );
+                }
+            }
+
         }
         return tabela;
     }
 
-    private PdfPTable criarTabelaHistoricoPdf(Map<UUID, DadosAlunoRelatorio> dados) throws DocumentException {
-        PdfPTable tabela = new PdfPTable(new float[]{2.0f, 1.3f, 1.2f, 2.0f, 1.0f, 1.0f, 1.1f, 1.2f, 1.0f, 1.3f});
+    private PdfPTable criarTabelaHistoricoPdf(
+            Map<UUID, DadosAlunoRelatorio> dados,
+            RelatorioOptions options
+    ) throws DocumentException {
+
+        List<String> titulos = criarTitulosHistorico(options);
+
+        PdfPTable tabela = new PdfPTable(titulos.size());
         tabela.setWidthPercentage(100);
         tabela.setHeaderRows(1);
-        adicionarCabecalhosPdf(tabela, "Aluno", "Matrícula", "Data", "Problema", "Nota Final", "Nota Tutor",
-                "Autoavaliação", "Avaliação por Pares", "Presença", "Falta Justificada");
+
+
+        adicionarCabecalhosPdf(tabela, titulos.toArray(new String[0]));
         DateTimeFormatter formatoData = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
         for (DadosAlunoRelatorio d : dados.values()) {
@@ -397,11 +495,17 @@ public class RelatorioService {
                 adicionarCelulaPdf(tabela, s.data() == null ? "—" : s.data().format(formatoData), false);
                 adicionarCelulaPdf(tabela, f == null ? "—" : f.problemaNome(), false);
                 adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaFinal()), false);
-                adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaTutor()), false);
-                adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaAuto()), false);
-                adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaPares()), false);
-                adicionarCelulaPdf(tabela, f == null ? "—" : f.presente() ? "Sim" : "Não", false);
-                adicionarCelulaPdf(tabela, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", false);
+
+                if(options.incluirDetalhes()) {
+                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaTutor()), false);
+                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaAuto()), false);
+                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaPares()), false);
+                }
+
+                if(options.incluirPresenca()) {
+                    adicionarCelulaPdf(tabela, f == null ? "—" : f.presente() ? "Sim" : "Não", false);
+                    adicionarCelulaPdf(tabela, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", false);
+                }
             }
         }
         return tabela;
@@ -431,4 +535,52 @@ public class RelatorioService {
     private String formatarNumero(double valor) {
         return String.format(Locale.forLanguageTag("pt-BR"), "%.2f", valor);
     }
+
+    private List<String> criarTitulosResumo(RelatorioOptions options) {
+        List<String> titulos = new ArrayList<>();
+
+        titulos.add("Matrícula");
+        titulos.add("Nome");
+        titulos.add("Sessões Realizadas");
+        titulos.add("Sessões com Avaliações");
+        titulos.add("Média Final");
+
+        if (options.incluirDetalhes()) {
+            titulos.add("Média Tutor");
+            titulos.add("Média Autoavaliações");
+            titulos.add("Média por Pares");
+        }
+
+        if (options.incluirPresenca()) {
+            titulos.add("Frequência (%)");
+            titulos.add("Faltas Justificadas");
+        }
+
+        return titulos;
+    }
+
+    private List<String> criarTitulosHistorico(RelatorioOptions options) {
+        List<String> titulos = new ArrayList<>();
+
+        titulos.add("Aluno");
+        titulos.add("Matrícula");
+        titulos.add("Data da Sessão");
+        titulos.add("Problema");
+        titulos.add("Nota Final");
+
+        if (options.incluirDetalhes()) {
+            titulos.add("Nota Tutor");
+            titulos.add("Autoavaliação");
+            titulos.add("Avaliação por Pares");
+        }
+
+        if (options.incluirPresenca()) {
+            titulos.add("Presença");
+            titulos.add("Falta Justificada");
+        }
+
+        return titulos;
+    }
+
+
 }

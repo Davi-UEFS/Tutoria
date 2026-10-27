@@ -40,8 +40,8 @@ import {
 } from '../../problemas/services/problemasService';
 import { turmaService } from '../../turmas/services/turmaService';
 
-import { NavLink } from 'react-router-dom';
 import '../../turmas/pages/SalaGeralPage.css';
+import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
 
 export const ChamadaPage: React.FC = () => {
   const navigate = useNavigate();
@@ -478,35 +478,10 @@ export const ChamadaPage: React.FC = () => {
     }
   };
 
-  const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Sessão Atual', caminho: '/sessao-atual' },
-    { rotulo: 'Turma', caminho: '/turma' },
-  ];
-
-  const base = `/turmas/${turmaId}`;
-
   return (
     <div className="sala">
       <div className="sala__conteudo">
-        {/* Cabeçalho da Sala */}
-        <div className="titulo-linha">
-          <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
-          <nav className="abas" aria-label="Seções da turma">
-            {ABAS.map((aba) => (
-              <NavLink
-                key={aba.rotulo}
-                to={`${base}${aba.caminho}`}
-                end
-                className={aba.caminho === '/sessao-atual' ? 'aba aba--ativa' : 'aba'}
-              >
-                {aba.rotulo}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+        <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
         {/* Seção Principal da Sessão Atual */}
         <Box sx={{ mt: 3 }}>
