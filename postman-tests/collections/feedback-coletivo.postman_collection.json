@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "Tutoria - Feedback Coletivo",
+    "description": "Cobre o fluxo do tutor para consultar e registrar o único feedback coletivo de um problema concluído. Execute com o backend no perfil e2e.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "tokenOutroTutor", "value": "", "type": "string" },
+    { "key": "turmaId", "value": "", "type": "string" },
+    { "key": "codigoConvite", "value": "", "type": "string" },
+    { "key": "problemaId", "value": "", "type": "string" },
+    { "key": "sessaoId1", "value": "", "type": "string" },
+    { "key": "sessaoId2", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Preparar cenário",
+      "item": [
+        {
+          "name": "Criar tutor proprietário",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve criar tutor', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('token', pm.response.json().token);"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "url": "{{baseUrl}}/api/test-support/tutor" }
+        },
+        {
+          "name": "Criar turma com problemas e sessões",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve criar cenário', () => pm.response.to.have.status(200));",
+            "const cenario = pm.response.json();",
+            "pm.collectionVariables.set('turmaId', cenario.turmaId);",
+            "pm.collectionVariables.set('codigoConvite', cenario.codigoConvite);",
+            "pm.collectionVariables.set('problemaId', cenario.problemaIds[0]);",
+            "pm.collectionVariables.set('sessaoId1', cenario.sessaoIds[0]);",
+            "pm.collectionVariables.set('sessaoId2', cenario.sessaoIds[1]);"
+          ] } }],
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/test-support/turma2problemas2sessoes" }
+        },
+        {
+          "name": "Consultar sem sessões concluídas",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve retornar estado bloqueado', () => pm.response.to.have.status(200));",
+            "const resposta = pm.response.json();",
+            "pm.expect(resposta.todasSessoesConcluidas).to.eql(false);",
+            "pm.expect(resposta.texto).to.eql(null);"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        },
+        {
+          "name": "Impedir cadastro antes de concluir sessões",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve retornar 409', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"texto\": \"Feedback que ainda não pode ser salvo.\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        },
+        {
+          "name": "Matricular alunos",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve matricular alunos', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"codigoConvite\": \"{{codigoConvite}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/test-support/popular-turma" }
+        },
+        {
+          "name": "Concluir sessão 1 do problema",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve concluir sessão 1', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"turmaId\": \"{{turmaId}}\",\n  \"sessaoId\": \"{{sessaoId1}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/test-support/avaliar-sessao" }
+        },
+        {
+          "name": "Concluir sessão 2 do problema",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve concluir sessão 2', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"turmaId\": \"{{turmaId}}\",\n  \"sessaoId\": \"{{sessaoId2}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/test-support/avaliar-sessao" }
+        }
+      ]
+    },
+    {
+      "name": "2. Registrar e consultar feedback",
+      "item": [
+        {
+          "name": "Registrar feedback coletivo",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve criar feedback', () => pm.response.to.have.status(201));",
+            "const resposta = pm.response.json();",
+            "pm.expect(resposta.todasSessoesConcluidas).to.eql(true);",
+            "pm.expect(resposta.texto).to.eql('A turma apresentou excelente desempenho e colaboração.');"
+          ] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"texto\": \"A turma apresentou excelente desempenho e colaboração.\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        },
+        {
+          "name": "Consultar feedback registrado",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve retornar feedback', () => pm.response.to.have.status(200));",
+            "pm.expect(pm.response.json().texto).to.eql('A turma apresentou excelente desempenho e colaboração.');"
+          ] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        },
+        {
+          "name": "Impedir segundo feedback do mesmo problema",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve retornar 409', () => pm.response.to.have.status(409));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"texto\": \"Segundo feedback.\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        }
+      ]
+    },
+    {
+      "name": "3. Segurança",
+      "item": [
+        {
+          "name": "Criar outro tutor",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve criar outro tutor', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('tokenOutroTutor', pm.response.json().token);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "url": "{{baseUrl}}/api/test-support/tutor" }
+        },
+        {
+          "name": "Tutor sem vínculo não consulta",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve retornar 403', () => pm.response.to.have.status(403));"] } }],
+          "request": { "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenOutroTutor}}", "type": "string" }] }, "method": "GET", "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        },
+        {
+          "name": "Consulta sem token é recusada",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Deve retornar 401', () => pm.response.to.have.status(401));"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        }
+      ]
+    }
+  ]
+}

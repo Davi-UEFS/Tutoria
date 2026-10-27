@@ -23,6 +23,8 @@
 .problema-detalhes__feedback h3 { display: flex; align-items: center; gap: 12px; margin-top: 0; }
 .problema-detalhes__feedback h3 svg { font-size: 27px; }
 .problema-detalhes__feedback p { margin: 20px 0; font-style: italic; font-size: 14px; }
+.problema-detalhes__feedback .problema-detalhes__texto-feedback { background: #f7f9fb; border: 1px solid #edf2f7; border-radius: 12px; color: #293746; font-style: normal; line-height: 1.45; padding: 12px; white-space: pre-wrap; }
+.problema-detalhes__feedback .problema-detalhes__feedback-bloqueado { color: #28323d; font-weight: 600; text-align: center; }
 .problema-detalhes__titulo-sessoes { margin: 26px 0 22px; font-size: 20px; }
 .problema-detalhes__sessoes { display: grid; gap: 14px; }
 @media (min-width: 600px) {

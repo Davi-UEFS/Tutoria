@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, CircularProgress, IconButton, Stack, Typography } from '@mui/material';
+import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, TextField, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutlined';
@@ -7,6 +7,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { buscarProblemaPorId, type Problema } from '../services/problemasService';
 import { listarSessoesPorProblema, type Sessao } from '../../sessoes/services/sessaoService';
 import { detalhesProblemaService, type IndicadoresProblema } from '../services/detalhesProblemaService';
+import { feedbackColetivoService, type FeedbackColetivo } from '../services/feedbackColetivoService';
 import { SessaoCard } from '../../../shared/components/SessaoCard';
 import '../../turmas/pages/SalaGeralPage.css';
 import './ProblemaDetalhes.css';
@@ -29,6 +30,12 @@ export default function ProblemaDetalhes({ buscarTurma }: Props) {
   const [erro, setErro] = useState('');
   const [indicadores, setIndicadores] = useState<IndicadoresProblema>({ media: null, frequencia: null, avisos: [] });
   const [carregandoIndicadores, setCarregandoIndicadores] = useState(true);
+  const [feedback, setFeedback] = useState<FeedbackColetivo | null>(null);
+  const [carregandoFeedback, setCarregandoFeedback] = useState(true);
+  const [dialogoAberto, setDialogoAberto] = useState(false);
+  const [textoFeedback, setTextoFeedback] = useState('');
+  const [salvandoFeedback, setSalvandoFeedback] = useState(false);
+  const [erroFeedback, setErroFeedback] = useState('');
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
@@ -37,6 +44,8 @@ export default function ProblemaDetalhes({ buscarTurma }: Props) {
     setCarregandoIndicadores(true);
     setErro('');
     setIndicadores({ media: null, frequencia: null, avisos: [] });
+    setFeedback(null);
+    setCarregandoFeedback(true);
     async function carregar() {
       if (!id || !turmaId) throw new Error('Problema ou turma não identificado.');
       const [dadosProblema, primeiraPagina, dadosTurma] = await Promise.all([
@@ -62,6 +71,14 @@ export default function ProblemaDetalhes({ buscarTurma }: Props) {
       } finally {
         if (ativo) setCarregandoIndicadores(false);
       }
+      try {
+        const resultado = await feedbackColetivoService.consultar(id);
+        if (ativo) setFeedback(resultado);
+      } catch {
+        if (ativo) setErroFeedback('Não foi possível carregar o feedback coletivo.');
+      } finally {
+        if (ativo) setCarregandoFeedback(false);
+      }
     }
     void carregar().catch(() => {
       if (!ativo) return;
@@ -74,6 +91,23 @@ export default function ProblemaDetalhes({ buscarTurma }: Props) {
 
   function abrirSessao(sessaoId: string) {
     navigate(`${base}/sessoes/${sessaoId}/avaliacao`);
+  }
+
+  async function salvarFeedback() {
+    if (!id || !textoFeedback.trim() || salvandoFeedback) return;
+
+    setSalvandoFeedback(true);
+    setErroFeedback('');
+    try {
+      const resultado = await feedbackColetivoService.registrar(id, textoFeedback);
+      setFeedback(resultado);
+      setTextoFeedback('');
+      setDialogoAberto(false);
+    } catch (error) {
+      setErroFeedback(error instanceof Error ? error.message : 'Não foi possível salvar o feedback coletivo.');
+    } finally {
+      setSalvandoFeedback(false);
+    }
   }
 
   const concluidas = sessoes.filter(sessao => sessao.status === 'CONCLUIDA').length;
@@ -118,8 +152,13 @@ export default function ProblemaDetalhes({ buscarTurma }: Props) {
             </section>
             <section className="problema-detalhes__painel problema-detalhes__feedback" aria-labelledby="feedback-coletivo-titulo">
               <h3 id="feedback-coletivo-titulo"><ChatBubbleOutlineIcon />Feedback Coletivo</h3>
-              <p>Sem feedback coletivo disponível.</p>
-              <><Button fullWidth variant="contained" disabled sx={{ borderRadius: 3, textTransform: 'none', py: 1.25, fontSize: 16 }}>Realizar feedback</Button><Typography variant="caption" color="text.secondary">O cadastro de feedback coletivo ainda não está disponível.</Typography></>
+              {carregandoFeedback ? <Stack alignItems="center" sx={{ py: 1 }}><CircularProgress size={22} /></Stack> : feedback?.texto ? (
+                <p className="problema-detalhes__texto-feedback">{feedback.texto}</p>
+              ) : feedback?.todasSessoesConcluidas ? <>
+                <p>Sem feedback coletivo disponível.</p>
+                <Button fullWidth variant="contained" onClick={() => { setErroFeedback(''); setDialogoAberto(true); }} sx={{ borderRadius: 3, textTransform: 'none', py: 1.25, fontSize: 16 }}>Realizar feedback</Button>
+              </> : <p className="problema-detalhes__feedback-bloqueado">Não é possível realizar o feedback. Conclua todas as sessões primeiro.</p>}
+              {erroFeedback && !dialogoAberto && <Alert severity="error" sx={{ mt: 1 }}>{erroFeedback}</Alert>}
             </section>
             <section aria-labelledby="sessoes-atreladas-titulo">
               <h3 id="sessoes-atreladas-titulo" className="problema-detalhes__titulo-sessoes">Sessões Atreladas</h3>
@@ -130,6 +169,26 @@ export default function ProblemaDetalhes({ buscarTurma }: Props) {
           </>}
         </div>
       </div>
+      <Dialog open={dialogoAberto} onClose={() => !salvandoFeedback && setDialogoAberto(false)} fullWidth maxWidth="sm" aria-labelledby="realizar-feedback-titulo">
+        <DialogTitle id="realizar-feedback-titulo">Realizar feedback coletivo</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Registre uma avaliação geral da turma para este problema. Após salvar, o feedback não poderá ser alterado ou excluído.
+          </Typography>
+          <TextField
+            autoFocus fullWidth multiline minRows={5} label="Feedback coletivo" value={textoFeedback}
+            onChange={evento => setTextoFeedback(evento.target.value)} disabled={salvandoFeedback}
+            inputProps={{ maxLength: 3000 }} helperText={`${textoFeedback.length}/3000`}
+          />
+          {erroFeedback && <Alert severity="error" sx={{ mt: 2 }}>{erroFeedback}</Alert>}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setDialogoAberto(false)} disabled={salvandoFeedback}>Cancelar</Button>
+          <Button variant="contained" onClick={() => void salvarFeedback()} disabled={!textoFeedback.trim() || salvandoFeedback}>
+            {salvandoFeedback ? 'Salvando...' : 'Salvar feedback'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 }
