@@ -42,6 +42,8 @@ class AvaliacaoParServiceTest {
     private UserRepository userRepository;
     @Mock
     private InscricaoRepository inscricaoRepository;
+    @Mock
+    private CalculoNotaService calculoNotaService;
 
     @InjectMocks
     private AvaliacaoParService avaliacaoParService;
