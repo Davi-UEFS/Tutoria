@@ -25,6 +25,10 @@ function renderPagina() {
                     path="/"
                     element={<div data-testid="pagina-inicial" />}
                 />
+                <Route
+                    path="/perfil"
+                    element={<div data-testid="pagina-perfil" />}
+                />
             </Routes>
         </MemoryRouter>,
     );
@@ -57,13 +61,7 @@ describe('EditarAluno (integração)', () => {
             screen.getByRole('button', { name: /^salvar$/i }),
         );
 
-        expect(
-            await screen.findByText('Dados atualizados com sucesso!'),
-        ).toBeInTheDocument();
-
-        expect(
-            screen.getByRole('button', { name: /^salvar$/i }),
-        ).toBeEnabled();
+        expect(await screen.findByTestId('pagina-perfil')).toBeInTheDocument();
     });
 
     it('atualiza os dados mantendo a foto atual quando nenhuma foto nova é escolhida', async () => {
@@ -90,9 +88,7 @@ describe('EditarAluno (integração)', () => {
             screen.getByRole('button', { name: /^salvar$/i }),
         );
 
-        expect(
-            await screen.findByText('Dados atualizados com sucesso!'),
-        ).toBeInTheDocument();
+        expect(await screen.findByTestId('pagina-perfil')).toBeInTheDocument();
     });
 
     it('carrega dados do aluno existente', async () => {
@@ -164,9 +160,7 @@ describe('EditarAluno (integração)', () => {
             screen.getByRole('button', { name: /^salvar$/i }),
         );
 
-        expect(
-            await screen.findByText('Dados atualizados com sucesso!'),
-        ).toBeInTheDocument();
+        expect(await screen.findByTestId('pagina-perfil')).toBeInTheDocument();
     });
 
 

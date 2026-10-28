@@ -234,6 +234,9 @@ export default function AvaliacaoPage() {
         title={nomeTurma || 'Avaliação da sessão'}
         onBack={() => navigate(-1)}
         sx={{
+          position: 'sticky',
+          top: 0,
+          zIndex: 2,
           py: 0,
           ml: 0,
           mb: 3,
@@ -432,7 +435,16 @@ export default function AvaliacaoPage() {
               Esta tela não busca nem cria rubricas e não exibirá critérios de exemplo.
             </Alert>
           ) : (
-            <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, mb: 3 }}>
+            <Paper
+              variant="outlined"
+              sx={{
+                p: { xs: 2, sm: 3 },
+                borderRadius: 3,
+                mb: 3,
+                maxHeight: 'calc(100vh - 280px)',
+                overflowY: 'auto',
+              }}
+            >
               <Stack direction="row" alignItems="center" spacing={1} mb={2.5}>
                 <GroupsRoundedIcon color="primary" />
                 <Typography variant="h6" fontWeight={800}>
@@ -520,7 +532,7 @@ export default function AvaliacaoPage() {
 
           {!alunoAtual.presente && (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              Este aluno está ausente na chamada e o backend não permite avaliá-lo.
+              Este aluno está ausente na chamada e o sistema não permite avaliá-lo.
             </Alert>
           )}
           {carregandoCriterios && (
@@ -553,6 +565,7 @@ export default function AvaliacaoPage() {
             onClick={salvarAvaliacao}
             startIcon={salvando ? <CircularProgress size={18} color="inherit" /> : undefined}
             sx={{ py: 1.5, borderRadius: 3, fontWeight: 700, textTransform: 'none' }}
+            style={{ position: 'sticky', bottom: 16, zIndex: 2 }}
           >
             {salvando ? 'Salvando alterações...' : 'Salvar alterações'}
           </Button>

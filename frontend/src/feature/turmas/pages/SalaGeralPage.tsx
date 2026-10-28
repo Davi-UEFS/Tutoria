@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Stack, Typography } from '@mui/material';
+import { Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CodigoConvite from '../components/CodigoConvite';
 import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
@@ -11,6 +11,8 @@ import { TurmaNavegacao } from '../components/TurmaNavegacao';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import './SalaGeralPage.css';
+import { FeedbackSnackbar } from '../../../shared/components/FeedbackSnackbar';
+import { rolarParaInicio } from '../../../shared/utils/ui';
 
 export default function SalaGeralPage() {
   const { turmaId } = useParams<{ turmaId: string }>();
@@ -20,8 +22,15 @@ export default function SalaGeralPage() {
   const [confirmarArquivamento, setConfirmarArquivamento] = useState(false);
   const [arquivando, setArquivando] = useState(false);
   const [erroAcao, setErroAcao] = useState('');
+  const [erroFeedback, setErroFeedback] = useState('');
   const base = `/turmas/${turmaId}`;
   const [relatorioAberto, setRelatorioAberto] = useState(false);
+
+  useEffect(() => {
+    if (erro && !loading) {
+      setErroFeedback(erro);
+    }
+  }, [erro, loading]);
 
   return (
     <div className="sala">
@@ -33,12 +42,6 @@ export default function SalaGeralPage() {
             Carregando sala…
           </p>
         )}
-        {erro && !loading && (
-          <p className="sala__estado sala__estado--erro" role="alert">
-            {erro}
-          </p>
-        )}
-
         {data && !loading && (
           <>
             <section className="banner" aria-label="Resumo da turma">
@@ -163,6 +166,7 @@ export default function SalaGeralPage() {
                     setErroAcao('');
                     try {
                       await turmaService.arquivarTurma(turmaId);
+                      rolarParaInicio();
                       navigate('/home-tutor');
                     } catch (error) {
                       setErroAcao(error instanceof Error ? error.message : 'Não foi possível arquivar a turma.');
@@ -176,9 +180,10 @@ export default function SalaGeralPage() {
               </DialogActions>
             </Dialog>
 
-            <Snackbar open={Boolean(erroAcao)} autoHideDuration={6000} onClose={() => setErroAcao('')}>
-              <Alert severity="error" onClose={() => setErroAcao('')}>{erroAcao}</Alert>
-            </Snackbar>
+            <FeedbackSnackbar message={erroAcao || erroFeedback || null} onClose={() => {
+              setErroAcao('');
+              setErroFeedback('');
+            }} />
           </>
         )}
       </div>
