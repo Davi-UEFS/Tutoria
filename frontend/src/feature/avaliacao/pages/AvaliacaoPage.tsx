@@ -532,7 +532,7 @@ export default function AvaliacaoPage() {
 
           {!alunoAtual.presente && (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              Este aluno está ausente na chamada e o sistema não permite avaliá-lo.
+              Este aluno está ausente na chamada e não é possível avaliá-lo.
             </Alert>
           )}
           {carregandoCriterios && (
