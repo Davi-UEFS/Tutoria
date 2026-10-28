@@ -246,6 +246,9 @@ public class SessaoService {
 
         Sessao sessaoSalva = sessaoRepository.save(sessao);
 
+        participacaoSessaoRepository.findBySessao_Id(sessao.getId())
+                .forEach(calculoNotaService::recalcularNotaSessao);
+
         // Recarrega as notas do problema anterior (caso a sessão tenha mudado de problema)
         recalcularNotasDoProblema(sessao.getId(), problemaAnteriorId);
 
