@@ -1,10 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { ProtectedRoute } from './ProtectedRoute';
+import { ProtectedRoute } from '../../../shared/components/ProtectedRoute';
 
 // Mock do componente UnauthorizedPage para isolar o teste
-vi.mock('../pages/UnauthorizedPage', () => ({
+vi.mock('../../../shared/pages/UnauthorizedPage', () => ({
   UnauthorizedPage: () => (
     <div data-testid="unauthorized-page">Acesso Não Autorizado</div>
   ),

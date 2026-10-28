@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { SessaoCard } from './SessaoCard';
+import { SessaoCard } from '../../../shared/components/SessaoCard';
 import type { Sessao } from '../../../shared/services/sessaoService';
 
 // Mock do menu de opções, já que é um subcomponente
