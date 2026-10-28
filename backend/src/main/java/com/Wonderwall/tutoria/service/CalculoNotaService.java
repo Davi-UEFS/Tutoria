@@ -1,10 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.response.avaliacao.NotasProblemaResponseDTO;
-import com.Wonderwall.tutoria.entity.NotaFinalProblema;
-import com.Wonderwall.tutoria.entity.Papel;
-import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
-import com.Wonderwall.tutoria.entity.StatusSessao;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.repository.NotaFinalProblemaRepository;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.util.CalculadoraNotaUtil;
@@ -56,8 +53,10 @@ public class CalculoNotaService {
                 papel != null ? papel.getNome() : null
         );
 
-        // enquanto autoavaliação e pares não existem, a nota da sessão é a do tutor com papel
-        participacao.setNotaSessaoFinal(notaComPapel.setScale(2, RoundingMode.HALF_UP));
+        // combina tutor (com papel) + autoavaliação + pares conforme os pesos da sessão
+        BigDecimal notaFinal = combinarComponentes(participacao, notaComPapel);
+
+        participacao.setNotaSessaoFinal(notaFinal);
         participacaoSessaoRepository.save(participacao);
     }
 
@@ -135,5 +134,48 @@ public class CalculoNotaService {
                 notaFinalProblema != null ? notaFinalProblema.getDataRegistro() : null,
                 sessoesDto
         );
+    }
+
+    private BigDecimal combinarComponentes(ParticipacaoSessao p, BigDecimal notaTutorComPapel) {
+        Sessao sessao = p.getSessao();
+        boolean concluida = sessao.getStatus() == StatusSessao.CONCLUIDA;
+
+        // Tutor sempre entra
+        BigDecimal pesoTutor = peso(sessao.getPesoNotaTutor());
+        BigDecimal soma = notaTutorComPapel.multiply(pesoTutor);
+        BigDecimal somaPesos = pesoTutor;
+
+        // Autoavaliação
+        if (sessao.isHabilitaAutoavaliacao()) {
+            BigDecimal nota = p.getNotaAutoavaliacao();
+            if (nota == null && concluida) nota = BigDecimal.ZERO;
+            if (nota != null) {
+                BigDecimal peso = BigDecimal.valueOf(sessao.getPesoAutoavaliacao());
+                soma = soma.add(nota.multiply(peso));
+                somaPesos = somaPesos.add(peso);
+            }
+        }
+
+        // Pares
+        if (sessao.isHabilitaAvaliacaoPares()) {
+            BigDecimal nota = p.getNotaAvaliacaoPares();
+            if (nota == null && concluida) nota = BigDecimal.ZERO;
+            if (nota != null) {
+                BigDecimal peso = BigDecimal.valueOf(sessao.getPesoAvaliacaoPares());
+                soma = soma.add(nota.multiply(peso));
+                somaPesos = somaPesos.add(peso);
+            }
+        }
+
+        if (somaPesos.signum() == 0) {
+            return notaTutorComPapel.setScale(2, RoundingMode.HALF_UP);
+        }
+        // Arredonda uma única vez
+        return soma.divide(somaPesos, 2, RoundingMode.HALF_UP);
+    }
+
+    // funciona se o peso for Integer, Double ou BigDecimal
+    private BigDecimal peso(Number n) {
+        return n == null ? BigDecimal.ZERO : new BigDecimal(n.toString());
     }
 }

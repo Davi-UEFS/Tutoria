@@ -1,0 +1,1834 @@
+{
+  "info": {
+    "name": "avaliacao-sessao",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Fluxo: nota da sessão com tutor + autoavaliação + pares. Pesos 60/20/20 vindos da turma."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "itensAvaliacao",
+      "value": "[]"
+    }
+  ],
+  "item": [
+    {
+      "name": "0 - Setup",
+      "item": [
+        {
+          "name": "Criar tutor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const j=pm.response.json();",
+                  "pm.collectionVariables.set(\"tokenTutor\", j.token||j.accessToken);",
+                  "pm.collectionVariables.set(\"tutorId\", j.id||(j.usuario&&j.usuario.id));",
+                  "pm.test(\"tem token\", () => pm.expect(V(\"tokenTutor\")).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/tutor",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "tutor"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Criar aluno A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const j=pm.response.json();",
+                  "pm.collectionVariables.set(\"tokenAlunoA\", j.token||j.accessToken);",
+                  "pm.collectionVariables.set(\"alunoAId\", j.id||(j.usuario&&j.usuario.id));",
+                  "pm.test(\"tem token\", () => pm.expect(V(\"tokenAlunoA\")).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "aluno"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Criar aluno B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const j=pm.response.json();",
+                  "pm.collectionVariables.set(\"tokenAlunoB\", j.token||j.accessToken);",
+                  "pm.collectionVariables.set(\"alunoBId\", j.id||(j.usuario&&j.usuario.id));",
+                  "pm.test(\"tem token\", () => pm.expect(V(\"tokenAlunoB\")).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "aluno"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Criar turma (2 problemas x 2 sessões)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"dataA\", new Date(Date.now()+30*864e5).toISOString().slice(0,10));",
+                  "pm.collectionVariables.set(\"dataB\", new Date(Date.now()+31*864e5).toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const j=pm.response.json();",
+                  "pm.collectionVariables.set(\"turmaId\", j.turmaId);",
+                  "pm.collectionVariables.set(\"codigoConvite\", j.codigoConvite);",
+                  "pm.collectionVariables.set(\"problemaAId\", j.problemaIds[0]);",
+                  "pm.collectionVariables.set(\"problemaBId\", j.problemaIds[1]);",
+                  "pm.test(\"turma, convite e 2 problemas\", () => { pm.expect(V(\"turmaId\")).to.be.a(\"string\"); pm.expect(V(\"codigoConvite\")).to.be.a(\"string\"); pm.expect(j.problemaIds.length).to.eql(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-support",
+                "turma2problemas2sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Obter sessão do problema A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json(); const l=Array.isArray(j)?j:(j.content||j.sessoes||[]);",
+                  "pm.test(\"problema A tem sessões\", () => pm.expect(l.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"sessaoAId\", l[0].id);",
+                  "if (l[0].dataPlanejada) pm.collectionVariables.set(\"dataA\", l[0].dataPlanejada);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/problemas/{{problemaAId}}/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "problemas",
+                "{{problemaAId}}",
+                "sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obter sessão do problema B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json(); const l=Array.isArray(j)?j:(j.content||j.sessoes||[]);",
+                  "pm.test(\"problema B tem sessões\", () => pm.expect(l.length).to.be.above(0));",
+                  "pm.collectionVariables.set(\"sessaoBId\", l[0].id);",
+                  "if (l[0].dataPlanejada) pm.collectionVariables.set(\"dataB\", l[0].dataPlanejada);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/problemas/{{problemaBId}}/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "problemas",
+                "{{problemaBId}}",
+                "sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Obter critérios e rubricas da turma",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json(); const found=[];",
+                  "(function walk(o){ if(Array.isArray(o)){ if(o.length && o.every(x=>x&&typeof x===\"object\"&&Array.isArray(x.rubricas))){found.push(o);return;} o.forEach(walk);} else if(o&&typeof o===\"object\"){Object.values(o).forEach(walk);} })(j);",
+                  "const crit=found[0]||[];",
+                  "const itens=crit.map(c=>({criterioModeloId:(c.criterioModelo&&c.criterioModelo.id)||c.criterioModeloId||c.id, nivelOrdem:c.rubricas.reduce((m,r)=>Number(r.percentual)>Number(m.percentual)?r:m, c.rubricas[0]).nivelOrdem}));",
+                  "const peso=(re)=>{let v;(function w(o){if(v!==undefined)return;if(Array.isArray(o))o.forEach(w);else if(o&&typeof o===\"object\"){for(const [k,x] of Object.entries(o)){if(re.test(k)&&typeof x===\"number\"){v=x;return;}w(x);}}})(j);return v;};",
+                  "const pt=peso(/^peso(Nota)?Tutor$/i), pa=peso(/^peso(Auto)/i), pp=peso(/^peso(Avaliacao)?Pares$/i);",
+                  "if(pt!==undefined)pm.collectionVariables.set(\"pt\",pt); if(pa!==undefined)pm.collectionVariables.set(\"pa\",pa); if(pp!==undefined)pm.collectionVariables.set(\"pp\",pp);",
+                  "console.log(\"pesos da turma: \" + pt + \"/\" + pa + \"/\" + pp + \" | nivel por criterio: \" + JSON.stringify(itens));",
+                  "pm.collectionVariables.set(\"itensAvaliacao\", JSON.stringify(itens));",
+                  "if (!itens.length) console.log(\"configuracao-avaliacao: \" + JSON.stringify(j));",
+                  "pm.test(\"critérios com rubricas encontrados\", () => pm.expect(itens.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/turmas/{{turmaId}}/configuracao-avaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "turmas",
+                "{{turmaId}}",
+                "configuracao-avaliacao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inscrever aluno A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/turmas/inscricao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "turmas",
+                "inscricao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigoConvite\":\"{{codigoConvite}}\"}"
+            }
+          }
+        },
+        {
+          "name": "Inscrever aluno B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/turmas/inscricao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "turmas",
+                "inscricao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"codigoConvite\":\"{{codigoConvite}}\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1 - Sessão A: provisório -> componentes entrando",
+      "item": [
+        {
+          "name": "Sessão A: colocar EM_ANDAMENTO (flags ligadas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{sessaoAId}}\",\n  \"problema\": \"{{problemaAId}}\",\n  \"status\": \"EM_ANDAMENTO\",\n  \"dataPlanejada\": \"{{dataA}}\",\n  \"autoavaliacao\": true,\n  \"avaliacaoPares\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão A: registrar presença",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201, 204]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessaoId\": \"{{sessaoAId}}\",\n  \"participacoes\": [\n    {\n      \"alunoId\": \"{{alunoAId}}\",\n      \"presente\": true,\n      \"faltaJustificada\": false\n    },\n    {\n      \"alunoId\": \"{{alunoBId}}\",\n      \"presente\": true,\n      \"faltaJustificada\": false\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão A: tutor avalia aluno A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const k=pm.info.requestName.includes(\"Sessão B\")?\"ncB\":\"ncA\";",
+                  "pm.collectionVariables.set(k, j.notaComPapel);",
+                  "pm.test(\"provisório: notaSessaoFinal = nota do tutor com papel\", () => pm.expect(near(j.notaSessaoFinal, j.notaComPapel)).to.be.true);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"itens\": {{itensAvaliacao}}}"
+            }
+          }
+        },
+        {
+          "name": "Sessão A: aluno A envia autoavaliação 10",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "const j=pm.response.json();",
+                  "pm.collectionVariables.set(\"autoavaliacaoId\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/autoavaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "autoavaliacao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 10,\n  \"justificativa\": \"teste\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão A: nota após autoavaliação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncA\"));",
+                  "const esperado=(nc*W.t+10*W.a)/(W.t+W.a);",
+                  "console.log(\"[\" + pm.info.requestName + \"] nc=\" + nc + \" esperado=\" + esperado.toFixed(2) + \" atual=\" + j.notaSessaoFinal + \" pesos=\" + JSON.stringify(W));",
+                  "pm.test(\"(tutor*wt + auto*wa) / (wt+wa) = \" + esperado.toFixed(2), () => pm.expect(near(j.notaSessaoFinal, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sessão A: aluno B avalia aluno A (pares) nota 6",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/pares",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "pares"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"avaliacoes\": [\n    {\n      \"avaliadoId\": \"{{alunoAId}}\",\n      \"nota\": 6,\n      \"justificativa\": \"teste\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão A: nota com os 3 componentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncA\"));",
+                  "const esperado=(nc*W.t+10*W.a+6*W.p)/(W.t+W.a+W.p);",
+                  "console.log(\"[\" + pm.info.requestName + \"] nc=\" + nc + \" esperado=\" + esperado.toFixed(2) + \" atual=\" + j.notaSessaoFinal + \" pesos=\" + JSON.stringify(W));",
+                  "pm.test(\"(tutor*wt + auto*wa + pares*wp) / soma dos pesos = \" + esperado.toFixed(2), () => pm.expect(near(j.notaSessaoFinal, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Sessão B: concluir converte ausentes em 0",
+      "item": [
+        {
+          "name": "Sessão B: colocar EM_ANDAMENTO (flags ligadas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{sessaoBId}}\",\n  \"problema\": \"{{problemaBId}}\",\n  \"status\": \"EM_ANDAMENTO\",\n  \"dataPlanejada\": \"{{dataB}}\",\n  \"autoavaliacao\": true,\n  \"avaliacaoPares\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão B: registrar presença",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status [200, 201, 204]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chamada",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chamada"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessaoId\": \"{{sessaoBId}}\",\n  \"participacoes\": [\n    {\n      \"alunoId\": \"{{alunoAId}}\",\n      \"presente\": true,\n      \"faltaJustificada\": false\n    },\n    {\n      \"alunoId\": \"{{alunoBId}}\",\n      \"presente\": true,\n      \"faltaJustificada\": false\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão B: tutor avalia aluno A",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const k=pm.info.requestName.includes(\"Sessão B\")?\"ncB\":\"ncA\";",
+                  "pm.collectionVariables.set(k, j.notaComPapel);",
+                  "pm.test(\"provisório: notaSessaoFinal = nota do tutor com papel\", () => pm.expect(near(j.notaSessaoFinal, j.notaComPapel)).to.be.true);",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoBId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoBId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"itens\": {{itensAvaliacao}}}"
+            }
+          }
+        },
+        {
+          "name": "Sessão B: concluir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{sessaoBId}}\",\n  \"problema\": \"{{problemaBId}}\",\n  \"status\": \"CONCLUIDA\",\n  \"dataPlanejada\": \"{{dataB}}\",\n  \"autoavaliacao\": true,\n  \"avaliacaoPares\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão B: concluída sem auto/pares conta 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncB\"));",
+                  "const esperado=(nc*W.t)/(W.t+W.a+W.p);",
+                  "console.log(\"[\" + pm.info.requestName + \"] nc=\" + nc + \" esperado=\" + esperado.toFixed(2) + \" atual=\" + j.notaSessaoFinal + \" pesos=\" + JSON.stringify(W));",
+                  "pm.test(\"tutor*wt / soma dos pesos (auto e pares contam 0) = \" + esperado.toFixed(2), () => pm.expect(near(j.notaSessaoFinal, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoBId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoBId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sessão B: nota do problema reflete a sessão concluída",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncB\"));",
+                  "const esperado=(nc*W.t)/(W.t+W.a+W.p);",
+                  "console.log(\"[\" + pm.info.requestName + \"] esperado=\" + esperado.toFixed(2) + \" notas do problema: \" + pm.response.text());",
+                  "pm.test(\"nota do problema = nota da sessão\", () => pm.expect(near(j.notaFinal ?? j.notaFinalProblema ?? j.nota, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/problemas/{{problemaBId}}/alunos/{{alunoAId}}/notas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "problemas",
+                "{{problemaBId}}",
+                "alunos",
+                "{{alunoAId}}",
+                "notas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sessão B: reabrir (EM_ANDAMENTO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{sessaoBId}}\",\n  \"problema\": \"{{problemaBId}}\",\n  \"status\": \"EM_ANDAMENTO\",\n  \"dataPlanejada\": \"{{dataB}}\",\n  \"autoavaliacao\": true,\n  \"avaliacaoPares\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão B: reaberta volta ao provisório",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncB\"));",
+                  "const esperado=nc;",
+                  "console.log(\"[\" + pm.info.requestName + \"] nc=\" + nc + \" esperado=\" + esperado.toFixed(2) + \" atual=\" + j.notaSessaoFinal + \" pesos=\" + JSON.stringify(W));",
+                  "pm.test(\"nota do tutor com papel = \" + esperado.toFixed(2), () => pm.expect(near(j.notaSessaoFinal, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoBId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoBId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Retificação com sessão concluída",
+      "item": [
+        {
+          "name": "Sessão A: concluir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{sessaoAId}}\",\n  \"problema\": \"{{problemaAId}}\",\n  \"status\": \"CONCLUIDA\",\n  \"dataPlanejada\": \"{{dataA}}\",\n  \"autoavaliacao\": true,\n  \"avaliacaoPares\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão A: concluída mantém os 3 componentes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncA\"));",
+                  "const esperado=(nc*W.t+10*W.a+6*W.p)/(W.t+W.a+W.p);",
+                  "console.log(\"[\" + pm.info.requestName + \"] nc=\" + nc + \" esperado=\" + esperado.toFixed(2) + \" atual=\" + j.notaSessaoFinal + \" pesos=\" + JSON.stringify(W));",
+                  "pm.test(\"nota inalterada ao concluir = \" + esperado.toFixed(2), () => pm.expect(near(j.notaSessaoFinal, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tutor retifica autoavaliação para 5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/autoavaliacao/{{autoavaliacaoId}}/retificacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "autoavaliacao",
+                "{{autoavaliacaoId}}",
+                "retificacao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"novaNota\": 5,\n  \"justificativa\": \"retifica\\u00e7\\u00e3o de teste\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessão A: nota após retificação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncA\"));",
+                  "const esperado=(nc*W.t+5*W.a+6*W.p)/(W.t+W.a+W.p);",
+                  "console.log(\"[\" + pm.info.requestName + \"] nc=\" + nc + \" esperado=\" + esperado.toFixed(2) + \" atual=\" + j.notaSessaoFinal + \" pesos=\" + JSON.stringify(W));",
+                  "pm.test(\"(tutor*wt + 5*wa + pares*wp) / soma dos pesos = \" + esperado.toFixed(2), () => pm.expect(near(j.notaSessaoFinal, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/{{alunoAId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "{{alunoAId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sessão A: nota do problema acompanha a retificação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const j=pm.response.json();",
+                  "const nc=Number(V(\"ncA\"));",
+                  "const esperado=(nc*W.t+5*W.a+6*W.p)/(W.t+W.a+W.p);",
+                  "console.log(\"[\" + pm.info.requestName + \"] esperado=\" + esperado.toFixed(2) + \" notas do problema: \" + pm.response.text());",
+                  "pm.test(\"nota do problema = nota da sessão (se for a única concluída do problema)\", () => pm.expect(near(j.notaFinal ?? j.notaFinalProblema ?? j.nota, esperado)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/problemas/{{problemaAId}}/alunos/{{alunoAId}}/notas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "problemas",
+                "{{problemaAId}}",
+                "alunos",
+                "{{alunoAId}}",
+                "notas"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Casos de erro (autoavaliação)",
+      "item": [
+        {
+          "name": "Autoavaliação sem token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"recusa sem token\", () => pm.expect(pm.response.code).to.be.oneOf([401,403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/autoavaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "autoavaliacao"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Autoavaliação com nota inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/autoavaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "autoavaliacao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 11\n}"
+            }
+          }
+        },
+        {
+          "name": "Autoavaliação em sessão inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/00000000-0000-0000-0000-000000000000/avaliacoes/autoavaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "00000000-0000-0000-0000-000000000000",
+                "avaliacoes",
+                "autoavaliacao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Autoavaliação em sessão concluída",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const near=(a,b)=>Math.abs(Number(a)-Number(b))<=0.011;",
+                  "const V=k=>pm.collectionVariables.get(k);",
+                  "const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
+                  "if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+                  "pm.test(\"recusa fora de andamento\", () => pm.expect(pm.response.code).to.be.oneOf([400,409,422]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/autoavaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessoes",
+                "{{sessaoAId}}",
+                "avaliacoes",
+                "autoavaliacao"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 10\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
