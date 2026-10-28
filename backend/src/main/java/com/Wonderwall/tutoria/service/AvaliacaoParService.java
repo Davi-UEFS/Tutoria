@@ -53,6 +53,7 @@ public class AvaliacaoParService {
     private final SessaoRepository sessaoRepository;
     private final UserRepository userRepository;
     private final InscricaoRepository inscricaoRepository;
+    private final CalculoNotaService calculoNotaService;
 
     // ====================================================================
     // ALUNO: AUTOAVALIAÇÃO
@@ -290,6 +291,9 @@ public class AvaliacaoParService {
 
         recalcularNotaAutoavaliacao(sessao.getId(), avaliacao.getAvaliado().getId(), salva.getNotaEfetiva());
 
+        calculoNotaService.recalcularNotaProblema(
+                sessao.getProblema().getId(), avaliacao.getAvaliado().getId());
+
         return AvaliacaoParResponseDTO.toDTO(salva);
     }
 
@@ -396,6 +400,7 @@ public class AvaliacaoParService {
         ParticipacaoSessao participacao = buscarParticipacao(sessaoId, alunoId);
         participacao.setNotaAutoavaliacao(nota);
         participacaoSessaoRepository.save(participacao);
+        calculoNotaService.recalcularNotaSessao(participacao);
     }
 
     private void recalcularNotaAvaliacaoPares(UUID sessaoId, UUID avaliadoId) {
@@ -405,6 +410,7 @@ public class AvaliacaoParService {
         ParticipacaoSessao participacao = buscarParticipacao(sessaoId, avaliadoId);
         participacao.setNotaAvaliacaoPares(calcularMedia(notas));
         participacaoSessaoRepository.save(participacao);
+        calculoNotaService.recalcularNotaSessao(participacao);
     }
 
     private BigDecimal calcularMedia(List<BigDecimal> notas) {
