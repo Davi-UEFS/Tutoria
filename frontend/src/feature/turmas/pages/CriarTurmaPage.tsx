@@ -17,12 +17,12 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { FormulaNotasCard } from '../components/FormulaNotasCard';
 import type { CriterioOption, ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
 import { textFieldSx } from '../components/textFieldSx';
-import { turmaService, TurmaApiError } from '../services/turmaService';
-import type { CriterioConfigurado } from '../services/turmaService';
-import { modeloService } from '../services/modeloService';
+import { turmaService, TurmaApiError } from '../../../shared/services/turmaService';
+import type { CriterioConfigurado } from '../../../shared/services/turmaService';
+import { modeloService } from '../../../shared/services/modeloService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import RubricaDialog from '../../modelos/components/RubricaDialog';
-import type { Rubrica } from '../../modelos/services/modeloService';
+import type { Rubrica } from '../../../shared/services/modeloService';
 
 const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, title }) => (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>

@@ -20,12 +20,12 @@ import { SwitchComponent } from '../../../shared/components/SwitchComponent';
 import {
     relatorioService,
     type OpcoesRelatorio,
-} from '../services/relatorioService';
+} from '../../../shared/services/relatorioService';
 import { baixarArquivoRelatorio } from '../utils/relatorio';
 import {
     buscarProblemasPorTurma,
     type Problema,
-} from '../../problemas/services/problemasService';
+} from '../../../shared/services/problemasService';
 
 interface GerarRelatorioDialogProps {
     open: boolean;

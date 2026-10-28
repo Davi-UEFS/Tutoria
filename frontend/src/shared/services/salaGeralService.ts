@@ -1,4 +1,4 @@
-import type { TurmaSala } from '../types/salaGeral';
+import type { TurmaSala } from '../../feature/turmas/types/salaGeral';
 import { turmaService } from './turmaService';
 
 // O back não tem campo de semestre: derivado da data de início (jan–jun = .1, jul–dez = .2).

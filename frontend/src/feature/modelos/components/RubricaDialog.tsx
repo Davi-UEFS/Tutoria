@@ -10,7 +10,7 @@ import {
     Typography,
     Box
 } from '@mui/material';
-import type { Rubrica } from '../services/modeloService';
+import type { Rubrica } from '../../../shared/services/modeloService';
 
 interface RubricaDialogProps {
     open: boolean;

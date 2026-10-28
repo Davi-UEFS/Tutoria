@@ -1,5 +1,5 @@
 
-import { api } from "../../../shared/services/api";
+import { api } from "./api";
 import axios from "axios";
 
 // Alinhado com SessaoResponseDTO.java
@@ -24,6 +24,13 @@ export interface SessaoRequest {
 // Alinhado com SessaoAtualizarDTO.java
 export interface SessaoAtualizarRequest extends SessaoRequest {
     sessao: string;
+}
+
+export interface Problema {
+    id: string;
+    titulo: string;
+    dataInicio: string;
+    dataFim: string;
 }
 
 // Resposta paginada do Spring Data

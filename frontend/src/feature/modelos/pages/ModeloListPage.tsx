@@ -13,7 +13,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { listarModelos, type Modelo } from '../services/modeloService';
+import { listarModelos, type Modelo } from '../../../shared/services/modeloService';
 import { ModeloCardComponent } from '../components/ModeloCardComponent';
 
 export default function ModeloListPage() {

@@ -3,8 +3,8 @@ import { Box, Stack, Typography, Alert, CircularProgress } from '@mui/material';
 import { useParams, NavLink } from 'react-router-dom';
 
 import { SessaoAlunoCard, type Aluno } from '../../sessoes/components/SessaoAlunoCard';
-import { inscricaoService } from '../services/inscricaoService.ts';
-import { turmaService } from '../../turmas/services/turmaService';
+import { inscricaoService } from '../../../shared/services/inscricaoService.ts';
+import { turmaService } from '../../../shared/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css';
 
 const ABAS = [

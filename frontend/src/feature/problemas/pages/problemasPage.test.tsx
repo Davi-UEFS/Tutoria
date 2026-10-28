@@ -5,25 +5,25 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import ProblemasPage from './problemasPage';
 
 // Importações dos serviços a serem mockados
-import * as problemasService from '../services/problemasService';
-import { turmaService } from '../services/turmaService';
-import * as sessaoService from '../services/sessaoService';
+import * as problemasService from '../../../shared/services/problemasService';
+import { turmaService } from '../../../shared/services/turmaService';
+import * as sessaoService from '../../../shared/services/sessaoService';
 
 // Mock dos serviços para isolar os testes
-vi.mock('../services/problemasService', () => ({
+vi.mock('../../../shared/services/problemasService', () => ({
     buscarProblemasPorTurma: vi.fn(),
     criarProblema: vi.fn(),
     excluirProblema: vi.fn(),
     atualizarProblema: vi.fn(),
 }));
 
-vi.mock('../services/turmaService', () => ({
+vi.mock('../../../shared/services/turmaService', () => ({
     turmaService: {
         buscarPorId: vi.fn(),
     }
 }));
 
-vi.mock('../services/sessaoService', () => ({
+vi.mock('../../../shared/services/sessaoService', () => ({
     listarSessoesPorProblema: vi.fn(),
 }));
 
@@ -48,7 +48,17 @@ describe('ProblemasPage', () => {
         } as any);
 
         // Por padrão, retorna 0 sessões
-        vi.mocked(sessaoService.listarSessoesPorProblema).mockResolvedValue([]);
+        vi.mocked(sessaoService.listarSessoesPorProblema).mockResolvedValue({
+            content: [],
+            pageable: { pageNumber: 0, pageSize: 20 },
+            totalElements: 0,
+            totalPages: 0,
+            number: 0,
+            size: 20,
+            first: true,
+            last: true,
+            empty: true,
+        });
     });
 
     it('renderiza a lista de problemas e o nome da turma', async () => {

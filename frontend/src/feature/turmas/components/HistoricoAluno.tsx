@@ -3,11 +3,11 @@ import { Alert, Avatar, Button, CircularProgress } from '@mui/material';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
-import type { AlunoTurmaResponse } from '../../alunos/services/inscricaoService';
-import type { Sessao } from '../../sessoes/services/sessaoService';
-import type { ItemChamadaResponse } from '../../chamada/services/chamadaService';
-import type { AvaliacaoAlunoResponse } from '../../avaliacao/services/avaliacaoService';
-import type { CriterioConfigurado } from '../services/turmaService';
+import type { AlunoTurmaResponse } from '../../../shared/services/inscricaoService';
+import type { Sessao } from '../../../shared/services/sessaoService';
+import type { ItemChamadaResponse } from '../../../shared/services/chamadaService';
+import type { AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
+import type { CriterioConfigurado } from '../../../shared/services/turmaService';
 
 interface Desempenho {
   sessao: Sessao;

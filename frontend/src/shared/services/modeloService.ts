@@ -1,4 +1,4 @@
-import { api } from '../../../shared/services/api';
+import { api } from './api';
 import axios from 'axios';
 
 // Interface do item de rubrica vinculado ao critério
@@ -42,6 +42,12 @@ export interface Pagina<T> {
     totalPages: number;
     size: number;
     number: number;
+}
+
+export interface ModeloEstruturalResponse {
+    id: string;
+    nome: string;
+    codigoDisciplina: string;
 }
 
 // Função Auxiliar para tratamento de erro retornado pela API
@@ -103,6 +109,13 @@ export async function listarModelos(termo?: string): Promise<Pagina<Modelo>> {
         throw new Error(extrairMensagemErro(error));
     }
 }
+
+export const modeloService = {
+    async listarModelos(): Promise<ModeloEstruturalResponse[]> {
+        const resposta = await api.get<Pagina<ModeloEstruturalResponse>>('/api/modelos');
+        return resposta.data.content || [];
+    },
+};
 
 // Busca os detalhes de um modelo por ID para edição
 export async function buscarModeloPorId(id: string): Promise<Modelo> {

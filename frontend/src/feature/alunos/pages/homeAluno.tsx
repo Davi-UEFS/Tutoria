@@ -24,8 +24,8 @@ import NotificacaoCard from '../components/NotificacaoCard';
 import PrimeiroAcessoView from '../components/PrimeiroAcessoView';
 
 import type { Turma, Notificacao } from '../types';
-import { inscricaoService } from '../services/inscricaoService';
-import { mapearInscricaoParaTurma } from '../services/mapearInscricaoParaTurma';
+import { inscricaoService } from '../../../shared/services/inscricaoService';
+import { mapearInscricaoParaTurma } from '../../../shared/services/mapearInscricaoParaTurma';
 
 
 function obterMensagemErro(erro: unknown): string {

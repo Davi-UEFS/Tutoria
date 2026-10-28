@@ -5,7 +5,7 @@
     import { http, HttpResponse, delay } from 'msw';
     import { server } from '../../../mocks/server.ts';
     import TutorListPage from './TutorListPage.tsx';
-    import type { Tutor } from '../services/tutorService.ts';
+    import type { Tutor } from '../../../shared/services/tutorService.ts';
 
     import { API_BASE_URL } from '../../../shared/services/api.ts';
 

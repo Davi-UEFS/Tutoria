@@ -16,8 +16,8 @@ import GridViewIcon from '@mui/icons-material/GridView';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useNavigate } from 'react-router-dom';
-import { alunoService } from '../../alunos/services/alunoService';
-import { turmaService } from '../../turmas/services/turmaService';
+import { alunoService } from '../../../shared/services/alunoService';
+import { turmaService } from '../../../shared/services/turmaService';
 
 export const PerfilPage: React.FC = () => {
     const navigate = useNavigate();

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { buscarTurma } from '../../turmas/services/salaGeralService.ts';
+import { buscarTurma } from '../../../shared/services/salaGeralService.ts';
 import type { SalaGeralData } from '../types.ts';
 
 export function useSalaGeralAluno(turmaId?: string) {

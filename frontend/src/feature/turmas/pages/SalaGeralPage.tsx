@@ -6,7 +6,7 @@ import CodigoConvite from '../components/CodigoConvite';
 import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
 import { IconGraduationCap, IconSettings } from '../components/icons';
 import { useSalaGeral } from '../hooks/useSalaGeral';
-import { turmaService } from '../services/turmaService';
+import { turmaService } from '../../../shared/services/turmaService';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import GerarRelatorioDialog from '../components/GerarRelatorioDialog';

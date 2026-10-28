@@ -1,6 +1,6 @@
-import { api } from '../../../shared/services/api';
+import { api } from './api';
 import axios from 'axios';
-import type { CriterioConfigurado } from '../../turmas/services/turmaService';
+import type { CriterioConfigurado } from './turmaService';
 
 export interface ItemAvaliacaoPayload {
   criterioModeloId: string;

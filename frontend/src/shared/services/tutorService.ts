@@ -1,25 +1,41 @@
-import { api } from '../../../shared/services/api';
+import { api } from './api';
 import axios from "axios";
 
-export interface Problema {
+export interface Tutor {
     id: string;
-    titulo: string;
-    dataInicio: string;
-    dataFim: string;
+    nome: string;
+    email: string;
+    matricula: string;
+    ativo: boolean;
+    fotoPerfilUrl?: string;
+}
+
+export interface NovoTutor {
+    matricula: string;
+    nome: string;
+    email: string;
+}
+
+export interface Pagina<T> {
+    content: T[];
+    totalElements: number;
+    totalPages: number;
+    size: number;
+    number: number;
 }
 
 // Função Auxiliar para tratamento de erro retornado pela API
 function extrairMensagemErro(error: unknown): string {
     if (axios.isAxiosError(error)) {
 
-        if(!error.response){
+        if (!error.response) {
             // Falha de rede/conexão (sem resposta do servidor)
             return 'Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.';
         }
 
         const dadosErro = error.response.data;
 
-        if (dadosErro && typeof dadosErro == 'object'){
+        if (dadosErro && typeof dadosErro == 'object') {
             // 1. Regra de Negócio (409) ou Not Found (404) do GlobalExceptionHandler
             if (typeof dadosErro.erro === 'string' && dadosErro.erro.trim() !== '') {
                 return dadosErro.erro;
@@ -54,19 +70,50 @@ function extrairMensagemErro(error: unknown): string {
     return 'Ocorreu um erro inesperado.';
 }
 
-export async function buscarProblemasPorTurma(turmaId: string): Promise<Problema[]> {
+export async function listarTutores(nome?: string): Promise<Pagina<Tutor>> {
     try {
-        const response = await api.get<Problema[]>(`/api/turmas/${turmaId}/problemas`);
-        return response.data;
+        const resposta = await api.get<Pagina<Tutor>>('/api/usuarios/tutores', {
+            params: {
+                nome: nome?.trim() || undefined,
+            },
+        });
+
+        return resposta.data;
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }
 }
 
-export async function buscarProblemaPorId(id: string): Promise<Problema> {
+export async function cadastrarTutor(dados: NovoTutor): Promise<Tutor> {
     try {
-        const response = await api.get<Problema>(`/api/problemas/${id}`);
-        return response.data;
+        const resposta = await api.post<Tutor>('/api/usuarios/tutores', dados);
+        return resposta.data
+
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+export async function excluirTutor(id: string): Promise<void> {
+    try {
+        await api.delete(`/api/usuarios/${id}`);
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+
+export async function editarTutor(
+    id: string,
+    dados: NovoTutor,
+): Promise<void> {
+    const formulario = new FormData();
+    formulario.append('nome', dados.nome.trim());
+    formulario.append('email', dados.email.trim());
+    formulario.append('matricula', dados.matricula.trim());
+
+    try {
+        await api.put(`/api/usuarios/${id}`, formulario);
     } catch (error) {
         throw new Error(extrairMensagemErro(error));
     }

@@ -2,7 +2,7 @@ import React from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
 //import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import { SessaoOptionsMenu } from "../../../shared/components/SessaoOptionsMenu";
-import { type Sessao } from "../services/sessaoService";
+import { type Sessao } from "../../../shared/services/sessaoService";
 
 interface SessaoCardProps {
     sessao: Sessao;

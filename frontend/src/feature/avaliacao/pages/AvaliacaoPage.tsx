@@ -23,12 +23,12 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import { useNavigate, useParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
-import { chamadaService } from '../../chamada/services/chamadaService';
+import { chamadaService } from '../../../shared/services/chamadaService';
 import {
   avaliacaoService,
   type AvaliacaoAlunoResponse,
-} from '../services/avaliacaoService';
-import type { CriterioConfigurado } from '../../turmas/services/turmaService';
+} from '../../../shared/services/avaliacaoService';
+import type { CriterioConfigurado } from '../../../shared/services/turmaService';
 
 export default function AvaliacaoPage() {
   const navigate = useNavigate();

@@ -3,7 +3,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import ModeloForm, { type ModeloFormData } from '../components/ModeloForm';
-import { buscarModeloPorId, atualizarModelo } from '../services/modeloService';
+import { buscarModeloPorId, atualizarModelo } from '../../../shared/services/modeloService';
 
 export default function ModeloEditPage() {
     const { id } = useParams<{ id: string }>();

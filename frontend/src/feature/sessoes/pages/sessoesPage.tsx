@@ -13,12 +13,12 @@ import { ProblemaDropdown } from "../components/ProblemaDropdown";
 import {
     type Sessao, criarSessao, arquivarSessao,
     atualizarSessao, listarSessoesPorTurma
-} from "../services/sessaoService";
-import { buscarProblemasPorTurma, type Problema } from "../services/problemaService";
-import { turmaService } from "../services/turmaService";
-import { chamadaService, type ChamadaResponse } from "../../chamada/services/chamadaService";
-import { avaliacaoService, type AvaliacaoAlunoResponse } from "../../avaliacao/services/avaliacaoService";
-import type { CriterioConfigurado } from "../../turmas/services/turmaService";
+} from "../../../shared/services/sessaoService";
+import { buscarProblemasPorTurma, type Problema } from "../../../shared/services/problemasService";
+import { turmaService } from "../../../shared/services/turmaService";
+import { chamadaService, type ChamadaResponse } from "../../../shared/services/chamadaService";
+import { avaliacaoService, type AvaliacaoAlunoResponse } from "../../../shared/services/avaliacaoService";
+import type { CriterioConfigurado } from "../../../shared/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
 

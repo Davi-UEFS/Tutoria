@@ -12,7 +12,7 @@ import {
   buscarModeloPorId,
   excluirModelo,
   type Modelo,
-} from '../services/modeloService';
+} from '../../../shared/services/modeloService';
 
 interface ModeloCardProps {
   modelo: Modelo;

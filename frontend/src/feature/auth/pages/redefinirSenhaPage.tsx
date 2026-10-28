@@ -11,7 +11,7 @@ import { useNavigate } from "react-router-dom";
 import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 import CustomInput from "../../../shared/components/CustomInput";
 import VerticalLogo from "../../../shared/components/VerticalLogo";
-import { authService } from "../services/authService";
+import { authService } from "../../../shared/services/authService";
 
 export default function RedefinirSenhaPage() {
   const navigate = useNavigate();

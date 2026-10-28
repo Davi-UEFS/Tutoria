@@ -18,7 +18,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
-import { tagService, type Tag } from '../services/tagService';
+import { tagService, type Tag } from '../../../shared/services/tagService';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { isAxiosError } from 'axios';
 

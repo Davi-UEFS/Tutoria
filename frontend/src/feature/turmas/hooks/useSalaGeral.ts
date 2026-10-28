@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
-import { buscarTurma } from '../services/salaGeralService';
+import { buscarTurma } from '../../../shared/services/salaGeralService';
 import type {
   MetricasSala,
   SalaGeralData,
   ResultadoSessao,
 } from '../types/salaGeral';
-import { listarSessoesPorTurma, type Pagina, type Sessao } from '../../sessoes/services/sessaoService';
-import { chamadaService } from '../../chamada/services/chamadaService';
-import { avaliacaoService, type AvaliacaoAlunoResponse } from '../../avaliacao/services/avaliacaoService';
-import { inscricaoService } from '../../alunos/services/inscricaoService';
-import { buscarProblemasPorTurma, type Problema } from '../../problemas/services/problemasService';
-import type { CriterioConfigurado } from '../services/turmaService';
+import { listarSessoesPorTurma, type Pagina, type Sessao } from '../../../shared/services/sessaoService';
+import { chamadaService } from '../../../shared/services/chamadaService';
+import { avaliacaoService, type AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
+import { inscricaoService } from '../../../shared/services/inscricaoService';
+import { buscarProblemasPorTurma, type Problema } from '../../../shared/services/problemasService';
+import type { CriterioConfigurado } from '../../../shared/services/turmaService';
 
 const TAMANHO_PAGINA = 100;
 const TAMANHO_LOTE = 8;

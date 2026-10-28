@@ -1,4 +1,4 @@
-import type { Turma } from '../types';
+import type { Turma } from '../../feature/alunos/types';
 import type { InscricaoResponse } from './inscricaoService';
 
 export function mapearInscricaoParaTurma(

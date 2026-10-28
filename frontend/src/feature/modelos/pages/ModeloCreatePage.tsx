@@ -3,7 +3,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import ModeloForm, { type ModeloFormData } from '../components/ModeloForm';
-import { cadastrarModelo } from '../services/modeloService';
+import { cadastrarModelo } from '../../../shared/services/modeloService';
 
 export default function ModeloCreatePage() {
     const navigate = useNavigate();

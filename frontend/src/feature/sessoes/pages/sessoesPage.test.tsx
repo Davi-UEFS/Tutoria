@@ -2,18 +2,18 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import SessoesPage from './sessoesPage'; // Ajuste conforme o nome exportado
-import { listarSessoesPorTurma } from '../services/sessaoService';
-import { buscarProblemasPorTurma } from '../services/problemaService';
-import { turmaService } from '../services/turmaService';
-import { chamadaService } from '../../chamada/services/chamadaService';
-import { avaliacaoService } from '../../avaliacao/services/avaliacaoService';
+import { listarSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
+import { turmaService } from '../../../shared/services/turmaService';
+import { chamadaService } from '../../../shared/services/chamadaService';
+import { avaliacaoService } from '../../../shared/services/avaliacaoService';
 
 // Mocks dos Serviços
-vi.mock('../services/sessaoService');
-vi.mock('../services/problemaService');
-vi.mock('../services/turmaService');
-vi.mock('../../chamada/services/chamadaService');
-vi.mock('../../avaliacao/services/avaliacaoService');
+vi.mock('../../../shared/services/sessaoService');
+vi.mock('../../../shared/services/problemasService');
+vi.mock('../../../shared/services/turmaService');
+vi.mock('../../../shared/services/chamadaService');
+vi.mock('../../../shared/services/avaliacaoService');
 
 describe('SessoesPage', () => {
     beforeEach(() => {

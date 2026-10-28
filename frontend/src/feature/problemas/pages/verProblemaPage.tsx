@@ -1,4 +1,4 @@
 import ProblemaDetalhes from '../components/ProblemaDetalhes';
-import { turmaService } from '../services/turmaService';
+import { turmaService } from '../../../shared/services/turmaService';
 
 export const VerProblemaPage = () => <ProblemaDetalhes buscarTurma={turmaService.buscarPorId} />;

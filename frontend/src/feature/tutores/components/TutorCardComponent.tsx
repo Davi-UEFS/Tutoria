@@ -9,7 +9,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import {
     editarTutor,
     type Tutor,
-} from '../services/tutorService';
+} from '../../../shared/services/tutorService';
 
 interface TutorCardComponentProps {
     tutor: Tutor;

@@ -5,7 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse, delay } from 'msw';
 import { server } from '../../../mocks/server';
 import ModeloEditPage from './ModeloEditPage';
-import type { Modelo } from '../services/modeloService';
+import type { Modelo } from '../../../shared/services/modeloService';
 
 const API_BASE = 'http://localhost:8080';
 const ID = '00000000-0000-0000-0000-000000000001';

@@ -1,5 +1,5 @@
 
-import { api } from '../../../shared/services/api';
+import { api } from './api';
 
 export interface InscricaoResponse {
     aluno_id: string;
