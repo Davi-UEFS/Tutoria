@@ -99,7 +99,7 @@ export function AvaliacaoCard({
                         NOTA
                     </Typography>
                     <Typography component="span" sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, fontSize: '16px', lineHeight: '24px', color: '#0066B3' }}>
-                        {usuario.nota ?? '—'}
+                        {usuario.nota == null ? '—' : usuario.nota.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
                     </Typography>
                     <Typography component="span" sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '12px', color: '#94A3B8', ml: 0.5 }}>
                         /10
@@ -113,7 +113,7 @@ export function AvaliacaoCard({
                     value={usuario.nota ?? 0}
                     min={0}
                     max={10}
-                    step={1}
+                    step={0.1}
                     onChange={onNotaChange}
                     disabled={readOnly}
                     sx={{

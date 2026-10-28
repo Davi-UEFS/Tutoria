@@ -61,7 +61,18 @@ export const EditarAluno: React.FC = () => {
         email,
         fotoPerfil: foto,
       });
+      const rawUser = localStorage.getItem('@user');
+      if (rawUser) {
+        const usuarioAtualizado = JSON.parse(rawUser);
+        localStorage.setItem('@user', JSON.stringify({
+          ...usuarioAtualizado,
+          nome,
+          email,
+          matricula,
+        }));
+      }
       setMensagem({ tipo: 'sucesso', texto: 'Dados atualizados com sucesso!' });
+      navigate('/perfil');
     } catch (err: any) {
       const erroMsg = err.response?.data?.message || 'Erro ao atualizar os dados.';
       setMensagem({ tipo: 'erro', texto: erroMsg });

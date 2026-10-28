@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
     Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText,
-    Stack, CircularProgress, Switch, FormControlLabel, Select, MenuItem, Avatar, Chip, Paper
+    Stack, CircularProgress, FormControlLabel, Select, MenuItem, Avatar, Chip, Paper
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -21,6 +21,9 @@ import { avaliacaoService, type AvaliacaoAlunoResponse } from "../../avaliacao/s
 import type { CriterioConfigurado } from "../../turmas/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
+import { SwitchComponent } from '../../../shared/components/SwitchComponent';
+import { FeedbackSnackbar } from '../../../shared/components/FeedbackSnackbar';
+import { rolarParaInicio } from '../../../shared/utils/ui';
 
 export default function SessoesPage() {
     const navigate = useNavigate();
@@ -31,7 +34,6 @@ export default function SessoesPage() {
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [carregando, setCarregando] = useState(true);
-    const [erro, setErro] = useState<string | null>(null);
     const [filtroProblema, setFiltroProblema] = useState("");
 
     const [sessaoCriacao, setSessaoCriacao] = useState(false);
@@ -52,10 +54,11 @@ export default function SessoesPage() {
     const [arquivando, setArquivando] = useState(false);
     const [sucesso, setSucesso] = useState("");
     const [erroFormulario, setErroFormulario] = useState<string | null>(null);
+    const [feedback, setFeedback] = useState<string | null>(null);
 
     const carregarDados = async () => {
         if (!turmaId) {
-            setErro("Turma não informada.");
+            setFeedback("Turma não informada.");
             setCarregando(false);
             return;
         }
@@ -72,7 +75,8 @@ export default function SessoesPage() {
             setAvaliacaoParesTurma(turmaData.avaliacaoPares);
             setProblemas(dadosProblemas);
         } catch (e) {
-            setErro(e instanceof Error ? e.message : "Erro ao carregar as sessões.");
+            const mensagem = e instanceof Error ? e.message : "Erro ao carregar as sessões.";
+            setFeedback(mensagem);
         } finally {
             setCarregando(false);
         }
@@ -197,8 +201,11 @@ export default function SessoesPage() {
             }
             fecharFormulario();
             await carregarDados();
+            rolarParaInicio();
         } catch (e) {
-            setErroFormulario(e instanceof Error ? e.message : "Erro ao salvar a sessão.");
+            const mensagem = e instanceof Error ? e.message : "Erro ao salvar a sessão.";
+            setErroFormulario(mensagem);
+            setFeedback(mensagem);
         } finally {
             setSalvando(false);
         }
@@ -212,8 +219,10 @@ export default function SessoesPage() {
             setSessoes(atual => atual.filter(s => s.id !== sessaoArquivamento.id));
             setSessaoArquivamento(null);
             setSucesso("Sessão arquivada com sucesso.");
+            rolarParaInicio();
         } catch (e) {
-            setErro(e instanceof Error ? e.message : "Erro ao arquivar a sessão.");
+            const mensagem = e instanceof Error ? e.message : "Erro ao arquivar a sessão.";
+            setFeedback(mensagem);
         } finally {
             setArquivando(false);
         }
@@ -233,9 +242,7 @@ export default function SessoesPage() {
 
                 <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
-                <Stack sx={{ maxWidth: { xs: "450px", md: "900px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
-
-                    {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
+                <Stack sx={{ width: "100%", maxWidth: "1100px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
                     <Button fullWidth variant="contained" sx={{ backgroundColor: "#056AB5", borderRadius: "15px", height: "42px", mb: 3, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: "14px" }} startIcon={<AddIcon />} onClick={abrirCriacao}>
                         Planejar Sessão
@@ -456,8 +463,8 @@ export default function SessoesPage() {
                             )}
 
                             <Stack sx={{ mb: 1 }}>
-                                <FormControlLabel control={<Switch checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />} label="Autoavaliação" />
-                                <FormControlLabel control={<Switch checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />} label="Avaliação em pares" />
+                                <FormControlLabel control={<SwitchComponent checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />} label="Autoavaliação" />
+                                <FormControlLabel control={<SwitchComponent checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />} label="Avaliação em pares" />
                             </Stack>
                         </DialogContent>
                         <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -473,6 +480,7 @@ export default function SessoesPage() {
                         <DialogContent><DialogContentText>{sucesso}</DialogContentText></DialogContent>
                         <DialogActions><Button onClick={() => setSucesso("")}>OK</Button></DialogActions>
                     </Dialog>
+                    <FeedbackSnackbar message={feedback} onClose={() => setFeedback(null)} />
                 </Stack>
             </div>
         </div>

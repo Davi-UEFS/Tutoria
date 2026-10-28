@@ -12,6 +12,8 @@ import { Delete } from "@mui/icons-material";
 import { listarSessoesPorProblema, type Sessao } from "../services/sessaoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
 import { TurmaNavegacao } from "../../turmas/components/TurmaNavegacao";
+import { FeedbackSnackbar } from "../../../shared/components/FeedbackSnackbar";
+import { rolarParaInicio } from "../../../shared/utils/ui";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();
@@ -39,6 +41,7 @@ export default function ProblemasPage() {
     const [nomeTurma, setNomeTurma] = useState<string>('');
 
     const [contagemSessoes, setContagemSessoes] = useState<Record<string, { concluidas: number, totais: number }>>({});
+    const [feedback, setFeedback] = useState<string | null>(null);
 
 
     const handleCloseDialog = () => {
@@ -62,8 +65,10 @@ export default function ProblemasPage() {
                 await excluirProblema(problemaExclusao.id);
                 setProblemas(problemas.filter(p => p.id !== problemaExclusao.id));
                 setExcluidoSucesso(true);
+                rolarParaInicio();
             } catch (err: any) {
                 setErroExclusao(err.message || "Ocorreu um erro ao excluir.");
+                setFeedback(err.message || "Ocorreu um erro ao excluir.");
             } finally {
                 setExcluindo(false);
                 setProblemaExclusao(null);
@@ -118,8 +123,10 @@ export default function ProblemasPage() {
             setProblemas(problemas.map(p => p.id === problemaEdicao.id ? problemaAtualizado : p));
             setEditando(false);
             handleCloseDialog();
+            rolarParaInicio();
         } catch (error: any) {
             setErroEdicao(error.message || "Ocorreu um erro ao atualizar o problema.");
+            setFeedback(error.message || "Ocorreu um erro ao atualizar o problema.");
         } finally {
             setEditando(false);
         }
@@ -158,8 +165,10 @@ export default function ProblemasPage() {
             setDataInicio('');
             setDataFim('');
             setTitulo('');
+            rolarParaInicio();
         } catch (error: any) {
             setErroCriacao(error.message || "Ocorreu um erro ao criar o problema.");
+            setFeedback(error.message || "Ocorreu um erro ao criar o problema.");
         } finally {
             setCriando(false);
         }
@@ -202,6 +211,7 @@ export default function ProblemasPage() {
 
             } catch (error) {
                 console.error("Erro ao carregar os dados", error);
+                setFeedback(error instanceof Error ? error.message : "Não foi possível carregar os problemas.");
             } finally {
                 setCarregando(false);
             }
@@ -353,6 +363,7 @@ export default function ProblemasPage() {
                             })
                         )}
                     </Stack>
+                    <FeedbackSnackbar message={feedback} onClose={() => setFeedback(null)} />
                 </Stack>
             </div>
         </div>
