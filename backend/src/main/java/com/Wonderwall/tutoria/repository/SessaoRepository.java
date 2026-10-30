@@ -4,6 +4,7 @@ import com.Wonderwall.tutoria.entity.Sessao;
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
@@ -50,20 +51,26 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
             StatusSessao status
     );
 
+    @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_Turma_IdAndStatus(UUID problemaTurmaId, StatusSessao status,
                                                   Pageable pageable);
 
+    @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_Turma_Id(UUID problemaTurmaId, Pageable pageable);
 
+    @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_IdAndStatus(UUID problemaId, StatusSessao status, Pageable pageable);
 
+    @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_Id(UUID problemaId, Pageable pageable);
 
+    @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_Turma_IdAndStatusNot(
             UUID turmaId,
             StatusSessao status,
             Pageable pageable);
 
+    @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_IdAndStatusNot(
             UUID problemaId,
             StatusSessao status,

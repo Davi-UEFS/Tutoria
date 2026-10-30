@@ -147,15 +147,19 @@ public class TurmaService {
     // Listagem de turmas
     @Transactional(readOnly = true)
     public Page<TurmaResponseDTO> listarTodas(boolean incluirInativas, Pageable pageable) {
-        Page<Turma> turmas;
+        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+        Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
+                .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
 
         if (incluirInativas) {
-            turmas = turmaRepository.findAll(pageable);
+            return turmaRepository.findAllForList(pageable)
+                    .map(turma -> paraDTO(turma, Role.ADMIN.equals(usuarioLogado.getTipo())
+                            || turma.getProfessorId().equals(usuarioLogado.getId())));
         } else {
-            turmas = turmaRepository.findByAtivaTrue(pageable);
+            return turmaRepository.findActiveForList(pageable)
+                    .map(turma -> paraDTO(turma, Role.ADMIN.equals(usuarioLogado.getTipo())
+                            || turma.getProfessorId().equals(usuarioLogado.getId())));
         }
-
-        return turmas.map(this::paraDTO);
     }
 
     // Busca de turma por ID
@@ -213,14 +217,13 @@ public class TurmaService {
     public Page<TurmaResponseDTO> listarMinhasTurmas(boolean incluirInativas, Pageable pageable) {
         UUID idProfessorLogado = SecurityUtil.getIdUsuarioAutenticado();
 
-        Page<Turma> turmas;
         if (incluirInativas) {
-            turmas = turmaRepository.findByProfessorId(idProfessorLogado, pageable);
+            return turmaRepository.findByProfessorForList(idProfessorLogado, pageable)
+                    .map(turma -> paraDTO(turma, true));
         } else {
-            turmas = turmaRepository.findByProfessorIdAndAtivaTrue(idProfessorLogado, pageable);
+            return turmaRepository.findActiveByProfessorForList(idProfessorLogado, pageable)
+                    .map(turma -> paraDTO(turma, true));
         }
-
-        return turmas.map(this::paraDTO);
     }
 
     @Transactional
@@ -328,6 +331,18 @@ public class TurmaService {
         }
 
         return TurmaResponseDTO.daEntidade(turma, linkAcessoBuilder.montar(turma.getCodigoConvite()), exibirCodigo);
+    }
+
+    private TurmaResponseDTO paraDTO(TurmaListProjection turma, boolean exibirCodigo) {
+        return new TurmaResponseDTO(
+                turma.getId(), turma.getNome(), turma.getNomeDisciplina(),
+                turma.getProfessorId(), turma.getProfessorNome(),
+                turma.getDataInicioPeriodo(), turma.getDataFimPeriodo(),
+                turma.getCargaHoraria(), exibirCodigo ? turma.getCodigoConvite() : null,
+                turma.getAtiva(), turma.getBloqueada(), turma.getAutoavaliacao(),
+                turma.getAvaliacaoPares(), turma.getPesoTutor(), turma.getPesoAutovaliacao(),
+                turma.getPesoAvaliacaoPares(), turma.getCriacao(),
+                exibirCodigo ? linkAcessoBuilder.montar(turma.getCodigoConvite()) : null);
     }
 
     private void validarSomaPesos(Double pesoTutor, Double pesoAuto, Double pesoPares) {

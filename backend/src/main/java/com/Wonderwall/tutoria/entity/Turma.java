@@ -16,7 +16,7 @@ public class Turma {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "professor_id", nullable = false)
     private Usuario professor;
 
@@ -63,4 +63,3 @@ public class Turma {
     private LocalDateTime criacao;
 
 }
-

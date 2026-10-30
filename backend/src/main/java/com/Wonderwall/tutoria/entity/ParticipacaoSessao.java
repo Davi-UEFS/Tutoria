@@ -30,15 +30,15 @@ public class ParticipacaoSessao {
     private UUID id;
 
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "sessao_id", nullable = false)
     private Sessao sessao;
 
-    @ManyToOne(optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "aluno_id", nullable = false)
     private Usuario aluno;
 
-    @ManyToOne(optional = true)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "papel_id", nullable = true)
     private Papel papel;
 
@@ -65,7 +65,7 @@ public class ParticipacaoSessao {
     @Column(name = "feedback_individual", columnDefinition = "TEXT")
     private String feedbackIndividual;
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "participacao_sessao_tag",
             joinColumns = @JoinColumn(name = "participacao_sessao_id"),
