@@ -19,12 +19,12 @@ import {
     desempenhoService,
     type DadosDesempenho,
     type TurmaDesempenho,
-} from '../services/desempenhoService';
+} from '../../../shared/services/desempenhoService';
 
 import {
     frequenciaService,
     type FrequenciaResponse,
-} from '../services/frequenciaService';
+} from '../../../shared/services/frequenciaService';
 
 
 

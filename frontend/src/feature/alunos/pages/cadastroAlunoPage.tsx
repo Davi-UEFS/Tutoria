@@ -20,7 +20,7 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import { useNavigate } from 'react-router-dom';
 import PageHeaderCadastro from '../components/PageHeaderCadastro';
 import CustomInput from '../../../shared/components/CustomInput';
-import { alunoService } from '../services/alunoService';
+import { alunoService } from '../../../shared/services/alunoService';
 import AppPhotoUpload from '../../../shared/components/AppPhotoUpload';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import DesktopBrandPanel from '../../../shared/components/DesktopBrandPanel';

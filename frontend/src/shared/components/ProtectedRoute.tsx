@@ -4,7 +4,7 @@ import { UnauthorizedPage } from '../pages/UnauthorizedPage';
 import {
   isTokenValid,
   clearAuthSession,
-} from '../../../shared/utils/authUtils';
+} from '../utils/authUtils';
 
 interface ProtectedRouteProps {
   allowedRoles: Array<'tutor' | 'aluno' | 'admin'>;

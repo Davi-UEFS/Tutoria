@@ -5,8 +5,8 @@ import { TurmaCardComponent } from '../components/TurmaCardComponent';
 import type { Turma } from '../components/TurmaCardComponent';
 import { CriarTurmaCard } from '../components/CriarTurmaCard';
 import { useNavigate } from 'react-router-dom';
-import { turmaService } from '../services/turmaService';
-import type { TurmaResponseDTO } from '../services/turmaService';
+import { turmaService } from '../../../shared/services/turmaService';
+import type { TurmaResponseDTO } from '../../../shared/services/turmaService';
 
 // Imagem do mascote (jacaré) - substitua pelo caminho correto do seu projeto
 import MascotImage from '../../../assets/placeholder.png';

@@ -18,7 +18,7 @@ public class Sessao {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "problema_id", nullable = false)
     private Problema problema;
 

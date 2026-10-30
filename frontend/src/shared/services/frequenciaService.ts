@@ -1,4 +1,4 @@
-import { api } from '../../../shared/services/api';
+import { api } from './api';
 
 export interface ItemFrequencia {
     sessaoId: string;

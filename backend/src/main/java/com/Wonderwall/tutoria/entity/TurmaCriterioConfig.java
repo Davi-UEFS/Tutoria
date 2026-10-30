@@ -36,7 +36,7 @@ public class TurmaCriterioConfig {
     private Boolean ehBonus = false;
 
     // Relacionamento com a entidade TurmaRubricaConfig
-    @OneToMany(mappedBy = "turmaCriterioConfig", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "turmaCriterioConfig", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("nivelOrdem ASC")
     private List<TurmaRubricaConfig> rubricas = new ArrayList<>();
 

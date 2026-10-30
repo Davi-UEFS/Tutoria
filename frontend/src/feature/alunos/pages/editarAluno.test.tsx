@@ -10,7 +10,7 @@ import {
 import {EditarAluno} from './editarAluno';
 import { server } from '../../../mocks/server';
 import { erroAtualizacaoAluno, carregaDadosAluno } from '../../../mocks/handlers';
-import type {PerfilUsuario} from '../services/alunoService.ts'
+import type {PerfilUsuario} from '../../../shared/services/alunoService.ts'
 
 function renderPagina() {
     return render(

@@ -12,21 +12,21 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
-import type { Sessao } from '../../problemas/services/sessaoService';
-import { buscarSessao, listarSessoesPorProblema } from '../../sessoes/services/sessaoService';
-import { buscarTurma } from '../../turmas/services/salaGeralService';
-import { turmaService } from '../../sessoes/services/turmaService';
+import type { Sessao } from '../../../shared/services/sessaoService';
+import { buscarSessao, listarSessoesPorProblema } from '../../../shared/services/sessaoService';
+import { buscarTurma } from '../../../shared/services/salaGeralService';
+import { turmaService } from '../../../shared/services/turmaService';
 import {
     autoavaliacaoService,
     type AvaliacaoParResponseDTO,
     type MinhasAvaliacoesResponseDTO,
-} from '../services/avaliacaoService';
+} from '../../../shared/services/autoavaliacaoService';
 import {
     AvaliacaoCard,
     type AvaliacaoCardUsuario,
 } from '../components/AvaliacaoCard';
 import '../../turmas/pages/SalaGeralPage.css';
-import { alunoService, type PerfilUsuario } from '../services/alunoService';
+import { alunoService, type PerfilUsuario } from '../../../shared/services/alunoService';
 
 interface AlunoTurma {
     id: string;

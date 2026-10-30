@@ -4,9 +4,9 @@ import { Box, Typography, Stack, CircularProgress } from "@mui/material";
 import { useNavigate, useParams, NavLink } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../../problemas/components/ProblemaCard.tsx";
-import { type Problema, buscarProblemasPorTurma } from "../../problemas/services/problemasService";
-import { turmaService } from "../../problemas/services/turmaService";
-import { listarSessoesPorProblema, type Sessao } from "../../problemas/services/sessaoService";
+import { type Problema, buscarProblemasPorTurma } from "../../../shared/services/problemasService";
+import { turmaService } from "../../../shared/services/turmaService";
+import { listarSessoesPorProblema, type Sessao } from "../../../shared/services/sessaoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
 
 const ABAS = [

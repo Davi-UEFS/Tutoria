@@ -26,19 +26,19 @@ import {
   chamadaService,
   type Papel,
   type RegistrarChamadaPayload,
-} from '../services/chamadaService';
+} from '../../../shared/services/chamadaService';
 import {
   criarSessao,
   listarSessoesPorProblema,
   atualizarSessao,
   listarSessoesPorTurma,
   type Sessao,
-} from '../../sessoes/services/sessaoService';
+} from '../../../shared/services/sessaoService';
 import {
   buscarProblemasPorTurma,
   type Problema,
-} from '../../problemas/services/problemasService';
-import { turmaService } from '../../turmas/services/turmaService';
+} from '../../../shared/services/problemasService';
+import { turmaService } from '../../../shared/services/turmaService';
 
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';

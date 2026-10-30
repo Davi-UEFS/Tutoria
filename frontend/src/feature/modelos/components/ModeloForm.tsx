@@ -16,7 +16,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import RubricaDialog from './RubricaDialog';
 import CriterioCard, { type CriterioFormState } from './CriterioCard';
-import type { Criterio, Rubrica } from '../services/modeloService';
+import type { Criterio, Rubrica } from '../../../shared/services/modeloService';
 
 export interface ModeloFormData {
     nome: string;

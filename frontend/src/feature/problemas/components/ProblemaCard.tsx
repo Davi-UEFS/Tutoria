@@ -4,7 +4,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import TextButton from '../../../shared/components/TextButton';
 import EditIcon from '@mui/icons-material/Edit';
-import type { Problema } from '../services/problemasService';
+import type { Problema } from '../../../shared/services/problemasService';
 
 export interface ProblemaCardProps {
     problema: Problema;

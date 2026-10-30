@@ -1,4 +1,4 @@
-import { api } from '../../../shared/services/api';
+import { api } from './api';
 import {
     inscricaoService,
     type InscricaoResponse,
@@ -10,15 +10,15 @@ import {
 import {
     turmaService,
     type TurmaResponseDTO,
-} from '../../turmas/services/turmaService';
+} from './turmaService';
 import {
     buscarProblemasPorTurma,
     type Problema,
-} from '../../problemas/services/problemasService';
+} from './problemasService';
 import {
     listarSessoesPorTurma,
     type Sessao,
-} from '../../sessoes/services/sessaoService';
+} from './sessaoService';
 import {
     frequenciaService,
     type FrequenciaResponse,

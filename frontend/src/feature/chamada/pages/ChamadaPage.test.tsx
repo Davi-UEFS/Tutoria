@@ -2,15 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ChamadaPage } from './ChamadaPage';
-import { chamadaService } from '../services/chamadaService';
-import { atualizarSessao, listarSessoesPorProblema, listarSessoesPorTurma } from '../../sessoes/services/sessaoService';
-import { buscarProblemasPorTurma } from '../../problemas/services/problemasService';
-import { turmaService } from '../../turmas/services/turmaService';
+import { chamadaService } from '../../../shared/services/chamadaService';
+import { atualizarSessao, listarSessoesPorProblema, listarSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
+import { turmaService } from '../../../shared/services/turmaService';
 
-vi.mock('../services/chamadaService');
-vi.mock('../../sessoes/services/sessaoService');
-vi.mock('../../problemas/services/problemasService');
-vi.mock('../../turmas/services/turmaService');
+vi.mock('../../../shared/services/chamadaService');
+vi.mock('../../../shared/services/sessaoService');
+vi.mock('../../../shared/services/problemasService');
+vi.mock('../../../shared/services/turmaService');
 
 describe('ChamadaPage', () => {
     const sessao = {

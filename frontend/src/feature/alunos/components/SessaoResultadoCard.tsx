@@ -9,8 +9,8 @@ import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined';
 import PersonOffOutlinedIcon from '@mui/icons-material/PersonOffOutlined';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 
-import type { Sessao } from '../../sessoes/services/sessaoService';
-import type { MeuFeedbackResponse } from '../services/feedbackIndividualService';
+import type { Sessao } from '../../../shared/services/sessaoService';
+import type { MeuFeedbackResponse } from '../../../shared/services/feedbackIndividualService';
 
 interface SessaoResultadoCardProps {
     sessao: Sessao;

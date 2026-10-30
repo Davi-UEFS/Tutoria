@@ -3,6 +3,7 @@ package com.Wonderwall.tutoria.entity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -32,7 +33,7 @@ public class ModeloEstrutural {
     @Column(name = "codigo_disciplina", nullable = false, unique = true)
     private String codigoDisciplina;
 
-    @OneToMany(mappedBy = "modeloEstrutural", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "modeloEstrutural", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem ASC")
     private List<CriterioModelo> criterios = new ArrayList<>();
 

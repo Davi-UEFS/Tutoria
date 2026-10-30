@@ -1,5 +1,5 @@
 import { Box, Button, Dialog, Stack, Typography } from '@mui/material';
-import type { Sessao } from '../../sessoes/services/sessaoService';
+import type { Sessao } from '../../../shared/services/sessaoService';
 
 export interface FeedbackSelecionado {
     sessao: Sessao;

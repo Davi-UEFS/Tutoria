@@ -7,7 +7,7 @@ import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CustomInput from "../../../shared/components/CustomInput";
 import TextButton from "../../../shared/components/TextButton";
 import LoginButton from "../components/LoginButton";
-import { authService, type LoginRequest } from "../services/authService";
+import { authService, type LoginRequest } from "../../../shared/services/authService";
 import AppScreenHeader from "../../../shared/components/AppScreenHeader";
 import { isTokenValid, clearAuthSession } from "../../../shared/utils/authUtils";
 

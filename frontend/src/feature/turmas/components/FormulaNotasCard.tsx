@@ -3,7 +3,7 @@ import { Box, Button, Divider, IconButton, MenuItem, Stack, TextField, Typograph
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import { textFieldSx } from './textFieldSx';
-import type { Rubrica } from '../../modelos/services/modeloService';
+import type { Rubrica } from '../../../shared/services/modeloService';
 
 export interface CriterioOption {
     id: string;

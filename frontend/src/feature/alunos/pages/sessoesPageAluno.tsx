@@ -8,11 +8,11 @@ import { SessaoCard } from "../../../shared/components/SessaoCard";
 import { type ProblemaOption } from "../../sessoes/components/ProblemaDropdown";
 import {
     type Sessao, listarSessoesPorTurma
-} from "../../sessoes/services/sessaoService";
-import { buscarProblemasPorTurma } from "../../problemas/services/problemasService";
-import { turmaService } from "../../turmas/services/turmaService";
+} from "../../../shared/services/sessaoService";
+import { buscarProblemasPorTurma } from "../../../shared/services/problemasService";
+import { turmaService } from "../../../shared/services/turmaService";
 import FeedbackIndividualDialog, { type FeedbackSelecionado } from "../components/FeedbackIndividualDialog";
-import { buscarMeuFeedback, type MeuFeedbackResponse } from "../services/feedbackIndividualService";
+import { buscarMeuFeedback, type MeuFeedbackResponse } from "../../../shared/services/feedbackIndividualService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 
 const ABAS = [

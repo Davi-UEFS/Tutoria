@@ -1,6 +1,6 @@
-import { api } from '../../../shared/services/api';
-import { chamadaService } from '../../chamada/services/chamadaService';
-import type { Sessao } from '../../sessoes/services/sessaoService';
+import { api } from './api';
+import { chamadaService } from './chamadaService';
+import type { Sessao } from './sessaoService';
 
 export interface IndicadoresProblema {
   media: number | null;

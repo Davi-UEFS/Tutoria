@@ -1,7 +1,7 @@
 
-import type { Sessao } from '../../sessoes/services/sessaoService';
-import type { ChamadaResponse } from '../../chamada/services/chamadaService';
-import type { AvaliacaoAlunoResponse } from '../../avaliacao/services/avaliacaoService';
+import type { Sessao } from '../../../shared/services/sessaoService';
+import type { ChamadaResponse } from '../../../shared/services/chamadaService';
+import type { AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
 
 // Dados reais da tela "Sala Geral" do professor, carregados de TurmaResponseDTO.
 

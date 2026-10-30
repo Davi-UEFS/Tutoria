@@ -5,6 +5,7 @@ import com.Wonderwall.tutoria.entity.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,12 +19,16 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, UUID> {
 
     Optional<Inscricao> findByAluno_IdAndTurma_Id(UUID alunoId, UUID turmaId);
 
+    @EntityGraph(attributePaths = {"aluno", "turma", "turma.professor"})
     Page<Inscricao> findByAluno_IdAndAtiva(UUID aluno_id, Boolean ativa, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"aluno", "turma", "turma.professor"})
     Page<Inscricao> findByAluno_Id(UUID aluno_id, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"aluno", "turma", "turma.professor"})
     Page<Inscricao> findByTurma_IdAndAtivaTrue(UUID turmaId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"aluno", "turma", "turma.professor"})
     Page<Inscricao> findByTurma_IdAndAtivaTrueAndAluno_IdNot(
             UUID turmaId,
             UUID alunoId,

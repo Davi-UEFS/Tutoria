@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import StatusBadge from '../../../shared/components/StatusBadge';
-import type { Rubrica } from '../../../feature/modelos/services/modeloService';
+import type { Rubrica } from '../../../shared/services/modeloService';
 
 export interface CriterioFormState {
     id: string;

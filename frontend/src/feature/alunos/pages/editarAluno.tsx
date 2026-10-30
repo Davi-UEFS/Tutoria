@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Box, Button, Typography, Paper, Avatar, Link } from '@mui/material';
 import CameraAltIcon from '@mui/icons-material/CameraAlt';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import { alunoService } from '../services/alunoService';
+import { alunoService } from '../../../shared/services/alunoService';
 import { useNavigate } from 'react-router-dom';
 import CustomInput from '../../../shared/components/CustomInput';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';

@@ -18,7 +18,7 @@ import {
 import FeedbackIndividualDialog, {
     type FeedbackSelecionado,
 } from './FeedbackIndividualDialog';
-import type { DadosDesempenho } from '../services/desempenhoService';
+import type { DadosDesempenho } from '../../../shared/services/desempenhoService';
 
 interface Props {
     dados: DadosDesempenho;

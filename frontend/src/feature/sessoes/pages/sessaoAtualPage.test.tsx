@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import VerSessaoPage from './sessaoAtualPage';
-import { listarSessoesPorTurma, listarSessoesPorProblema } from '../services/sessaoService';
-import { buscarProblemasPorTurma } from '../services/problemaService';
-import { turmaService } from '../services/turmaService';
+import { listarSessoesPorTurma, listarSessoesPorProblema } from '../../../shared/services/sessaoService';
+import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
+import { turmaService } from '../../../shared/services/turmaService';
 
 // Mocks
-vi.mock('../services/sessaoService');
-vi.mock('../services/problemaService');
-vi.mock('../services/turmaService');
+vi.mock('../../../shared/services/sessaoService');
+vi.mock('../../../shared/services/problemasService');
+vi.mock('../../../shared/services/turmaService');
 
 describe('VerSessaoPage', () => {
     beforeEach(() => {

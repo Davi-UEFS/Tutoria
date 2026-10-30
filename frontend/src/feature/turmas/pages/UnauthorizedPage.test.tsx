@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { UnauthorizedPage } from './UnauthorizedPage';
+import { UnauthorizedPage } from '../../../shared/pages/UnauthorizedPage';
 
 function renderPagina() {
   return render(

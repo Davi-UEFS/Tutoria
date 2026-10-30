@@ -2,26 +2,26 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { VerProblemaPage } from './verProblemaPage';
-import * as problemasService from '../services/problemasService';
-import { turmaService } from '../services/turmaService';
-import { listarSessoesPorProblema } from '../../sessoes/services/sessaoService';
+import * as problemasService from '../../../shared/services/problemasService';
+import { turmaService } from '../../../shared/services/turmaService';
+import { listarSessoesPorProblema } from '../../../shared/services/sessaoService';
 
-vi.mock('../services/detalhesProblemaService', () => ({
+vi.mock('../../../shared/services/detalhesProblemaService', () => ({
     detalhesProblemaService: { carregarIndicadores: vi.fn().mockResolvedValue({ media: null, frequencia: null, avisos: [] }) },
 }));
 
-vi.mock('../services/problemasService', () => ({
+vi.mock('../../../shared/services/problemasService', () => ({
     buscarProblemaPorId: vi.fn(),
 }));
 
-vi.mock('../services/turmaService', () => ({
+vi.mock('../../../shared/services/turmaService', () => ({
     turmaService: {
         buscarPorId: vi.fn(),
     }
 }));
 
 // Simula o arquivo do serviço de sessão
-vi.mock('../../sessoes/services/sessaoService', () => ({
+vi.mock('../../../shared/services/sessaoService', () => ({
     listarSessoesPorProblema: vi.fn(),
 }));
 

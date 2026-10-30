@@ -1,6 +1,4 @@
-// src/feature/turmas/services/turmaService.ts
-
-import { api } from "../../../shared/services/api";
+import { api } from "./api";
 import axios from "axios";
 
 export interface RubricaConfigurada {
@@ -81,6 +79,13 @@ export interface AtualizarTurmaPayload {
   avaliacaoPares: boolean;
   ativa: boolean;
   criteriosConfigurados?: ConfigurarCriterioPayload[];
+}
+
+export interface AlunoTurmaDTO {
+  id: string;
+  nome: string;
+  fotoPerfilUrl: string;
+  matricula: string | null;
 }
 
 export class TurmaApiError extends Error {
@@ -230,6 +235,18 @@ export const turmaService = {
       await api.delete(`/api/turmas/${id}`, {
         headers: getHeaders(),
       });
+    } catch (error) {
+      const detalhes = extrairDetalhesErro(error);
+      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
+    }
+  },
+
+  listarAlunosDaTurma: async (turmaId: string): Promise<AlunoTurmaDTO[]> => {
+    try {
+      const response = await api.get(`/api/turmas/${turmaId}/alunos`, {
+        headers: getHeaders(),
+      });
+      return response.data.content || [];
     } catch (error) {
       const detalhes = extrairDetalhesErro(error);
       throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);

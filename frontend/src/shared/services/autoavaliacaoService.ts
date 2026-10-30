@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { api } from '../../../shared/services/api';
+import { api } from './api';
 
 export interface AutoavaliacaoRequestDTO {
     nota: number;

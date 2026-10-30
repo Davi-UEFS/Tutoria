@@ -17,12 +17,12 @@ import {
     atualizarSessao,
     listarSessoesPorTurma,
     type Sessao
-} from '../services/sessaoService';
+} from '../../../shared/services/sessaoService';
 import {
     buscarProblemasPorTurma,
     type Problema
-} from '../services/problemaService';
-import { turmaService } from '../services/turmaService';
+} from '../../../shared/services/problemasService';
+import { turmaService } from '../../../shared/services/turmaService';
 
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';

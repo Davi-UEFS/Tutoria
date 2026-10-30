@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { SessaoOptionsMenu } from './SessaoOptionsMenu';
-import type { Sessao } from '../../feature/sessoes/services/sessaoService';
+import type { Sessao } from '../services/sessaoService';
 
 interface ResultadoAluno {
     presente: boolean;

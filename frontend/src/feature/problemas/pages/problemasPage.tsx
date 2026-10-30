@@ -5,11 +5,11 @@ import AddIcon from "@mui/icons-material/Add";
 import { useNavigate, useParams } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../components/ProblemaCard";
-import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema, atualizarProblema } from "../services/problemasService";
-import { turmaService } from "../services/turmaService";
+import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema, atualizarProblema } from "../../../shared/services/problemasService";
+import { turmaService } from "../../../shared/services/turmaService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
-import { listarSessoesPorProblema, type Sessao } from "../services/sessaoService";
+import { listarSessoesPorProblema, type Sessao } from "../../../shared/services/sessaoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
 import { TurmaNavegacao } from "../../turmas/components/TurmaNavegacao";
 import { FeedbackSnackbar } from "../../../shared/components/FeedbackSnackbar";

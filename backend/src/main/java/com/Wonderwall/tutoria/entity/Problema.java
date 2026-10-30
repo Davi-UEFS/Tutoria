@@ -19,7 +19,7 @@ public class Problema {
     private UUID id;
 
     //Uma turma pode ter vários problemas, mas um problema pode ser atrelado à apenas uma turma.
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "turma_id", nullable = false)
     private Turma turma;
 
