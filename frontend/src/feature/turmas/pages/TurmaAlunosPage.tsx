@@ -1,26 +1,18 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
-  Avatar,
   Box,
   Button,
-  Card,
-  CardContent,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
-  Menu,
-  MenuItem,
-  Chip,
   Snackbar,
   Stack,
   Typography,
 } from '@mui/material';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
-import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
 import HistoricoAluno from '../components/HistoricoAluno';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inscricaoService, type AlunoTurmaResponse } from '../../../shared/services/inscricaoService';
@@ -35,6 +27,7 @@ import './SalaGeralPage.css';
 import '../components/HistoricoAluno.css';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
 import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
+import AlunoCard from '../../../shared/components/AlunoCard';
 
 const TAMANHO_PAGINA = 100;
 const TAMANHO_PAGINA_SESSOES = 100;
@@ -96,8 +89,6 @@ export default function TurmaAlunosPage() {
   const [alunoParaRemover, setAlunoParaRemover] = useState<AlunoTurmaResponse | null>(null);
   const [removendo, setRemovendo] = useState(false);
   const [relatorioAberto, setRelatorioAberto] = useState(false);
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const [alunoMenu, setAlunoMenu] = useState<AlunoTurmaResponse | null>(null);
   const [aviso, setAviso] = useState<{
     mensagem: string;
     severidade: 'success' | 'info' | 'error';
@@ -393,111 +384,19 @@ export default function TurmaAlunosPage() {
                     }}
                   >
                     {alunos.map((aluno) => (
-                      <Card key={aluno.id} variant="outlined" sx={{ borderRadius: 3 }}>
-                        <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                          <Stack direction="row" alignItems="center" spacing={1.5}>
-                            <Avatar
-                              src={aluno.fotoPerfilUrl ?? undefined}
-                              alt={aluno.nome}
-                              sx={{ width: 48, height: 48 }}
-                            >
-                              {aluno.nome.charAt(0)}
-                            </Avatar>
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography fontWeight={700} noWrap>
-                                {aluno.nome}
-                              </Typography>
-                              <Typography variant="caption" color="text.secondary">
-                                {aluno.matricula || 'Matrícula não informada'}
-                              </Typography>
-                            </Box>
-                            <IconButton
-                              aria-label={`Opções de ${aluno.nome}`}
-                              onClick={(event) => {
-                                setAlunoMenu(aluno);
-                                setMenuAnchor(event.currentTarget);
-                              }}
-                            >
-                              <MoreVertRoundedIcon />
-                            </IconButton>
-                          </Stack>
-
-                          {carregandoResumo ? (
-                            <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
-                              <CircularProgress size={16} />
-                              <Typography variant="caption" color="text.secondary">
-                                Carregando frequência e funções...
-                              </Typography>
-                            </Stack>
-                          ) : erroResumo ? (
-                            <Alert severity="error" sx={{ mt: 1.5, py: 0 }}>
-                              Não foi possível carregar frequência e funções.
-                            </Alert>
-                          ) : (
-                            <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 1.5 }}>
-                              {contarPapeisDoAluno(aluno).length > 0
-                                ? contarPapeisDoAluno(aluno).map((papel) => (
-                                  <Chip key={papel} size="small" color="info" variant="outlined" label={papel} />
-                                ))
-                                : <Chip size="small" variant="outlined" label="Funções: —" />}
-                            </Stack>
-                          )}
-
-                          <Box
-                            sx={{
-                              mt: 1.5,
-                              pt: 1.25,
-                              borderTop: '1px solid',
-                              borderColor: 'divider',
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              gap: 1,
-                            }}
-                          >
-                            <Typography variant="body2" fontWeight={700}>
-                              Presença:{' '}
-                              {taxaFrequencia(aluno) == null ? '—' : (
-                                <Box
-                                  component="span"
-                                  sx={{ color: (taxaFrequencia(aluno) ?? 0) >= 75 ? 'success.main' : 'error.main' }}
-                                >
-                                  {taxaFrequencia(aluno)}%
-                                </Box>
-                              )}
-                            </Typography>
-                            <Button
-                              size="small"
-                              onClick={() => abrirDetalhes(aluno)}
-                              sx={{ textTransform: 'none', fontWeight: 700 }}
-                            >
-                              Detalhes&nbsp;›
-                            </Button>
-                          </Box>
-                        </CardContent>
-                      </Card>
+                      <AlunoCard
+                        key={aluno.id}
+                        aluno={aluno}
+                        carregandoResumo={carregandoResumo}
+                        erroResumo={erroResumo}
+                        contarPapeisDoAluno={contarPapeisDoAluno}
+                        taxaFrequencia={taxaFrequencia}
+                        abrirDetalhes={abrirDetalhes}
+                        removerAluno={(aluno) => setAlunoParaRemover(aluno)}
+                      />
                     ))}
                   </Box>
                 )}
-
-                <Menu
-                  anchorEl={menuAnchor}
-                  open={Boolean(menuAnchor)}
-                  onClose={() => {
-                    setMenuAnchor(null);
-                    setAlunoMenu(null);
-                  }}
-                >
-                  <MenuItem
-                    onClick={() => {
-                      setAlunoParaRemover(alunoMenu);
-                      setMenuAnchor(null);
-                    }}
-                    sx={{ color: 'error.main' }}
-                  >
-                    Remover da turma
-                  </MenuItem>
-                </Menu>
               </>
             )}
           </>

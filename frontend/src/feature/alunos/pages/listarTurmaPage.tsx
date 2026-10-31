@@ -1,19 +1,19 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Box, Stack, Typography, Alert, CircularProgress } from '@mui/material';
 import { useParams, NavLink } from 'react-router-dom';
-
-import { SessaoAlunoCard, type Aluno } from '../../sessoes/components/SessaoAlunoCard';
 import { inscricaoService } from '../../../shared/services/inscricaoService.ts';
 import { turmaService } from '../../../shared/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css';
 import { ABAS } from "../types";
+import AlunoCard from '../../../shared/components/AlunoCard.tsx';
+import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService.ts';
 
 export default function ListarTurmaPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
     const base = `/aluno/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
-    const [alunos, setAlunos] = useState<Aluno[]>([]);
+    const [alunos, setAlunos] = useState<AlunoTurmaResponse[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
 
@@ -37,7 +37,8 @@ export default function ListarTurmaPageAluno() {
             const alunosFormatados = listaAlunos.content.map(a => ({
                 id: a.id,
                 nome: a.nome,
-                fotoUrl: a.fotoPerfilUrl || ''
+                fotoPerfilUrl: a.fotoPerfilUrl || '',
+                matricula: a.matricula,
             }));
 
             setAlunos(alunosFormatados);
@@ -74,7 +75,7 @@ export default function ListarTurmaPageAluno() {
                     </nav>
                 </div>
 
-                <Stack sx={{ maxWidth: '450px', alignItems: 'center', justifyContent: "center", margin: "0 auto", mt: 4 }}>
+                <Stack sx={{ maxWidth: '100%', alignItems: 'center', justifyContent: "center", margin: "0 auto", mt: 4 }}>
 
                     {erro && (
                         <Alert severity="error" sx={{ width: '100%', mb: 2 }}>{erro}</Alert>
@@ -86,30 +87,48 @@ export default function ListarTurmaPageAluno() {
                         </Box>
                     ) : (
                         <Box sx={{ width: '100%', alignItems: "center", justifyContent: "center" }}>
-                            <Stack spacing={2} sx={{ width: "100%", alignItems: "center" }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: '14px', mb: 2 }}>
-                                    Alunos da Turma
+                            <Stack
+                                direction={{ xs: 'column', sm: 'row' }}
+                                alignItems={{ xs: 'stretch', sm: 'center' }}
+                                justifyContent="space-between"
+                                gap={2}
+                                sx={{ mb: 2 }}
+                            >
+                                <Typography
+                                    variant="subtitle2"
+                                    sx={{
+                                        display: 'inline-flex',
+                                        alignSelf: { xs: 'flex-start', sm: 'center' },
+                                        px: 1.5,
+                                        py: 0.75,
+                                        borderRadius: 1,
+                                        bgcolor: '#E8F4FC',
+                                        color: 'primary.main',
+                                        fontWeight: 700,
+                                    }}
+                                >
+                                    {alunos.length} {alunos.length === 1 ? 'ALUNO' : 'ALUNOS'}
                                 </Typography>
-
-                                {alunos.length > 0 ? (
-                                    <Box sx={{
-                                        display: 'grid',
-                                        gridTemplateColumns: { xs: '1fr', md: 'auto auto' },
-                                        justifyContent: 'center',
-                                        justifyItems: 'center',
-                                        gap: 3,
-                                        width: '100%'
-                                    }}>
-                                        {alunos.map(aluno => (
-                                            <SessaoAlunoCard key={aluno.id} aluno={aluno} />
-                                        ))}
-                                    </Box>
-                                ) : (
-                                    <Typography sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center' }}>
-                                        Nenhum aluno encontrado para esta turma.
-                                    </Typography>
-                                )}
                             </Stack>
+
+                            {alunos.length === 0 ? (
+                                <Alert severity="info">Nenhum aluno está inscrito nesta turma.</Alert>
+                            ) : (
+                                <Box
+                                    sx={{
+                                        display: 'grid',
+                                        gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+                                        gap: 2,
+                                    }}
+                                >
+                                    {alunos.map((aluno) => (
+                                        <AlunoCard
+                                            key={aluno.id}
+                                            aluno={aluno}
+                                        />
+                                    ))}
+                                </Box>
+                            )}
                         </Box>
                     )}
                 </Stack>
