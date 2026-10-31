@@ -397,7 +397,7 @@ class InscricaoServiceTest {
     }
 
     @Test
-    void alunoDeveListarOsDemaisAlunosAtivosDaTurma() {
+    void alunoDeveListarOsDemaisAlunosAtivosDaTurmaSemMatricula() {
         Usuario outroAluno = criaAluno(UUID.randomUUID(), "Outro Aluno");
         Page<Inscricao> pagina = new PageImpl<>(
                 List.of(criaInscricao(outroAluno, turma, true)));
@@ -417,7 +417,7 @@ class InscricaoServiceTest {
 
         assertEquals(1, response.getTotalElements());
         assertEquals(
-                new AlunoTurmaDTO(outroAluno.getId(), "Outro Aluno", FOTO, MATRICULA),
+                new AlunoTurmaDTO(outroAluno.getId(), "Outro Aluno", FOTO, null), // Aluno nao deve ver matricula dos colegas
                 response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrueAndAluno_IdNot(
                 turmaId, alunoId, Pageable.unpaged());

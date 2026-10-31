@@ -219,7 +219,7 @@ public class InscricaoService {
                 aluno.getId(),
                 aluno.getNome(),
                 fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600),
-                aluno.getMatricula()
+                isTutor? aluno.getMatricula() : null
         ));
     }
 
