@@ -18,6 +18,7 @@ import { buscarTurma } from '../../../shared/services/salaGeralService';
 import { turmaService } from '../../../shared/services/turmaService';
 import {
     autoavaliacaoService,
+    AutoavaliacaoApiError,
     type AvaliacaoParResponseDTO,
     type MinhasAvaliacoesResponseDTO,
 } from '../../../shared/services/autoavaliacaoService';
@@ -79,23 +80,22 @@ function justificativaDaAvaliacao(avaliacao?: AvaliacaoParResponseDTO | null): s
 function ehErroAlunoAusente(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false;
 
-    const response = (
-        error as {
-            response?: {
-                status?: number;
-                data?: unknown;
-            };
-        }
-    ).response;
+    const mensagem = error instanceof Error
+        ? error.message
+        : '';
 
-    if (response?.status !== 409) return false;
+    const corpo = error instanceof AutoavaliacaoApiError
+        ? typeof error.data === 'string'
+            ? error.data
+            : JSON.stringify(error.data ?? '')
+        : '';
 
-    const corpo =
-        typeof response.data === 'string'
-            ? response.data
-            : JSON.stringify(response.data ?? '');
+    const texto = `${mensagem} ${corpo}`.toLocaleLowerCase('pt-BR');
 
-    return corpo.includes('O aluno não participou da sessão');
+    return [
+        'o aluno não participou da sessão',
+        'aluno não esteve presente nesta sessão',
+    ].some((mensagemAusencia) => texto.includes(mensagemAusencia));
 }
 
 export default function AutoavaliacaoPage() {
@@ -152,12 +152,20 @@ export default function AutoavaliacaoPage() {
                     minhasData =
                         await autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId);
                 } catch (error: unknown) {
-                    console.error('Erro em consultarMinhasAvaliacoes:', error);
+                    if (ehErroAlunoAusente(error)) {
+                        if (ativo) {
+                            setMinhasAvaliacoes(null);
+                            setNotaAuto(null);
+                            setJustificativaAuto('');
+                            setAvaliacoesColegas([]);
+                            setFazAuto(false);
+                            setFazPares(false);
+                            setAutoEditavel(false);
+                            setParesEditavel(false);
+                            setErro(null);
+                            setAlunoAusente(true);
+                        }
 
-                    if (ativo && ehErroAlunoAusente(error)) {
-                        setErro(null);
-                        setAlunoAusente(true);
-                        setLoading(false);
                         return;
                     }
 
@@ -356,6 +364,20 @@ export default function AutoavaliacaoPage() {
             setSucesso('Avaliação enviada com sucesso.');
         } catch (error) {
             console.error('Erro ao enviar avaliações:', error);
+            if (ehErroAlunoAusente(error)) {
+                setMinhasAvaliacoes(null);
+                setNotaAuto(null);
+                setJustificativaAuto('');
+                setAvaliacoesColegas([]);
+                setFazAuto(false);
+                setFazPares(false);
+                setAutoEditavel(false);
+                setParesEditavel(false);
+                setAlunoAusente(true);
+                setErro(null);
+                setSucesso(null);
+                return;
+            }
             setErro(error instanceof Error
                 ? error.message
                 : 'Não foi possível enviar a avaliação. Tente novamente.');
@@ -521,56 +543,56 @@ export default function AutoavaliacaoPage() {
 
 
                 {fazAuto ? (
-                        <Box sx={{ mt: 2 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
-                                Sua autoavaliação
-                            </Typography>
-                            {alunoCard ? (
-                                <AvaliacaoCard
-                                    usuario={alunoCard}
-                                    onNotaChange={handleNotaAutoChange}
-                                    onJustificativaChange={setJustificativaAuto}
-                                    readOnly={!sessaoEmAndamento || !autoEditavel}
-                                />
-                            ) : (
-                                <Alert severity="warning">
-                                    Carregando dados do usuário...
-                                </Alert>
-                            )}
-                        </Box>
-                    ) :
-                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary'}}>
+                    <Box sx={{ mt: 2 }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
+                            Sua autoavaliação
+                        </Typography>
+                        {alunoCard ? (
+                            <AvaliacaoCard
+                                usuario={alunoCard}
+                                onNotaChange={handleNotaAutoChange}
+                                onJustificativaChange={setJustificativaAuto}
+                                readOnly={!sessaoEmAndamento || !autoEditavel}
+                            />
+                        ) : (
+                            <Alert severity="warning">
+                                Carregando dados do usuário...
+                            </Alert>
+                        )}
+                    </Box>
+                ) :
+                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary' }}>
                         Autoavaliação indisponível para esta sessão.
                     </Alert>
                 }
 
                 {fazPares ? (
-                        <Box sx={{ mt: 2 }}>
-                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
-                                Avaliação de pares
-                            </Typography>
-                            <Stack spacing={1} sx={{ width: '100%', maxHeight: 600, overflowY: 'auto', pb: 1 }}>
-                                {avaliacoesColegas.length > 0 ? avaliacoesColegas.map((item) => (
-                                    <AvaliacaoCard
-                                        key={item.aluno.id}
-                                        usuario={{
-                                            ...item.aluno,
-                                            nota: item.nota,
-                                            justificativa: item.justificativa,
-                                        }}
-                                        onNotaChange={(_event, value) => {
-                                            if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
-                                        }}
-                                        onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
-                                        readOnly={!sessaoEmAndamento || !paresEditavel}
-                                    />
-                                )) : (
-                                    <Alert severity="info">Não há colegas pendentes ou elegíveis para avaliar nesta sessão.</Alert>
-                                )}
-                            </Stack>
-                        </Box>
-                    ) :
-                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary'}}>
+                    <Box sx={{ mt: 2 }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
+                            Avaliação de pares
+                        </Typography>
+                        <Stack spacing={1} sx={{ width: '100%', maxHeight: 600, overflowY: 'auto', pb: 1 }}>
+                            {avaliacoesColegas.length > 0 ? avaliacoesColegas.map((item) => (
+                                <AvaliacaoCard
+                                    key={item.aluno.id}
+                                    usuario={{
+                                        ...item.aluno,
+                                        nota: item.nota,
+                                        justificativa: item.justificativa,
+                                    }}
+                                    onNotaChange={(_event, value) => {
+                                        if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
+                                    }}
+                                    onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
+                                    readOnly={!sessaoEmAndamento || !paresEditavel}
+                                />
+                            )) : (
+                                <Alert severity="info">Não há colegas pendentes ou elegíveis para avaliar nesta sessão.</Alert>
+                            )}
+                        </Stack>
+                    </Box>
+                ) :
+                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary' }}>
                         Avaliação por pares indisponível para esta sessão.
                     </Alert>
                 }
