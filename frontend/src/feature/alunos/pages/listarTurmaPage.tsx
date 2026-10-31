@@ -6,13 +6,7 @@ import { SessaoAlunoCard, type Aluno } from '../../sessoes/components/SessaoAlun
 import { inscricaoService } from '../../../shared/services/inscricaoService.ts';
 import { turmaService } from '../../../shared/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css';
-
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
+import { ABAS } from "../types";
 
 export default function ListarTurmaPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();

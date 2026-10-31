@@ -8,13 +8,7 @@ import { type Problema, buscarProblemasPorTurma } from "../../../shared/services
 import { turmaService } from "../../../shared/services/turmaService";
 import { listarSessoesPorProblema, type Sessao } from "../../../shared/services/sessaoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
-
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
+import { ABAS } from "../types";
 
 export default function ProblemasPage() {
     const navigate = useNavigate();

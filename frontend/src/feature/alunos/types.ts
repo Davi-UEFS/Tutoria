@@ -64,3 +64,10 @@ export interface MetricasSala {
 export interface SalaGeralData {
   turma: TurmaSala;
 }
+
+export const ABAS = [
+  { rotulo: 'Geral', caminho: '' },
+  { rotulo: 'Problemas', caminho: '/problemas' },
+  { rotulo: 'Sessões', caminho: '/sessoes' },
+  { rotulo: 'Colegas', caminho: '/integrantes' },
+];

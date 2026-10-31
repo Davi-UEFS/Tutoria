@@ -7,13 +7,7 @@ import {
 import {useState} from "react";
 import '../../turmas/pages/SalaGeralPage.css';
 import {IconGraduationCap} from "../../turmas/components/icons.tsx";
-
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
+import { ABAS } from "../types";
 
 export default function SalaGeralAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();

@@ -9,14 +9,9 @@ import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { type Sessao, listarSessoesPorProblema } from "../../../shared/services/sessaoService";
 import { turmaService } from "../../../shared/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
+import { ABAS } from "../types";
 
 
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
 
 export const SalaVerProblemaAluno: React.FC = () => {
     // Recebendo turmaId da URL

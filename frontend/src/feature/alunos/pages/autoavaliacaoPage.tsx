@@ -28,6 +28,7 @@ import {
 } from '../components/AvaliacaoCard';
 import '../../turmas/pages/SalaGeralPage.css';
 import { alunoService, type PerfilUsuario } from '../../../shared/services/alunoService';
+import { ABAS } from "../types";
 
 interface AlunoTurma {
     id: string;
@@ -40,13 +41,6 @@ interface AvaliacaoColega {
     nota: number | null;
     justificativa: string;
 }
-
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
 
 function normalizarNome(nome?: string): string {
     return (nome ?? '').trim().toLocaleLowerCase('pt-BR');
