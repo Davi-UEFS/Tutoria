@@ -1,6 +1,18 @@
 import axios from 'axios';
 import { api } from './api';
 
+export class AutoavaliacaoApiError extends Error {
+    status?: number;
+    data?: unknown;
+
+    constructor(message: string, status?: number, data?: unknown) {
+        super(message);
+        this.name = 'AutoavaliacaoApiError';
+        this.status = status;
+        this.data = data;
+    }
+}
+
 export interface AutoavaliacaoRequestDTO {
     nota: number;
     justificativa?: string;
@@ -66,12 +78,22 @@ export function extrairMensagemErro(error: unknown): string {
     return error instanceof Error ? error.message : 'Ocorreu um erro inesperado.';
 }
 
-async function executar<T>(operacao: () => Promise<{ data: T }>): Promise<T> {
+async function executar<T>(
+    operacao: () => Promise<{ data: T }>
+): Promise<T> {
     try {
         const response = await operacao();
         return response.data;
     } catch (error) {
-        throw new Error(extrairMensagemErro(error));
+        if (axios.isAxiosError(error)) {
+            throw new AutoavaliacaoApiError(
+                extrairMensagemErro(error),
+                error.response?.status,
+                error.response?.data
+            );
+        }
+
+        throw error;
     }
 }
 

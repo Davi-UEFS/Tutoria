@@ -29,17 +29,20 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Registra, consulta e retifica as avaliações que os alunos fazem em uma sessão.
+ * Registra, consulta e retifica as avaliações que os alunos fazem em uma
+ * sessão.
  *
  * <h2>Conceitos</h2>
- * Todas as avaliações são persistidas como {@link AvaliacaoPar}; o que muda é a relação
+ * Todas as avaliações são persistidas como {@link AvaliacaoPar}; o que muda é a
+ * relação
  * entre avaliador e avaliado:
  * <ul>
- *   <li><b>Autoavaliação</b>: avaliador e avaliado são o mesmo aluno
- *       ({@link AvaliacaoPar#isAutoavaliacao()}). Só é criada por
- *       {@link #submeterAutoavaliacao} e é a única que o tutor pode retificar.</li>
- *   <li><b>Avaliação por pares</b>: nota que um aluno dá a um colega diferente dele.
- *       Só é criada por {@link #submeterAvaliacoesPares}.</li>
+ * <li><b>Autoavaliação</b>: avaliador e avaliado são o mesmo aluno
+ * ({@link AvaliacaoPar#isAutoavaliacao()}). Só é criada por
+ * {@link #submeterAutoavaliacao} e é a única que o tutor pode retificar.</li>
+ * <li><b>Avaliação por pares</b>: nota que um aluno dá a um colega diferente
+ * dele.
+ * Só é criada por {@link #submeterAvaliacoesPares}.</li>
  * </ul>
  */
 @Service
@@ -62,11 +65,15 @@ public class AvaliacaoParService {
     /**
      * Cria ou atualiza a autoavaliação do aluno na sessão.
      *
-     * <p>Pré-condições: a sessão existe e não está arquivada; está {@code EM_ANDAMENTO};
-     * tem a autoavaliação habilitada; o aluno pertence à sessão (ou turma) e está presente;
+     * <p>
+     * Pré-condições: a sessão existe e não está arquivada; está
+     * {@code EM_ANDAMENTO};
+     * tem a autoavaliação habilitada; o aluno pertence à sessão (ou turma) e está
+     * presente;
      * o usuário existe e tem perfil {@code ALUNO}.
      *
-     * <p>Se a autoavaliação já existe, só é alterada quando a nota ou a justificativa
+     * <p>
+     * Se a autoavaliação já existe, só é alterada quando a nota ou a justificativa
      * mudam; nesse caso {@code dataAtualizacao} recebe o horário atual. A
      * {@code dataSubmissao} original é mantida.
      *
@@ -110,7 +117,8 @@ public class AvaliacaoParService {
      * @param sessaoId ID da sessão
      * @param alunoId  ID do aluno autenticado
      * @return a autoavaliação do aluno
-     * @throws ResourceNotFoundException    sessão não encontrada ou autoavaliação não realizada
+     * @throws ResourceNotFoundException    sessão não encontrada ou autoavaliação
+     *                                      não realizada
      * @throws AutorizacaoInvalidaException aluno não pertence à sessão
      */
     @Transactional(readOnly = true)
@@ -125,11 +133,13 @@ public class AvaliacaoParService {
     }
 
     /**
-     * Retorna, para a tela do aluno, as avaliações que ele fez na sessão e o que ainda falta.
+     * Retorna, para a tela do aluno, as avaliações que ele fez na sessão e o que
+     * ainda falta.
      *
      * @param sessaoId ID da sessão
      * @param alunoId  ID do aluno autenticado
-     * @return autoavaliação, avaliações feitas aos colegas, colegas pendentes e indicadores
+     * @return autoavaliação, avaliações feitas aos colegas, colegas pendentes e
+     *         indicadores
      *         de edição
      */
     @Transactional(readOnly = true)
@@ -138,8 +148,9 @@ public class AvaliacaoParService {
         Sessao sessao = buscarSessaoVisivel(sessaoId);
         ParticipacaoSessao participacao = buscarParticipacao(sessaoId, alunoId);
 
-        boolean podeEditar = sessao.getStatus() == StatusSessao.EM_ANDAMENTO
-                && participacao.isPresente();
+        exigirPresente(participacao);
+
+        boolean podeEditar = sessao.getStatus() == StatusSessao.EM_ANDAMENTO;
 
         boolean autoavaliacaoEditavel = podeEditar && sessao.isHabilitaAutoavaliacao();
         boolean paresEditavel = podeEditar && sessao.isHabilitaAvaliacaoPares();
@@ -237,7 +248,8 @@ public class AvaliacaoParService {
     // ====================================================================
 
     /**
-     * Retorna, para a tela do tutor, as autoavaliações enviadas na sessão e os alunos que
+     * Retorna, para a tela do tutor, as autoavaliações enviadas na sessão e os
+     * alunos que
      * ainda não enviaram a sua.
      *
      * @param sessaoId ID da sessão
@@ -268,7 +280,8 @@ public class AvaliacaoParService {
     }
 
     /**
-     * Permite ao tutor corrigir a nota de uma autoavaliação, registrando uma justificativa.
+     * Permite ao tutor corrigir a nota de uma autoavaliação, registrando uma
+     * justificativa.
      *
      * @param avaliacaoId ID da autoavaliação
      * @param tutorId     ID do tutor autenticado
