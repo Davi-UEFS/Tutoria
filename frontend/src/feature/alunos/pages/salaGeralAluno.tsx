@@ -1,4 +1,4 @@
-import {NavLink, useParams} from "react-router-dom";
+import {useParams} from "react-router-dom";
 import {useSalaGeralAluno} from "../hooks/useSalaGeralAluno.ts";
 import {
     Alert,
@@ -7,19 +7,12 @@ import {
 import {useState} from "react";
 import '../../turmas/pages/SalaGeralPage.css';
 import {IconGraduationCap} from "../../turmas/components/icons.tsx";
-
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
+import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno.tsx";
 
 export default function SalaGeralAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
     const { data, loading, erro } = useSalaGeralAluno(turmaId);
     const [erroAcao, setErroAcao] = useState('');
-    const base = `/aluno/turmas/${turmaId}`;
 
     return (
         <div className="sala">
@@ -40,21 +33,7 @@ export default function SalaGeralAluno() {
                         {/* //////////////////////////////
                         //////////// HEADER //////////////
                         //////////////////////////////////*/}
-                        <div className="titulo-linha">
-                            <h1 className="titulo-linha__nome">{data.turma.nome}</h1>
-                            <nav className="abas" aria-label="Seções da turma">
-                                {ABAS.map((aba) => (
-                                    <NavLink
-                                        key={aba.rotulo}
-                                        to={`${base}${aba.caminho}`}
-                                        end
-                                        className={({ isActive }) => (isActive ? 'aba aba--ativa' : 'aba')}
-                                    >
-                                        {aba.rotulo}
-                                    </NavLink>
-                                ))}
-                            </nav>
-                        </div>
+                        <TurmaNavegacao turmaId={turmaId} nomeTurma={data.turma.nome}/>
 
                         {/* ////////////////////////////////////////
                         /////////////SUMARIO/ INFORMACOES DA SALA///

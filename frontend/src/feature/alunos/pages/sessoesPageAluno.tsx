@@ -3,7 +3,7 @@ import {
     Alert, Box, Typography, Stack, CircularProgress, Select, MenuItem
 } from "@mui/material";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { useParams, NavLink, useNavigate} from "react-router-dom";
+import { useParams, useNavigate} from "react-router-dom";
 import { SessaoCard } from "../../../shared/components/SessaoCard";
 import { type ProblemaOption } from "../../sessoes/components/ProblemaDropdown";
 import {
@@ -14,13 +14,7 @@ import { turmaService } from "../../../shared/services/turmaService";
 import FeedbackIndividualDialog, { type FeedbackSelecionado } from "../components/FeedbackIndividualDialog";
 import { buscarMeuFeedback, type MeuFeedbackResponse } from "../../../shared/services/feedbackIndividualService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
-
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
+import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno";
 
 export default function SalaSessoesPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
@@ -89,21 +83,7 @@ export default function SalaSessoesPageAluno() {
         <div className="sala">
             <div className="sala__conteudo">
 
-                <div className="titulo-linha">
-                    <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
-                    <nav className="abas" aria-label="Seções da turma">
-                        {ABAS.map((aba) => (
-                            <NavLink
-                                key={aba.rotulo}
-                                to={`${base}${aba.caminho}`}
-                                end
-                                className={aba.caminho === '/sessoes' ? 'aba aba--ativa' : 'aba'}
-                            >
-                                {aba.rotulo}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </div>
+                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
 
                 <Stack sx={{ maxWidth: { xs: "450px", md: "900px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 

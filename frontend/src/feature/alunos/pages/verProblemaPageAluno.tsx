@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate, NavLink } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { Box, Button, Typography, Stack, CircularProgress } from "@mui/material";
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -9,14 +9,9 @@ import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { type Sessao, listarSessoesPorProblema } from "../../../shared/services/sessaoService";
 import { turmaService } from "../../../shared/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
+import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno";
 
 
-const ABAS = [
-    { rotulo: 'Geral', caminho: '' },
-    { rotulo: 'Problemas', caminho: '/problemas' },
-    { rotulo: 'Sessões', caminho: '/sessoes' },
-    { rotulo: 'Turma', caminho: '/integrantes' },
-];
 
 export const SalaVerProblemaAluno: React.FC = () => {
     // Recebendo turmaId da URL
@@ -96,22 +91,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
         <div className="sala">
             <div className="sala__conteudo">
 
-                {/* Header EXATAMENTE igual ao de SalaGeralPage */}
-                <div className="titulo-linha">
-                    <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
-                    <nav className="abas" aria-label="Seções da turma">
-                        {ABAS.map((aba) => (
-                            <NavLink
-                                key={aba.rotulo}
-                                to={`${base}${aba.caminho}`}
-                                end
-                                className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
-                            >
-                                {aba.rotulo}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </div>
+                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
 
                 {/* Container centralizado para as informações do problema */}
                 <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
