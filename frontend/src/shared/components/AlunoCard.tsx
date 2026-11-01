@@ -25,7 +25,7 @@ interface AlunoCardProps {
     erroResumo?: string;
 
     contarPapeisDoAluno?: ((aluno: AlunoTurmaResponse) => string[]) | null;
-    taxaFrequencia?: ((aluno: AlunoTurmaResponse) => number) | null;
+    taxaFrequencia?: ((aluno: AlunoTurmaResponse) => number | null) | null;
 
     abrirDetalhes?: ((aluno: AlunoTurmaResponse) => void) | null;
     removerAluno?: ((aluno: AlunoTurmaResponse) => void) | null;
