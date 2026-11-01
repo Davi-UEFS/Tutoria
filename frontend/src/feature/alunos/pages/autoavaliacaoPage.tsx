@@ -11,7 +11,7 @@ import type { SliderProps } from '@mui/material/Slider';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import { NavLink, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import type { Sessao } from '../../../shared/services/sessaoService';
 import { buscarSessao, listarSessoesPorProblema } from '../../../shared/services/sessaoService';
 import { buscarTurma } from '../../../shared/services/salaGeralService';
@@ -28,7 +28,7 @@ import {
 } from '../components/AvaliacaoCard';
 import '../../turmas/pages/SalaGeralPage.css';
 import { alunoService, type PerfilUsuario } from '../../../shared/services/alunoService';
-import { ABAS } from "../types";
+import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno';
 
 interface AlunoTurma {
     id: string;
@@ -95,7 +95,6 @@ function ehErroAlunoAusente(error: unknown): boolean {
 export default function AutoavaliacaoPage() {
     const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
     const navigate = useNavigate();
-    const base = `/aluno/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState('');
     const [usuario, setUsuario] = useState<PerfilUsuario | null>(null);
@@ -472,21 +471,7 @@ export default function AutoavaliacaoPage() {
     return (
         <div className="sala">
             <div className="sala__conteudo">
-                <div className="titulo-linha">
-                    <h1 className="titulo-linha__nome">{nomeTurma}</h1>
-                    <nav className="abas" aria-label="Seções da turma">
-                        {ABAS.map((aba) => (
-                            <NavLink
-                                key={aba.rotulo}
-                                to={`${base}${aba.caminho}`}
-                                end
-                                className={aba.caminho === '/sessoes' ? 'aba aba--ativa' : 'aba'}
-                            >
-                                {aba.rotulo}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </div>
+                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
 
                 <Stack direction="row" sx={{ maxWidth: 450, margin: '0 auto', mt: 4, px: 2, alignItems: 'center' }}>
                     <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>

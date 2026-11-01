@@ -1,16 +1,15 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Box, Stack, Typography, Alert, CircularProgress } from '@mui/material';
-import { useParams, NavLink } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { inscricaoService } from '../../../shared/services/inscricaoService.ts';
 import { turmaService } from '../../../shared/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css';
-import { ABAS } from "../types";
 import AlunoCard from '../../../shared/components/AlunoCard.tsx';
 import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService.ts';
+import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno.tsx';
 
 export default function ListarTurmaPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
-    const base = `/aluno/turmas/${turmaId}`;
 
     const [nomeTurma, setNomeTurma] = useState<string>('');
     const [alunos, setAlunos] = useState<AlunoTurmaResponse[]>([]);
@@ -59,21 +58,7 @@ export default function ListarTurmaPageAluno() {
         <div className="sala">
             <div className="sala__conteudo">
 
-                <div className="titulo-linha">
-                    <h1 className="titulo-linha__nome">{nomeTurma || "Carregando..."}</h1>
-                    <nav className="abas" aria-label="Seções da turma">
-                        {ABAS.map((aba) => (
-                            <NavLink
-                                key={aba.rotulo}
-                                to={`${base}${aba.caminho}`}
-                                end
-                                className={aba.caminho === '/integrantes' ? 'aba aba--ativa' : 'aba'}
-                            >
-                                {aba.rotulo}
-                            </NavLink>
-                        ))}
-                    </nav>
-                </div>
+                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
 
                 <Stack sx={{ maxWidth: '100%', alignItems: 'center', justifyContent: "center", margin: "0 auto", mt: 4 }}>
 
