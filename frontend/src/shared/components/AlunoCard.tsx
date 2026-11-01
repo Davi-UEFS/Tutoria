@@ -29,6 +29,8 @@ interface AlunoCardProps {
 
     abrirDetalhes?: ((aluno: AlunoTurmaResponse) => void) | null;
     removerAluno?: ((aluno: AlunoTurmaResponse) => void) | null;
+
+    mostraMatricula?: boolean;
 }
 
 export default function AlunoCard({
@@ -39,6 +41,7 @@ export default function AlunoCard({
     taxaFrequencia = null,
     abrirDetalhes = null,
     removerAluno = null,
+    mostraMatricula = false,
 }: AlunoCardProps) {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
@@ -72,7 +75,7 @@ export default function AlunoCard({
                         </Typography>
 
                         <Typography variant="caption" color="text.secondary">
-                            {aluno.matricula || 'Matrícula não informada'}
+                            {mostraMatricula && (aluno.matricula || 'Matrícula não informada')}
                         </Typography>
                     </Box>
 

@@ -110,6 +110,7 @@ export default function ListarTurmaPageAluno() {
                                         <AlunoCard
                                             key={aluno.id}
                                             aluno={aluno}
+                                            mostraMatricula={false}
                                         />
                                     ))}
                                 </Box>

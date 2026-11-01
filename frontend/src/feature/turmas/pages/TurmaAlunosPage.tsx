@@ -393,6 +393,7 @@ export default function TurmaAlunosPage() {
                         taxaFrequencia={taxaFrequencia}
                         abrirDetalhes={abrirDetalhes}
                         removerAluno={(aluno) => setAlunoParaRemover(aluno)}
+                        mostraMatricula={true}
                       />
                     ))}
                   </Box>
