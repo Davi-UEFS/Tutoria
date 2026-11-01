@@ -37,7 +37,7 @@ public class ModeloService {
     public ModeloCadastroResponseDTO cadastrarModelo(ModeloCadastroDTO dados) {
         String codigoDisciplina = dados.codigoDisciplina().trim();
 
-        if (modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCase(codigoDisciplina)) {
+        if (modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCaseAndAtivoTrue(codigoDisciplina)) {
             throw new RegraDeNegocioException("Já existe um modelo cadastrado para esta disciplina");
         }
 
@@ -89,7 +89,7 @@ public class ModeloService {
 
         String codigoDisciplina = dados.codigoDisciplina().trim();
 
-        if (modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCaseAndIdNot(codigoDisciplina, id)) {
+        if (modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCaseAndAtivoTrueAndIdNot(codigoDisciplina, id)) {
             throw new RegraDeNegocioException("Já existe um modelo cadastrado para esta disciplina");
         }
 

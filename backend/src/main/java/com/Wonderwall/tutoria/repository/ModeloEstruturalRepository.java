@@ -13,7 +13,11 @@ public interface ModeloEstruturalRepository extends JpaRepository<ModeloEstrutur
 
     boolean existsByCodigoDisciplinaIgnoreCase(String codigoDisciplina);
 
+    boolean existsByCodigoDisciplinaIgnoreCaseAndAtivoTrue(String codigoDisciplina);
+
     boolean existsByCodigoDisciplinaIgnoreCaseAndIdNot(String codigoDisciplina, UUID id);
+
+    boolean existsByCodigoDisciplinaIgnoreCaseAndAtivoTrueAndIdNot(String codigoDisciplina, UUID id);
 
     Page<ModeloEstrutural> findByAtivoTrue(Pageable pageable);
 

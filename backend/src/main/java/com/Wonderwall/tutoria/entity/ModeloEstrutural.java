@@ -30,7 +30,7 @@ public class ModeloEstrutural {
     @Column(nullable = false)
     private String nome;
 
-    @Column(name = "codigo_disciplina", nullable = false, unique = true)
+    @Column(name = "codigo_disciplina", nullable = false)
     private String codigoDisciplina;
 
     @OneToMany(mappedBy = "modeloEstrutural", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
