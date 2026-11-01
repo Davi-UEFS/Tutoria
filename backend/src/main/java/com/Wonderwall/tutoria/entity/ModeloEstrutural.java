@@ -37,8 +37,12 @@ public class ModeloEstrutural {
     @OrderBy("ordem ASC")
     private List<CriterioModelo> criterios = new ArrayList<>();
 
+    @Column(nullable = false)
+    private Boolean ativo = true;
+
     public void adicionarCriterio(CriterioModelo criterio) {
         criterios.add(criterio);
         criterio.setModeloEstrutural(this);
     }
+
 }

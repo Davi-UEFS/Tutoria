@@ -12,6 +12,7 @@ import com.Wonderwall.tutoria.entity.RubricaModelo;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
+import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,6 +31,7 @@ public class ModeloService {
     private static final BigDecimal CEM = new BigDecimal("100.00");
 
     private final ModeloEstruturalRepository modeloEstruturalRepository;
+    private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
 
     @Transactional
     public ModeloCadastroResponseDTO cadastrarModelo(ModeloCadastroDTO dados) {
@@ -42,6 +44,8 @@ public class ModeloService {
         validarSomaDosPesos(dados.criterios());
 
         ModeloEstrutural modelo = new ModeloEstrutural();
+        modelo.setAtivo(true);
+
         preencherModelo(modelo, dados, codigoDisciplina);
 
         return paraResponse(modeloEstruturalRepository.save(modelo));
@@ -52,11 +56,11 @@ public class ModeloService {
         Page<ModeloEstrutural> modelos;
 
         if (termo == null || termo.isBlank()) {
-            modelos = modeloEstruturalRepository.findAll(pageable);
+            modelos = modeloEstruturalRepository.findByAtivoTrue(pageable);
         } else {
             String termoNormalizado = termo.trim();
             modelos = modeloEstruturalRepository
-                    .findByNomeContainingIgnoreCaseOrCodigoDisciplinaContainingIgnoreCase(
+                    .findByAtivoTrueAndNomeContainingIgnoreCaseOrAtivoTrueAndCodigoDisciplinaContainingIgnoreCase(
                             termoNormalizado,
                             termoNormalizado,
                             pageable
@@ -74,6 +78,15 @@ public class ModeloService {
     @Transactional
     public ModeloCadastroResponseDTO atualizarModelo(UUID id, ModeloCadastroDTO dados) {
         ModeloEstrutural modelo = buscarEntidadePorId(id);
+
+        if (turmaCriterioConfigRepository
+                .existsByCriterioModeloModeloEstruturalId(id)) {
+
+            throw new RegraDeNegocioException(
+                    "Não é possível alterar o modelo estrutural porque ele já está sendo utilizado por uma turma."
+            );
+        }
+
         String codigoDisciplina = dados.codigoDisciplina().trim();
 
         if (modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCaseAndIdNot(codigoDisciplina, id)) {
@@ -89,7 +102,7 @@ public class ModeloService {
     @Transactional
     public void excluirModelo(UUID id) {
         ModeloEstrutural modelo = buscarEntidadePorId(id);
-        modeloEstruturalRepository.delete(modelo);
+        modelo.setAtivo(false);
     }
 
     private ModeloEstrutural buscarEntidadePorId(UUID id) {
