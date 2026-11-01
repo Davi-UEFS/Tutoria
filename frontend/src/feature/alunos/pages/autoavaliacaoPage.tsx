@@ -29,6 +29,7 @@ import {
 import '../../turmas/pages/SalaGeralPage.css';
 import { alunoService, type PerfilUsuario } from '../../../shared/services/alunoService';
 import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno';
+import { rolarParaInicio } from '../../../shared/utils/ui';
 
 interface AlunoTurma {
     id: string;
@@ -355,6 +356,7 @@ export default function AutoavaliacaoPage() {
                 } : atuais);
             }
             setSucesso('Avaliação enviada com sucesso.');
+            rolarParaInicio();
         } catch (error) {
             console.error('Erro ao enviar avaliações:', error);
             if (ehErroAlunoAusente(error)) {
