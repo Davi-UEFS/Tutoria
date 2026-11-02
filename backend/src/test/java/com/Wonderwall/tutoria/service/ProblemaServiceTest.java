@@ -2,18 +2,12 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.ProblemaRequestDTO;
 import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
-import com.Wonderwall.tutoria.entity.Problema;
-import com.Wonderwall.tutoria.entity.Role;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.ProblemaMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
-import com.Wonderwall.tutoria.repository.ProblemaRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,6 +39,7 @@ class ProblemaServiceTest {
     @Mock
     UserRepository userRepository;
     @Mock ProblemaMapper problemaMapper;
+    @Mock private SessaoRepository sessaoRepository;
 
     @InjectMocks
     ProblemaService problemaService;
@@ -432,6 +428,9 @@ class ProblemaServiceTest {
         logadoComo(tutorId);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
 
+        when(sessaoRepository.findByProblema_Id(problemaId))
+                .thenReturn(Collections.emptyList());
+
         problemaService.inativar(problemaId, tutorId);
 
         assertFalse(problema.getAtivo());
@@ -445,6 +444,9 @@ class ProblemaServiceTest {
         var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
         logadoComo(adminId, Role.ADMIN);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        when(sessaoRepository.findByProblema_Id(problemaId))
+                .thenReturn(Collections.emptyList());
 
         problemaService.inativar(problemaId, adminId);
 
@@ -514,5 +516,87 @@ class ProblemaServiceTest {
         assertTrue(problema.getAtivo());
         verify(problemaRepository, never()).save(any());
         verifyNoInteractions(inscricaoRepository);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////
+    ///////////////////////// datas sobrepostas ////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    void naoDeveCadastrarQuandoDatasSobrepoemOutroProblemaDaTurma() {
+        var dto = problemaRequest("Problema 2", INICIO, FIM);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(problemaRepository.existeSobreposicao(turmaId, INICIO, FIM)).thenReturn(true);
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.cadastrarProblema(turmaId, dto, tutorId));
+
+        verify(problemaRepository, never()).save(any());
+        verifyNoInteractions(problemaMapper);
+    }
+
+    @Test
+    void naoDeveCadastrarQuandoDataFimEAnteriorAoInicio() {
+        var dto = problemaRequest("Problema 2", FIM, INICIO);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.cadastrarProblema(turmaId, dto, tutorId));
+
+        verify(problemaRepository, never()).existeSobreposicao(any(), any(), any());
+        verify(problemaRepository, never()).save(any());
+    }
+
+    @Test
+    void deveCadastrarSemChecarSobreposicaoQuandoNaoHaDatas() {
+        var dto = problemaRequest("Problema 2", null, null);
+        var daEntidade = new Problema();
+        var salvo = new Problema();
+        var responseDTO = mock(ProblemaResponseDTO.class);
+
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(problemaMapper.toEntity(dto)).thenReturn(daEntidade);
+        when(problemaRepository.save(daEntidade)).thenReturn(salvo);
+        when(problemaMapper.toResponseDTO(salvo)).thenReturn(responseDTO);
+
+        assertSame(responseDTO, problemaService.cadastrarProblema(turmaId, dto, tutorId));
+
+        verify(problemaRepository, never()).existeSobreposicao(any(), any(), any());
+    }
+
+    @Test
+    void naoDeveAtualizarQuandoDatasSobrepoemOutroProblemaDaTurma() {
+        var problema = criaProblema(problemaId, turma, "Título antigo", INICIO, FIM);
+        var dto = problemaRequest("Título novo", INICIO.plusDays(5), FIM.plusDays(5));
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(problemaRepository.existeSobreposicaoExcetoProblema(
+                turmaId, problemaId, INICIO.plusDays(5), FIM.plusDays(5))).thenReturn(true);
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.atualizarProblema(problemaId, dto, tutorId));
+
+        // Nada foi alterado nem salvo
+        assertEquals("Título antigo", problema.getTitulo());
+        assertEquals(INICIO, problema.getDataInicio());
+        assertEquals(FIM, problema.getDataFim());
+        verify(problemaRepository, never()).save(any());
+    }
+
+    // Reenviar as mesmas datas do próprio problema não é conflito consigo mesmo
+    @Test
+    void deveAtualizarQuandoSoOPropioProblemaOcupaOPeriodo() {
+        var problema = criaProblema(problemaId, turma, "Título antigo", INICIO, FIM);
+        var dto = problemaRequest("Título novo", INICIO, FIM);
+        var responseDTO = mock(ProblemaResponseDTO.class);
+
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(problemaRepository.save(problema)).thenReturn(problema);
+        when(problemaMapper.toResponseDTO(problema)).thenReturn(responseDTO);
+
+        assertSame(responseDTO, problemaService.atualizarProblema(problemaId, dto, tutorId));
+
+        // Na edição usa a consulta que ignora o próprio id
+        verify(problemaRepository, never()).existeSobreposicao(any(), any(), any());
+        verify(problemaRepository).existeSobreposicaoExcetoProblema(turmaId, problemaId, INICIO, FIM);
     }
 }

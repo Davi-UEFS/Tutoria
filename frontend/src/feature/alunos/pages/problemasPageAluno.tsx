@@ -5,7 +5,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../../problemas/components/ProblemaCard.tsx";
 import { type Problema, buscarProblemasPorTurma } from "../../../shared/services/problemasService";
-import { turmaService } from "../../../shared/services/turmaService";
 import { listarSessoesPorProblema, type Sessao } from "../../../shared/services/sessaoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno.tsx";
@@ -18,8 +17,6 @@ export default function ProblemasPage() {
 
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [carregando, setCarregando] = useState<boolean>(true);
-
-    const [nomeTurma, setNomeTurma] = useState<string>('');
 
     const [contagemSessoes, setContagemSessoes] = useState<Record<string, { concluidas: number, totais: number }>>({});
 
@@ -35,13 +32,9 @@ export default function ProblemasPage() {
                 return;
             }
             try {
-                const [dadosProblemas, dadosTurma] = await Promise.all([
-                    buscarProblemasPorTurma(currentTurmaId),
-                    turmaService.buscarPorId(currentTurmaId)
-                ]);
+                const dadosProblemas = await buscarProblemasPorTurma(currentTurmaId);
 
                 setProblemas(dadosProblemas);
-                setNomeTurma(dadosTurma.nome);
 
                 const sessoesPromises = dadosProblemas.map(async (p) => {
                     const sessoes = await listarSessoesPorProblema(p.id);
@@ -71,7 +64,7 @@ export default function ProblemasPage() {
         <div className="sala">
             <div className="sala__conteudo">
 
-                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
+                <TurmaNavegacao turmaId={turmaId} />
 
                 {/* Container centralizado para a lista de problemas */}
                 <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>

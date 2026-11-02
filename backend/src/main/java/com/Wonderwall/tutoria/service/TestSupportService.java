@@ -128,7 +128,7 @@ public class TestSupportService {
                 new ProblemaRequestDTO(
                         "Problema 1",
                         hoje.minusDays(15),
-                        hoje.plusDays(15)
+                        hoje.minusDays(1)
                 ),
                 professorId);
 
@@ -157,7 +157,7 @@ public class TestSupportService {
                 turma.id(),
                 new ProblemaRequestDTO(
                         "Problema 2",
-                        hoje.minusDays(15),
+                        hoje.plusDays(1),
                         hoje.plusDays(15)
                 ),
                 professorId);

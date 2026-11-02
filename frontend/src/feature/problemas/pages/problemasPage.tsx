@@ -262,7 +262,9 @@ export default function ProblemasPage() {
                             <Stack spacing={2}>
                                 {erroExclusao && <Alert severity="error">{erroExclusao}</Alert>}
                                 <DialogContentText>
-                                    Tem certeza que deseja excluir o <strong>{problemaExclusao?.titulo}</strong>? Esta ação não poderá ser desfeita.
+                                    Tem certeza que deseja excluir o <strong>{problemaExclusao?.titulo}</strong>?
+                                    As sessões associadas ao problema serão arquivadas.
+                                    Esta ação não poderá ser desfeita.
                                 </DialogContentText>
                             </Stack>
                         </DialogContent>

@@ -15,4 +15,6 @@ public interface TurmaCriterioConfigRepository extends JpaRepository<TurmaCriter
     // Método para deletar todos os TurmaCriterioConfig por turmaId
     void deleteByTurmaId(UUID turmaId);
 
+    boolean existsByCriterioModeloModeloEstruturalId(UUID criterioModeloModeloEstruturalId);
+
 }

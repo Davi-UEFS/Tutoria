@@ -66,10 +66,15 @@ export const CriarTurmaPage: React.FC = () => {
     const [criterioComRubricaAberta, setCriterioComRubricaAberta] = useState<CriterioOption | null>(null);
     const [indiceCriterioAberto, setIndiceCriterioAberto] = useState(0);
     const [pesos, setPesos] = useState<Pesos>({
-        assiduidade: 60, // Mapeado como pesoTutor
-        discussao: 20,   // Mapeado como pesoAutovaliacao
-        contribuicao: 20, // Mapeado como pesoAvaliacaoPares
+        assiduidade: 60,
+        discussao: 20,
+        contribuicao: 20,
         progresso: 0,
+    });
+    const [pesosAvaliacao, setPesosAvaliacao] = useState({
+        tutor: 60,
+        autoavaliacao: 20,
+        pares: 20,
     });
 
     // Estrutura para armazenar rubricas customizadas mapeadas pelo ID do critério
@@ -102,6 +107,13 @@ export const CriarTurmaPage: React.FC = () => {
                 const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
                     && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
                 const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
+                const autoavaliacaoAtiva = turma.autoavaliacao;
+                const avaliacaoParesAtiva = turma.avaliacaoPares;
+                setPesosAvaliacao({
+                    tutor: converterPeso(turma.pesoTutor),
+                    autoavaliacao: autoavaliacaoAtiva ? converterPeso(turma.pesoAutovaliacao) : 0,
+                    pares: avaliacaoParesAtiva ? converterPeso(turma.pesoAvaliacaoPares) : 0,
+                });
                 if (configuracoes.length > 0) {
                     setCriteriosConfigurados(configuracoes);
                     setPesos(Object.fromEntries(configuracoes.map((criterio) => [criterio.criterioModeloId, criterio.peso])));
@@ -113,8 +125,8 @@ export const CriarTurmaPage: React.FC = () => {
                         progresso: 0,
                     });
                 }
-                setAutoavaliacao(turma.autoavaliacao);
-                setAvaliacaoPares(turma.avaliacaoPares);
+                setAutoavaliacao(autoavaliacaoAtiva);
+                setAvaliacaoPares(avaliacaoParesAtiva);
                 setTurmaAtiva(turma.ativa);
                 setTurmaCarregada(true);
             })
@@ -134,6 +146,10 @@ export const CriarTurmaPage: React.FC = () => {
 
     // Soma de pesos
     const somaPesos = Object.values(pesos).reduce(
+        (soma, peso) => soma + Number(peso || 0),
+        0
+    );
+    const somaPesosAvaliacao = Object.values(pesosAvaliacao).reduce(
         (soma, peso) => soma + Number(peso || 0),
         0
     );
@@ -216,8 +232,8 @@ export const CriarTurmaPage: React.FC = () => {
             return;
         }
 
-        if (somaPesos !== 100) {
-            setErrorMessage('A soma dos pesos deve ser exatamente igual a 100%.');
+        if (somaPesosAvaliacao !== 100) {
+            setErrorMessage('A soma dos pesos entre tutor, autoavaliação e pares deve ser exatamente igual a 100%.');
             return;
         }
 
@@ -258,11 +274,10 @@ export const CriarTurmaPage: React.FC = () => {
                         }),
                     };
                 }),
-            // Esses pesos são campos legados obrigatórios no DTO da API. A fórmula
-            // do modelo selecionado é enviada separadamente em criteriosConfigurados.
-            pesoTutor: Number(pesos.assiduidade ?? 60),
-            pesoAutovaliacao: Number(pesos.discussao ?? 20),
-            pesoAvaliacaoPares: Number(pesos.contribuicao ?? 20),
+            // Os pesos da avaliação são independentes dos pesos dos critérios do modelo.
+            pesoTutor: Number(pesosAvaliacao.tutor),
+            pesoAutovaliacao: Number(pesosAvaliacao.autoavaliacao),
+            pesoAvaliacaoPares: Number(pesosAvaliacao.pares),
             autoavaliacao,
             avaliacaoPares,
         };
@@ -474,24 +489,75 @@ export const CriarTurmaPage: React.FC = () => {
                         <Box sx={{ mb: 4 }}>
                             <SectionHeader number="03" title="Autoavaliação e Avaliação por Pares" />
 
+                            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                                Defina quanto cada fonte contribui para a nota final da sessão. Os pesos devem somar 100%.
+                            </Typography>
+                            <Grid container spacing={2} sx={{ mb: 2 }}>
+                                {([
+                                    ['tutor', 'Tutor'],
+                                    ['autoavaliacao', 'Autoavaliação'],
+                                    ['pares', 'Pares'],
+                                ] as const).map(([chave, rotulo]) => (
+                                    <Grid size={{ xs: 12, sm: 4 }} key={chave}>
+                                        <TextField
+                                            fullWidth
+                                            size="small"
+                                            type="number"
+                                            label={`${rotulo} (%)`}
+                                            value={pesosAvaliacao[chave]}
+                                            disabled={(chave === 'autoavaliacao' && !autoavaliacao)
+                                                || (chave === 'pares' && !avaliacaoPares)}
+                                            onChange={(e) => {
+                                                const valor = e.target.value === '' ? 0 : Number(e.target.value);
+                                                if (Number.isFinite(valor) && valor >= 0 && valor <= 100) {
+                                                    setPesosAvaliacao((atuais) => ({ ...atuais, [chave]: valor }));
+                                                }
+                                            }}
+                                            slotProps={{ htmlInput: { min: 0, max: 100, step: 'any' } }}
+                                            sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                                        />
+                                    </Grid>
+                                ))}
+                            </Grid>
+                            <Typography
+                                variant="body2"
+                                sx={{
+                                    fontWeight: 700,
+                                    color: somaPesosAvaliacao === 100 ? '#15803D' : '#B91C1C',
+                                    mb: 2,
+                                }}
+                            >
+                                Soma dos pesos da avaliação: {somaPesosAvaliacao}%
+                            </Typography>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                                 <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
                                     Autoavaliação Pessoal
                                 </Typography>
                                 <Switch
                                     checked={autoavaliacao}
-                                    onChange={(e) => setAutoavaliacao(e.target.checked)}
+                                    onChange={(e) => {
+                                        const ativa = e.target.checked;
+                                        setAutoavaliacao(ativa);
+                                        if (!ativa) {
+                                            setPesosAvaliacao((atuais) => ({ ...atuais, autoavaliacao: 0 }));
+                                        }
+                                    }}
                                     color="primary"
                                 />
                             </Box>
-
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                 <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
                                     Avaliação por Pares
                                 </Typography>
                                 <Switch
                                     checked={avaliacaoPares}
-                                    onChange={(e) => setAvaliacaoPares(e.target.checked)}
+                                    onChange={(e) => {
+                                        const ativa = e.target.checked;
+                                        setAvaliacaoPares(ativa);
+                                        if (!ativa) {
+                                            setPesosAvaliacao((atuais) => ({ ...atuais, pares: 0 }));
+                                        }
+                                    }}
                                     color="primary"
                                 />
                             </Box>
@@ -519,7 +585,7 @@ export const CriarTurmaPage: React.FC = () => {
                                 type="submit"
                                 variant="contained"
                                 // Bloqueado sem fórmula definida (modelo base ou critérios já configurados)
-                                disabled={!temFormula || somaPesos !== 100 || loading}
+                                disabled={!temFormula || somaPesosAvaliacao !== 100 || somaPesos !== 100 || loading}
                                 sx={{
                                     borderRadius: 2,
                                     px: 4,

@@ -7,7 +7,6 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../../../shared/services/problemasService";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { type Sessao, listarSessoesPorProblema } from "../../../shared/services/sessaoService";
-import { turmaService } from "../../../shared/services/turmaService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno";
 
@@ -19,7 +18,6 @@ export const SalaVerProblemaAluno: React.FC = () => {
     const navigate = useNavigate();
     const base = `/aluno/turmas/${turmaId}`;
 
-    const [nomeTurma, setNomeTurma] = useState<string>('');
     const [problema, setProblema] = useState<Problema | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
@@ -28,15 +26,13 @@ export const SalaVerProblemaAluno: React.FC = () => {
         if (id && turmaId) {
             const carregarDados = async () => {
                 try {
-                    const [problemaData, listaSessoes, turmaData] = await Promise.all([
+                    const [problemaData, listaSessoes] = await Promise.all([
                         buscarProblemaPorId(id),
-                        listarSessoesPorProblema(id),
-                        turmaService.buscarPorId(turmaId)
+                        listarSessoesPorProblema(id)
                     ]);
 
                     setProblema(problemaData);
                     setSessoes(listaSessoes.content);
-                    setNomeTurma(turmaData.nome);
                 } catch (error) {
                     console.error("Erro ao buscar detalhes", error);
                 } finally {
@@ -91,7 +87,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
         <div className="sala">
             <div className="sala__conteudo">
 
-                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
+                <TurmaNavegacao turmaId={turmaId} />
 
                 {/* Container centralizado para as informações do problema */}
                 <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>

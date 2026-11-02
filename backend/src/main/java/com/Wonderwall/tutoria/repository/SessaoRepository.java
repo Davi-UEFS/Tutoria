@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
@@ -50,6 +51,8 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
             LocalDate dataPlanejada,
             StatusSessao status
     );
+
+    List<Sessao> findByProblema_Id(UUID problemaId);
 
     @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_Turma_IdAndStatus(UUID problemaTurmaId, StatusSessao status,

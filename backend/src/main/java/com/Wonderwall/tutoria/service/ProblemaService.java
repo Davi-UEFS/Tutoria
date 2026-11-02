@@ -2,22 +2,17 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.ProblemaRequestDTO;
 import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
-import com.Wonderwall.tutoria.entity.Problema;
-import com.Wonderwall.tutoria.entity.Role;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.ProblemaMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
-import com.Wonderwall.tutoria.repository.ProblemaRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,6 +24,7 @@ public class ProblemaService {
     private final ProblemaMapper problemaMapper;
     private final InscricaoRepository inscricaoRepository;
     private final UserRepository userRepository;
+    private final SessaoRepository sessaoRepository;
 
     private void validarSeETutorDaTurma(Turma turma, UUID usuarioAutenticadoId){
         if(!turma.getProfessor().getId().equals(usuarioAutenticadoId)){
@@ -52,6 +48,8 @@ public class ProblemaService {
 
         // Somente tutor pode cadastrar
         validarSeETutorDaTurma(turma, usuarioAutenticadoId);
+
+        validarDatas(turmaId, dto.dataInicio(), dto.dataFim(), null);
 
         Problema problema = problemaMapper.toEntity(dto);
 
@@ -98,6 +96,8 @@ public class ProblemaService {
 
         validarSeETutorDaTurma(problema.getTurma(), usuarioAutenticadoId); // Só o dono altera
 
+        validarDatas(problema.getTurma().getId(), dto.dataInicio(), dto.dataFim(), problemaId);
+
         problema.setTitulo(dto.titulo());
         problema.setDataInicio(dto.dataInicio());
         problema.setDataFim(dto.dataFim());
@@ -124,6 +124,22 @@ public class ProblemaService {
 
         problema.setAtivo(false);
         problemaRepository.save(problema);
+
+        arquivarSessoesDoProblema(problemaId);
+    }
+
+    @Transactional
+    public void arquivarSessoesDoProblema(UUID problemaId) {
+
+        List<Sessao> sessoes = sessaoRepository.findByProblema_Id(problemaId);
+
+        sessoes.forEach(sessao -> {
+            if (!sessao.getStatus().equals(StatusSessao.ARQUIVADA)) {
+                sessao.setStatus(StatusSessao.ARQUIVADA);
+            }
+        });
+
+        sessaoRepository.saveAll(sessoes);
     }
 
     @Transactional
@@ -140,6 +156,23 @@ public class ProblemaService {
 
         if (!isAdmin && !isDonoDaTurma) {
             throw new AutorizacaoInvalidaException("Apenas o professor dono da turma ou um Admin podem realizar esta ação.");
+        }
+    }
+
+    private void validarDatas(UUID turmaId, LocalDate inicio, LocalDate fim, UUID problemaIdIgnorado) {
+        if (inicio == null || fim == null) {
+            return;
+        }
+        if (fim.isBefore(inicio)) {
+            throw new RegraDeNegocioException("A data de fim não pode ser anterior à data de início");
+        }
+
+        boolean sobrepoe = problemaIdIgnorado == null
+                ? problemaRepository.existeSobreposicao(turmaId, inicio, fim)
+                : problemaRepository.existeSobreposicaoExcetoProblema(turmaId, problemaIdIgnorado, inicio, fim);
+
+        if (sobrepoe) {
+            throw new RegraDeNegocioException("As datas do problema se sobrepõem às de outro problema da turma");
         }
     }
 
