@@ -708,7 +708,17 @@ export const ChamadaPage: React.FC = () => {
     }
 
     setFinalizando(true);
+
     try {
+      // 1. Salva automaticamente a chamada com os dados atuais.
+      const chamadaSalva = await handleSalvarChamada();
+
+      // Se não conseguir salvar, interrompe a finalização.
+      if (!chamadaSalva) {
+        return;
+      }
+
+      // 2. Somente após salvar a chamada, conclui a sessão.
       await atualizarSessao({
         sessao: sessao.id,
         problema: sessao.problemaId,
@@ -717,14 +727,30 @@ export const ChamadaPage: React.FC = () => {
         autoavaliacao: sessao.autoavaliacao,
         avaliacaoPares: sessao.avaliacaoPares,
       });
+
+      // 3. Fecha o diálogo e retorna à página de sessões.
       setConfirmarFinalizacao(false);
-      navigate(`/turmas/${turmaId}/sessoes`);
-    } catch (error) {
+
       setSnackbar({
         open: true,
-        message: error instanceof Error ? error.message : 'Não foi possível finalizar a sessão.',
+        message: 'Chamada salva e sessão finalizada com sucesso!',
+        severity: 'success',
+      });
+
+      navigate(`/turmas/${turmaId}/sessoes`);
+
+    } catch (error: any) {
+      console.error('Erro ao finalizar sessão:', error);
+
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          error?.message ||
+          'Não foi possível finalizar a sessão.',
         severity: 'error',
       });
+
     } finally {
       setFinalizando(false);
     }
@@ -986,10 +1012,13 @@ export const ChamadaPage: React.FC = () => {
             <Button
               onClick={handleFinalizarSessao}
               variant="contained"
-              disabled={finalizando}
-              sx={{ backgroundColor: '#D32F2F', '&:hover': { backgroundColor: '#B71C1C' } }}
+              disabled={finalizando || salvando}
+              sx={{
+                backgroundColor: '#D32F2F',
+                '&:hover': { backgroundColor: '#B71C1C' },
+              }}
             >
-              {finalizando ? 'Finalizando...' : 'Confirmar'}
+              {finalizando ? 'Salvando chamada e finalizando...' : 'Confirmar'}
             </Button>
           </DialogActions>
         </Dialog>
