@@ -19,6 +19,7 @@ public interface SessaoMapper {
     Sessao toEntity(SessaoRequestDTO dto);
 
     @Mapping(source = "problema.id", target = "problemaId")
+    @Mapping(source = "problema.turma.nome", target = "nomeTurma")
     @Mapping(target = "autoavaliacao",source = "habilitaAutoavaliacao")
     @Mapping(target = "avaliacaoPares",source = "habilitaAvaliacaoPares")
     SessaoResponseDTO toResponse(Sessao sessao);

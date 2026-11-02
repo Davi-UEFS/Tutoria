@@ -9,6 +9,8 @@ public record SessaoResponseDTO(
 
         UUID problemaId,
 
+        String nomeTurma,
+
         LocalDate dataPlanejada,
 
         StatusSessao status,

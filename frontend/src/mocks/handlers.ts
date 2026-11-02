@@ -51,7 +51,7 @@ export const handlers = [
                         nomeDisciplina: 'ENGENHARIA DE SOFTWARE',
                         dataIngresso: '2026-03-01',
                         ativa: true,
-                        problema: 'Problema 1',
+                        problemaAtual: 'Problema 1',
                     },
                 ],
                 totalPages: 1,
@@ -71,7 +71,7 @@ export const handlers = [
                     nomeDisciplina: 'MI - ESTRUTURA DE DADOS',
                     dataIngresso: '2025-08-01',
                     ativa: false,
-                    problema: 'Problema 3',
+                    problemaAtual: 'Problema 3',
                 },
             ],
             totalPages: 1,
@@ -80,6 +80,18 @@ export const handlers = [
             size: 100,
         });
     }),
+
+    http.get(`${API_BASE}/api/sessoes/:sessaoId`, ({ params }) =>
+        HttpResponse.json({
+            id: String(params.sessaoId),
+            problemaId: 'problema-1',
+            nomeTurma: 'Turma A',
+            dataPlanejada: '2026-03-01',
+            status: 'CONCLUIDA',
+            autoavaliacao: true,
+            avaliacaoPares: true,
+        }),
+    ),
 
     // Ingressar em turma por código
     http.post(`${API_BASE}/api/turmas/inscricao`, async ({ request }) => {
@@ -95,7 +107,7 @@ export const handlers = [
                 nomeDisciplina: `NOVA TURMA (${codigo})`,
                 dataIngresso: '2026-10-13',
                 ativa: true,
-                problema: 'Problema 1',
+                problemaAtual: 'Problema 1',
             },
             { status: 201 },
         );
