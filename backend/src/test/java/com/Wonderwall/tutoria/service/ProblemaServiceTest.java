@@ -2,18 +2,12 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.ProblemaRequestDTO;
 import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
-import com.Wonderwall.tutoria.entity.Problema;
-import com.Wonderwall.tutoria.entity.Role;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.ProblemaMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
-import com.Wonderwall.tutoria.repository.ProblemaRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -44,6 +39,7 @@ class ProblemaServiceTest {
     @Mock
     UserRepository userRepository;
     @Mock ProblemaMapper problemaMapper;
+    @Mock private SessaoRepository sessaoRepository;
 
     @InjectMocks
     ProblemaService problemaService;
@@ -432,6 +428,9 @@ class ProblemaServiceTest {
         logadoComo(tutorId);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
 
+        when(sessaoRepository.findByProblema_Id(problemaId))
+                .thenReturn(Collections.emptyList());
+
         problemaService.inativar(problemaId, tutorId);
 
         assertFalse(problema.getAtivo());
@@ -445,6 +444,9 @@ class ProblemaServiceTest {
         var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
         logadoComo(adminId, Role.ADMIN);
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        when(sessaoRepository.findByProblema_Id(problemaId))
+                .thenReturn(Collections.emptyList());
 
         problemaService.inativar(problemaId, adminId);
 
