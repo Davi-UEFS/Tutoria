@@ -42,6 +42,7 @@ import { turmaService } from '../../../shared/services/turmaService';
 
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
+import {extrairMensagemErro} from '../../../shared/utils/extrairMensagemErro.ts'
 
 export const ChamadaPage: React.FC = () => {
   const navigate = useNavigate();
@@ -410,7 +411,8 @@ export const ChamadaPage: React.FC = () => {
       console.error('Erro ao salvar chamada:', error);
       setSnackbar({
         open: true,
-        message: 'Erro ao salvar chamada no servidor.',
+        message: extrairMensagemErro(error,
+            'Erro ao salvar chamada no servidor.'),
         severity: 'error',
       });
       return false;
