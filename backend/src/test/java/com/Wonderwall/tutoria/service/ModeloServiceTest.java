@@ -7,6 +7,7 @@ import com.Wonderwall.tutoria.entity.ModeloEstrutural;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
+import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -34,6 +35,9 @@ class ModeloServiceTest {
 
     @Mock
     ModeloEstruturalRepository modeloEstruturalRepository;
+
+    @Mock
+    TurmaCriterioConfigRepository turmaCriterioConfigRepository;
 
     @InjectMocks
     ModeloService modeloService;
@@ -65,7 +69,7 @@ class ModeloServiceTest {
 
     @Test
     void naoDeveCadastrarSegundoModeloParaMesmaDisciplina() {
-        when(modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCase(DISCIPLINA)).thenReturn(true);
+        when(modeloEstruturalRepository.existsByCodigoDisciplinaIgnoreCaseAndAtivoTrue(DISCIPLINA)).thenReturn(true);
 
         RegraDeNegocioException exception = assertThrows(
                 RegraDeNegocioException.class,
@@ -79,18 +83,31 @@ class ModeloServiceTest {
     @Test
     void deveAtualizarModeloExistente() {
         UUID id = UUID.randomUUID();
+
         ModeloEstrutural existente = new ModeloEstrutural();
         existente.setId(id);
         existente.setNome("Modelo antigo");
         existente.setCodigoDisciplina(DISCIPLINA);
-        when(modeloEstruturalRepository.findById(id)).thenReturn(Optional.of(existente));
-        when(modeloEstruturalRepository.save(existente)).thenReturn(existente);
 
-        var resposta = modeloService.atualizarModelo(id, modeloValido());
+        when(modeloEstruturalRepository.findById(id))
+                .thenReturn(Optional.of(existente));
+
+        when(turmaCriterioConfigRepository
+                .existsByCriterioModeloModeloEstruturalId(id))
+                .thenReturn(false);
+
+        when(modeloEstruturalRepository.save(existente))
+                .thenReturn(existente);
+
+        var resposta = modeloService.atualizarModelo(
+                id,
+                modeloValido()
+        );
 
         assertEquals("Modelo padrão", existente.getNome());
         assertEquals(2, existente.getCriterios().size());
         assertEquals(id, resposta.id());
+
         verify(modeloEstruturalRepository).save(existente);
     }
 
