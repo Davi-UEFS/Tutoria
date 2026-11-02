@@ -30,7 +30,6 @@ import {
 } from '../../../shared/services/chamadaService';
 import {
   criarSessao,
-  listarSessoesPorProblema,
   atualizarSessao,
   listarSessoesPorTurma,
   type Sessao,
@@ -100,6 +99,7 @@ export const ChamadaPage: React.FC = () => {
   const [sessao, setSessao] = useState<Sessao | null>(null);
   const [numeroSessao, setNumeroSessao] = useState<number>(0);
   const [planejada, setPlanejada] = useState<Sessao | null>(null);
+  const [concluidaHoje, setConcluidaHoje] = useState<Sessao | null>(null);
   const [problemas, setProblemas] = useState<Problema[]>([]);
   const [problemaId, setProblemaId] = useState<string>('');
   const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
@@ -246,6 +246,8 @@ export const ChamadaPage: React.FC = () => {
         setSessao(sessaoEmAndamento);
         setPlanejada(null);
         setSessaoId(sessaoEmAndamento.id);
+        setConcluidaHoje(null);
+        setPlanejada(null);
 
         // Calcula o número da sessão dentro do problema.
         const sessoesDoProblema = sessoesTurma
@@ -273,12 +275,21 @@ export const ChamadaPage: React.FC = () => {
 
         const dataAtual = obterDataAtual();
 
+        // Procura uma sessão concluída ou finalizada hoje.
+        const sessaoConcluida = sessoesTurma.find(
+          (s) =>
+            normalizarData(s.dataPlanejada) === dataAtual &&
+            sessaoEstaConcluida(s.status)
+        );
+
+        // Procura uma sessão planejada para hoje.
         const sessaoParaHoje = sessoesTurma.find(
           (s) =>
             normalizarData(s.dataPlanejada) === dataAtual &&
             s.status === 'PLANEJADA'
         );
 
+        setConcluidaHoje(sessaoConcluida || null);
         setPlanejada(sessaoParaHoje || null);
       }
     } catch (error) {
@@ -501,18 +512,32 @@ export const ChamadaPage: React.FC = () => {
         return;
       }
 
-      // Impede criar/iniciar uma sessão se já houver uma concluída hoje.
-      const sessaoConcluidaHoje = sessoesTurma.find(
+      // Verifica se já existe uma sessão concluída hoje.
+      const sessaoConcluida = sessoesTurma.find(
         (s) =>
           normalizarData(s.dataPlanejada) === dataAtual &&
           sessaoEstaConcluida(s.status)
       );
 
-      if (sessaoConcluidaHoje) {
+      if (sessaoConcluida) {
+        const sessaoReaberta = await atualizarSessao({
+          sessao: sessaoConcluida.id,
+          problema: sessaoConcluida.problemaId,
+          dataPlanejada: normalizarData(sessaoConcluida.dataPlanejada),
+          status: 'EM_ANDAMENTO',
+          autoavaliacao: sessaoConcluida.autoavaliacao,
+          avaliacaoPares: sessaoConcluida.avaliacaoPares,
+        });
+
+        setSessao(sessaoReaberta);
+        setPlanejada(null);
+        setConcluidaHoje(null);
+        setSessaoId(sessaoReaberta.id);
+
         setSnackbar({
           open: true,
-          message: 'Já existe uma sessão concluída hoje. Não é possível criar uma nova sessão no mesmo dia.',
-          severity: 'error',
+          message: 'Sessão de hoje reaberta com sucesso!',
+          severity: 'success',
         });
 
         return;
@@ -851,7 +876,11 @@ export const ChamadaPage: React.FC = () => {
                   fontFamily: "'Poppins', sans-serif",
                 }}
               >
-                {planejada ? 'Há uma sessão planejada para hoje!' : 'Não há nenhuma sessão em andamento.'}
+                {concluidaHoje
+                  ? 'A sessão de hoje já foi concluída. Deseja reabri-la?'
+                  : planejada
+                    ? 'Há uma sessão planejada para hoje!'
+                    : 'Não há nenhuma sessão em andamento.'}
               </Typography>
 
               <Button
@@ -869,7 +898,11 @@ export const ChamadaPage: React.FC = () => {
                   px: 3,
                 }}
               >
-                {planejada ? 'Abrir sessão planejada' : 'Criar nova sessão'}
+                {concluidaHoje
+                  ? 'Reabrir sessão de hoje'
+                  : planejada
+                    ? 'Abrir sessão planejada'
+                    : 'Criar nova sessão'}
               </Button>
 
               <Button
