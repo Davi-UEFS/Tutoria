@@ -25,7 +25,6 @@ import { SessaoAlunoCard, type Aluno } from '../components/SessaoAlunoCard';
 
 import {
     criarSessao,
-    listarSessoesPorProblema,
     atualizarSessao,
     listarSessoesPorTurma,
     type Sessao
