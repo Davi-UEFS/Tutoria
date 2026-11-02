@@ -9,7 +9,6 @@ import {
     CircularProgress,
     Alert,
     Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
-    Pagination
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
@@ -17,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import TutorCardComponent from '../components/TutorCardComponent';
 import { excluirTutor, listarTutores, type Tutor } from '../../../shared/services/tutorService.ts';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 
 
@@ -37,7 +37,7 @@ export default function TutorListPage() {
 
     // Estados da paginação
     const [paginaAtual, setPaginaAtual] = useState<number>(0);
-    const [tamanhoPagina] = useState<number>(12);
+    const [tamanhoPagina] = useState<number>(8);
     const [totalPaginas, setTotalPaginas] = useState<number>(0);
 
     useEffect(() => {
@@ -211,16 +211,11 @@ export default function TutorListPage() {
                 </Stack>
             )}
 
-            {totalPaginas > 1 && (
-                <Stack alignItems="center" sx={{ mt: 2 }}>
-                    <Pagination
-                        count={totalPaginas}
-                        page={paginaAtual + 1}
-                        onChange={(_, valor) => setPaginaAtual(valor - 1)}
-                        color="primary"
-                    />
-                </Stack>
-            )}
+            <PaginationComponent
+                paginaAtual={paginaAtual}
+                totalPaginas={totalPaginas}
+                onChange={setPaginaAtual}
+            />
 
             {/* DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO */}
             <Dialog
