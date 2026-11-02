@@ -137,23 +137,14 @@ export default function SalaSessoesPageAluno() {
                                         sessao={sessao}
                                         titulo={`Sessão ${numero}`}
                                         nomeProblema={problema}
+                                        resultadoAluno={presenca}
+                                        complementoPresenca={
+                                            presenca?.presente
+                                                ? 'Presente · Clique para ver seu feedback'
+                                                : 'Ausente'
+                                        }
                                         onEvaluate={handleAvaliar}
-                                    >
-                                        {concluida && presenca && (
-                                            <Typography
-                                                variant="body2"
-                                                sx={{
-                                                    mt: 0.75,
-                                                    color: presenca.presente ? '#008268' : '#818181',
-                                                    fontWeight: 600,
-                                                }}
-                                            >
-                                                {presenca.presente
-                                                    ? 'Presente · Clique para ver seu feedback'
-                                                    : 'Ausente'}
-                                            </Typography>
-                                        )}
-                                    </SessaoCard>
+                                    />
                                 );
 
                                 return (

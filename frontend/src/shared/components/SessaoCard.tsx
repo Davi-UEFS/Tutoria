@@ -15,6 +15,7 @@ interface SessaoCardProps {
     nomeProblema?: string;
     children?: React.ReactNode;
     resultadoAluno?: ResultadoAluno;
+    complementoPresenca?: string;
     onEdit?: (sessao: Sessao) => void;
     onDelete?: (sessao: Sessao) => void;
     onDetails?: (sessaoId: string) => void;
@@ -29,6 +30,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     nomeProblema = 'Problema',
     children,
     resultadoAluno,
+    complementoPresenca,
     onEdit,
     onDelete,
     onDetails,
@@ -241,7 +243,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                             color: corPresenca,
                         }}
                     >
-                        {textoPresenca}
+                        {complementoPresenca ?? textoPresenca}
                     </Typography>
 
                     <Box
