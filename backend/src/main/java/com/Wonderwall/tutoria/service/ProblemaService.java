@@ -2,18 +2,12 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.ProblemaRequestDTO;
 import com.Wonderwall.tutoria.dto.response.ProblemaResponseDTO;
-import com.Wonderwall.tutoria.entity.Problema;
-import com.Wonderwall.tutoria.entity.Role;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.mapper.ProblemaMapper;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
-import com.Wonderwall.tutoria.repository.ProblemaRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +24,7 @@ public class ProblemaService {
     private final ProblemaMapper problemaMapper;
     private final InscricaoRepository inscricaoRepository;
     private final UserRepository userRepository;
+    private final SessaoRepository sessaoRepository;
 
     private void validarSeETutorDaTurma(Turma turma, UUID usuarioAutenticadoId){
         if(!turma.getProfessor().getId().equals(usuarioAutenticadoId)){
@@ -129,6 +124,22 @@ public class ProblemaService {
 
         problema.setAtivo(false);
         problemaRepository.save(problema);
+
+        arquivarSessoesDoProblema(problemaId);
+    }
+
+    @Transactional
+    public void arquivarSessoesDoProblema(UUID problemaId) {
+
+        List<Sessao> sessoes = sessaoRepository.findByProblema_Id(problemaId);
+
+        sessoes.forEach(sessao -> {
+            if (!sessao.getStatus().equals(StatusSessao.ARQUIVADA)) {
+                sessao.setStatus(StatusSessao.ARQUIVADA);
+            }
+        });
+
+        sessaoRepository.saveAll(sessoes);
     }
 
     @Transactional
