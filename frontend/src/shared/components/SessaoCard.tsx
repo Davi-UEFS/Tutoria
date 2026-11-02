@@ -13,6 +13,7 @@ interface SessaoCardProps {
     sessao: Sessao;
     titulo: string;
     nomeProblema?: string;
+    children?: React.ReactNode;
     resultadoAluno?: ResultadoAluno;
     onEdit?: (sessao: Sessao) => void;
     onDelete?: (sessao: Sessao) => void;
@@ -26,6 +27,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     sessao,
     titulo,
     nomeProblema = 'Problema',
+    children,
     resultadoAluno,
     onEdit,
     onDelete,
@@ -300,6 +302,8 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                     </Button>
                 </Stack>
             )}
+
+            {children}
         </Box>
     );
 };

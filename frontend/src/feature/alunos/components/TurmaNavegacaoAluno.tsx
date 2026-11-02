@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import '../../turmas/pages/SalaGeralPage.css';
+import { turmaService } from '../../../shared/services/turmaService';
 
 export const ABAS = [
   { rotulo: 'Geral', caminho: '' },
@@ -36,15 +37,40 @@ interface TurmaNavegacaoProps {
 export function TurmaNavegacao({ turmaId, nomeTurma }: TurmaNavegacaoProps) {
   const base = `/aluno/turmas/${turmaId}`;
   const [nomeAnterior] = useState(() => obterNomeEmCache(turmaId));
+  const [nomeCarregado, setNomeCarregado] = useState<string>();
 
   useEffect(() => {
     if (turmaId && nomeFoiCarregado(nomeTurma)) {
       nomesTurmas.set(turmaId, nomeTurma);
       sessionStorage.setItem(`turma:${turmaId}:nome`, nomeTurma);
+      setNomeCarregado(nomeTurma);
     }
   }, [nomeTurma, turmaId]);
 
-  const nomeExibido = nomeFoiCarregado(nomeTurma) ? nomeTurma : nomeAnterior;
+  useEffect(() => {
+    if (!turmaId || nomeFoiCarregado(nomeTurma) || nomeAnterior) return;
+
+    let ativo = true;
+    turmaService.buscarPorId(turmaId)
+      .then((turma) => {
+        if (!ativo) return;
+        nomesTurmas.set(turmaId, turma.nome);
+        sessionStorage.setItem(`turma:${turmaId}:nome`, turma.nome);
+        setNomeCarregado(turma.nome);
+      })
+      .catch((error: unknown) => {
+        console.error('Não foi possível carregar o nome da turma.', error);
+        if (ativo) setNomeCarregado('Turma');
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [nomeAnterior, nomeTurma, turmaId]);
+
+  const nomeExibido = nomeFoiCarregado(nomeTurma)
+    ? nomeTurma
+    : nomeCarregado || nomeAnterior;
 
   return (
     <div className="titulo-linha">
