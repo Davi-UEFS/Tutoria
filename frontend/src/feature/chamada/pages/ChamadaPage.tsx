@@ -72,6 +72,7 @@ export const ChamadaPage: React.FC = () => {
   // Estados de Controle de UI/Carregamento
   const [loading, setLoading] = useState<boolean>(true);
   const [salvando, setSalvando] = useState<boolean>(false);
+  const [chamadaRealizada, setChamadaRealizada] = useState<boolean>(false);
   const [criando, setCriando] = useState<boolean>(false);
   const [finalizando, setFinalizando] = useState<boolean>(false);
   const [confirmarFinalizacao, setConfirmarFinalizacao] = useState<boolean>(false);
@@ -116,6 +117,9 @@ export const ChamadaPage: React.FC = () => {
     async (idSessao: string, listaPapeis: Papel[]) => {
       try {
         const dadosChamada = await chamadaService.obterChamada(idSessao);
+
+        setChamadaRealizada(Boolean(dadosChamada.horarioChamadaRealizada));
+
         setTurmaIdSessao(dadosChamada.turmaId || turmaId || '');
         setNomeTurma(dadosChamada.nomeTurma);
         setSessaoContexto({
@@ -399,11 +403,14 @@ export const ChamadaPage: React.FC = () => {
       };
 
       await chamadaService.salvarChamada(payload);
+      setChamadaRealizada(true);
       await carregarChamadaDaSessao(sessaoId, papeis);
 
       setSnackbar({
         open: true,
-        message: 'Chamada registrada com sucesso!',
+        message: chamadaRealizada
+            ? 'Chamada atualizada com sucesso!'
+            : 'Chamada registrada com sucesso!',
         severity: 'success',
       });
       return true;
@@ -524,7 +531,14 @@ export const ChamadaPage: React.FC = () => {
                       },
                     }}
                   >
-                    {salvando ? 'Salvando...' : 'Salvar chamada'}
+                    {salvando
+                        ? chamadaRealizada
+                            ? 'Atualizando...'
+                            : 'Salvando...'
+                        : chamadaRealizada
+                            ? 'Atualizar chamada'
+                            : 'Salvar chamada'}
+
                   </Button>
 
                   <Button
@@ -546,7 +560,7 @@ export const ChamadaPage: React.FC = () => {
                       },
                     }}
                   >
-                    Iniciar avaliação
+                    Avaliações
                   </Button>
                 </Stack>
               </Box>
