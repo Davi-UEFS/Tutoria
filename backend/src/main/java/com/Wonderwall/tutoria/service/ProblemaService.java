@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,6 +53,8 @@ public class ProblemaService {
 
         // Somente tutor pode cadastrar
         validarSeETutorDaTurma(turma, usuarioAutenticadoId);
+
+        validarDatas(turmaId, dto.dataInicio(), dto.dataFim(), null);
 
         Problema problema = problemaMapper.toEntity(dto);
 
@@ -98,6 +101,8 @@ public class ProblemaService {
 
         validarSeETutorDaTurma(problema.getTurma(), usuarioAutenticadoId); // Só o dono altera
 
+        validarDatas(problema.getTurma().getId(), dto.dataInicio(), dto.dataFim(), problemaId);
+
         problema.setTitulo(dto.titulo());
         problema.setDataInicio(dto.dataInicio());
         problema.setDataFim(dto.dataFim());
@@ -140,6 +145,23 @@ public class ProblemaService {
 
         if (!isAdmin && !isDonoDaTurma) {
             throw new AutorizacaoInvalidaException("Apenas o professor dono da turma ou um Admin podem realizar esta ação.");
+        }
+    }
+
+    private void validarDatas(UUID turmaId, LocalDate inicio, LocalDate fim, UUID problemaIdIgnorado) {
+        if (inicio == null || fim == null) {
+            return;
+        }
+        if (fim.isBefore(inicio)) {
+            throw new RegraDeNegocioException("A data de fim não pode ser anterior à data de início");
+        }
+
+        boolean sobrepoe = problemaIdIgnorado == null
+                ? problemaRepository.existeSobreposicao(turmaId, inicio, fim)
+                : problemaRepository.existeSobreposicaoExcetoProblema(turmaId, problemaIdIgnorado, inicio, fim);
+
+        if (sobrepoe) {
+            throw new RegraDeNegocioException("As datas do problema se sobrepõem às de outro problema da turma");
         }
     }
 
