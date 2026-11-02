@@ -12,6 +12,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogActions,
+  List, ListItemButton, ListItemText, Chip
 } from '@mui/material';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 import SaveIcon from '@mui/icons-material/Save';
@@ -29,7 +30,6 @@ import {
 } from '../../../shared/services/chamadaService';
 import {
   criarSessao,
-  listarSessoesPorProblema,
   atualizarSessao,
   listarSessoesPorTurma,
   type Sessao,
@@ -43,6 +43,42 @@ import { turmaService } from '../../../shared/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
 import {extrairMensagemErro} from '../../../shared/utils/extrairMensagemErro.ts'
+
+// Retorna a data atual no formato YYYY-MM-DD.
+const obterDataAtual = (): string => {
+  const agora = new Date();
+
+  return [
+    agora.getFullYear(),
+    String(agora.getMonth() + 1).padStart(2, '0'),
+    String(agora.getDate()).padStart(2, '0'),
+  ].join('-');
+};
+
+// Normaliza a data para evitar problemas caso venha com horário.
+const normalizarData = (data: string): string => {
+  return data.slice(0, 10);
+};
+
+// Verifica se o status representa uma sessão concluída.
+const sessaoEstaConcluida = (status: string): boolean => {
+  return status === 'CONCLUIDA' || status === 'FINALIZADA';
+};
+
+// Busca todas as páginas de sessões da turma.
+const listarTodasSessoesTurma = async (
+  turmaId: string
+): Promise<Sessao[]> => {
+  const primeiraPagina = await listarSessoesPorTurma(turmaId, 0, 100);
+  const sessoes = [...primeiraPagina.content];
+
+  for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina++) {
+    const resultado = await listarSessoesPorTurma(turmaId, pagina, 100);
+    sessoes.push(...resultado.content);
+  }
+
+  return sessoes;
+};
 
 export const ChamadaPage: React.FC = () => {
   const navigate = useNavigate();
@@ -64,6 +100,7 @@ export const ChamadaPage: React.FC = () => {
   const [sessao, setSessao] = useState<Sessao | null>(null);
   const [numeroSessao, setNumeroSessao] = useState<number>(0);
   const [planejada, setPlanejada] = useState<Sessao | null>(null);
+  const [concluidaHoje, setConcluidaHoje] = useState<Sessao | null>(null);
   const [problemas, setProblemas] = useState<Problema[]>([]);
   const [problemaId, setProblemaId] = useState<string>('');
   const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
@@ -79,6 +116,12 @@ export const ChamadaPage: React.FC = () => {
   const [sessaoCriacao, setSessaoCriacao] = useState<boolean>(false);
   const [fazAutoavaliacao, setFazAutoavaliacao] = useState<boolean>(false);
   const [fazAvaliacaoPar, setFazAvaliacaoPar] = useState<boolean>(false);
+
+  // Estados do histórico de sessões.
+  const [historicoAberto, setHistoricoAberto] = useState(false);
+  const [carregandoHistorico, setCarregandoHistorico] = useState(false);
+  const [sessoesAnteriores, setSessoesAnteriores] = useState<Sessao[]>([]);
+  const [reabrindoId, setReabrindoId] = useState<string | null>(null);
 
   const [, setSessaoContexto] = useState<{
     dataPlanejada: string;
@@ -175,68 +218,88 @@ export const ChamadaPage: React.FC = () => {
   // Carrega e orquestra as sessões da turma
   const carregarDadosGerais = useCallback(async () => {
     setLoading(true);
+
     try {
       const listaPapeis = await chamadaService.listarPapeis();
       setPapeis(listaPapeis);
 
+      // Se já existe um ID na rota ou nos parâmetros,
+      // carrega diretamente a chamada daquela sessão.
       if (sessaoId) {
         await carregarChamadaDaSessao(sessaoId, listaPapeis);
-      } else if (turmaId) {
-        const listaProblemas = await buscarProblemasPorTurma(turmaId);
-        setProblemas(listaProblemas);
+        return;
+      }
 
-        const [resultados, turmaData, sessoesTurma] = await Promise.all([
-          Promise.all(
-            listaProblemas.map(async (prob) => {
-              const pagina = await listarSessoesPorProblema(prob.id);
-              return { problema: prob, sessoes: pagina.content };
-            })
-          ),
-          turmaService.buscarPorId(turmaId),
-          listarSessoesPorTurma(turmaId),
-        ]);
+      if (!turmaId) return;
 
-        setNomeTurma(turmaData.nome);
-        setAutoAvaliacaoTurma(turmaData.autoavaliacao ?? false);
-        setAvaliacaoParesTurma(turmaData.avaliacaoPares ?? false);
+      const [turmaData, sessoesTurma, listaProblemas] = await Promise.all([
+        turmaService.buscarPorId(turmaId),
+        listarTodasSessoesTurma(turmaId),
+        buscarProblemasPorTurma(turmaId),
+      ]);
 
-        const atual = resultados
-          .flatMap(({ problema, sessoes }) =>
-            sessoes
-              .filter((s) => s.status === 'EM_ANDAMENTO')
-              .map((s) => ({ sessao: s, problema }))
-          )[0];
+      setProblemas(listaProblemas);
+      setNomeTurma(turmaData.nome);
+      setAutoAvaliacaoTurma(turmaData.autoavaliacao ?? false);
+      setAvaliacaoParesTurma(turmaData.avaliacaoPares ?? false);
 
-        if (atual) {
-          setSessao(atual.sessao);
-          setSessaoId(atual.sessao.id);
-          const sessoesDoProblema = resultados.find((r) => r.problema.id === atual.sessao.problemaId)?.sessoes ?? [];
-          const ordenadas = [...sessoesDoProblema].sort(
-            (a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime()
-          );
-          setNumeroSessao(ordenadas.findIndex((s) => s.id === atual.sessao.id) + 1);
+      const sessaoEmAndamento = sessoesTurma.find(
+        (s) => s.status === 'EM_ANDAMENTO'
+      );
 
-          await carregarChamadaDaSessao(atual.sessao.id, listaPapeis);
-        } else {
-          setSessao(null);
-          setNumeroSessao(0);
+      if (sessaoEmAndamento) {
+        setSessao(sessaoEmAndamento);
+        setPlanejada(null);
+        setSessaoId(sessaoEmAndamento.id);
+        setConcluidaHoje(null);
+        setPlanejada(null);
 
-          const agora = new Date();
-          const dataAtual = [
-            agora.getFullYear(),
-            String(agora.getMonth() + 1).padStart(2, '0'),
-            String(agora.getDate()).padStart(2, '0'),
-          ].join('-');
-
-          const sessaoParaHoje = sessoesTurma.content.find(
-            (s) => s.dataPlanejada === dataAtual && s.status === 'PLANEJADA'
+        // Calcula o número da sessão dentro do problema.
+        const sessoesDoProblema = sessoesTurma
+          .filter((s) => s.problemaId === sessaoEmAndamento.problemaId)
+          .sort(
+            (a, b) =>
+              new Date(a.dataPlanejada).getTime() -
+              new Date(b.dataPlanejada).getTime()
           );
 
-          setPlanejada(sessaoParaHoje || null);
-        }
+        const indice = sessoesDoProblema.findIndex(
+          (s) => s.id === sessaoEmAndamento.id
+        );
+
+        setNumeroSessao(indice + 1);
+
+        // Recupera a chamada e as participações já registradas.
+        await carregarChamadaDaSessao(
+          sessaoEmAndamento.id,
+          listaPapeis
+        );
+      } else {
+        setSessao(null);
+        setNumeroSessao(0);
+
+        const dataAtual = obterDataAtual();
+
+        // Procura uma sessão concluída ou finalizada hoje.
+        const sessaoConcluida = sessoesTurma.find(
+          (s) =>
+            normalizarData(s.dataPlanejada) === dataAtual &&
+            sessaoEstaConcluida(s.status)
+        );
+
+        // Procura uma sessão planejada para hoje.
+        const sessaoParaHoje = sessoesTurma.find(
+          (s) =>
+            normalizarData(s.dataPlanejada) === dataAtual &&
+            s.status === 'PLANEJADA'
+        );
+
+        setConcluidaHoje(sessaoConcluida || null);
+        setPlanejada(sessaoParaHoje || null);
       }
     } catch (error) {
       console.error('Erro ao carregar contexto da sessão:', error);
+
       setSnackbar({
         open: true,
         message: 'Não foi possível carregar os dados da sessão.',
@@ -255,44 +318,248 @@ export const ChamadaPage: React.FC = () => {
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
   };
 
+  const abrirHistorico = async () => {
+    if (!turmaId) return;
+
+    setHistoricoAberto(true);
+    setCarregandoHistorico(true);
+    setSessoesAnteriores([]);
+
+    try {
+      const sessoesTurma = await listarTodasSessoesTurma(turmaId);
+
+      // Impede a abertura de outra sessão se já houver uma em andamento.
+      const sessaoEmAndamento = sessoesTurma.find(
+        (s) => s.status === 'EM_ANDAMENTO'
+      );
+
+      if (sessaoEmAndamento) {
+        setHistoricoAberto(false);
+        setSessao(sessaoEmAndamento);
+        setSessaoId(sessaoEmAndamento.id);
+
+        setSnackbar({
+          open: true,
+          message: 'Já existe uma sessão em andamento nesta turma.',
+          severity: 'info',
+        });
+
+        return;
+      }
+
+      const dataAtual = obterDataAtual();
+
+      // Seleciona somente sessões anteriores que podem ser reabertas.
+      const anteriores = sessoesTurma
+        .filter((s) => {
+          const dataSessao = normalizarData(s.dataPlanejada);
+
+          return (
+            dataSessao < dataAtual &&
+            (s.status === 'PLANEJADA' || sessaoEstaConcluida(s.status))
+          );
+        })
+        .sort(
+          (a, b) =>
+            new Date(b.dataPlanejada).getTime() -
+            new Date(a.dataPlanejada).getTime()
+        );
+
+      setSessoesAnteriores(anteriores);
+    } catch (error) {
+      console.error('Erro ao carregar histórico:', error);
+
+      setHistoricoAberto(false);
+
+      setSnackbar({
+        open: true,
+        message: 'Não foi possível carregar o histórico de sessões.',
+        severity: 'error',
+      });
+    } finally {
+      setCarregandoHistorico(false);
+    }
+  };
+
+  const handleReabrirSessao = async (sessaoIdSelecionada: string) => {
+    if (!turmaId || reabrindoId) return;
+
+    setReabrindoId(sessaoIdSelecionada);
+
+    try {
+      // Atualiza a lista antes de reabrir para evitar trabalhar
+      // com informações antigas.
+      const sessoesTurma = await listarTodasSessoesTurma(turmaId);
+
+      const sessaoEmAndamento = sessoesTurma.find(
+        (s) => s.status === 'EM_ANDAMENTO'
+      );
+
+      if (sessaoEmAndamento) {
+        setHistoricoAberto(false);
+
+        setSessao(sessaoEmAndamento);
+        setSessaoId(sessaoEmAndamento.id);
+
+        setSnackbar({
+          open: true,
+          message: 'Já existe uma sessão em andamento nesta turma.',
+          severity: 'error',
+        });
+
+        return;
+      }
+
+      const sessaoOriginal = sessoesTurma.find(
+        (s) => s.id === sessaoIdSelecionada
+      );
+
+      if (!sessaoOriginal) {
+        throw new Error('A sessão selecionada não foi encontrada.');
+      }
+
+      const dataAtual = obterDataAtual();
+      const dataSessao = normalizarData(sessaoOriginal.dataPlanejada);
+
+      // Confere novamente se a sessão pode ser reaberta.
+      const podeReabrir =
+        dataSessao < dataAtual &&
+        (
+          sessaoOriginal.status === 'PLANEJADA' ||
+          sessaoEstaConcluida(sessaoOriginal.status)
+        );
+
+      if (!podeReabrir) {
+        throw new Error('Esta sessão não está mais disponível para reabertura.');
+      }
+
+      // Atualiza a sessão existente, preservando seu ID,
+      // problema, data planejada e configurações.
+      const sessaoAtualizada = await atualizarSessao({
+        sessao: sessaoOriginal.id,
+        problema: sessaoOriginal.problemaId,
+        dataPlanejada: dataSessao,
+        status: 'EM_ANDAMENTO',
+        autoavaliacao: sessaoOriginal.autoavaliacao,
+        avaliacaoPares: sessaoOriginal.avaliacaoPares,
+      });
+
+      setSessao(sessaoAtualizada);
+      setPlanejada(null);
+
+      // Calcula novamente o número da sessão no problema.
+      const sessoesDoProblema = sessoesTurma
+        .filter((s) => s.problemaId === sessaoOriginal.problemaId)
+        .sort(
+          (a, b) =>
+            new Date(a.dataPlanejada).getTime() -
+            new Date(b.dataPlanejada).getTime()
+        );
+
+      const indice = sessoesDoProblema.findIndex(
+        (s) => s.id === sessaoOriginal.id
+      );
+
+      setNumeroSessao(indice + 1);
+
+      setHistoricoAberto(false);
+
+      // Ao mudar o ID, o useEffect executará carregarDadosGerais,
+      // que chamará carregarChamadaDaSessao para recuperar os dados.
+      setSessaoId(sessaoAtualizada.id);
+
+      setSnackbar({
+        open: true,
+        message: 'Sessão reaberta com sucesso!',
+        severity: 'success',
+      });
+    } catch (error: any) {
+      console.error('Erro ao reabrir sessão:', error);
+
+      const mensagemBackend =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Não foi possível reabrir a sessão.';
+
+      setSnackbar({
+        open: true,
+        message: mensagemBackend,
+        severity: 'error',
+      });
+    } finally {
+      setReabrindoId(null);
+    }
+  };
+
   // Abrir ou Iniciar Sessão Planejada/Nova
   const onClickCriarOuAbrir = async () => {
     if (!turmaId) return;
 
     try {
-      const agora = new Date();
-      const dataAtual = [
-        agora.getFullYear(),
-        String(agora.getMonth() + 1).padStart(2, '0'),
-        String(agora.getDate()).padStart(2, '0'),
-      ].join('-');
+      const dataAtual = obterDataAtual();
+      const sessoesTurma = await listarTodasSessoesTurma(turmaId);
 
-      const pagina = await listarSessoesPorTurma(turmaId);
-      const sessoesTurma = pagina.content;
-
-      // Validação: verifica se já existe uma sessão CONCLUÍDA ou FINALIZADA hoje
-      const sessaoConcluidaHoje = sessoesTurma.find(
-        (s) => s.dataPlanejada === dataAtual && (s.status === 'CONCLUIDA' || s.status === 'FINALIZADA')
+      // Não permite iniciar outra sessão enquanto houver uma em andamento.
+      const sessaoEmAndamento = sessoesTurma.find(
+        (s) => s.status === 'EM_ANDAMENTO'
       );
 
-      if (sessaoConcluidaHoje) {
+      if (sessaoEmAndamento) {
+        setSessao(sessaoEmAndamento);
+        setSessaoId(sessaoEmAndamento.id);
+
         setSnackbar({
           open: true,
-          message: 'Já existe uma sessão concluída hoje. Não é possível criar uma nova sessão no mesmo dia.',
-          severity: 'error',
+          message: 'Já existe uma sessão em andamento nesta turma.',
+          severity: 'info',
         });
+
         return;
       }
 
+      // Verifica se já existe uma sessão concluída hoje.
+      const sessaoConcluida = sessoesTurma.find(
+        (s) =>
+          normalizarData(s.dataPlanejada) === dataAtual &&
+          sessaoEstaConcluida(s.status)
+      );
+
+      if (sessaoConcluida) {
+        const sessaoReaberta = await atualizarSessao({
+          sessao: sessaoConcluida.id,
+          problema: sessaoConcluida.problemaId,
+          dataPlanejada: normalizarData(sessaoConcluida.dataPlanejada),
+          status: 'EM_ANDAMENTO',
+          autoavaliacao: sessaoConcluida.autoavaliacao,
+          avaliacaoPares: sessaoConcluida.avaliacaoPares,
+        });
+
+        setSessao(sessaoReaberta);
+        setPlanejada(null);
+        setConcluidaHoje(null);
+        setSessaoId(sessaoReaberta.id);
+
+        setSnackbar({
+          open: true,
+          message: 'Sessão de hoje reaberta com sucesso!',
+          severity: 'success',
+        });
+
+        return;
+      }
+
+      // Procura uma sessão planejada para hoje.
       const sessaoExistente = sessoesTurma.find(
-        (s) => s.dataPlanejada === dataAtual && s.status === 'PLANEJADA'
+        (s) =>
+          normalizarData(s.dataPlanejada) === dataAtual &&
+          s.status === 'PLANEJADA'
       );
 
       if (sessaoExistente) {
         const novaSessao = await atualizarSessao({
           sessao: sessaoExistente.id,
           problema: sessaoExistente.problemaId,
-          dataPlanejada: dataAtual,
+          dataPlanejada: normalizarData(sessaoExistente.dataPlanejada),
           status: 'EM_ANDAMENTO',
           autoavaliacao: sessaoExistente.autoavaliacao,
           avaliacaoPares: sessaoExistente.avaliacaoPares,
@@ -300,13 +567,14 @@ export const ChamadaPage: React.FC = () => {
 
         setSessao(novaSessao);
         setSessaoId(novaSessao.id);
-        await carregarDadosGerais();
-      } else {
-        // Inicializa com os valores padrão configurados na turma
-        setFazAutoavaliacao(autoavaliacaoTurma);
-        setFazAvaliacaoPar(avaliacaoParesTurma);
-        setSessaoCriacao(true);
+
+        return;
       }
+
+      // Inicializa os valores padrão configurados na turma.
+      setFazAutoavaliacao(autoavaliacaoTurma);
+      setFazAvaliacaoPar(avaliacaoParesTurma);
+      setSessaoCriacao(true);
     } catch (error: any) {
       const mensagemBackend =
         error?.response?.data?.message ||
@@ -323,31 +591,39 @@ export const ChamadaPage: React.FC = () => {
 
   const handleCriarSessao = async () => {
     if (!problemaId) {
-      setSnackbar({ open: true, message: 'Por favor, selecione um problema.', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: 'Por favor, selecione um problema.',
+        severity: 'error',
+      });
+
       return;
     }
 
     try {
       setCriando(true);
-      const agora = new Date();
-      const dataAtual = [
-        agora.getFullYear(),
-        String(agora.getMonth() + 1).padStart(2, '0'),
-        String(agora.getDate()).padStart(2, '0'),
-      ].join('-');
 
-      // Validação: garante que a data atual está dentro do período do problema selecionado
-      const problemaSelecionado = problemas.find((p) => p.id === problemaId);
+      const dataAtual = obterDataAtual();
+
+      // Verifica se a data atual está dentro do período do problema.
+      const problemaSelecionado = problemas.find(
+        (p) => p.id === problemaId
+      );
+
       if (problemaSelecionado) {
-        if (dataAtual < problemaSelecionado.dataInicio || dataAtual > problemaSelecionado.dataFim) {
-          const dataInicioFmt = problemaSelecionado.dataInicio.split('-').reverse().join('/');
-          const dataFimFmt = problemaSelecionado.dataFim.split('-').reverse().join('/');
+        const dataInicio = normalizarData(problemaSelecionado.dataInicio);
+        const dataFim = normalizarData(problemaSelecionado.dataFim);
+
+        if (dataAtual < dataInicio || dataAtual > dataFim) {
+          const dataInicioFmt = dataInicio.split('-').reverse().join('/');
+          const dataFimFmt = dataFim.split('-').reverse().join('/');
+
           setSnackbar({
             open: true,
             message: `Não é possível abrir uma sessão fora do período do problema selecionado (entre ${dataInicioFmt} e ${dataFimFmt}).`,
             severity: 'error',
           });
-          setCriando(false);
+
           return;
         }
       }
@@ -361,18 +637,20 @@ export const ChamadaPage: React.FC = () => {
       });
 
       setSessao(novaSessao);
-      setSessaoId(novaSessao.id);
       setSessaoCriacao(false);
       setProblemaId('');
-
-      await carregarDadosGerais();
+      setSessaoId(novaSessao.id);
     } catch (error: any) {
       const mensagemBackend =
         error?.response?.data?.message ||
         error?.message ||
         'Ocorreu um erro ao criar a sessão.';
 
-      setSnackbar({ open: true, message: mensagemBackend, severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: mensagemBackend,
+        severity: 'error',
+      });
     } finally {
       setCriando(false);
     }
@@ -439,7 +717,17 @@ export const ChamadaPage: React.FC = () => {
     }
 
     setFinalizando(true);
+
     try {
+      // 1. Salva automaticamente a chamada com os dados atuais.
+      const chamadaSalva = await handleSalvarChamada();
+
+      // Se não conseguir salvar, interrompe a finalização.
+      if (!chamadaSalva) {
+        return;
+      }
+
+      // 2. Somente após salvar a chamada, conclui a sessão.
       await atualizarSessao({
         sessao: sessao.id,
         problema: sessao.problemaId,
@@ -448,14 +736,30 @@ export const ChamadaPage: React.FC = () => {
         autoavaliacao: sessao.autoavaliacao,
         avaliacaoPares: sessao.avaliacaoPares,
       });
+
+      // 3. Fecha o diálogo e retorna à página de sessões.
       setConfirmarFinalizacao(false);
-      navigate(`/turmas/${turmaId}/sessoes`);
-    } catch (error) {
+
       setSnackbar({
         open: true,
-        message: error instanceof Error ? error.message : 'Não foi possível finalizar a sessão.',
+        message: 'Chamada salva e sessão finalizada com sucesso!',
+        severity: 'success',
+      });
+
+      navigate(`/turmas/${turmaId}/sessoes`);
+
+    } catch (error: any) {
+      console.error('Erro ao finalizar sessão:', error);
+
+      setSnackbar({
+        open: true,
+        message:
+          error?.response?.data?.message ||
+          error?.message ||
+          'Não foi possível finalizar a sessão.',
         severity: 'error',
       });
+
     } finally {
       setFinalizando(false);
     }
@@ -614,7 +918,11 @@ export const ChamadaPage: React.FC = () => {
                   fontFamily: "'Poppins', sans-serif",
                 }}
               >
-                {planejada ? 'Há uma sessão planejada para hoje!' : 'Não há nenhuma sessão em andamento.'}
+                {concluidaHoje
+                  ? 'A sessão de hoje já foi concluída. Deseja reabri-la?'
+                  : planejada
+                    ? 'Há uma sessão planejada para hoje!'
+                    : 'Não há nenhuma sessão em andamento.'}
               </Typography>
 
               <Button
@@ -623,6 +931,7 @@ export const ChamadaPage: React.FC = () => {
                 onClick={onClickCriarOuAbrir}
                 sx={{
                   maxWidth: '360px',
+                  width: '100%',
                   backgroundColor: '#0066B3',
                   fontFamily: "'Poppins', sans-serif",
                   fontWeight: 600,
@@ -631,7 +940,34 @@ export const ChamadaPage: React.FC = () => {
                   px: 3,
                 }}
               >
-                {planejada ? 'Abrir sessão planejada' : 'Criar nova sessão'}
+                {concluidaHoje
+                  ? 'Reabrir sessão de hoje'
+                  : planejada
+                    ? 'Abrir sessão planejada'
+                    : 'Criar nova sessão'}
+              </Button>
+
+              <Button
+                variant="outlined"
+                onClick={abrirHistorico}
+                sx={{
+                  mt: 1.5,
+                  maxWidth: '360px',
+                  width: '100%',
+                  borderColor: '#0066B3',
+                  color: '#0066B3',
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 600,
+                  borderRadius: 2,
+                  py: 1.2,
+                  px: 3,
+                  '&:hover': {
+                    borderColor: '#004C87',
+                    backgroundColor: '#F0F7FF',
+                  },
+                }}
+              >
+                Abrir sessão anterior
               </Button>
             </Stack>
           )}
@@ -692,10 +1028,115 @@ export const ChamadaPage: React.FC = () => {
             <Button
               onClick={handleFinalizarSessao}
               variant="contained"
-              disabled={finalizando}
-              sx={{ backgroundColor: '#D32F2F', '&:hover': { backgroundColor: '#B71C1C' } }}
+              disabled={finalizando || salvando}
+              sx={{
+                backgroundColor: '#D32F2F',
+                '&:hover': { backgroundColor: '#B71C1C' },
+              }}
             >
-              {finalizando ? 'Finalizando...' : 'Confirmar'}
+              {finalizando ? 'Salvando chamada e finalizando...' : 'Confirmar'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Dialog para abrir sessões anteriores */}
+        <Dialog
+          open={historicoAberto}
+          onClose={() => !reabrindoId && setHistoricoAberto(false)}
+          fullWidth
+          maxWidth="sm"
+        >
+          <DialogTitle sx={{ fontWeight: 'bold' }}>
+            Abrir sessão anterior
+          </DialogTitle>
+
+          <DialogContent>
+            <DialogContentText sx={{ mb: 2 }}>
+              Selecione uma sessão anterior para continuar. Os dados já registrados
+              serão mantidos.
+            </DialogContentText>
+
+            {carregandoHistorico ? (
+              <Box display="flex" justifyContent="center" py={4}>
+                <CircularProgress sx={{ color: '#0066B3' }} />
+              </Box>
+            ) : sessoesAnteriores.length === 0 ? (
+              <Alert severity="info">
+                Não existem sessões anteriores disponíveis para reabertura.
+              </Alert>
+            ) : (
+              <List disablePadding>
+                {sessoesAnteriores.map((item, index) => {
+                  const estaConcluida = sessaoEstaConcluida(item.status);
+                  const estaReabrindo = reabrindoId === item.id;
+
+                  const problema = problemas.find(
+                    (p) => p.id === item.problemaId
+                  );
+
+                  return (
+                    <ListItemButton
+                      key={item.id}
+                      onClick={() => handleReabrirSessao(item.id)}
+                      disabled={reabrindoId !== null}
+                      divider={index !== sessoesAnteriores.length - 1}
+                      sx={{
+                        borderRadius: 1.5,
+                        py: 1.5,
+                      }}
+                    >
+                      <ListItemText
+                        primary={
+                          <Typography fontWeight={600}>
+                            {problema?.titulo || 'Problema não identificado'}
+                          </Typography>
+                        }
+                        secondary={
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            spacing={1}
+                            sx={{ mt: 0.5, flexWrap: 'wrap' }}
+                          >
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              {normalizarData(item.dataPlanejada)
+                                .split('-')
+                                .reverse()
+                                .join('/')}
+                            </Typography>
+
+                            <Chip
+                              size="small"
+                              label={estaConcluida ? 'Concluída' : 'Planejada'}
+                              color={estaConcluida ? 'success' : 'default'}
+                              variant="outlined"
+                            />
+                          </Stack>
+                        }
+                      />
+
+                      {estaReabrindo && (
+                        <CircularProgress
+                          size={22}
+                          sx={{ color: '#0066B3', ml: 2 }}
+                        />
+                      )}
+                    </ListItemButton>
+                  );
+                })}
+              </List>
+            )}
+          </DialogContent>
+
+          <DialogActions>
+            <Button
+              onClick={() => setHistoricoAberto(false)}
+              disabled={reabrindoId !== null}
+            >
+              Fechar
             </Button>
           </DialogActions>
         </Dialog>
