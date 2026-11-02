@@ -11,7 +11,9 @@ import {
   Snackbar,
   Stack,
   Typography,
+  IconButton,
 } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import HistoricoAluno from '../components/HistoricoAluno';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -323,6 +325,14 @@ export default function TurmaAlunosPage() {
           <>
             {alunoId ? (
               <Box sx={{ mt: 3 }}>
+                <IconButton
+                    aria-label="Voltar para a lista de alunos"
+                    onClick={() => navigate(`/turmas/${turmaId}/turma`)}
+                    color="primary"
+                    sx={{ mb: 1 }}
+                >
+                  <ArrowBackIcon />
+                </IconButton>
                 {alunoSelecionado ? (
                   <HistoricoAluno
                     aluno={alunoSelecionado}
