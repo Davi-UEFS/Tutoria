@@ -8,7 +8,8 @@ import {
     Tabs,
     CircularProgress,
     Alert,
-    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions
+    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
+    Pagination
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
@@ -34,13 +35,19 @@ export default function TutorListPage() {
     const [excluindo, setExcluindo] = useState<boolean>(false);
     const [erroExclusao, setErroExclusao] = useState<string | null>(null);
 
+    // Estados da paginação
+    const [paginaAtual, setPaginaAtual] = useState<number>(0);
+    const [tamanhoPagina] = useState<number>(12);
+    const [totalPaginas, setTotalPaginas] = useState<number>(0);
+
     useEffect(() => {
         async function buscarTutores() {
             try {
                 setCarregando(true);
                 setErro(null);
-                const pagina = await listarTutores(pesquisaDebounced);
+                const pagina = await listarTutores(pesquisaDebounced, paginaAtual, tamanhoPagina);
                 setTutores(pagina.content);
+                setTotalPaginas(pagina.totalPages);
             } catch (err: unknown) {
                 if (err instanceof Error) {
                     setErro(err.message);
@@ -52,7 +59,7 @@ export default function TutorListPage() {
             }
         }
         void buscarTutores();
-    }, [pesquisaDebounced]);
+    }, [pesquisaDebounced, paginaAtual, tamanhoPagina]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -63,6 +70,10 @@ export default function TutorListPage() {
             clearTimeout(timer);
         };
     }, [pesquisa]);
+
+    useEffect(() => {
+        setPaginaAtual(0);
+    }, [pesquisaDebounced]);
 
     const handleDelete = (tutor: Tutor) => {
         setTutorExclusao(tutor);
@@ -197,6 +208,17 @@ export default function TutorListPage() {
                             }}
                         />
                     ))}
+                </Stack>
+            )}
+
+            {totalPaginas > 1 && (
+                <Stack alignItems="center" sx={{ mt: 2 }}>
+                    <Pagination
+                        count={totalPaginas}
+                        page={paginaAtual + 1}
+                        onChange={(_, valor) => setPaginaAtual(valor - 1)}
+                        color="primary"
+                    />
                 </Stack>
             )}
 

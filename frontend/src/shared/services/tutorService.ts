@@ -70,13 +70,22 @@ function extrairMensagemErro(error: unknown): string {
     return 'Ocorreu um erro inesperado.';
 }
 
-export async function listarTutores(nome?: string): Promise<Pagina<Tutor>> {
+export async function listarTutores(
+    nome?: string,
+    page = 0,
+    size = 10,
+): Promise<Pagina<Tutor>> {
     try {
-        const resposta = await api.get<Pagina<Tutor>>('/api/usuarios/tutores', {
-            params: {
-                nome: nome?.trim() || undefined,
+        const resposta = await api.get<Pagina<Tutor>>(
+            '/api/usuarios/tutores',
+            {
+                params: {
+                    nome: nome?.trim() || undefined,
+                    page,
+                    size,
+                },
             },
-        });
+        );
 
         return resposta.data;
     } catch (error) {
