@@ -3,6 +3,7 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.inscricao.InscricaoResponseDTO;
 import com.Wonderwall.tutoria.entity.Inscricao;
+import com.Wonderwall.tutoria.entity.Problema;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.Usuario;
@@ -10,6 +11,7 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
+import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +44,9 @@ class InscricaoServiceTest {
 
     @Mock
     private InscricaoRepository inscricaoRepository;
+
+    @Mock
+    private ProblemaRepository problemaRepository;
 
     @Mock
     private TurmaRepository turmaRepository;
@@ -310,6 +315,25 @@ class InscricaoServiceTest {
     }
 
     @Test
+    void deveIncluirProblemaAtivoNaRespostaDasTurmasDoAluno() {
+        Inscricao inscricao = criaInscricao(aluno, turma, true);
+        Problema problema = new Problema();
+        problema.setTitulo("Problema Atual");
+        Page<Inscricao> pagina = new PageImpl<>(List.of(inscricao));
+
+        when(userRepository.findById(alunoId)).thenReturn(Optional.of(aluno));
+        when(inscricaoRepository.findByAluno_IdAndAtiva(
+                eq(alunoId), eq(true), any(Pageable.class))).thenReturn(pagina);
+        when(problemaRepository.findFirstByTurmaIdAndAtivoTrueOrderByDataInicioDesc(turmaId))
+                .thenReturn(Optional.of(problema));
+
+        Page<InscricaoResponseDTO> response = inscricaoService
+                .listarTurmas(alunoId, true, Pageable.unpaged());
+
+        assertEquals("Problema Atual", response.getContent().getFirst().problemaAtual());
+    }
+
+    @Test
     void deveListarTodasAsTurmasQuandoAtivaForFalse() {
         Inscricao ativa = criaInscricao(aluno, turma, true);
         Inscricao inativa = criaInscricao(aluno, turma, false);
@@ -492,6 +516,7 @@ class InscricaoServiceTest {
         assertEquals(NOME_TUTOR, dto.tutorNome());
         assertEquals(NOME_TURMA, dto.nomeTurma());
         assertEquals(NOME_DISCIPLINA, dto.nomeDisciplina());
+        assertNull(dto.problemaAtual());
         assertEquals(origem.getDataIngresso(), dto.dataIngresso());
         assertEquals(origem.getAtiva(), dto.ativa());
     }
