@@ -49,8 +49,6 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 public class AvaliacaoParService {
 
-    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
-
     private final AvaliacaoParRepository avaliacaoParRepository;
     private final ParticipacaoSessaoRepository participacaoSessaoRepository;
     private final SessaoRepository sessaoRepository;
@@ -102,7 +100,7 @@ public class AvaliacaoParService {
 
         AvaliacaoPar avaliacao = montarOuAtualizar(
                 existente, sessao, aluno, aluno,
-                dto.nota(), dto.justificativa(), LocalDateTime.now(FUSO));
+                dto.nota(), dto.justificativa(), LocalDateTime.now());
 
         AvaliacaoPar salva = avaliacaoParRepository.save(avaliacao);
 
@@ -223,7 +221,7 @@ public class AvaliacaoParService {
                 .stream()
                 .collect(Collectors.toMap(a -> a.getAvaliado().getId(), Function.identity()));
 
-        LocalDateTime agora = LocalDateTime.now(FUSO);
+        LocalDateTime agora = LocalDateTime.now();
         List<AvaliacaoPar> avaliacoes = new ArrayList<>();
 
         for (NotaColegaRequestDTO item : dto.avaliacoes()) {
@@ -299,7 +297,7 @@ public class AvaliacaoParService {
         exigirTutorDaSessao(sessao, tutorId);
         exigirConcluida(sessao);
 
-        avaliacao.retificar(dto.novaNota(), dto.justificativa(), LocalDateTime.now(FUSO));
+        avaliacao.retificar(dto.novaNota(), dto.justificativa(), LocalDateTime.now());
         AvaliacaoPar salva = avaliacaoParRepository.save(avaliacao);
 
         recalcularNotaAutoavaliacao(sessao.getId(), avaliacao.getAvaliado().getId(), salva.getNotaEfetiva());

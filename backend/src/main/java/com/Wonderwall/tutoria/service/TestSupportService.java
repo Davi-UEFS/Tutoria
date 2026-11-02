@@ -56,8 +56,6 @@ import java.util.concurrent.ThreadLocalRandom;
 public class TestSupportService {
 
     private static final String SENHA_PADRAO = "12345678";
-    private static final ZoneId ZONA_SAO_PAULO =
-            ZoneId.of("America/Sao_Paulo");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -101,7 +99,7 @@ public class TestSupportService {
     public CenarioTurmaDTO criarTurma(UUID professorId){
 
         String sufixo = UUID.randomUUID().toString().substring(0, 8);
-        LocalDate hoje = LocalDate.now(ZONA_SAO_PAULO);
+        LocalDate hoje = LocalDate.now();
 
         ModeloCadastroResponseDTO modelo = criarModeloTeste(sufixo);
 
