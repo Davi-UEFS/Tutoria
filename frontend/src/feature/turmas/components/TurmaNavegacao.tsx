@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import '../pages/SalaGeralPage.css';
 
 const ABAS = [
-  { rotulo: 'Geral', caminho: '' },
+  { rotulo: 'Geral', caminho: '', exata: true },
   { rotulo: 'Problemas', caminho: '/problemas' },
   { rotulo: 'Sessões', caminho: '/sessoes' },
   { rotulo: 'Sessão Atual', caminho: '/sessao-atual' },
@@ -55,7 +55,7 @@ export function TurmaNavegacao({ turmaId, nomeTurma }: TurmaNavegacaoProps) {
           <NavLink
             key={aba.rotulo}
             to={`${base}${aba.caminho}`}
-            end
+            end={aba.exata}
             className={({ isActive }) => (isActive ? 'aba aba--ativa' : 'aba')}
           >
             {aba.rotulo}

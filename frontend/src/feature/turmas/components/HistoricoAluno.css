@@ -1,6 +1,3 @@
-.historico-sala { background: #fff; min-height: 85vh; padding: 0 12px; color: #0d1e33; }
-.historico-sala .titulo-linha { justify-content: flex-start; border: 0; gap: 12px; }
-.historico-sala .titulo-linha__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(22px, 5vw, 32px); }
 .historico { font-family: 'Poppins', sans-serif; }
 .historico__perfil { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; border: 1px solid #e1e5ea; border-radius: 14px; padding: 14px 12px; }
 .historico__foto.MuiAvatar-root { width: 46px; height: 46px; border: 2px solid #98c1d2; }
@@ -34,7 +31,6 @@
 .historico summary { cursor: pointer; width: fit-content; }
 .historico__estado { padding: 40px; text-align: center; }
 @media (min-width: 600px) {
-  .historico-sala { padding: 12px 28px 40px; border-radius: 20px; }
   .historico__perfil { padding: 20px; gap: 16px; }
   .historico__foto.MuiAvatar-root { width: 64px; height: 64px; }
   .historico__identidade h2 { font-size: 20px; }
