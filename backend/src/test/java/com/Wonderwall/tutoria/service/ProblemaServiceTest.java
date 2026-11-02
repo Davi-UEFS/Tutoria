@@ -515,4 +515,86 @@ class ProblemaServiceTest {
         verify(problemaRepository, never()).save(any());
         verifyNoInteractions(inscricaoRepository);
     }
+
+    ////////////////////////////////////////////////////////////////////////////
+    ///////////////////////// datas sobrepostas ////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    void naoDeveCadastrarQuandoDatasSobrepoemOutroProblemaDaTurma() {
+        var dto = problemaRequest("Problema 2", INICIO, FIM);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(problemaRepository.existeSobreposicao(turmaId, INICIO, FIM)).thenReturn(true);
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.cadastrarProblema(turmaId, dto, tutorId));
+
+        verify(problemaRepository, never()).save(any());
+        verifyNoInteractions(problemaMapper);
+    }
+
+    @Test
+    void naoDeveCadastrarQuandoDataFimEAnteriorAoInicio() {
+        var dto = problemaRequest("Problema 2", FIM, INICIO);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.cadastrarProblema(turmaId, dto, tutorId));
+
+        verify(problemaRepository, never()).existeSobreposicao(any(), any(), any());
+        verify(problemaRepository, never()).save(any());
+    }
+
+    @Test
+    void deveCadastrarSemChecarSobreposicaoQuandoNaoHaDatas() {
+        var dto = problemaRequest("Problema 2", null, null);
+        var daEntidade = new Problema();
+        var salvo = new Problema();
+        var responseDTO = mock(ProblemaResponseDTO.class);
+
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(problemaMapper.toEntity(dto)).thenReturn(daEntidade);
+        when(problemaRepository.save(daEntidade)).thenReturn(salvo);
+        when(problemaMapper.toResponseDTO(salvo)).thenReturn(responseDTO);
+
+        assertSame(responseDTO, problemaService.cadastrarProblema(turmaId, dto, tutorId));
+
+        verify(problemaRepository, never()).existeSobreposicao(any(), any(), any());
+    }
+
+    @Test
+    void naoDeveAtualizarQuandoDatasSobrepoemOutroProblemaDaTurma() {
+        var problema = criaProblema(problemaId, turma, "Título antigo", INICIO, FIM);
+        var dto = problemaRequest("Título novo", INICIO.plusDays(5), FIM.plusDays(5));
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(problemaRepository.existeSobreposicaoExcetoProblema(
+                turmaId, problemaId, INICIO.plusDays(5), FIM.plusDays(5))).thenReturn(true);
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.atualizarProblema(problemaId, dto, tutorId));
+
+        // Nada foi alterado nem salvo
+        assertEquals("Título antigo", problema.getTitulo());
+        assertEquals(INICIO, problema.getDataInicio());
+        assertEquals(FIM, problema.getDataFim());
+        verify(problemaRepository, never()).save(any());
+    }
+
+    // Reenviar as mesmas datas do próprio problema não é conflito consigo mesmo
+    @Test
+    void deveAtualizarQuandoSoOPropioProblemaOcupaOPeriodo() {
+        var problema = criaProblema(problemaId, turma, "Título antigo", INICIO, FIM);
+        var dto = problemaRequest("Título novo", INICIO, FIM);
+        var responseDTO = mock(ProblemaResponseDTO.class);
+
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(problemaRepository.save(problema)).thenReturn(problema);
+        when(problemaMapper.toResponseDTO(problema)).thenReturn(responseDTO);
+
+        assertSame(responseDTO, problemaService.atualizarProblema(problemaId, dto, tutorId));
+
+        // Na edição usa a consulta que ignora o próprio id
+        verify(problemaRepository, never()).existeSobreposicao(any(), any(), any());
+        verify(problemaRepository).existeSobreposicaoExcetoProblema(turmaId, problemaId, INICIO, FIM);
+    }
 }
