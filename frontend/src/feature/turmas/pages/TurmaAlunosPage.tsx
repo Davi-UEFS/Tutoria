@@ -305,7 +305,7 @@ export default function TurmaAlunosPage() {
   const nomeTurma = turma?.nome || 'Turma';
 
   return (
-    <div className={alunoId ? "sala historico-sala" : "sala"}>
+      <div className="sala">
       <div className="sala__conteudo">
         <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
