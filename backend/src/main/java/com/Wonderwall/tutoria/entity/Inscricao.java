@@ -47,7 +47,7 @@ public class Inscricao {
     @PrePersist
     protected void prePersist() {
         if (dataIngresso == null) {
-            dataIngresso = LocalDate.now(ZoneId.of("America/Sao_Paulo")); // Seta horário do Brasil
+            dataIngresso = LocalDate.now(); // Seta horário em UTC
         }
     }
 }

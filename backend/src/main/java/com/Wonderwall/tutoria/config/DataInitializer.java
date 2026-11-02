@@ -20,9 +20,6 @@ import java.util.List;
 @Profile({"dev", "e2e"})
 public class DataInitializer implements CommandLineRunner {
 
-    private static final ZoneId ZONA_SAO_PAULO =
-            ZoneId.of("America/Sao_Paulo");
-
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final TurmaRepository turmaRepository;
@@ -133,11 +130,11 @@ public class DataInitializer implements CommandLineRunner {
         turma.setNome(nomeTurma);
 
         turma.setDataInicioPeriodo(
-                LocalDate.now(ZONA_SAO_PAULO).minusDays(15)
+                LocalDate.now().minusDays(15)
         );
 
         turma.setDataFimPeriodo(
-                LocalDate.now(ZONA_SAO_PAULO).plusDays(15)
+                LocalDate.now().plusDays(15)
         );
 
         turma.setCargaHoraria(60);
@@ -151,7 +148,7 @@ public class DataInitializer implements CommandLineRunner {
         turma.setPesoAvaliacaoPares(0.25);
 
         turma.setCriacao(
-                LocalDateTime.now(ZONA_SAO_PAULO)
+                LocalDateTime.now()
         );
 
         turmaRepository.save(turma);

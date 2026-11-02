@@ -19,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -75,7 +74,7 @@ public class InscricaoService {
 
             inscricao.setAtiva(true);
             inscricao.setDataRemocao(null);
-            inscricao.setDataIngresso(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+            inscricao.setDataIngresso(LocalDate.now());
 
             inscricaoSalva = inscricaoRepository.save(inscricao);
 
@@ -119,7 +118,7 @@ public class InscricaoService {
         }
 
         inscricao.setAtiva(false);
-        inscricao.setDataExpulsao(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+        inscricao.setDataExpulsao(LocalDate.now());
         inscricao.setDataRemocao(null);
 
 
@@ -140,7 +139,7 @@ public class InscricaoService {
         }
 
         inscricao.setAtiva(false);
-        inscricao.setDataRemocao(LocalDate.now(ZoneId.of("America/Sao_Paulo")));
+        inscricao.setDataRemocao(LocalDate.now());
 
 
         inscricaoRepository.save(inscricao);

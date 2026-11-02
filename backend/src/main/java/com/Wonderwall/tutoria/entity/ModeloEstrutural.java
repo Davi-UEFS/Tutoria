@@ -30,15 +30,19 @@ public class ModeloEstrutural {
     @Column(nullable = false)
     private String nome;
 
-    @Column(name = "codigo_disciplina", nullable = false, unique = true)
+    @Column(name = "codigo_disciplina", nullable = false)
     private String codigoDisciplina;
 
     @OneToMany(mappedBy = "modeloEstrutural", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem ASC")
     private List<CriterioModelo> criterios = new ArrayList<>();
 
+    @Column(nullable = false)
+    private Boolean ativo = true;
+
     public void adicionarCriterio(CriterioModelo criterio) {
         criterios.add(criterio);
         criterio.setModeloEstrutural(this);
     }
+
 }
