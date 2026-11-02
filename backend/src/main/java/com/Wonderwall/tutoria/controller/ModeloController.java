@@ -44,6 +44,15 @@ public class ModeloController {
         return ResponseEntity.ok(modeloService.listarModelos(termo, pageable));
     }
 
+    @GetMapping("/turma/{turmaId}")
+    public ResponseEntity<ModeloCadastroResponseDTO> buscarModeloConfiguradoDaTurma(
+            @PathVariable UUID turmaId
+    ) {
+        return ResponseEntity.ok(
+                modeloService.buscarModeloConfiguradoDaTurma(turmaId)
+        );
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ModeloCadastroResponseDTO> buscarModeloPorId(@PathVariable UUID id) {
         return ResponseEntity.ok(modeloService.buscarModeloPorId(id));
