@@ -6,13 +6,15 @@ import com.Wonderwall.tutoria.dto.request.RubricaModeloCadastroDTO;
 import com.Wonderwall.tutoria.dto.response.CriterioModeloResponseDTO;
 import com.Wonderwall.tutoria.dto.response.ModeloCadastroResponseDTO;
 import com.Wonderwall.tutoria.dto.response.RubricaModeloResponseDTO;
-import com.Wonderwall.tutoria.entity.CriterioModelo;
-import com.Wonderwall.tutoria.entity.ModeloEstrutural;
-import com.Wonderwall.tutoria.entity.RubricaModelo;
+import com.Wonderwall.tutoria.dto.response.turma.CriterioTurmaConfiguradoResponseDTO;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
+import com.Wonderwall.tutoria.mapper.ModeloMapper;
 import com.Wonderwall.tutoria.repository.ModeloEstruturalRepository;
 import com.Wonderwall.tutoria.repository.TurmaCriterioConfigRepository;
+import com.Wonderwall.tutoria.repository.TurmaRepository;
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,8 +22,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 @Service
@@ -32,6 +37,8 @@ public class ModeloService {
 
     private final ModeloEstruturalRepository modeloEstruturalRepository;
     private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
+    private final TurmaRepository turmaRepository;
+    private final ModeloMapper modeloMapper;
 
     @Transactional
     public ModeloCadastroResponseDTO cadastrarModelo(ModeloCadastroDTO dados) {
@@ -69,6 +76,46 @@ public class ModeloService {
 
         return modelos.map(this::paraResponse);
     }
+
+    @Transactional(readOnly = true)
+    public ModeloCadastroResponseDTO buscarModeloConfiguradoDaTurma(UUID turmaId) {
+
+
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Turma não encontrada."));
+
+
+        List<TurmaCriterioConfig> configuracoes =
+                turmaCriterioConfigRepository.findByTurmaId(turmaId);
+
+        if (configuracoes.isEmpty()) {
+            throw new RegraDeNegocioException(
+                    "A turma não possui configuração de avaliação."
+            );
+        }
+
+        ModeloEstrutural modelo =
+                configuracoes.get(0)
+                        .getCriterioModelo()
+                        .getModeloEstrutural();
+
+        List<CriterioModeloResponseDTO> criterios = configuracoes.stream()
+                .sorted(Comparator.comparing(
+                        config -> config.getCriterioModelo().getOrdem()
+                ))
+                .map(modeloMapper::toResponse)
+                .toList();
+
+        return new ModeloCadastroResponseDTO(
+                modelo.getId(),
+                modelo.getNome(),
+                modelo.getCodigoDisciplina(),
+                criterios,
+                criterios.size()
+        );
+    }
+
 
     @Transactional(readOnly = true)
     public ModeloCadastroResponseDTO buscarModeloPorId(UUID id) {
