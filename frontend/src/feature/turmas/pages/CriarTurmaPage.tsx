@@ -107,10 +107,12 @@ export const CriarTurmaPage: React.FC = () => {
                 const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
                     && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
                 const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
+                const autoavaliacaoAtiva = turma.autoavaliacao;
+                const avaliacaoParesAtiva = turma.avaliacaoPares;
                 setPesosAvaliacao({
                     tutor: converterPeso(turma.pesoTutor),
-                    autoavaliacao: converterPeso(turma.pesoAutovaliacao),
-                    pares: converterPeso(turma.pesoAvaliacaoPares),
+                    autoavaliacao: autoavaliacaoAtiva ? converterPeso(turma.pesoAutovaliacao) : 0,
+                    pares: avaliacaoParesAtiva ? converterPeso(turma.pesoAvaliacaoPares) : 0,
                 });
                 if (configuracoes.length > 0) {
                     setCriteriosConfigurados(configuracoes);
@@ -123,8 +125,8 @@ export const CriarTurmaPage: React.FC = () => {
                         progresso: 0,
                     });
                 }
-                setAutoavaliacao(turma.autoavaliacao);
-                setAvaliacaoPares(turma.avaliacaoPares);
+                setAutoavaliacao(autoavaliacaoAtiva);
+                setAvaliacaoPares(avaliacaoParesAtiva);
                 setTurmaAtiva(turma.ativa);
                 setTurmaCarregada(true);
             })
@@ -503,6 +505,8 @@ export const CriarTurmaPage: React.FC = () => {
                                             type="number"
                                             label={`${rotulo} (%)`}
                                             value={pesosAvaliacao[chave]}
+                                            disabled={(chave === 'autoavaliacao' && !autoavaliacao)
+                                                || (chave === 'pares' && !avaliacaoPares)}
                                             onChange={(e) => {
                                                 const valor = e.target.value === '' ? 0 : Number(e.target.value);
                                                 if (Number.isFinite(valor) && valor >= 0 && valor <= 100) {
@@ -531,7 +535,13 @@ export const CriarTurmaPage: React.FC = () => {
                                 </Typography>
                                 <Switch
                                     checked={autoavaliacao}
-                                    onChange={(e) => setAutoavaliacao(e.target.checked)}
+                                    onChange={(e) => {
+                                        const ativa = e.target.checked;
+                                        setAutoavaliacao(ativa);
+                                        if (!ativa) {
+                                            setPesosAvaliacao((atuais) => ({ ...atuais, autoavaliacao: 0 }));
+                                        }
+                                    }}
                                     color="primary"
                                 />
                             </Box>
@@ -541,7 +551,13 @@ export const CriarTurmaPage: React.FC = () => {
                                 </Typography>
                                 <Switch
                                     checked={avaliacaoPares}
-                                    onChange={(e) => setAvaliacaoPares(e.target.checked)}
+                                    onChange={(e) => {
+                                        const ativa = e.target.checked;
+                                        setAvaliacaoPares(ativa);
+                                        if (!ativa) {
+                                            setPesosAvaliacao((atuais) => ({ ...atuais, pares: 0 }));
+                                        }
+                                    }}
                                     color="primary"
                                 />
                             </Box>
