@@ -241,10 +241,6 @@ public class TurmaService {
         // verifica autenticacao usando o metodo auxiliar
         validarPermissaoAdminOuDono(turma, usuarioLogado);
 
-        if (Boolean.TRUE.equals(turma.getBloqueada())) {
-            throw new RegraDeNegocioException("A configuração da turma está bloqueada.");
-        }
-
         // Validação das datas do período
         if (dto.dataFimPeriodo().isBefore(dto.dataInicioPeriodo())) {
             throw new RegraDeNegocioException("A data final do período não pode ser anterior à data de início.");
@@ -416,8 +412,9 @@ public class TurmaService {
         BigDecimal somaPesos = criteriosConfigurados.stream()
                 .map(ConfigurarCriterioTurmaDTO::peso)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
-            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
+        if (somaPesos.compareTo(BigDecimal.ZERO) != 0
+                && somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
+            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser 0% ou exatamente 100%.");
         }
     }
 
@@ -463,8 +460,9 @@ public class TurmaService {
         BigDecimal somaPesos = criteriosConfigurados.stream()
                 .map(ConfigurarCriterioTurmaDTO::peso)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
-            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
+        if (somaPesos.compareTo(BigDecimal.ZERO) != 0
+                && somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
+            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser 0% ou exatamente 100%.");
         }
     }
 

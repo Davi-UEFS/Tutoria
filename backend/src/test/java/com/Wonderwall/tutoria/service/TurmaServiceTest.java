@@ -101,7 +101,7 @@ class TurmaServiceTest {
                 turmaService.criar(criarTurmaDTO(modelo, "30.00", "30.00"))
         );
 
-        assertEquals("A soma dos pesos dos critérios deve ser exatamente 100%.", exception.getMessage());
+        assertEquals("A soma dos pesos dos critérios deve ser 0% ou exatamente 100%.", exception.getMessage());
         verify(turmaRepository, never()).save(any());
     }
 

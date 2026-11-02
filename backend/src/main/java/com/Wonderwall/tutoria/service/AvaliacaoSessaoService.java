@@ -26,8 +26,8 @@ public class AvaliacaoSessaoService {
     private final SessaoRepository sessaoRepository;
     private final ParticipacaoSessaoRepository participacaoSessaoRepository;
     private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
+    private final SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
     private final NotaCriterioSessaoRepository notaCriterioSessaoRepository;
-    private final TurmaRepository turmaRepository;
     private final CalculoNotaService calculoNotaService;
 
     @Transactional
@@ -66,8 +66,12 @@ public class AvaliacaoSessaoService {
             throw new RegraDeNegocioException("O aluno não estava presente nesta sessão e não pode ser avaliado.");
         }
 
-        // Valida se a turma tem critérios configurados
-        List<TurmaCriterioConfig> criteriosTurma = turmaCriterioConfigRepository.findByTurmaId(turma.getId());
+        // Cada sessão usa sua própria cópia dos pesos. Para sessões legadas,
+        // criamos a cópia na primeira avaliação a partir da configuração atual.
+        List<SessaoCriterioConfig> configuracoesDaSessao = obterConfiguracoesDaSessao(sessao, turma);
+        List<TurmaCriterioConfig> criteriosTurma = configuracoesDaSessao.stream()
+                .map(SessaoCriterioConfig::getTurmaCriterioConfig)
+                .toList();
 
         if (criteriosTurma.isEmpty()) {
             throw new RegraDeNegocioException("Turma sem modelo estrutural configurado");
@@ -106,13 +110,7 @@ public class AvaliacaoSessaoService {
         }
 
         // Processa e salva as notas dos critérios
-        salvarNotasCriterios(participacao, criteriosTurma, dto.itens());
-
-        // Bloqueia a turma se ainda não estiver bloqueada
-        if (Boolean.FALSE.equals(turma.getBloqueada())) {
-            turma.setBloqueada(true);
-            turmaRepository.save(turma);
-        }
+        salvarNotasCriterios(participacao, configuracoesDaSessao, dto.itens());
 
         calculoNotaService.recalcularNotaSessao(participacao);
         calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), alunoId);
@@ -144,17 +142,20 @@ public class AvaliacaoSessaoService {
 
     private void salvarNotasCriterios(
             ParticipacaoSessao participacao,
-            List<TurmaCriterioConfig> criteriosTurma,
+            List<SessaoCriterioConfig> configuracoesDaSessao,
             List<ItemAvaliacaoRequestDTO> itensDTO
     ) {
-        Map<UUID, TurmaCriterioConfig> criterioConfigMap = criteriosTurma.stream()
-                .collect(Collectors.toMap(tcc -> tcc.getCriterioModelo().getId(), tcc -> tcc));
+        Map<UUID, SessaoCriterioConfig> criterioConfigMap = configuracoesDaSessao.stream()
+                .collect(Collectors.toMap(
+                        configuracao -> configuracao.getTurmaCriterioConfig().getCriterioModelo().getId(),
+                        configuracao -> configuracao));
 
         // Soma dos produtos (percentual x peso)
         BigDecimal somaExata = BigDecimal.ZERO;
 
         for (ItemAvaliacaoRequestDTO item : itensDTO) {
-            TurmaCriterioConfig criterioConfig = criterioConfigMap.get(item.criterioModeloId());
+            SessaoCriterioConfig configuracaoDaSessao = criterioConfigMap.get(item.criterioModeloId());
+            TurmaCriterioConfig criterioConfig = configuracaoDaSessao.getTurmaCriterioConfig();
 
             TurmaRubricaConfig rubricaConfig = criterioConfig.getRubricas().stream()
                     .filter(trc -> trc.getNivelOrdem().equals(item.nivelOrdem()))
@@ -162,7 +163,7 @@ public class AvaliacaoSessaoService {
                     .orElseThrow(() -> new RegraDeNegocioException(
                             "O nível de rubrica informado não existe para o critério correspondente."));
 
-            BigDecimal pesoCriterio = criterioConfig.getPeso();
+            BigDecimal pesoCriterio = configuracaoDaSessao.getPeso();
             BigDecimal produto = rubricaConfig.getPercentual().multiply(pesoCriterio);
 
             somaExata = somaExata.add(produto);
@@ -186,6 +187,27 @@ public class AvaliacaoSessaoService {
         // (escala 0 a 10)
         participacao.setNotaTutorSessao(somaExata.divide(new BigDecimal("1000"), 2, RoundingMode.HALF_UP));
         participacaoSessaoRepository.save(participacao);
+    }
+
+    private List<SessaoCriterioConfig> obterConfiguracoesDaSessao(Sessao sessao, Turma turma) {
+        List<SessaoCriterioConfig> configuracoes = sessaoCriterioConfigRepository.findBySessao_Id(sessao.getId());
+        if (!configuracoes.isEmpty()) {
+            return configuracoes;
+        }
+
+        List<SessaoCriterioConfig> configuracoesLegadas = turmaCriterioConfigRepository
+                .findByTurmaId(turma.getId())
+                .stream()
+                .map(configuracaoDaTurma -> {
+                    SessaoCriterioConfig configuracaoDaSessao = new SessaoCriterioConfig();
+                    configuracaoDaSessao.setSessao(sessao);
+                    configuracaoDaSessao.setTurmaCriterioConfig(configuracaoDaTurma);
+                    configuracaoDaSessao.setPeso(configuracaoDaTurma.getPeso());
+                    return configuracaoDaSessao;
+                })
+                .toList();
+
+        return sessaoCriterioConfigRepository.saveAll(configuracoesLegadas);
     }
 
     private AvaliacaoAlunoResponseDTO montarResposta(Sessao sessao, ParticipacaoSessao participacao) {
