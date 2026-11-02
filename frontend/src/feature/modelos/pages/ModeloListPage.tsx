@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { listarModelos, type Modelo } from '../../../shared/services/modeloService';
 import { ModeloCardComponent } from '../components/ModeloCardComponent';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 export default function ModeloListPage() {
     const navigate = useNavigate();
@@ -25,32 +26,57 @@ export default function ModeloListPage() {
     const [carregando, setCarregando] = useState<boolean>(true);
     const [erro, setErro] = useState<string | null>(null);
 
+    const [paginaAtual, setPaginaAtual] = useState<number>(0);
+    const [tamanhoPagina] = useState<number>(2);
+    const [totalPaginas, setTotalPaginas] = useState<number>(0);
+
+    const [termoPesquisaDebounced, setTermoPesquisaDebounced] = useState<string>('');
+
+    const carregarModelos = async () => {
+        try {
+            setCarregando(true);
+            setErro(null);
+
+            const pagina = await listarModelos(
+                termoPesquisaDebounced,
+                paginaAtual,
+                tamanhoPagina,
+            );
+
+            setModelos(pagina.content || []);
+            setTotalPaginas(pagina.totalPages);
+        } catch (err: unknown) {
+            if (err instanceof Error) {
+                setErro(err.message);
+            } else {
+                setErro(
+                    'Ocorreu um erro inesperado ao carregar os modelos.',
+                );
+            }
+        } finally {
+            setCarregando(false);
+        }
+    };
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setTermoPesquisaDebounced(termoPesquisa);
+        }, 500);
+
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [termoPesquisa]);
+
+    useEffect(() => {
+        setPaginaAtual(0);
+    }, [termoPesquisaDebounced]);
+
     // Carregamento dos dados via endpoint paginado
     useEffect(() => {
-        async function carregar() {
-            try {
-                setCarregando(true);
-                setErro(null);
-                const pagina = await listarModelos();
-                setModelos(pagina.content || []);
-            } catch (err: unknown) {
-                if (err instanceof Error) {
-                    setErro(err.message);
-                } else {
-                    setErro('Ocorreu um erro inesperado ao carregar os modelos.');
-                }
-            } finally {
-                setCarregando(false);
-            }
-        }
-        void carregar();
-    }, []);
+        void carregarModelos();
+    }, [termoPesquisaDebounced, paginaAtual, tamanhoPagina]);
 
-    // Filtro no front-end por código ou nome
-    const modelosFiltrados = modelos.filter((item) =>
-        item.nome?.toLowerCase().includes(termoPesquisa.toLowerCase()) ||
-        item.codigoDisciplina?.toLowerCase().includes(termoPesquisa.toLowerCase())
-    );
 
     return (
         <Stack spacing={3}>
@@ -120,8 +146,13 @@ export default function ModeloListPage() {
                 </Stack>
             ) : erro ? (
                 <Alert severity="error">{erro}</Alert>
-            ) : modelosFiltrados.length === 0 ? (
-                <Typography variant="body2" color="textSecondary" align="center" sx={{ py: 2 }}>
+            ) : modelos.length === 0 ? (
+                <Typography
+                    variant="body2"
+                    color="textSecondary"
+                    align="center"
+                    sx={{ py: 2 }}
+                >
                     Nenhum modelo encontrado.
                 </Typography>
             ) : (
@@ -136,19 +167,27 @@ export default function ModeloListPage() {
                         alignItems: 'stretch',
                     }}
                 >
-                    {modelosFiltrados.map((modelo) => (
+                    {modelos.map((modelo) => (
                         <ModeloCardComponent
                             key={modelo.id}
                             modelo={modelo}
-                            onDeleted={(id) => {
-                                setModelos((atuais) =>
-                                    atuais.filter((item) => item.id !== id),
-                                );
+                            onDeleted={async () => {
+                                if (paginaAtual > 0 && modelos.length === 1) {
+                                    setPaginaAtual((pagina) => pagina - 1);
+                                } else {
+                                    await carregarModelos();
+                                }
                             }}
                         />
                     ))}
                 </Stack>
             )}
+
+            <PaginationComponent
+                paginaAtual={paginaAtual}
+                totalPaginas={totalPaginas}
+                onChange={setPaginaAtual}
+            />
         </Stack>
     );
 }

@@ -96,8 +96,18 @@ export default function TutorListPage() {
 
             await excluirTutor(tutorExclusao.id);
 
-            // Remove o tutor do estado local para a lista atualizar na hora
-            setTutores((prev) => prev.filter((item) => item.id !== tutorExclusao.id));
+            if (paginaAtual > 0 && tutores.length === 1) {
+                setPaginaAtual((pagina) => pagina - 1);
+            } else {
+                const pagina = await listarTutores(
+                    pesquisaDebounced,
+                    paginaAtual,
+                    tamanhoPagina,
+                );
+
+                setTutores(pagina.content);
+                setTotalPaginas(pagina.totalPages);
+            }
             setTutorExclusao(null);
         } catch (err: unknown) {
             if (err instanceof Error) {
