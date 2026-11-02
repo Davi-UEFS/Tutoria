@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { Box, Stack, Typography, Alert, CircularProgress } from '@mui/material';
 import { useParams } from 'react-router-dom';
 import { inscricaoService } from '../../../shared/services/inscricaoService.ts';
-import { turmaService } from '../../../shared/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css';
 import AlunoCard from '../../../shared/components/AlunoCard.tsx';
 import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService.ts';
@@ -11,7 +10,6 @@ import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno.tsx';
 export default function ListarTurmaPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
 
-    const [nomeTurma, setNomeTurma] = useState<string>('');
     const [alunos, setAlunos] = useState<AlunoTurmaResponse[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
@@ -28,10 +26,7 @@ export default function ListarTurmaPageAluno() {
             setErro(null);
 
             // Busca apenas o que é necessário para esta tela: Turma e Alunos
-            const [listaAlunos, turmaData] = await Promise.all([
-                inscricaoService.listarAlunosDaTurma(turmaId),
-                turmaService.buscarPorId(turmaId)
-            ]);
+            const listaAlunos = await inscricaoService.listarAlunosDaTurma(turmaId);
 
             const alunosFormatados = listaAlunos.content.map(a => ({
                 id: a.id,
@@ -41,7 +36,6 @@ export default function ListarTurmaPageAluno() {
             }));
 
             setAlunos(alunosFormatados);
-            setNomeTurma(turmaData.nome);
 
         } catch (error) {
             setErro(error instanceof Error ? error.message : 'Não foi possível carregar os alunos da turma.');
@@ -58,7 +52,7 @@ export default function ListarTurmaPageAluno() {
         <div className="sala">
             <div className="sala__conteudo">
 
-                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
+                <TurmaNavegacao turmaId={turmaId} />
 
                 <Stack sx={{ maxWidth: '100%', alignItems: 'center', justifyContent: "center", margin: "0 auto", mt: 4 }}>
 
