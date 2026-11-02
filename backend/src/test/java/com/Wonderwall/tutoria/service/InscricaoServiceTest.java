@@ -24,7 +24,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,10 +33,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class InscricaoServiceTest {
-
-    // O service grava as datas neste fuso. O teste precisa usar o mesmo: com LocalDate.now()
-    // puro, o assert falha em CI (UTC) entre 21h e 0h de Brasília.
-    private static final ZoneId SP = ZoneId.of("America/Sao_Paulo");
 
     private static final String FOTO = "foto-teste.jpg";
     private static final String MATRICULA = "MAT-001";
@@ -109,7 +104,7 @@ class InscricaoServiceTest {
     @Test
     void deveReingressarEmTurmaQuandoInscricaoAnteriorEstaInativa() {
         Inscricao existente = criaInscricao(aluno, turma, false);
-        existente.setDataRemocao(LocalDate.now(SP).minusDays(2));
+        existente.setDataRemocao(LocalDate.now().minusDays(2));
 
         when(turmaRepository.findByCodigoConvite("123456"))
                 .thenReturn(Optional.of(turma));
@@ -125,11 +120,11 @@ class InscricaoServiceTest {
 
         assertMapeamento(existente, response);
         assertTrue(response.ativa());
-        assertEquals(LocalDate.now(SP), response.dataIngresso());
+        assertEquals(LocalDate.now(), response.dataIngresso());
         assertTrue(existente.getAtiva());
         assertNull(existente.getDataRemocao());
         // criaInscricao() põe dataIngresso = hoje - 5 dias, então passar aqui prova que foi atualizada
-        assertEquals(LocalDate.now(SP), existente.getDataIngresso());
+        assertEquals(LocalDate.now(), existente.getDataIngresso());
         verify(inscricaoRepository).save(existente);
     }
 
@@ -216,7 +211,7 @@ class InscricaoServiceTest {
         inscricaoService.removerInscricao(alunoId, turmaId);
 
         assertFalse(inscricao.getAtiva());
-        assertEquals(LocalDate.now(SP), inscricao.getDataRemocao());
+        assertEquals(LocalDate.now(), inscricao.getDataRemocao());
         verify(inscricaoRepository).save(inscricao);
     }
 
@@ -506,7 +501,7 @@ class InscricaoServiceTest {
         inscricao.setAluno(aluno);
         inscricao.setTurma(turma);
         inscricao.setAtiva(ativa);
-        inscricao.setDataIngresso(LocalDate.now(SP).minusDays(5));
+        inscricao.setDataIngresso(LocalDate.now().minusDays(5));
         return inscricao;
     }
 }
