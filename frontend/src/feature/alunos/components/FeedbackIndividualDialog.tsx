@@ -33,18 +33,15 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
             slotProps={{
                 paper: {
                     sx: {
-                        m: { xs: 1.5, sm: 2 },
+                        m: 2,
                         maxWidth: 715,
-                        borderRadius: { xs: '24px', sm: '33px' },
-                        border: '2px solid #0568b4',
-                        borderLeft: { xs: '5px solid #0568b4', sm: '8px solid #0568b4' },
-                        overflow: 'visible',
+                        borderRadius: 3,
                     },
                 },
             }}
         >
             {feedback && (
-                <Box sx={{ p: { xs: 2.5, sm: 3.5 }, fontFamily: 'Poppins, sans-serif' }}>
+                <Box sx={{ p: { xs: 2.5, sm: 3 }, fontFamily: 'Poppins, sans-serif' }}>
                     <Stack
                         direction={{ xs: 'column', sm: 'row' }}
                         spacing={{ xs: 2, sm: 3 }}
