@@ -14,7 +14,7 @@ vi.mock('../../../shared/services/turmaService');
 describe('VerSessaoPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        
+
         (buscarProblemasPorTurma as any).mockResolvedValue([
             { id: 'p1', titulo: 'Problema 1', dataInicio: '2026-01-01', dataFim: '2026-12-31' }
         ]);
@@ -38,7 +38,7 @@ describe('VerSessaoPage', () => {
         });
 
         expect(screen.getByText('Não há nenhuma sessão planejada.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Criar nova sessão' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Criar Sessão Agora' })).toBeInTheDocument();
     });
 
     it('deve abrir a avaliação por rubricas ao iniciar a avaliação', async () => {

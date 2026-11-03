@@ -42,7 +42,7 @@ import { turmaService } from '../../../shared/services/turmaService';
 
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
-import {extrairMensagemErro} from '../../../shared/utils/extrairMensagemErro.ts'
+import { extrairMensagemErro } from '../../../shared/utils/extrairMensagemErro.ts'
 
 // Retorna a data atual no formato YYYY-MM-DD.
 const obterDataAtual = (): string => {
@@ -687,8 +687,8 @@ export const ChamadaPage: React.FC = () => {
       setSnackbar({
         open: true,
         message: chamadaRealizada
-            ? 'Chamada atualizada com sucesso!'
-            : 'Chamada registrada com sucesso!',
+          ? 'Chamada atualizada com sucesso!'
+          : 'Chamada registrada com sucesso!',
         severity: 'success',
       });
       return true;
@@ -697,7 +697,7 @@ export const ChamadaPage: React.FC = () => {
       setSnackbar({
         open: true,
         message: extrairMensagemErro(error,
-            'Erro ao salvar chamada no servidor.'),
+          'Erro ao salvar chamada no servidor.'),
         severity: 'error',
       });
       return false;
@@ -836,12 +836,12 @@ export const ChamadaPage: React.FC = () => {
                     }}
                   >
                     {salvando
-                        ? chamadaRealizada
-                            ? 'Atualizando...'
-                            : 'Salvando...'
-                        : chamadaRealizada
-                            ? 'Atualizar chamada'
-                            : 'Salvar chamada'}
+                      ? chamadaRealizada
+                        ? 'Atualizando...'
+                        : 'Salvando...'
+                      : chamadaRealizada
+                        ? 'Atualizar chamada'
+                        : 'Salvar chamada'}
 
                   </Button>
 
@@ -909,10 +909,58 @@ export const ChamadaPage: React.FC = () => {
             </>
           ) : (
             /* Estado Sem Sessão Em Andamento */
-            <Stack sx={{ width: '100%', alignItems: 'center', mt: 4 }}>
+            <Stack
+              spacing={2}
+              sx={{
+                width: '100%',
+                maxWidth: '1100px',
+                margin: '0 auto',
+                mt: 4,
+                px: 2,
+                alignItems: 'stretch',
+              }}
+            >
+              <Button
+                fullWidth
+                variant="contained"
+                color="primary"
+                startIcon={<AddIcon />}
+                onClick={onClickCriarOuAbrir}
+                sx={{
+                  borderRadius: '15px',
+                  height: '42px',
+                  textTransform: 'none',
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 500,
+                  fontSize: '14px',
+                }}
+              >
+                {concluidaHoje
+                  ? 'Reabrir sessão de hoje'
+                  : planejada
+                    ? 'Abrir sessão planejada'
+                    : 'Criar Sessão Agora'}
+              </Button>
+
+              <Button
+                fullWidth
+                variant="outlined"
+                color="primary"
+                onClick={abrirHistorico}
+                sx={{
+                  borderRadius: '15px',
+                  height: '42px',
+                  textTransform: 'none',
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 500,
+                  fontSize: '14px',
+                }}
+              >
+                Abrir sessão anterior
+              </Button>
+
               <Typography
                 sx={{
-                  margin: '32px 0 24px',
                   textAlign: 'center',
                   color: '#7c8a9c',
                   fontFamily: "'Poppins', sans-serif",
@@ -924,51 +972,6 @@ export const ChamadaPage: React.FC = () => {
                     ? 'Há uma sessão planejada para hoje!'
                     : 'Não há nenhuma sessão em andamento.'}
               </Typography>
-
-              <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={onClickCriarOuAbrir}
-                sx={{
-                  maxWidth: '360px',
-                  width: '100%',
-                  backgroundColor: '#0066B3',
-                  fontFamily: "'Poppins', sans-serif",
-                  fontWeight: 600,
-                  borderRadius: 2,
-                  py: 1.2,
-                  px: 3,
-                }}
-              >
-                {concluidaHoje
-                  ? 'Reabrir sessão de hoje'
-                  : planejada
-                    ? 'Abrir sessão planejada'
-                    : 'Criar nova sessão'}
-              </Button>
-
-              <Button
-                variant="outlined"
-                onClick={abrirHistorico}
-                sx={{
-                  mt: 1.5,
-                  maxWidth: '360px',
-                  width: '100%',
-                  borderColor: '#0066B3',
-                  color: '#0066B3',
-                  fontFamily: "'Poppins', sans-serif",
-                  fontWeight: 600,
-                  borderRadius: 2,
-                  py: 1.2,
-                  px: 3,
-                  '&:hover': {
-                    borderColor: '#004C87',
-                    backgroundColor: '#F0F7FF',
-                  },
-                }}
-              >
-                Abrir sessão anterior
-              </Button>
             </Stack>
           )}
         </Box>
