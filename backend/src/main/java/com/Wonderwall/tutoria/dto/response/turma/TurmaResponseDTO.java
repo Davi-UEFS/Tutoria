@@ -24,9 +24,10 @@ public record TurmaResponseDTO(
         Double pesoAutovaliacao,
         Double pesoAvaliacaoPares,
         LocalDateTime criacao,
-        String linkAcesso
+        String linkAcesso,
+        UUID modeloId
 ) {
-    public static TurmaResponseDTO daEntidade(Turma turma, boolean exibirCodigo) {
+    public static TurmaResponseDTO daEntidade(Turma turma, boolean exibirCodigo, UUID modeloId) {
         return new TurmaResponseDTO(
                 turma.getId(),
                 turma.getNome(),
@@ -45,12 +46,13 @@ public record TurmaResponseDTO(
                 turma.getPesoAutovaliacao(),
                 turma.getPesoAvaliacaoPares(),
                 turma.getCriacao(),
-                null
+                null,
+                modeloId
         );
     }
 
-    public static TurmaResponseDTO daEntidade(Turma turma, String linkAcesso, boolean exibirCodigo) {
-        TurmaResponseDTO base = daEntidade(turma, exibirCodigo);
+    public static TurmaResponseDTO daEntidade(Turma turma, String linkAcesso, boolean exibirCodigo, UUID modeloId) {
+        TurmaResponseDTO base = daEntidade(turma, exibirCodigo, modeloId);
         return new TurmaResponseDTO(
                 base.id(), base.nome(), base.nomeDisciplina(),
                 base.professorId(), base.professorNome(),
@@ -58,7 +60,8 @@ public record TurmaResponseDTO(
                 base.codigoConvite(), base.ativa(), base.bloqueada(),
                 base.autoavaliacao(), base.avaliacaoPares(),
                 base.pesoTutor(), base.pesoAutovaliacao(), base.pesoAvaliacaoPares(),
-                base.criacao(), exibirCodigo ? linkAcesso : null
+                base.criacao(), exibirCodigo ? linkAcesso : null,
+                base.modeloId()
         );
     }
 }
