@@ -132,7 +132,20 @@ export default function SalaSessoesPageAluno() {
                                 const concluida = sessao.status === 'CONCLUIDA';
                                 const presenca = feedbacks[sessao.id];
                                 const podeAbrir = concluida && presenca?.presente;
-                                const card = <SessaoCard sessao={sessao} titulo={`Sessão ${numero}`} nomeProblema={problema} onEvaluate={handleAvaliar}/>;
+                                const card = (
+                                    <SessaoCard
+                                        sessao={sessao}
+                                        titulo={`Sessão ${numero}`}
+                                        nomeProblema={problema}
+                                        resultadoAluno={presenca}
+                                        complementoPresenca={
+                                            presenca?.presente
+                                                ? 'Presente · Clique para ver seu feedback'
+                                                : 'Ausente'
+                                        }
+                                        onEvaluate={handleAvaliar}
+                                    />
+                                );
 
                                 return (
                                     <Box key={sessao.id} sx={{ width: '100%' }}>
@@ -147,11 +160,6 @@ export default function SalaSessoesPageAluno() {
                                                 {card}
                                             </Box>
                                         ) : card}
-                                        {concluida && presenca && (
-                                            <Typography variant="body2" sx={{ mt: 0.75, color: presenca.presente ? '#008268' : '#818181', fontWeight: 600 }}>
-                                                {presenca.presente ? 'Presente · Clique para ver seu feedback' : 'Ausente'}
-                                            </Typography>
-                                        )}
                                     </Box>
                                 );
                             })}
