@@ -58,7 +58,7 @@ export default function SessoesPage() {
     const [feedback, setFeedback] = useState<string | null>(null);
 
     const [paginaAtual, setPaginaAtual] = useState<number>(0);
-    const [tamanhoPagina] = useState<number>(2);
+    const [tamanhoPagina] = useState<number>(8);
     const [totalPaginas, setTotalPaginas] = useState<number>(0);
 
     const carregarDados = async () => {
