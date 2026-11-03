@@ -119,7 +119,7 @@ export default function ProblemasPage() {
                 dataInicio: formatacaoSeguraInicio,
                 dataFim: formatacaoSeguraFim
             });
-            
+
             setProblemas(problemas.map(p => p.id === problemaEdicao.id ? problemaAtualizado : p));
             setEditando(false);
             handleCloseDialog();
@@ -222,25 +222,40 @@ export default function ProblemasPage() {
     return (
         <div className="sala">
             <div className="sala__conteudo">
-                
+
                 {/* Header EXATAMENTE igual ao de SalaGeralPage */}
                 <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
                 {/* Container centralizado para a lista de problemas */}
-                <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
-                    
+                <Stack
+                    sx={{
+                        width: "100%",
+                        maxWidth: "1100px",
+                        margin: "0 auto",
+                        mt: 4,
+                        px: 2,
+                        alignItems: "stretch",
+                    }}
+                >
+
                     <Button
                         id="create-problem-button"
                         fullWidth
-                        variant={"contained"}
-                        color={"primary"}
+                        variant="contained"
+                        color="primary"
                         startIcon={<AddIcon />}
                         onClick={() => setProblemaCriacao(true)}
-                        sx={{ mb: 3 }}
+                        sx={{
+                            borderRadius: "15px",
+                            height: "42px",
+                            mb: 3,
+                            textTransform: "none",
+                            fontFamily: "'Poppins', sans-serif",
+                            fontWeight: 500,
+                            fontSize: "14px",
+                        }}
                     >
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 14, color: "white" }}>
-                            Criar novo problema
-                        </Typography>
+                        Criar novo problema
                     </Button>
 
                     <Stack direction="row" sx={{ justifyContent: "flex-start", alignItems: "center", mb: 2 }}>

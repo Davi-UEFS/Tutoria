@@ -501,7 +501,7 @@ export default function VerSessaoPage() {
                                 >
                                     {planejada
                                         ? 'Abrir sessão planejada'
-                                        : 'Criar nova sessão'}
+                                        : 'Criar Sessão Agora'}
                                 </Button>
 
                                 <Button

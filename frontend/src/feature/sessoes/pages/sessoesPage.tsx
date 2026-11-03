@@ -273,7 +273,22 @@ export default function SessoesPage() {
 
                 <Stack sx={{ width: "100%", maxWidth: "1100px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
-                    <Button fullWidth variant="contained" sx={{ backgroundColor: "#056AB5", borderRadius: "15px", height: "42px", mb: 3, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: "14px" }} startIcon={<AddIcon />} onClick={abrirCriacao}>
+                    <Button
+                        fullWidth
+                        variant="contained"
+                        color="primary"
+                        sx={{
+                            borderRadius: "15px",
+                            height: "42px",
+                            mb: 3,
+                            textTransform: "none",
+                            fontFamily: "'Poppins', sans-serif",
+                            fontWeight: 500,
+                            fontSize: "14px",
+                        }}
+                        startIcon={<AddIcon />}
+                        onClick={abrirCriacao}
+                    >
                         Planejar Sessão
                     </Button>
 
