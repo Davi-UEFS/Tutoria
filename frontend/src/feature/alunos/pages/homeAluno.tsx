@@ -3,7 +3,6 @@ import { useParams, useLocation, useNavigate } from 'react-router-dom';
 
 import {
     Box,
-    Container,
     Typography,
     Fab,
     Grid,
@@ -305,7 +304,7 @@ export default function HomeAlunoPage() {
                     py: { xs: 3, sm: 4, md: 5 },
                 }}
             >
-                <Container maxWidth="md">
+                <Box sx={{ width: '100%' }}>
                     {/* MINHAS TURMAS */}
                     {activeTab === 'turmas' && (
                         carregando ? (
@@ -439,7 +438,7 @@ export default function HomeAlunoPage() {
                                 <Grid container spacing={2.5}>
                                     {turmas.map((turma) => (
                                         <Grid
-                                            size={{ xs: 12, sm: 6 }}
+                                            size={{ xs: 12, sm: 6, md: 4 }}
                                             key={turma.id}
                                         >
                                             <TurmaCard
@@ -528,7 +527,7 @@ export default function HomeAlunoPage() {
                         </Stack>
                     )}
 
-                </Container>
+                </Box>
             </Box>
 
             {/* Botão flutuante para adicionar turma */}

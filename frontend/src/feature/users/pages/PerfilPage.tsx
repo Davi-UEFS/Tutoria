@@ -119,7 +119,7 @@ export const PerfilPage: React.FC = () => {
         .join('');
 
     return (
-        <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Container maxWidth={false} disableGutters sx={{ py: { xs: 2, sm: 4 }, width: '100%' }}>
             {/* ================= 1. BANNER SUPERIOR ================= */}
             <Paper
                 elevation={0}

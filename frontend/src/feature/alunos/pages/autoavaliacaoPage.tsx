@@ -472,7 +472,7 @@ export default function AutoavaliacaoPage() {
                     </nav>
                 </div>
 
-                <Stack direction="row" sx={{ maxWidth: 450, margin: '0 auto', mt: 4, px: 2, alignItems: 'center' }}>
+                <Stack direction="row" sx={{ width: '100%', mt: { xs: 2.5, sm: 4 }, alignItems: 'center' }}>
                     <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
                         <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 14, color: '#0066B3' }}>
                             Voltar
