@@ -105,7 +105,7 @@ export default function SalaSessoesPageAluno() {
                     </nav>
                 </div>
 
-                <Stack sx={{ maxWidth: { xs: "450px", md: "900px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                <Stack sx={{ width: "100%", mt: { xs: 2.5, sm: 4 }, alignItems: "stretch" }}>
 
                     {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
                     {erroPresencas && (
@@ -124,7 +124,7 @@ export default function SalaSessoesPageAluno() {
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
                         onChange={e => setFiltroProblema(e.target.value)}
-                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
+                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff", maxWidth: { xs: '100%', sm: '360px' } }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
                         {problemas.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
@@ -141,10 +141,9 @@ export default function SalaSessoesPageAluno() {
                     ) : (
                         <Box sx={{
                             display: 'grid',
-                            gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+                            gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' },
                             gap: 2,
-                            width: "100%",
-                            justifyContent: "center"
+                            width: "100%"
                         }}>
                             {sessoesOrdenadas.map((sessao, index) => {
                                 const numero = String(index + 1).padStart(2, '0');

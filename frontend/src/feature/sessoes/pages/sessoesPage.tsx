@@ -225,11 +225,11 @@ export default function SessoesPage() {
 
                 <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
-                <Stack sx={{ maxWidth: { xs: "450px", md: "900px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                <Stack sx={{ width: "100%", mt: { xs: 2.5, sm: 4 }, alignItems: "stretch" }}>
 
                     {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
 
-                    <Button fullWidth variant="contained" sx={{ backgroundColor: "#056AB5", borderRadius: "15px", height: "42px", mb: 3, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: "14px" }} startIcon={<AddIcon />} onClick={abrirCriacao}>
+                    <Button fullWidth variant="contained" sx={{ backgroundColor: "#056AB5", borderRadius: "15px", height: "42px", mb: 3, textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: "14px", width: { xs: '100%', sm: 'auto' }, minWidth: { sm: '200px' }, alignSelf: { xs: 'stretch', sm: 'flex-start' } }} startIcon={<AddIcon />} onClick={abrirCriacao}>
                         Planejar Sessão
                     </Button>
 
@@ -243,7 +243,7 @@ export default function SessoesPage() {
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
                         onChange={e => setFiltroProblema(e.target.value)}
-                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
+                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff", maxWidth: { xs: '100%', sm: '360px' } }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
                         {problemas.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
@@ -260,10 +260,9 @@ export default function SessoesPage() {
                     ) : (
                         <Box sx={{
                             display: 'grid',
-                            gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+                            gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' },
                             gap: 2,
-                            width: "100%",
-                            justifyItems: "center"
+                            width: "100%"
                         }}>
                             {sessoesOrdenadas.map((sessao, index) => (
                                 <SessaoCard
