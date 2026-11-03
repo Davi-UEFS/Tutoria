@@ -58,6 +58,10 @@ export default function AvaliacaoPage() {
   const [mensagem, setMensagem] = useState('');
   const [erroAvaliacao, setErroAvaliacao] = useState('');
 
+    useEffect(() => {
+        setIndiceAluno(0);
+    }, [sessaoId, turmaId]);
+
   useEffect(() => {
     if (!turmaId || !sessaoId) {
       setErroCarregamento('Não foi possível identificar a turma e a sessão para carregar a avaliação.');
@@ -141,7 +145,8 @@ export default function AvaliacaoPage() {
     };
   }, [sessaoId, turmaId]);
 
-  const alunoAtual = alunos[indiceAluno];
+    const alunosPresentes = alunos.filter((aluno) => aluno.presente);
+    const alunoAtual = alunosPresentes[indiceAluno];
   const selecoesAluno = alunoAtual ? avaliacoes[alunoAtual.id] ?? {} : {};
   const criteriosAvaliaveis = criterios;
   const criteriosAvaliados = criteriosAvaliaveis.filter(
@@ -184,9 +189,11 @@ export default function AvaliacaoPage() {
     setFeedbacks((atuais) => ({ ...atuais, [alunoAtual.id]: feedback }));
   };
 
-  const navegarAluno = (direcao: -1 | 1) => {
-    setIndiceAluno((atual) => (atual + direcao + alunos.length) % alunos.length);
-  };
+    const navegarAluno = (direcao: -1 | 1) => {
+        setIndiceAluno((atual) =>
+            (atual + direcao + alunosPresentes.length) % alunosPresentes.length
+        );
+    };
 
   const salvarAvaliacao = async () => {
     if (!sessaoId || !alunoAtual) {
@@ -271,7 +278,7 @@ export default function AvaliacaoPage() {
           {alunoAtual && (
             <Chip
               icon={<CheckCircleOutlineRoundedIcon />}
-              label={`${totalAvaliacoesSalvas} de ${alunos.length} avaliações salvas`}
+              label={`${totalAvaliacoesSalvas} de ${alunosPresentes.length} avaliações salvas`}
               variant="outlined"
               color="primary"
               sx={{ fontWeight: 600 }}
@@ -294,6 +301,11 @@ export default function AvaliacaoPage() {
           <AlertTitle>Alunos indisponíveis</AlertTitle>
           Não há alunos cadastrados para esta sessão.
         </Alert>
+      ) : alunosPresentes.length === 0 ? (
+          <Alert severity="info" sx={{ borderRadius: 3 }}>
+              <AlertTitle>Nenhum aluno presente</AlertTitle>
+              Não há alunos presentes na chamada para realizar a avaliação.
+          </Alert>
       ) : (
         <>
           {erroAvaliacao && (
@@ -409,7 +421,7 @@ export default function AvaliacaoPage() {
           </Paper>
 
           <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} mb={3}>
-            {alunos.map((aluno, indice) => (
+            {alunosPresentes.map((aluno, indice) => (
               <Button
                 key={aluno.id}
                 aria-label={`Selecionar ${aluno.nome}`}
@@ -426,7 +438,7 @@ export default function AvaliacaoPage() {
               />
             ))}
             <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-              {indiceAluno + 1} de {alunos.length} alunos
+                {indiceAluno + 1} de {alunosPresentes.length} alunos
             </Typography>
           </Stack>
 

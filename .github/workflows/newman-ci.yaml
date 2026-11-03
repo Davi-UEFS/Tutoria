@@ -28,11 +28,9 @@ jobs:
         with:
           filters: |
             postman:
-              - 'backend/**'
-              - 'postman-tests/**'
-              - '.github/workflows/**'
-              - '!**/*.md'
-              - '!frontend/**'
+              - 'backend/**/!(*.md)'
+              - 'postman-tests/**/!(*.md)'
+              - '.github/workflows/**/!(*.md)'
 
   postman:
     needs: changes
