@@ -6,6 +6,7 @@ import '../../turmas/pages/SalaGeralPage.css';
 import AlunoCard from '../../../shared/components/AlunoCard.tsx';
 import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService.ts';
 import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno.tsx';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 export default function ListarTurmaPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
@@ -13,6 +14,10 @@ export default function ListarTurmaPageAluno() {
     const [alunos, setAlunos] = useState<AlunoTurmaResponse[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState<string | null>(null);
+
+    const [paginaAtual, setPaginaAtual] = useState(0);
+    const [tamanhoPagina] = useState(8);
+    const [totalPaginas, setTotalPaginas] = useState(0);
 
     const carregarDados = useCallback(async () => {
         if (!turmaId || turmaId === "undefined") {
@@ -26,7 +31,9 @@ export default function ListarTurmaPageAluno() {
             setErro(null);
 
             // Busca apenas o que é necessário para esta tela: Turma e Alunos
-            const listaAlunos = await inscricaoService.listarAlunosDaTurma(turmaId);
+            const listaAlunos = await inscricaoService.listarAlunosDaTurma(turmaId,
+                paginaAtual,
+                tamanhoPagina);
 
             const alunosFormatados = listaAlunos.content.map(a => ({
                 id: a.id,
@@ -36,13 +43,17 @@ export default function ListarTurmaPageAluno() {
             }));
 
             setAlunos(alunosFormatados);
+            setTotalPaginas(listaAlunos.totalPages);
+            setTotalAlunos(listaAlunos.totalElements);
 
         } catch (error) {
             setErro(error instanceof Error ? error.message : 'Não foi possível carregar os alunos da turma.');
         } finally {
             setCarregando(false);
         }
-    }, [turmaId]);
+    }, [turmaId, paginaAtual, tamanhoPagina]);
+
+    const [totalAlunos, setTotalAlunos] = useState(0);
 
     useEffect(() => {
         carregarDados();
@@ -86,17 +97,17 @@ export default function ListarTurmaPageAluno() {
                                         fontWeight: 700,
                                     }}
                                 >
-                                    {alunos.length} {alunos.length === 1 ? 'ALUNO' : 'ALUNOS'}
+                                    {totalAlunos} {totalAlunos === 1 ? 'ALUNO' : 'ALUNOS'}
                                 </Typography>
                             </Stack>
 
                             {alunos.length === 0 ? (
                                 <Alert severity="info">Nenhum aluno está inscrito nesta turma.</Alert>
                             ) : (
-                                <Box
+                                <><Box
                                     sx={{
                                         display: 'grid',
-                                        gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+                                        gridTemplateColumns: {xs: '1fr', md: 'repeat(2, minmax(0, 1fr))'},
                                         gap: 2,
                                     }}
                                 >
@@ -104,10 +115,12 @@ export default function ListarTurmaPageAluno() {
                                         <AlunoCard
                                             key={aluno.id}
                                             aluno={aluno}
-                                            mostraMatricula={false}
-                                        />
+                                            mostraMatricula={false}/>
                                     ))}
-                                </Box>
+                                </Box><PaginationComponent
+                                    paginaAtual={paginaAtual}
+                                    totalPaginas={totalPaginas}
+                                    onChange={setPaginaAtual}/></>
                             )}
                         </Box>
                     )}
