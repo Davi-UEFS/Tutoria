@@ -292,6 +292,7 @@ export default function LayoutComponentLogado() {
             >
                 <Container
                     maxWidth={isPasswordResetPage ? false : 'lg'}
+                    maxWidth={isPasswordResetPage ? false : 'xl'}
                     disableGutters={isPasswordResetPage}
                     sx={{
                         px: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
