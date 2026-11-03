@@ -12,7 +12,7 @@ import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { ProblemaDropdown } from "../components/ProblemaDropdown";
 import {
     type Sessao, criarSessao, arquivarSessao,
-    atualizarSessao, listarSessoesPorTurma
+    atualizarSessao, listarSessoesPorTurma, listarSessoesPorProblema
 } from "../../../shared/services/sessaoService";
 import { buscarProblemasPorTurma, type Problema } from "../../../shared/services/problemasService";
 import { turmaService } from "../../../shared/services/turmaService";
@@ -24,6 +24,7 @@ import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
 import { SwitchComponent } from '../../../shared/components/SwitchComponent';
 import { FeedbackSnackbar } from '../../../shared/components/FeedbackSnackbar';
 import { rolarParaInicio } from '../../../shared/utils/ui';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 export default function SessoesPage() {
     const navigate = useNavigate();
@@ -56,6 +57,10 @@ export default function SessoesPage() {
     const [erroFormulario, setErroFormulario] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<string | null>(null);
 
+    const [paginaAtual, setPaginaAtual] = useState<number>(0);
+    const [tamanhoPagina] = useState<number>(2);
+    const [totalPaginas, setTotalPaginas] = useState<number>(0);
+
     const carregarDados = async () => {
         if (!turmaId) {
             setFeedback("Turma não informada.");
@@ -63,13 +68,30 @@ export default function SessoesPage() {
             return;
         }
         try {
+
+            setCarregando(true);
+
+            const promessaSessoes = filtroProblema
+                ? listarSessoesPorProblema(
+                    filtroProblema,
+                    paginaAtual,
+                    tamanhoPagina
+                )
+                : listarSessoesPorTurma(
+                    turmaId,
+                    paginaAtual,
+                    tamanhoPagina
+                );
+
             const [pagina, dadosProblemas, turmaData] = await Promise.all([
-                listarSessoesPorTurma(turmaId),
+                promessaSessoes,
                 buscarProblemasPorTurma(turmaId),
                 turmaService.buscarPorId(turmaId)
             ]);
 
             setSessoes(pagina.content);
+            setTotalPaginas(pagina.totalPages);
+
             setNomeTurma(turmaData.nome);
             setAutoAvaliacaoTurma(turmaData.autoavaliacao);
             setAvaliacaoParesTurma(turmaData.avaliacaoPares);
@@ -82,7 +104,7 @@ export default function SessoesPage() {
         }
     };
 
-    useEffect(() => { void carregarDados(); }, [turmaId]);
+    useEffect(() => { void carregarDados(); }, [turmaId, paginaAtual, tamanhoPagina, filtroProblema]);
 
     useEffect(() => {
         const sessaoId = sessaoDetalhes?.id;
@@ -216,8 +238,17 @@ export default function SessoesPage() {
         setArquivando(true);
         try {
             await arquivarSessao(sessaoArquivamento.id);
-            setSessoes(atual => atual.filter(s => s.id !== sessaoArquivamento.id));
+
             setSessaoArquivamento(null);
+
+            await carregarDados();
+
+            if (paginaAtual > 0 && sessoes.length === 1) {
+                setPaginaAtual(pagina => pagina - 1);
+            } else {
+                await carregarDados();
+            }
+
             setSucesso("Sessão arquivada com sucesso.");
             rolarParaInicio();
         } catch (e) {
@@ -228,9 +259,7 @@ export default function SessoesPage() {
         }
     };
 
-    const sessoesOrdenadas = sessoes
-        .filter(s => !filtroProblema || s.problemaId === filtroProblema)
-        .sort((a, b) => a.dataPlanejada.localeCompare(b.dataPlanejada));
+    const sessoesOrdenadas = sessoes;
 
     const formatarNota = (nota: number | null | undefined) => nota == null
         ? "—"
@@ -257,7 +286,7 @@ export default function SessoesPage() {
 
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
-                        onChange={e => setFiltroProblema(e.target.value)}
+                        onChange={e => {setFiltroProblema(e.target.value); setPaginaAtual(0);}}
                         sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
@@ -273,9 +302,9 @@ export default function SessoesPage() {
                             Nenhuma sessão encontrada.
                         </Typography>
                     ) : (
-                        <Box sx={{
+                        <><Box sx={{
                             display: 'grid',
-                            gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
+                            gridTemplateColumns: {xs: '1fr', md: 'repeat(2, 1fr)'},
                             gap: 2,
                             width: "100%",
                             justifyItems: "center"
@@ -284,15 +313,22 @@ export default function SessoesPage() {
                                 <SessaoCard
                                     key={sessao.id}
                                     sessao={sessao}
-                                    titulo={`Sessão ${String(index + 1).padStart(2, "0")}`}
+                                    titulo={`Sessão ${String(
+                                        paginaAtual * tamanhoPagina + index + 1
+                                    ).padStart(2, "0")}`}
                                     nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
                                     onEdit={abrirEdicao}
                                     onDelete={setSessaoArquivamento}
-                                    onDetails={() => setSessaoDetalhes(sessao)}
-                                />
+                                    onDetails={() => setSessaoDetalhes(sessao)}/>
                             ))}
                         </Box>
+                            <PaginationComponent
+                            paginaAtual={paginaAtual}
+                            totalPaginas={totalPaginas}
+                            onChange={setPaginaAtual}/></>
                     )}
+
+
 
                     <Dialog open={Boolean(sessaoArquivamento)} onClose={() => !arquivando && setSessaoArquivamento(null)} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: "bold" }}>
