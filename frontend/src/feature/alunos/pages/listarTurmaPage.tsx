@@ -80,7 +80,7 @@ export default function ListarTurmaPageAluno() {
                     </nav>
                 </div>
 
-                <Stack sx={{ maxWidth: '450px', alignItems: 'center', justifyContent: "center", margin: "0 auto", mt: 4 }}>
+                <Stack sx={{ width: '100%', mt: { xs: 2.5, sm: 4 }, alignItems: 'stretch' }}>
 
                     {erro && (
                         <Alert severity="error" sx={{ width: '100%', mb: 2 }}>{erro}</Alert>
@@ -91,31 +91,27 @@ export default function ListarTurmaPageAluno() {
                             <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                         </Box>
                     ) : (
-                        <Box sx={{ width: '100%', alignItems: "center", justifyContent: "center" }}>
-                            <Stack spacing={2} sx={{ width: "100%", alignItems: "center" }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: '14px', mb: 2 }}>
-                                    Alunos da Turma
-                                </Typography>
+                        <Box sx={{ width: '100%' }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: '16px', color: "#0B1C30", mb: 2 }}>
+                                Alunos da Turma
+                            </Typography>
 
-                                {alunos.length > 0 ? (
-                                    <Box sx={{
-                                        display: 'grid',
-                                        gridTemplateColumns: { xs: '1fr', md: 'auto auto' },
-                                        justifyContent: 'center',
-                                        justifyItems: 'center',
-                                        gap: 3,
-                                        width: '100%'
-                                    }}>
-                                        {alunos.map(aluno => (
-                                            <SessaoAlunoCard key={aluno.id} aluno={aluno} />
-                                        ))}
-                                    </Box>
-                                ) : (
-                                    <Typography sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center' }}>
-                                        Nenhum aluno encontrado para esta turma.
-                                    </Typography>
-                                )}
-                            </Stack>
+                            {alunos.length > 0 ? (
+                                <Box sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' },
+                                    gap: 2.5,
+                                    width: '100%'
+                                }}>
+                                    {alunos.map(aluno => (
+                                        <SessaoAlunoCard key={aluno.id} aluno={aluno} />
+                                    ))}
+                                </Box>
+                            ) : (
+                                <Typography sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center', py: 4 }}>
+                                    Nenhum aluno encontrado para esta turma.
+                                </Typography>
+                            )}
                         </Box>
                     )}
                 </Stack>

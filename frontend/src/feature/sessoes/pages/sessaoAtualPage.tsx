@@ -255,7 +255,7 @@ export default function VerSessaoPage() {
 
                 <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
 
-                <Stack sx={{ maxWidth: '450px', alignItems: 'center', justifyContent: "center", margin: "0 auto" }}>
+                <Stack sx={{ width: '100%', mt: { xs: 2.5, sm: 4 }, alignItems: 'stretch' }}>
 
                     {erro && !sessaoCriacao && (
                         <Alert severity="error" sx={{ width: '100%', mb: 2 }}>{erro}</Alert>
@@ -266,7 +266,7 @@ export default function VerSessaoPage() {
                             <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                         </Box>
                     ) : sessao ? (
-                        <Box sx={{ width: '100%', alignItems: "center", justifyContent: "center" }}>
+                        <Box sx={{ width: '100%' }}>
                             <SessaoHeader
                                 titulo={`Sessão ${numeroSessao}`}
                                 data={formatarData(sessao.dataPlanejada)}
@@ -276,18 +276,16 @@ export default function VerSessaoPage() {
                                 }
                             />
 
-                            <Stack spacing={2} sx={{ width: "100%", alignItems: "center" }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: '14px', mb: 2 }}>
+                            <Box sx={{ width: "100%", mt: 2 }}>
+                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: '16px', color: '#0B1C30', mb: 2 }}>
                                     Alunos da Turma
                                 </Typography>
 
                                 {alunos.length > 0 ? (
                                     <Box sx={{
                                         display: 'grid',
-                                        gridTemplateColumns: { xs: '1fr', md: 'auto auto' },
-                                        justifyContent: 'center',
-                                        justifyItems: 'center',
-                                        gap: 3,
+                                        gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))' },
+                                        gap: 2.5,
                                         width: '100%'
                                     }}>
                                         {alunos.map(aluno => (
@@ -295,11 +293,11 @@ export default function VerSessaoPage() {
                                         ))}
                                     </Box>
                                 ) : (
-                                    <Typography sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center' }}>
+                                    <Typography sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center', py: 4 }}>
                                         Nenhum aluno encontrado para esta turma.
                                     </Typography>
                                 )}
-                            </Stack>
+                            </Box>
                         </Box>
                     ) : (
                         <Stack sx={{ width: '100%', alignItems: 'center', mt: 2 }}>

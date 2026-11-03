@@ -14,7 +14,8 @@ export function SessaoAlunoCard({ aluno }: AlunoCardProps) {
     return (
         <Box sx={{
             boxSizing: 'border-box',
-            width:"300px",
+            width: '100%',
+            maxWidth: '340px',
             height: '138px',
             background: '#FFFFFF',
             border: '1px solid #F1F5F9',
