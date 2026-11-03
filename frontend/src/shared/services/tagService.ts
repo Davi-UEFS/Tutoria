@@ -4,34 +4,24 @@ export interface Tag {
     id: string;
     nome: string;
 }
-
 interface PaginaTags {
     content: Tag[];
+    number: number;
+    totalPages: number;
     last: boolean;
 }
 
 export const tagService = {
-    async listar(): Promise<Tag[]> {
-        const tags: Tag[] = [];
-        let pagina = 0;
-        let ultima = false;
+    async listar(page = 0, size = 10): Promise<PaginaTags> {
+        const { data } = await api.get<PaginaTags>('/api/tags', {
+            params: {
+                page,
+                size,
+                sort: 'nome,asc',
+            },
+        });
 
-        // Percorre a paginação para não ocultar opções do catálogo.
-        while (!ultima) {
-            const { data } = await api.get<PaginaTags>('/api/tags', {
-                params: {
-                    page: pagina,
-                    size: 100,
-                    sort: 'nome,asc',
-                },
-            });
-
-            tags.push(...data.content);
-            ultima = data.last || data.content.length === 0;
-            pagina += 1;
-        }
-
-        return [...new Map(tags.map((tag) => [tag.id, tag])).values()];
+        return data;
     },
 
     async criar(nome: string): Promise<Tag> {
