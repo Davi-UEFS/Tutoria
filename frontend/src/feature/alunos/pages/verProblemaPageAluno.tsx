@@ -113,8 +113,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
                     </nav>
                 </div>
 
-                {/* Container centralizado para as informações do problema */}
-                <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                <Stack sx={{ width: "100%", mt: { xs: 2.5, sm: 4 }, alignItems: "stretch" }}>
 
                     {/* Botão de voltar para a lista de todos os problemas */}
                     <Stack sx={{ width: "100%", alignItems: "flex-start", mb: 2 }}>
@@ -133,7 +132,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
                             width: "100%",
                             backgroundColor: "#FFFFFF",
                             borderRadius: "10px",
-                            p: "9px 15px",
+                            p: "14px 20px",
                             boxSizing: "border-box",
                             mb: 2,
                             border: "1px solid #e0e0e0"
@@ -147,7 +146,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
                             </Typography>
                         </Stack>
 
-                        <Typography sx={{ fontWeight: 700, fontSize: "15px", lineHeight: "22px", color: "#000000", textAlign: "center" }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: "16px", lineHeight: "22px", color: "#000000", textAlign: { xs: "center", sm: "left" } }}>
                             {problema.titulo}
                         </Typography>
                     </Stack>
@@ -158,7 +157,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
                             width: "100%",
                             backgroundColor: "#FFFFFF",
                             borderRadius: "10px",
-                            p: "10px 15px",
+                            p: "14px 20px",
                             boxSizing: "border-box",
                             mb: 3,
                             border: "1px solid #e0e0e0"
@@ -197,12 +196,16 @@ export const SalaVerProblemaAluno: React.FC = () => {
                         )}
                     </Stack>
 
-                    <Typography sx={{ width: "100%", fontWeight: 700, fontSize: "15px", color: "#000000", mb: 2, textAlign: "center" }}>
+                    <Typography sx={{ width: "100%", fontWeight: 700, fontSize: "16px", color: "#0B1C30", mb: 2, textAlign: { xs: "center", sm: "left" } }}>
                         Sessões Atreladas
                     </Typography>
 
-                    <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "stretch" }}>
-
+                    <Box sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' },
+                        gap: 2,
+                        width: "100%"
+                    }}>
                         {sessoes.map((sessao, index) => {
                             const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
                             return (
@@ -214,8 +217,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
                                 />
                             );
                         })}
-
-                    </Stack>
+                    </Box>
                 </Stack>
             </div>
         </div>
