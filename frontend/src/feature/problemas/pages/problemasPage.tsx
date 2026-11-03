@@ -364,20 +364,29 @@ export default function ProblemasPage() {
                                 Nenhum problema encontrado.
                             </Typography>
                         ) : (
-                            problemas.map((problema) => {
-                                const contagem = contagemSessoes[problema.id] || { concluidas: 0, totais: 0 };
-                                return (
-                                    <ProblemaCard
-                                        key={problema.id}
-                                        problema={problema}
-                                        sessoesConcluidas={contagem.concluidas}
-                                        sessoesTotais={contagem.totais}
-                                        onDelete={handleDeleteProblem}
-                                        onDetails={handleViewDetails}
-                                        onEdit={handleOpenEdit}
-                                    />
-                                );
-                            })
+                            <Box sx={{
+                                display: 'grid',
+                                gridTemplateColumns: {xs: '1fr', md: 'repeat(2, 1fr)'},
+                                gap: 2,
+                                width: "100%",
+                                justifyItems: "center",
+                                justifyContent: "stretch"
+                            }}>
+                            {problemas.map((problema) => {
+                                    const contagem = contagemSessoes[problema.id] || {concluidas: 0, totais: 0};
+                                    return (
+                                        <ProblemaCard
+                                            key={problema.id}
+                                            problema={problema}
+                                            sessoesConcluidas={contagem.concluidas}
+                                            sessoesTotais={contagem.totais}
+                                            onDelete={handleDeleteProblem}
+                                            onDetails={handleViewDetails}
+                                            onEdit={handleOpenEdit}
+                                        />
+                                    );
+                            })}
+                            </Box>
                         )}
                     </Stack>
                     <FeedbackSnackbar message={feedback} onClose={() => setFeedback(null)} />

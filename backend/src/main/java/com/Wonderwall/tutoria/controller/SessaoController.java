@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import static org.springframework.data.domain.Sort.Direction.ASC;
 
@@ -45,6 +46,29 @@ public class SessaoController {
 
         UUID usuarioId = SecurityUtil.getIdUsuarioAutenticado();
         Page<SessaoResponseDTO> response = sessaoService.listarSessaoPorTurma(turmaId, usuarioId, status, pageable);
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAnyRole('TUTOR', 'ALUNO')")
+    @GetMapping("/api/turmas/{turmaId}/sessoes/historico")
+    public ResponseEntity<Page<SessaoResponseDTO>> listarHistoricoSessoesPorTurma(
+            @PathVariable UUID turmaId,
+            @RequestParam LocalDate dataAntesDe,
+            @PageableDefault(
+                    sort = "dataPlanejada",
+                    direction = org.springframework.data.domain.Sort.Direction.DESC
+            ) Pageable pageable) {
+
+        UUID usuarioId = SecurityUtil.getIdUsuarioAutenticado();
+
+        Page<SessaoResponseDTO> response =
+                sessaoService.listarHistoricoSessoesPorTurma(
+                        turmaId,
+                        usuarioId,
+                        dataAntesDe,
+                        pageable
+                );
+
         return ResponseEntity.ok(response);
     }
 

@@ -10,6 +10,7 @@ import type { TurmaResponseDTO } from '../../../shared/services/turmaService';
 
 // Imagem do mascote (jacaré) - substitua pelo caminho correto do seu projeto
 import MascotImage from '../../../assets/placeholder.png';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 export const HomeTutorPage: React.FC = () => {
   const navigate = useNavigate();
@@ -18,6 +19,10 @@ export const HomeTutorPage: React.FC = () => {
   const [turmas, setTurmas] = useState<Turma[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [paginaAtual, setPaginaAtual] = useState<number>(0);
+  const [tamanhoPagina] = useState<number>(2);
+  const [totalPaginas, setTotalPaginas] = useState<number>(0);
 
   // Nome do professor vindo do usuário logado (pode adaptar para pegar de localStorage/Context)
   const extractName = () => {
@@ -31,7 +36,7 @@ export const HomeTutorPage: React.FC = () => {
   // Buscar turmas na API ao montar o componente
   useEffect(() => {
     fetchTurmas();
-  }, []);
+  }, [paginaAtual, tamanhoPagina]);
 
   const fetchTurmas = async () => {
     try {
@@ -39,7 +44,11 @@ export const HomeTutorPage: React.FC = () => {
       setError('');
       
       // Chamada GET para /api/turmas/minhas-turmas?incluirInativas=true
-      const response = await turmaService.listarMinhasTurmas(true);
+      const response = await turmaService.listarMinhasTurmas(
+          true,
+          paginaAtual,
+          tamanhoPagina
+      );
       
       // Converte o TurmaResponseDTO[] do backend para o tipo Turma esperado pelo Card
       const turmasFormatadas: Turma[] = (response.content || []).map((dto: TurmaResponseDTO) => ({
@@ -51,6 +60,7 @@ export const HomeTutorPage: React.FC = () => {
       }));
 
       setTurmas(turmasFormatadas);
+      setTotalPaginas(response.totalPages);
     } catch (err: any) {
       console.error('Erro ao buscar turmas:', err);
       setError(err.message || 'Não foi possível carregar suas turmas.');
@@ -282,6 +292,13 @@ export const HomeTutorPage: React.FC = () => {
               <CriarTurmaCard onCriar={handleCriarTurma} />
             </Grid>
           </Grid>
+
+          <PaginationComponent
+              paginaAtual={paginaAtual}
+              totalPaginas={totalPaginas}
+              onChange={setPaginaAtual}
+          />
+
         </Box>
       )}
     </Box>

@@ -67,7 +67,7 @@ export default function ProblemasPage() {
                 <TurmaNavegacao turmaId={turmaId} />
 
                 {/* Container centralizado para a lista de problemas */}
-                <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                <Stack sx={{ maxWidth: "1100px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
                     <Stack direction="row" sx={{ justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
@@ -87,18 +87,27 @@ export default function ProblemasPage() {
                                 Nenhum problema encontrado.
                             </Typography>
                         ) : (
-                            problemas.map((problema) => {
-                                const contagem = contagemSessoes[problema.id] || { concluidas: 0, totais: 0 };
-                                return (
-                                    <ProblemaCard
-                                        key={problema.id}
-                                        problema={problema}
-                                        sessoesConcluidas={contagem.concluidas}
-                                        sessoesTotais={contagem.totais}
-                                        onDetails={handleViewDetails}
-                                    />
-                                );
-                            })
+                            <Box sx={{
+                                display: 'grid',
+                                gridTemplateColumns: {xs: '1fr', md: 'repeat(2, 1fr)'},
+                                gap: 2,
+                                width: "100%",
+                                justifyItems: "center",
+                                justifyContent: "stretch"
+                            }}>
+                                {problemas.map((problema) => {
+                                    const contagem = contagemSessoes[problema.id] || {concluidas: 0, totais: 0};
+                                    return (
+                                        <ProblemaCard
+                                            key={problema.id}
+                                            problema={problema}
+                                            sessoesConcluidas={contagem.concluidas}
+                                            sessoesTotais={contagem.totais}
+                                            onDetails={handleViewDetails}
+                                        />
+                                    );
+                                })}
+                            </Box>
                         )}
                     </Stack>
                 </Stack>

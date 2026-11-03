@@ -96,11 +96,17 @@ function extrairMensagemErro(error: unknown): string {
 }
 
 // Lista modelos com suporte a paginação ou busca por termo
-export async function listarModelos(termo?: string): Promise<Pagina<Modelo>> {
+export async function listarModelos(
+    termo?: string,
+    page = 0,
+    size = 10,
+): Promise<Pagina<Modelo>> {
     try {
         const resposta = await api.get<Pagina<Modelo>>('/api/modelos', {
             params: {
                 termo: termo?.trim() || undefined,
+                page,
+                size,
             },
         });
 

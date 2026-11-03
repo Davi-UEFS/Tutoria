@@ -78,4 +78,12 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
             UUID problemaId,
             StatusSessao status,
             Pageable pageable);
+
+    @EntityGraph(attributePaths = "problema")
+    Page<Sessao> findByProblema_Turma_IdAndDataPlanejadaBeforeAndStatusIn(
+            UUID turmaId,
+            LocalDate dataAntesDe,
+            List<StatusSessao> status,
+            Pageable pageable
+    );
 }
