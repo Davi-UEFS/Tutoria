@@ -32,6 +32,7 @@ import {
   criarSessao,
   atualizarSessao,
   listarSessoesPorTurma,
+  listarHistoricoSessoesPorTurma,
   type Sessao,
 } from '../../../shared/services/sessaoService';
 import {
@@ -43,6 +44,7 @@ import { turmaService } from '../../../shared/services/turmaService';
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
 import { extrairMensagemErro } from '../../../shared/utils/extrairMensagemErro.ts'
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 // Retorna a data atual no formato YYYY-MM-DD.
 const obterDataAtual = (): string => {
@@ -123,6 +125,11 @@ export const ChamadaPage: React.FC = () => {
   const [sessoesAnteriores, setSessoesAnteriores] = useState<Sessao[]>([]);
   const [reabrindoId, setReabrindoId] = useState<string | null>(null);
 
+  const [paginaHistorico, setPaginaHistorico] = useState(0);
+  const [totalPaginasHistorico, setTotalPaginasHistorico] = useState(0);
+
+  const tamanhoPaginaHistorico = 10;
+
   const [, setSessaoContexto] = useState<{
     dataPlanejada: string;
     horarioChamadaRealizada: string | null;
@@ -154,6 +161,36 @@ export const ChamadaPage: React.FC = () => {
     },
     [papeis]
   );
+
+  const carregarPaginaHistorico = async (pagina: number) => {
+    if (!turmaId) return;
+
+    setCarregandoHistorico(true);
+
+    try {
+      const resultado = await listarHistoricoSessoesPorTurma(
+          turmaId,
+          obterDataAtual(),
+          pagina,
+          tamanhoPaginaHistorico
+      );
+
+      setSessoesAnteriores(resultado.content);
+      setPaginaHistorico(resultado.number);
+      setTotalPaginasHistorico(resultado.totalPages);
+
+    } catch (error) {
+      console.error('Erro ao carregar página do histórico:', error);
+
+      setSnackbar({
+        open: true,
+        message: 'Não foi possível carregar o histórico de sessões.',
+        severity: 'error',
+      });
+    } finally {
+      setCarregandoHistorico(false);
+    }
+  };
 
   // Carrega a chamada/participações para um determinado sessaoId
   const carregarChamadaDaSessao = useCallback(
@@ -322,16 +359,22 @@ export const ChamadaPage: React.FC = () => {
     if (!turmaId) return;
 
     setHistoricoAberto(true);
-    setCarregandoHistorico(true);
     setSessoesAnteriores([]);
+    setPaginaHistorico(0);
+    setTotalPaginasHistorico(0);
+
+    setCarregandoHistorico(true);
 
     try {
-      const sessoesTurma = await listarTodasSessoesTurma(turmaId);
-
-      // Impede a abertura de outra sessão se já houver uma em andamento.
-      const sessaoEmAndamento = sessoesTurma.find(
-        (s) => s.status === 'EM_ANDAMENTO'
+      // Verifica separadamente se existe uma sessão em andamento.
+      const resultado = await listarSessoesPorTurma(
+          turmaId,
+          0,
+          1,
+          'EM_ANDAMENTO'
       );
+
+      const sessaoEmAndamento = resultado.content[0];
 
       if (sessaoEmAndamento) {
         setHistoricoAberto(false);
@@ -347,25 +390,18 @@ export const ChamadaPage: React.FC = () => {
         return;
       }
 
-      const dataAtual = obterDataAtual();
+      // Carrega a primeira página do histórico.
+      const historico = await listarHistoricoSessoesPorTurma(
+          turmaId,
+          obterDataAtual(),
+          0,
+          tamanhoPaginaHistorico
+      );
 
-      // Seleciona somente sessões anteriores que podem ser reabertas.
-      const anteriores = sessoesTurma
-        .filter((s) => {
-          const dataSessao = normalizarData(s.dataPlanejada);
+      setSessoesAnteriores(historico.content);
+      setPaginaHistorico(historico.number);
+      setTotalPaginasHistorico(historico.totalPages);
 
-          return (
-            dataSessao < dataAtual &&
-            (s.status === 'PLANEJADA' || sessaoEstaConcluida(s.status))
-          );
-        })
-        .sort(
-          (a, b) =>
-            new Date(b.dataPlanejada).getTime() -
-            new Date(a.dataPlanejada).getTime()
-        );
-
-      setSessoesAnteriores(anteriores);
     } catch (error) {
       console.error('Erro ao carregar histórico:', error);
 
@@ -1068,6 +1104,7 @@ export const ChamadaPage: React.FC = () => {
                 Não existem sessões anteriores disponíveis para reabertura.
               </Alert>
             ) : (
+                <>
               <List disablePadding>
                 {sessoesAnteriores.map((item, index) => {
                   const estaConcluida = sessaoEstaConcluida(item.status);
@@ -1131,7 +1168,16 @@ export const ChamadaPage: React.FC = () => {
                   );
                 })}
               </List>
+
+            {totalPaginasHistorico > 1 && (
+              <PaginationComponent
+              paginaAtual={paginaHistorico}
+            totalPaginas={totalPaginasHistorico}
+            onChange={carregarPaginaHistorico}
+            />
             )}
+        </>
+      )}
           </DialogContent>
 
           <DialogActions>

@@ -130,6 +130,30 @@ export async function listarSessoesPorProblema(
     }
 }
 
+export async function listarHistoricoSessoesPorTurma(
+    turmaId: string,
+    dataAntesDe: string,
+    page = 0,
+    size = 20
+): Promise<Pagina<Sessao>> {
+    try {
+        const response = await api.get<Pagina<Sessao>>(
+            `/api/turmas/${turmaId}/sessoes/historico`,
+            {
+                params: {
+                    dataAntesDe,
+                    page,
+                    size,
+                },
+            }
+        );
+
+        return response.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
 // Criar sessão
 export async function criarSessao(
     dados: SessaoRequest
@@ -195,11 +219,12 @@ export async function buscarSessao(
 export async function listarSessoesPorTurma(
     turmaId: string,
     page = 0,
-    size = 20
+    size = 20,
+    status?: string
 ): Promise<Pagina<Sessao>> {
     try {
         const response = await api.get<Pagina<Sessao>>(`/api/turmas/${turmaId}/sessoes`, {
-            params: { page, size }
+            params: { page, size, ... (status && {status}) }
         });
         return response.data;
     } catch (error) {
