@@ -241,10 +241,6 @@ public class TurmaService {
         // verifica autenticacao usando o metodo auxiliar
         validarPermissaoAdminOuDono(turma, usuarioLogado);
 
-        if (Boolean.TRUE.equals(turma.getBloqueada())) {
-            throw new RegraDeNegocioException("A configuração da turma está bloqueada.");
-        }
-
         // Validação das datas do período
         if (dto.dataFimPeriodo().isBefore(dto.dataInicioPeriodo())) {
             throw new RegraDeNegocioException("A data final do período não pode ser anterior à data de início.");
@@ -265,8 +261,29 @@ public class TurmaService {
         turma.setAvaliacaoPares(dto.avaliacaoPares());
         turma.setAtiva(dto.ativa());
 
+        // Trava do modelo
         if (dto.criteriosConfigurados() != null) {
-            atualizarConfiguracaoDosCriterios(turma, dto.criteriosConfigurados());
+            UUID modeloAtualId = buscarModeloIdDaTurma(turma.getId());
+            boolean isNovoModeloSelecionado = dto.modeloId() != null && !dto.modeloId().equals(modeloAtualId);
+
+            if (isNovoModeloSelecionado) {
+                // 1. Busca o novo modelo
+                ModeloEstrutural novoModelo = modeloEstruturalRepository.findById(dto.modeloId())
+                        .orElseThrow(() -> new EntityNotFoundException("Modelo Estrutural informado não existe."));
+
+                // 2. Valida a integridade dos pesos para o novo modelo
+                validarPesosDosCriterios(novoModelo, dto.criteriosConfigurados());
+
+                // 3. Remove a configuração antiga
+                turmaCriterioConfigRepository.deleteByTurmaId(turma.getId());
+                turmaCriterioConfigRepository.flush(); // Garante o delete no BD antes do insert
+
+                // 4. Vincula o novo modelo clonando a estrutura
+                vincularModeloEstrutural(turma, novoModelo, dto.criteriosConfigurados());
+            } else {
+                // 5. Modelo não mudou ou veio null.
+                atualizarConfiguracaoDosCriterios(turma, dto.criteriosConfigurados());
+            }
         }
 
         Turma atualizada = turmaRepository.save(turma);
@@ -322,7 +339,6 @@ public class TurmaService {
         UUID idLogado = SecurityUtil.getIdUsuarioAutenticado();
         Usuario usuario = usuarioRepository.findById(idLogado).orElse(null);
 
-        // só vê o código quem for ADMIN ou o DONO da turma
         boolean exibirCodigo = false;
         if (usuario != null) {
             boolean isAdmin = Role.ADMIN.equals(usuario.getTipo());
@@ -330,7 +346,10 @@ public class TurmaService {
             exibirCodigo = isAdmin || isDono;
         }
 
-        return TurmaResponseDTO.daEntidade(turma, linkAcessoBuilder.montar(turma.getCodigoConvite()), exibirCodigo);
+        // Busca qual modelo originou as configurações desta turma
+        UUID modeloId = buscarModeloIdDaTurma(turma.getId());
+
+        return TurmaResponseDTO.daEntidade(turma, linkAcessoBuilder.montar(turma.getCodigoConvite()), exibirCodigo, modeloId);
     }
 
     private TurmaResponseDTO paraDTO(TurmaListProjection turma, boolean exibirCodigo) {
@@ -342,7 +361,18 @@ public class TurmaService {
                 turma.getAtiva(), turma.getBloqueada(), turma.getAutoavaliacao(),
                 turma.getAvaliacaoPares(), turma.getPesoTutor(), turma.getPesoAutovaliacao(),
                 turma.getPesoAvaliacaoPares(), turma.getCriacao(),
-                exibirCodigo ? linkAcessoBuilder.montar(turma.getCodigoConvite()) : null);
+                exibirCodigo ? linkAcessoBuilder.montar(turma.getCodigoConvite()) : null,
+                null // Passa null na listagem para não sobrecarregar o banco (o front não precisa disso na lista)
+        );
+    }
+
+    private UUID buscarModeloIdDaTurma(UUID turmaId) {
+        List<TurmaCriterioConfig> criterios = turmaCriterioConfigRepository.findByTurmaId(turmaId);
+        if (!criterios.isEmpty() && criterios.get(0).getCriterioModelo() != null
+                && criterios.get(0).getCriterioModelo().getModeloEstrutural() != null) {
+            return criterios.get(0).getCriterioModelo().getModeloEstrutural().getId();
+        }
+        return null;
     }
 
     private void validarSomaPesos(Double pesoTutor, Double pesoAuto, Double pesoPares) {
@@ -416,8 +446,9 @@ public class TurmaService {
         BigDecimal somaPesos = criteriosConfigurados.stream()
                 .map(ConfigurarCriterioTurmaDTO::peso)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
-            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
+        if (somaPesos.compareTo(BigDecimal.ZERO) != 0
+                && somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
+            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser 0% ou exatamente 100%.");
         }
     }
 
@@ -463,8 +494,9 @@ public class TurmaService {
         BigDecimal somaPesos = criteriosConfigurados.stream()
                 .map(ConfigurarCriterioTurmaDTO::peso)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        if (somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
-            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser exatamente 100%.");
+        if (somaPesos.compareTo(BigDecimal.ZERO) != 0
+                && somaPesos.compareTo(new BigDecimal("100.00")) != 0) {
+            throw new RegraDeNegocioException("A soma dos pesos dos critérios deve ser 0% ou exatamente 100%.");
         }
     }
 

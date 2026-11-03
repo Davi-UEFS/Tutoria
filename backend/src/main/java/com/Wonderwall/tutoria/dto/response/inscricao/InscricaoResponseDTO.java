@@ -12,14 +12,13 @@ public record InscricaoResponseDTO(
         String tutorNome,
         String nomeTurma,
         String nomeDisciplina,
-
-        //String problema //Colocar no DTO depois que problemas forem implementados
+        String problemaAtual,
 
         LocalDate dataIngresso,
         boolean ativa
 ){
 
-    public static InscricaoResponseDTO toDTO(Inscricao inscricao){
+    public static InscricaoResponseDTO toDTO(Inscricao inscricao, String problemaAtual){
 
         return new InscricaoResponseDTO(
                 inscricao.getAluno().getId(),
@@ -27,6 +26,7 @@ public record InscricaoResponseDTO(
                 inscricao.getTurma().getProfessor().getNome(),
                 inscricao.getTurma().getNome(),
                 inscricao.getTurma().getNomeDisciplina(),
+                problemaAtual,
                 inscricao.getDataIngresso(),
                 inscricao.getAtiva());
     }

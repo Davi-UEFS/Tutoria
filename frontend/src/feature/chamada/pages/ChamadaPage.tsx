@@ -19,7 +19,11 @@ import SaveIcon from '@mui/icons-material/Save';
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { AlunoChamadaCard, type AlunoChamada } from '../components/AlunoChamadaCard';
+import {
+  AlunoChamadaCard,
+  type AlunoChamada,
+  type CargoDisponivel,
+} from '../components/AlunoChamadaCard';
 import { SwitchComponent } from '../../../shared/components/SwitchComponent';
 import { ProblemaDropdown } from '../../sessoes/components/ProblemaDropdown';
 
@@ -146,21 +150,10 @@ export const ChamadaPage: React.FC = () => {
     severity: 'success',
   });
 
-  const converterCargoParaPapelId = useCallback(
-    (cargo: AlunoChamada['cargo']): string | null => {
-      if (cargo === 'Coordenador(a)') {
-        return papeis.find((p) => p.nome.toLowerCase().includes('coordenador'))?.id || null;
-      }
-      if (cargo === 'Sec. de Mesa') {
-        return papeis.find((p) => p.nome.toLowerCase().includes('mesa'))?.id || null;
-      }
-      if (cargo === 'Sec. de Quadro') {
-        return papeis.find((p) => p.nome.toLowerCase().includes('quadro'))?.id || null;
-      }
-      return null;
-    },
-    [papeis]
-  );
+  const cargosDisponiveis: CargoDisponivel[] = [
+    { id: null, nome: 'Nenhum' },
+    ...papeis.map((papel) => ({ id: papel.id, nome: papel.nome })),
+  ];
 
   const carregarPaginaHistorico = async (pagina: number) => {
     if (!turmaId) return;
@@ -217,13 +210,6 @@ export const ChamadaPage: React.FC = () => {
 
         const alunosMapeados: AlunoChamada[] = dadosChamada.participacoes.map((item) => {
           const papelEncontrado = listaPapeis.find((p) => p.id === item.papelId);
-          let cargo: AlunoChamada['cargo'] = 'Nenhum';
-          if (papelEncontrado) {
-            const nome = papelEncontrado.nome.toLowerCase();
-            if (nome.includes('coordenador')) cargo = 'Coordenador(a)';
-            else if (nome.includes('mesa')) cargo = 'Sec. de Mesa';
-            else if (nome.includes('quadro')) cargo = 'Sec. de Quadro';
-          }
 
           return {
             id: item.alunoId,
@@ -232,7 +218,8 @@ export const ChamadaPage: React.FC = () => {
             fotoUrl: item.fotoPerfilUrl || undefined,
             presente: item.presente,
             faltaJustificada: item.faltaJustificada === true,
-            cargo,
+            cargo: item.papelNome ?? papelEncontrado?.nome ?? 'Nenhum',
+            papelId: item.papelId ?? null,
             tags: item.observacaoIndividual
               ? item.observacaoIndividual.split(',').map((t) => t.trim()).filter(Boolean)
               : [],
@@ -711,7 +698,7 @@ export const ChamadaPage: React.FC = () => {
           alunoId: aluno.id,
           presente: aluno.presente,
           faltaJustificada: !aluno.presente && aluno.faltaJustificada,
-          papelId: converterCargoParaPapelId(aluno.cargo),
+          papelId: aluno.papelId,
           observacaoIndividual: aluno.tags.length > 0 ? aluno.tags.join(', ') : null,
         })),
       };
@@ -911,9 +898,11 @@ export const ChamadaPage: React.FC = () => {
                   <AlunoChamadaCard
                     key={aluno.id}
                     aluno={aluno}
-                    cargosIndisponiveis={alunos
+                    cargosDisponiveis={cargosDisponiveis}
+                    papeisIndisponiveis={alunos
                       .filter((outroAluno) => outroAluno.id !== aluno.id)
-                      .map((outroAluno) => outroAluno.cargo)}
+                      .map((outroAluno) => outroAluno.papelId)
+                      .filter((papelId): papelId is string => papelId !== null)}
                     onUpdateAluno={handleUpdateAluno}
                   />
                 ))

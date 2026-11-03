@@ -49,6 +49,10 @@ class SessaoServiceTest {
     private ParticipacaoSessaoRepository participacaoSessaoRepository;
     @Mock
     private CalculoNotaService calculoNotaService;
+    @Mock
+    private TurmaCriterioConfigRepository turmaCriterioConfigRepository;
+    @Mock
+    private SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
 
     @InjectMocks
     private SessaoService sessaoService;

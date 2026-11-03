@@ -20,26 +20,27 @@ export interface AlunoChamada {
   fotoUrl?: string;
   presente: boolean;
   faltaJustificada: boolean;
-  cargo: 'Nenhum' | 'Coordenador(a)' | 'Sec. de Quadro' | 'Sec. de Mesa';
+  cargo: string;
+  papelId: string | null;
   tags: string[];
+}
+
+export interface CargoDisponivel {
+  id: string | null;
+  nome: string;
 }
 
 interface AlunoChamadaCardProps {
   aluno: AlunoChamada;
-  cargosIndisponiveis: AlunoChamada['cargo'][];
+  cargosDisponiveis: CargoDisponivel[];
+  papeisIndisponiveis: string[];
   onUpdateAluno: (alunoAtualizado: AlunoChamada) => void;
 }
 
-const CARGOS_DISPONIVEIS = [
-  'Nenhum',
-  'Coordenador(a)',
-  'Sec. de Quadro',
-  'Sec. de Mesa',
-] as const;
-
 export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
   aluno,
-  cargosIndisponiveis,
+  cargosDisponiveis,
+  papeisIndisponiveis,
   onUpdateAluno,
 }) => {
   // Estado do Menu de Cargos
@@ -53,15 +54,17 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
       presente: novoPresente,
       faltaJustificada: novoPresente ? false : aluno.faltaJustificada,
       cargo: !novoPresente ? 'Nenhum' : aluno.cargo,
+      papelId: !novoPresente ? null : aluno.papelId,
     });
   };
 
-  const handleSelectCargo = (cargo: AlunoChamada['cargo']) => {
+  const handleSelectCargo = (cargo: CargoDisponivel) => {
     onUpdateAluno({
       ...aluno,
-      cargo,
-      presente: cargo !== 'Nenhum' ? true : aluno.presente,
-      faltaJustificada: cargo !== 'Nenhum' ? false : aluno.faltaJustificada,
+      cargo: cargo.nome,
+      papelId: cargo.id,
+      presente: cargo.id !== null ? true : aluno.presente,
+      faltaJustificada: cargo.id !== null ? false : aluno.faltaJustificada,
     });
     setAnchorEl(null);
   };
@@ -158,24 +161,24 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 sx: { borderRadius: 3, minWidth: 180, mt: 0.5 },
               }}
             >
-              {CARGOS_DISPONIVEIS.map((cargoOption) => (
+              {cargosDisponiveis.map((cargoOption) => (
                 <MenuItem
-                  key={cargoOption}
+                  key={cargoOption.id ?? 'nenhum'}
                   onClick={() => handleSelectCargo(cargoOption)}
                   disabled={
-                    cargoOption !== 'Nenhum' &&
-                    cargosIndisponiveis.includes(cargoOption) &&
-                    aluno.cargo !== cargoOption
+                    cargoOption.id !== null &&
+                    papeisIndisponiveis.includes(cargoOption.id) &&
+                    aluno.papelId !== cargoOption.id
                   }
                   sx={{
                     display: 'flex',
                     justify: 'space-between',
                     fontSize: '14px',
-                    fontWeight: aluno.cargo === cargoOption ? 700 : 400,
+                    fontWeight: aluno.papelId === cargoOption.id ? 700 : 400,
                   }}
                 >
-                  {cargoOption}
-                  {aluno.cargo === cargoOption && (
+                  {cargoOption.nome}
+                  {aluno.papelId === cargoOption.id && (
                     <CheckIcon fontSize="small" sx={{ color: '#1B2A4A' }} />
                   )}
                 </MenuItem>

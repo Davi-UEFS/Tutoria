@@ -6,6 +6,7 @@ import axios from "axios";
 export interface Sessao {
     id: string;
     problemaId: string;
+    nomeTurma?: string;
     dataPlanejada: string;
     status: string;
     autoavaliacao: boolean;

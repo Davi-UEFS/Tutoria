@@ -585,7 +585,7 @@ export const CriarTurmaPage: React.FC = () => {
                                 type="submit"
                                 variant="contained"
                                 // Bloqueado sem fórmula definida (modelo base ou critérios já configurados)
-                                disabled={!temFormula || somaPesosAvaliacao !== 100 || somaPesos !== 100 || loading}
+                                disabled={!temFormula || somaPesosAvaliacao !== 100 || (somaPesos !== 0 && somaPesos !== 100) || loading}
                                 sx={{
                                     borderRadius: 2,
                                     px: 4,

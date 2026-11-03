@@ -39,6 +39,8 @@ public class AvaliacaoSessaoServiceTest {
     @Mock
     private TurmaCriterioConfigRepository turmaCriterioConfigRepository;
     @Mock
+    private SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
+    @Mock
     private NotaCriterioSessaoRepository notaCriterioSessaoRepository;
     @Mock
     private TurmaRepository turmaRepository;
@@ -95,6 +97,9 @@ public class AvaliacaoSessaoServiceTest {
                 .thenReturn(Optional.of(participacao));
         when(turmaCriterioConfigRepository.findByTurmaId(turmaId))
                 .thenReturn(List.of(criterio1, criterio2));
+        when(sessaoCriterioConfigRepository.findBySessao_Id(sessaoId)).thenReturn(List.of());
+        when(sessaoCriterioConfigRepository.saveAll(anyList()))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
         when(notaCriterioSessaoRepository
                 .findByParticipacaoSessao_IdAndTurmaCriterioConfig_Id(any(), any()))
                 .thenReturn(Optional.empty());
@@ -150,6 +155,20 @@ public class AvaliacaoSessaoServiceTest {
     }
 
     @Test
+    void deveUsarPesosDaSessaoEmVezDaConfiguracaoAtualDaTurma() {
+        SessaoCriterioConfig pesoZero = configuracaoDaSessao(criterio1, "0");
+        SessaoCriterioConfig pesoTotal = configuracaoDaSessao(criterio2, "100");
+        when(sessaoCriterioConfigRepository.findBySessao_Id(sessaoId))
+                .thenReturn(List.of(pesoZero, pesoTotal));
+
+        AvaliacaoAlunoResponseDTO resposta = avaliar(item(criterio1, 5), item(criterio2, 3));
+
+        assertNota("5.00", resposta.notaTutorSessao());
+        assertNota("0.00", resposta.itens().get(0).pesoCriterioMomento());
+        assertNota("100.00", resposta.itens().get(1).pesoCriterioMomento());
+    }
+
+    @Test
     void deveAtualizarNotaExistenteSemCriarOutra() {
         NotaCriterioSessao existente = new NotaCriterioSessao();
         when(notaCriterioSessaoRepository
@@ -165,15 +184,15 @@ public class AvaliacaoSessaoServiceTest {
     }
 
     @Test
-    void deveBloquearATurmaNaPrimeiraAvaliacao() {
+    void deveManterATurmaEditavelAposAPrimeiraAvaliacao() {
         avaliar(item(criterio1, 5), item(criterio2, 3));
 
-        assertTrue(turma.getBloqueada());
-        verify(turmaRepository).save(turma);
+        assertFalse(turma.getBloqueada());
+        verify(turmaRepository, never()).save(any());
     }
 
     @Test
-    void naoDeveSalvarATurmaDeNovoQuandoJaEstaBloqueada() {
+    void naoDeveAlterarOBloqueioDeUmaTurmaJaMarcadaComoBloqueada() {
         turma.setBloqueada(true);
 
         AvaliacaoAlunoResponseDTO resposta = avaliar(item(criterio1, 5), item(criterio2, 3));
@@ -411,6 +430,14 @@ public class AvaliacaoSessaoServiceTest {
         papel.setNome(nome);
         papel.setNotaFixa(notaFixa == null ? null : new BigDecimal(notaFixa));
         return papel;
+    }
+
+    private SessaoCriterioConfig configuracaoDaSessao(TurmaCriterioConfig criterio, String peso) {
+        SessaoCriterioConfig configuracao = new SessaoCriterioConfig();
+        configuracao.setSessao(sessao);
+        configuracao.setTurmaCriterioConfig(criterio);
+        configuracao.setPeso(new BigDecimal(peso));
+        return configuracao;
     }
 
     private Usuario usuario(UUID id, String nome, Role role) {
