@@ -68,10 +68,6 @@ export default function ModeloListPage() {
         };
     }, [termoPesquisa]);
 
-    useEffect(() => {
-        setPaginaAtual(0);
-    }, [termoPesquisaDebounced]);
-
     // Carregamento dos dados via endpoint paginado
     useEffect(() => {
         void carregarModelos();
@@ -120,7 +116,10 @@ export default function ModeloListPage() {
                 size="small"
                 placeholder="Pesquisar modelo..."
                 value={termoPesquisa}
-                onChange={(e) => setTermoPesquisa(e.target.value)}
+                onChange={(e) => {
+                    setTermoPesquisa(e.target.value);
+                    setPaginaAtual(0);
+                }}
                 slotProps={{
                     input: {
                         startAdornment: (
