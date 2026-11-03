@@ -5,6 +5,7 @@ import com.Wonderwall.tutoria.dto.request.sessao.SessaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.sessao.SessaoResponseDTO;
 import com.Wonderwall.tutoria.entity.Problema;
 import com.Wonderwall.tutoria.entity.Sessao;
+import com.Wonderwall.tutoria.entity.SessaoCriterioConfig;
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import java.util.List;
 
 @Service
 @AllArgsConstructor
@@ -31,6 +33,8 @@ public class SessaoService {
     private final ParticipacaoSessaoRepository participacaoSessaoRepository;
     private final CalculoNotaService calculoNotaService;
     private final InscricaoRepository inscricaoRepository;
+    private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
+    private final SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
 
     @Transactional
     public SessaoResponseDTO criarSessao(SessaoRequestDTO dto, UUID tutorId){
@@ -81,6 +85,21 @@ public class SessaoService {
         sessao.setProblema(problema);
 
         Sessao sessaoSalva = sessaoRepository.save(sessao);
+
+        // Os pesos dos critérios são congelados na criação da sessão. A turma
+        // continua sendo apenas o padrão para as próximas sessões.
+        List<SessaoCriterioConfig> configuracoesDaSessao = turmaCriterioConfigRepository
+                .findByTurmaId(turma.getId())
+                .stream()
+                .map(configuracaoDaTurma -> {
+                    SessaoCriterioConfig configuracaoDaSessao = new SessaoCriterioConfig();
+                    configuracaoDaSessao.setSessao(sessaoSalva);
+                    configuracaoDaSessao.setTurmaCriterioConfig(configuracaoDaTurma);
+                    configuracaoDaSessao.setPeso(configuracaoDaTurma.getPeso());
+                    return configuracaoDaSessao;
+                })
+                .toList();
+        sessaoCriterioConfigRepository.saveAll(configuracoesDaSessao);
 
         return sessaoMapper.toResponse(sessaoSalva);
 

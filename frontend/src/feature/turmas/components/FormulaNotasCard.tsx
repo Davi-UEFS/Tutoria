@@ -186,8 +186,8 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
                         </Typography>
                         <Box
                             sx={{
-                                bgcolor: somaPesos === 100 ? '#DCFCE7' : '#FEE2E2',
-                                color: somaPesos === 100 ? '#15803D' : '#B91C1C',
+                                bgcolor: somaPesos === 0 || somaPesos === 100 ? '#DCFCE7' : '#FEE2E2',
+                                color: somaPesos === 0 || somaPesos === 100 ? '#15803D' : '#B91C1C',
                                 fontWeight: 800,
                                 px: 1.5,
                                 py: 0.5,

@@ -29,6 +29,7 @@ import {
   type AvaliacaoAlunoResponse,
 } from '../../../shared/services/avaliacaoService';
 import type { CriterioConfigurado } from '../../../shared/services/turmaService';
+import { buscarSessao } from '../../../shared/services/sessaoService';
 
 export default function AvaliacaoPage() {
   const navigate = useNavigate();
@@ -71,15 +72,16 @@ export default function AvaliacaoPage() {
     Promise.all([
       avaliacaoService.buscarCriteriosDaTurma(turmaId),
       chamadaService.obterChamada(sessaoId),
+      buscarSessao(sessaoId),
     ])
-      .then(async ([configuracao, chamada]) => {
+      .then(async ([configuracao, chamada, sessao]) => {
         if (!ativo) return;
         if (chamada.turmaId !== turmaId) {
           throw new Error('A sessão informada não pertence à turma desta rota.');
         }
         setCriterios(configuracao);
-        setNomeTurma(chamada.nomeTurma);
-        setDataPlanejada(chamada.dataPlanejada);
+        setNomeTurma(sessao.nomeTurma || chamada.nomeTurma);
+        setDataPlanejada(sessao.dataPlanejada || chamada.dataPlanejada);
         setHorarioChamada(chamada.horarioChamadaRealizada ?? null);
         const alunosDaChamada = chamada.participacoes.map((participacao) => ({
             id: participacao.alunoId,

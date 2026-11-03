@@ -3,6 +3,7 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.inscricao.InscricaoResponseDTO;
 import com.Wonderwall.tutoria.entity.Inscricao;
+import com.Wonderwall.tutoria.entity.Problema;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.Usuario;
@@ -10,6 +11,7 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
+import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import lombok.AllArgsConstructor;
@@ -27,6 +29,7 @@ import java.util.UUID;
 public class InscricaoService {
 
     private final InscricaoRepository inscricaoRepository;
+    private final ProblemaRepository problemaRepository;
     private final TurmaRepository turmaRepository;
     private final UserRepository userRepository;
     private final FotoService fotoService;
@@ -91,7 +94,7 @@ public class InscricaoService {
 
         }
 
-        return InscricaoResponseDTO.toDTO(inscricaoSalva);
+        return paraResponse(inscricaoSalva);
     }
 
     // para remoção de alunos da turma por tutores
@@ -167,8 +170,17 @@ public class InscricaoService {
                     .findByAluno_Id(alunoId, pageable);
         }
 
-        return inscricoes.map(InscricaoResponseDTO::toDTO);
+        return inscricoes.map(this::paraResponse);
 
+    }
+
+    private InscricaoResponseDTO paraResponse(Inscricao inscricao) {
+        String problemaAtual = problemaRepository
+                .findFirstByTurmaIdAndAtivoTrueOrderByDataInicioDesc(inscricao.getTurma().getId())
+                .map(Problema::getTitulo)
+                .orElse(null);
+
+        return InscricaoResponseDTO.toDTO(inscricao, problemaAtual);
     }
 
 
