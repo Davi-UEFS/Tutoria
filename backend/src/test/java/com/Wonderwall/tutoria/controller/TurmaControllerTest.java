@@ -44,6 +44,7 @@ class TurmaControllerTest {
     private static final UUID CRITERIO_1_ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
     private static final UUID CRITERIO_2_ID = UUID.fromString("44444444-4444-4444-4444-444444444444");
     private static final UUID RUBRICA_1_ID = UUID.fromString("55555555-5555-5555-5555-555555555555");
+    private static final UUID NOVO_MODELO_ID = UUID.fromString("66666666-6666-6666-6666-666666666666");
 
     @Autowired
     MockMvc mockMvc;
@@ -124,10 +125,26 @@ class TurmaControllerTest {
         verify(turmaService).buscarConfiguracaoAvaliacao(TURMA_ID);
     }
 
+    @Test
+    void deveAtualizarTurmaRecebendoNovoModeloEstruturalParaSubstituicao() throws Exception {
+        when(turmaService.atualizar(eq(TURMA_ID), any(AtualizarTurmaDTO.class))).thenReturn(turmaResponse());
+
+        mockMvc.perform(put(URL + "/{id}", TURMA_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requisicaoEdicaoTrocandoModelo()))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AtualizarTurmaDTO> captor = ArgumentCaptor.forClass(AtualizarTurmaDTO.class);
+        verify(turmaService).atualizar(eq(TURMA_ID), captor.capture());
+
+        // Verifica se o controller capturou o UUID opcional e passou para o DTO
+        assertThat(captor.getValue().modeloId()).isEqualTo(NOVO_MODELO_ID);
+    }
+
     private TurmaResponseDTO turmaResponse() {
         return new TurmaResponseDTO(TURMA_ID, "Turma PBL 2026.2", "PBL", null, null,
                 LocalDate.parse("2026-08-01"), LocalDate.parse("2026-12-15"), 60,
-                "ABC123", true, false, true, true, 60.0, 20.0, 20.0, null, null);
+                "ABC123", true, false, true, true, 60.0, 20.0, 20.0, null, null, MODELO_ID);
     }
 
     private String requisicaoCriacaoComPesos() {
@@ -162,4 +179,17 @@ class TurmaControllerTest {
     private String requisicaoEdicaoComTextoVazio() {
         return requisicaoEdicaoComRubricas().replace("Ainda não demonstra a competência.", " ");
     }
+
+    private String requisicaoEdicaoTrocandoModelo() {
+        return """
+                {"nome":"Turma PBL 2026.2","dataInicioPeriodo":"2026-08-01","dataFimPeriodo":"2026-12-15",
+                 "cargaHoraria":60,"pesoTutor":60,"pesoAutovaliacao":20,"pesoAvaliacaoPares":20,
+                 "autoavaliacao":true,"avaliacaoPares":true,"ativa":true,
+                 "modeloId":"%s",
+                 "criteriosConfigurados":[
+                   {"criterioModeloId":"%s","peso":100,"ehBonus":false}
+                 ]}
+                """.formatted(NOVO_MODELO_ID, CRITERIO_1_ID);
+    }
+
 }
