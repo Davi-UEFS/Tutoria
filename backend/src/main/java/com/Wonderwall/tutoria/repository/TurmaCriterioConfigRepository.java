@@ -17,4 +17,7 @@ public interface TurmaCriterioConfigRepository extends JpaRepository<TurmaCriter
 
     boolean existsByCriterioModeloModeloEstruturalId(UUID criterioModeloModeloEstruturalId);
 
+    List<TurmaCriterioConfig> findByTurma_Id(UUID turmaId);
+
+
 }

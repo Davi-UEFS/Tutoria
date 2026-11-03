@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 public record AtualizarTurmaDTO(
         @NotBlank(message = "O nome da turma não pode ser vazio")
@@ -43,7 +44,8 @@ public record AtualizarTurmaDTO(
         @NotNull(message = "É obrigatório informar se a turma está ativa")
         Boolean ativa,
 
-        List<@jakarta.validation.Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados
+        List<@jakarta.validation.Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados,
 
+        UUID modeloId
 ) {
 }
