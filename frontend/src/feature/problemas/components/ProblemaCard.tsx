@@ -30,7 +30,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                 backgroundColor: "#F2F2F2",
                 borderRadius: '25px',
                 width: "100%",
-                maxWidth: "360px",
+                boxSizing: "border-box",
                 padding: "10px 15px",
             }}
         >

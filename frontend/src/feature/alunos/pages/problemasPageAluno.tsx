@@ -94,8 +94,7 @@ export default function ProblemasPage() {
                     </nav>
                 </div>
 
-                {/* Container centralizado para a lista de problemas */}
-                <Stack sx={{ maxWidth: "450px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                <Stack sx={{ width: "100%", mt: { xs: 2.5, sm: 4 }, alignItems: "stretch" }}>
 
                     <Stack direction="row" sx={{ justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
@@ -105,17 +104,22 @@ export default function ProblemasPage() {
                     </Stack>
 
                     {/* Renderiza a lista de problemas */}
-                    <Stack spacing={2} sx={{ width: "100%", justifyContent: "center", alignItems: "center" }}>
-                        {carregando ? (
-                            <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                                <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
-                            </Box>
-                        ) : problemas.length === 0 ? (
-                            <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
-                                Nenhum problema encontrado.
-                            </Typography>
-                        ) : (
-                            problemas.map((problema) => {
+                    {carregando ? (
+                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
+                            <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        </Box>
+                    ) : problemas.length === 0 ? (
+                        <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
+                            Nenhum problema encontrado.
+                        </Typography>
+                    ) : (
+                        <Box sx={{
+                            display: 'grid',
+                            gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' },
+                            gap: 2,
+                            width: "100%"
+                        }}>
+                            {problemas.map((problema) => {
                                 const contagem = contagemSessoes[problema.id] || { concluidas: 0, totais: 0 };
                                 return (
                                     <ProblemaCard
@@ -126,9 +130,9 @@ export default function ProblemasPage() {
                                         onDetails={handleViewDetails}
                                     />
                                 );
-                            })
-                        )}
-                    </Stack>
+                            })}
+                        </Box>
+                    )}
                 </Stack>
             </div>
         </div>
