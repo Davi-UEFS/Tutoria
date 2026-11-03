@@ -34,7 +34,7 @@ export default function SalaSessoesPageAluno() {
     const [filtroProblema, setFiltroProblema] = useState("");
 
     const [paginaAtual, setPaginaAtual] = useState(0);
-    const [tamanhoPagina] = useState(2);
+    const [tamanhoPagina] = useState(8);
     const [totalPaginas, setTotalPaginas] = useState(0);
 
     const carregarDados = async () => {
@@ -131,7 +131,7 @@ export default function SalaSessoesPageAluno() {
 
                 <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
 
-                <Stack sx={{ maxWidth: { xs: "450px", md: "900px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
+                <Stack sx={{ maxWidth: { xs: "450px", md: "1100px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
                     {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
                     {erroPresencas && (
@@ -149,7 +149,7 @@ export default function SalaSessoesPageAluno() {
 
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
-                        onChange={e => {setFiltroProblema(e.target.value), setPaginaAtual(0)}}
+                        onChange={e => {setFiltroProblema(e.target.value); setPaginaAtual(0)}}
                         sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
