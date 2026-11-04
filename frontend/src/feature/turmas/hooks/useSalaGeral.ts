@@ -17,6 +17,7 @@ const TAMANHO_PAGINA = 100;
 const TAMANHO_LOTE = 8;
 
 interface HistoricoTurma {
+  mediaFinalTurma: number | null;
   alunos: {
     problemas: {
       problemaId: string;
@@ -31,7 +32,10 @@ interface HistoricoTurma {
 
 async function carregarMediasPorProblema(
   turmaId: string
-): Promise<Map<string, number>> {
+): Promise<{
+  mediaFinalTurma: number | null;
+  mediasPorProblema: Map<string, number>;
+}> {
   const { data } = await api.get<HistoricoTurma>(
     `/api/turmas/${encodeURIComponent(turmaId)}/historico-desempenho`
   );
@@ -60,7 +64,10 @@ async function carregarMediasPorProblema(
     }
   }
 
-  return mediasPorProblema;
+  return {
+    mediaFinalTurma: data.mediaFinalTurma,
+    mediasPorProblema,
+  };
 }
 
 //interface ResultadoSessao {
@@ -135,7 +142,8 @@ function calcularMetricas(
   resultados: ResultadoSessao[],
   alunos: number,
   criteriosConfigurados: CriterioConfigurado[],
-  mediasPorProblema: Map<string, number>
+  mediasPorProblema: Map<string, number>,
+  mediaFinalTurma: number | null
 ): MetricasSala {
   const notasPorAluno = new Map<string, number[]>();
   const valoresPorCriterio = new Map<string, number[]>();
@@ -214,7 +222,7 @@ function calcularMetricas(
   const sessoesConcluidas = sessoes.filter(sessao => sessao.status === 'CONCLUIDA').length;
 
   return {
-    mediaTurma: totalNotas ? somaNotas / totalNotas : 0,
+    mediaTurma: mediaFinalTurma ?? 0,
     presenca: totalParticipacoes ? (somaPresencas / totalParticipacoes) * 100 : 0,
     coberturaAvaliacao: somaPresencas ? (totalNotas / somaPresencas) * 100 : 0,
     faltasJustificadas,
@@ -274,7 +282,7 @@ export function useSalaGeral(turmaId?: string) {
         problemas,
         alunos,
         criterios,
-        mediasPorProblema,
+        historico,
       ]) => {
         const resultados = await carregarSessoesConcluidas(
           turmaId,
@@ -287,7 +295,8 @@ export function useSalaGeral(turmaId?: string) {
           resultados,
           alunos,
           criterios,
-          mediasPorProblema
+          historico.mediasPorProblema,
+          historico.mediaFinalTurma
         );
 
         if (!cancelado) {
