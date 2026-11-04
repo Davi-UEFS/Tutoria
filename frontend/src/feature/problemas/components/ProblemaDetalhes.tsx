@@ -141,7 +141,6 @@ export default function ProblemaDetalhes({ buscarTurma }: Props) {
                 <span className="problema-detalhes__periodo"><CalendarMonthIcon />{formatarData(problema.dataInicio)} a {formatarData(problema.dataFim)}</span>
               </div>
               <h3>{problema.titulo}</h3>
-              <div className="problema-detalhes__contexto">Contexto ainda não disponibilizado.</div>
               <div className="problema-detalhes__indicadores" aria-busy={carregandoIndicadores}>
                 <div className="problema-detalhes__indicador problema-detalhes__indicador--nota"><strong>{carregandoIndicadores ? '…' : formatarNumero(indicadores.media)}<small>/10</small></strong><span>Média final</span></div>
                 <div className="problema-detalhes__indicador problema-detalhes__indicador--presenca"><strong>{carregandoIndicadores ? '…' : indicadores.frequencia === null ? '—' : `${formatarNumero(indicadores.frequencia, 0)}%`}</strong><span>Presença média</span></div>

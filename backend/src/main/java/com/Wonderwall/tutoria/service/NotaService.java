@@ -104,6 +104,73 @@ public class NotaService {
         return montarResposta(participacoes);
     }
 
+    public BigDecimal buscarMediaDaSessao(
+            UUID sessaoId,
+            UUID usuarioAutenticadoId) {
+
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Sessão não encontrada"));
+
+        Turma turma = sessao.getProblema().getTurma();
+
+        validarAcessoTutorDaTurma(turma, usuarioAutenticadoId);
+
+        if (sessao.getStatus() != StatusSessao.CONCLUIDA) {
+            throw new RegraDeNegocioException(
+                    "Esta sessão não foi concluída e, portanto, não foi avaliada"
+            );
+        }
+
+        if (sessao.getHorarioChamadaRealizada() == null) {
+            throw new RegraDeNegocioException(
+                    "O professor ainda não fez a chamada desta sessão."
+            );
+        }
+
+        List<ParticipacaoSessao> participacoes =
+                participacaoSessaoRepository.findBySessao_Id(sessaoId);
+
+        participacoes.removeIf(participacao ->
+                participacao.getNotaSessaoFinal() == null
+        );
+
+        if (participacoes.isEmpty()) {
+            throw new RegraDeNegocioException(
+                    "Não existem notas registradas para esta sessão."
+            );
+        }
+
+        BigDecimal somaNotas = participacoes.stream()
+                .map(ParticipacaoSessao::getNotaSessaoFinal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return somaNotas.divide(
+                BigDecimal.valueOf(participacoes.size()),
+                2,
+                RoundingMode.HALF_UP
+        );
+    }
+
+    private void validarAcessoTutorDaTurma(
+            Turma turma,
+            UUID usuarioAutenticadoId) {
+
+        if (usuarioAutenticadoId == null) {
+            throw new AutorizacaoInvalidaException(
+                    "O usuário não tem permissão para visualizar estas notas.");
+        }
+
+        boolean tutorDaTurma = turma.getProfessor() != null
+                && turma.getProfessor().getId() != null
+                && turma.getProfessor().getId().equals(usuarioAutenticadoId);
+
+        if (!tutorDaTurma) {
+            throw new AutorizacaoInvalidaException(
+                    "O usuário não tem permissão para visualizar estas notas.");
+        }
+    }
+
     private void validarAcessoVisualizacaoNotas(
             Turma turma, UUID alunoId, UUID usuarioAutenticadoId) {
 
