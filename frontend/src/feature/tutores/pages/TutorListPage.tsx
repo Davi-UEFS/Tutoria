@@ -8,7 +8,7 @@ import {
     Tabs,
     CircularProgress,
     Alert,
-    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions
+    Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import TutorCardComponent from '../components/TutorCardComponent';
 import { excluirTutor, listarTutores, type Tutor } from '../../../shared/services/tutorService.ts';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 
 
@@ -34,13 +35,19 @@ export default function TutorListPage() {
     const [excluindo, setExcluindo] = useState<boolean>(false);
     const [erroExclusao, setErroExclusao] = useState<string | null>(null);
 
+    // Estados da paginação
+    const [paginaAtual, setPaginaAtual] = useState<number>(0);
+    const [tamanhoPagina] = useState<number>(8);
+    const [totalPaginas, setTotalPaginas] = useState<number>(0);
+
     useEffect(() => {
         async function buscarTutores() {
             try {
                 setCarregando(true);
                 setErro(null);
-                const pagina = await listarTutores(pesquisaDebounced);
+                const pagina = await listarTutores(pesquisaDebounced, paginaAtual, tamanhoPagina);
                 setTutores(pagina.content);
+                setTotalPaginas(pagina.totalPages);
             } catch (err: unknown) {
                 if (err instanceof Error) {
                     setErro(err.message);
@@ -52,7 +59,7 @@ export default function TutorListPage() {
             }
         }
         void buscarTutores();
-    }, [pesquisaDebounced]);
+    }, [pesquisaDebounced, paginaAtual, tamanhoPagina]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -63,6 +70,10 @@ export default function TutorListPage() {
             clearTimeout(timer);
         };
     }, [pesquisa]);
+
+    useEffect(() => {
+        setPaginaAtual(0);
+    }, [pesquisaDebounced]);
 
     const handleDelete = (tutor: Tutor) => {
         setTutorExclusao(tutor);
@@ -85,8 +96,18 @@ export default function TutorListPage() {
 
             await excluirTutor(tutorExclusao.id);
 
-            // Remove o tutor do estado local para a lista atualizar na hora
-            setTutores((prev) => prev.filter((item) => item.id !== tutorExclusao.id));
+            if (paginaAtual > 0 && tutores.length === 1) {
+                setPaginaAtual((pagina) => pagina - 1);
+            } else {
+                const pagina = await listarTutores(
+                    pesquisaDebounced,
+                    paginaAtual,
+                    tamanhoPagina,
+                );
+
+                setTutores(pagina.content);
+                setTotalPaginas(pagina.totalPages);
+            }
             setTutorExclusao(null);
         } catch (err: unknown) {
             if (err instanceof Error) {
@@ -199,6 +220,12 @@ export default function TutorListPage() {
                     ))}
                 </Stack>
             )}
+
+            <PaginationComponent
+                paginaAtual={paginaAtual}
+                totalPaginas={totalPaginas}
+                onChange={setPaginaAtual}
+            />
 
             {/* DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO */}
             <Dialog

@@ -148,24 +148,42 @@
 
         it('exclui um tutor com sucesso após confirmar no diálogo', async () => {
             const alvo = tutor();
+            let tutores = [alvo];
+
             server.use(
-                http.get(`${API_BASE_URL}/api/usuarios/tutores`, () => HttpResponse.json(paginaCom([alvo]))),
-                http.delete(`${API_BASE_URL}/api/usuarios/${alvo.id}`, () => new HttpResponse(null, { status: 204 })),
+                http.get(`${API_BASE_URL}/api/usuarios/tutores`, () =>
+                    HttpResponse.json(paginaCom(tutores)),
+                ),
+
+                http.delete(`${API_BASE_URL}/api/usuarios/${alvo.id}`, () => {
+                    tutores = tutores.filter((t) => t.id !== alvo.id);
+
+                    return new HttpResponse(null, { status: 204 });
+                }),
             );
 
             const user = userEvent.setup();
             renderPagina();
 
             await screen.findByText('Carlos Souza');
-            await user.click(screen.getByRole('button', { name: `Excluir ${alvo.nome}` }));
+
+            await user.click(
+                screen.getByRole('button', { name: `Excluir ${alvo.nome}` }),
+            );
 
             const dialog = await screen.findByRole('dialog');
-            expect(within(dialog).getByText(/tem certeza que deseja excluir/i)).toBeInTheDocument();
 
-            await user.click(within(dialog).getByRole('button', { name: /^excluir$/i }));
+            expect(
+                within(dialog).getByText(/tem certeza que deseja excluir/i),
+            ).toBeInTheDocument();
+
+            await user.click(
+                within(dialog).getByRole('button', { name: /^excluir$/i }),
+            );
 
             await waitFor(() => {
-                expect(screen.queryByText('Carlos Souza')).not.toBeInTheDocument();
+                expect(screen.queryByText('Carlos Souza'))
+                    .not.toBeInTheDocument();
             });
         });
 

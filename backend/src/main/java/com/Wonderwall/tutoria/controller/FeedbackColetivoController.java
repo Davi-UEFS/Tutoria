@@ -23,11 +23,11 @@ public class FeedbackColetivoController {
 
     private final FeedbackColetivoService feedbackColetivoService;
 
-    @PreAuthorize("hasRole('TUTOR')")
+    @PreAuthorize("hasAnyRole('TUTOR', 'ALUNO')")
     @GetMapping("/api/problemas/{problemaId}/feedback-coletivo")
     public ResponseEntity<FeedbackColetivoResponseDTO> consultar(@PathVariable UUID problemaId) {
-        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
-        return ResponseEntity.ok(feedbackColetivoService.consultar(problemaId, tutorId));
+        UUID usuarioId = SecurityUtil.getIdUsuarioAutenticado();
+        return ResponseEntity.ok(feedbackColetivoService.consultar(problemaId, usuarioId));
     }
 
     @PreAuthorize("hasRole('TUTOR')")

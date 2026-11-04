@@ -11,11 +11,64 @@ import { avaliacaoService, type AvaliacaoAlunoResponse } from '../../../shared/s
 import { inscricaoService } from '../../../shared/services/inscricaoService';
 import { buscarProblemasPorTurma, type Problema } from '../../../shared/services/problemasService';
 import type { CriterioConfigurado } from '../../../shared/services/turmaService';
+import { api } from '../../../shared/services/api';
 
 const TAMANHO_PAGINA = 100;
 const TAMANHO_LOTE = 8;
 
+interface HistoricoTurma {
+  mediaFinalTurma: number | null;
+  alunos: {
+    problemas: {
+      problemaId: string;
+      notas: {
+        resumo: {
+          mediaFinal: number | null;
+        };
+      };
+    }[];
+  }[];
+}
 
+async function carregarMediasPorProblema(
+  turmaId: string
+): Promise<{
+  mediaFinalTurma: number | null;
+  mediasPorProblema: Map<string, number>;
+}> {
+  const { data } = await api.get<HistoricoTurma>(
+    `/api/turmas/${encodeURIComponent(turmaId)}/historico-desempenho`
+  );
+
+  const mediasPorProblema = new Map<string, number>();
+
+  // Identifica todos os problemas presentes no histórico.
+  const problemasIds = new Set(
+    data.alunos.flatMap(aluno =>
+      aluno.problemas.map(problema => problema.problemaId)
+    )
+  );
+
+  for (const problemaId of problemasIds) {
+    const medias = data.alunos
+      .flatMap(aluno => aluno.problemas)
+      .filter(problema => problema.problemaId === problemaId)
+      .map(problema => problema.notas.resumo.mediaFinal)
+      .filter((nota): nota is number => nota !== null);
+
+    if (medias.length > 0) {
+      const media =
+        medias.reduce((soma, nota) => soma + nota, 0) / medias.length;
+
+      mediasPorProblema.set(problemaId, media);
+    }
+  }
+
+  return {
+    mediaFinalTurma: data.mediaFinalTurma,
+    mediasPorProblema,
+  };
+}
 
 //interface ResultadoSessao {
 //  sessao: Sessao;
@@ -88,10 +141,11 @@ function calcularMetricas(
   problemas: Problema[],
   resultados: ResultadoSessao[],
   alunos: number,
-  criteriosConfigurados: CriterioConfigurado[]
+  criteriosConfigurados: CriterioConfigurado[],
+  mediasPorProblema: Map<string, number>,
+  mediaFinalTurma: number | null
 ): MetricasSala {
   const notasPorAluno = new Map<string, number[]>();
-  const notasPorProblema = new Map<string, number[]>();
   const valoresPorCriterio = new Map<string, number[]>();
   const nomesCriterios = new Map(
     criteriosConfigurados.map(criterio => [criterio.criterioModeloId, criterio.nome])
@@ -124,10 +178,6 @@ function calcularMetricas(
           ...(notasPorAluno.get(avaliacao.alunoId) ?? []),
           nota,
         ]);
-        notasPorProblema.set(resultado.sessao.problemaId, [
-          ...(notasPorProblema.get(resultado.sessao.problemaId) ?? []),
-          nota,
-        ]);
       }
 
       for (const item of avaliacao.itens) {
@@ -141,16 +191,20 @@ function calcularMetricas(
   }
 
   const problemasOrdenados = [...problemas].sort((a, b) =>
-    a.dataInicio.localeCompare(b.dataInicio) || a.titulo.localeCompare(b.titulo)
+    a.dataInicio.localeCompare(b.dataInicio) ||
+    a.titulo.localeCompare(b.titulo)
   );
+
   const pontos = problemasOrdenados.flatMap(problema => {
-    const notas = notasPorProblema.get(problema.id);
-    if (!notas?.length) return [];
+    const media = mediasPorProblema.get(problema.id);
+
+    if (media === undefined) return [];
+
     return [{
       rotulo: problema.titulo,
       problemaId: problema.id,
-      avaliacoes: notas.length,
-      nota: notas.reduce((total, valor) => total + valor, 0) / notas.length,
+      avaliacoes: 0,
+      nota: media,
     }];
   });
 
@@ -168,7 +222,7 @@ function calcularMetricas(
   const sessoesConcluidas = sessoes.filter(sessao => sessao.status === 'CONCLUIDA').length;
 
   return {
-    mediaTurma: totalNotas ? somaNotas / totalNotas : 0,
+    mediaTurma: mediaFinalTurma ?? 0,
     presenca: totalParticipacoes ? (somaPresencas / totalParticipacoes) * 100 : 0,
     coberturaAvaliacao: somaPresencas ? (totalNotas / somaPresencas) * 100 : 0,
     faltasJustificadas,
@@ -209,17 +263,45 @@ export function useSalaGeral(turmaId?: string) {
 
     Promise.all([
       buscarTurma(turmaId),
+
       listarTodasAsPaginas(pagina =>
         listarSessoesPorTurma(turmaId, pagina, TAMANHO_PAGINA)
       ),
+
       buscarProblemasPorTurma(turmaId),
+
       listarTodosOsAlunos(turmaId),
+
       avaliacaoService.buscarCriteriosDaTurma(turmaId),
+
+      carregarMediasPorProblema(turmaId),
     ])
-      .then(async ([turma, sessoes, problemas, alunos, criterios]) => {
-        const resultados = await carregarSessoesConcluidas(turmaId, sessoes);
-        const metricas = calcularMetricas(sessoes, problemas, resultados, alunos, criterios);
-        if (!cancelado) setData({ turma, metricas });
+      .then(async ([
+        turma,
+        sessoes,
+        problemas,
+        alunos,
+        criterios,
+        historico,
+      ]) => {
+        const resultados = await carregarSessoesConcluidas(
+          turmaId,
+          sessoes
+        );
+
+        const metricas = calcularMetricas(
+          sessoes,
+          problemas,
+          resultados,
+          alunos,
+          criterios,
+          historico.mediasPorProblema,
+          historico.mediaFinalTurma
+        );
+
+        if (!cancelado) {
+          setData({ turma, metricas });
+        }
       })
       .catch((e: unknown) => {
         if (!cancelado) setErro(e instanceof Error ? e.message : 'Erro ao carregar a turma.');

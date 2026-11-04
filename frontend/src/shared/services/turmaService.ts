@@ -90,6 +90,22 @@ export interface AlunoTurmaDTO {
   matricula: string | null;
 }
 
+export interface Pagina<T> {
+  content: T[];
+  pageable: {
+    pageNumber: number;
+    pageSize: number;
+    [key: string]: unknown;
+  };
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
 export class TurmaApiError extends Error {
   fieldErrors: Record<string, string>;
 
@@ -177,10 +193,10 @@ export const turmaService = {
 
   // GET /api/turmas/minhas-turmas
   listarMinhasTurmas: async (
-    incluirInativas = false,
-    page = 0,
-    size = 10
-  ): Promise<{ content: TurmaResponseDTO[] }> => {
+      incluirInativas = false,
+      page = 0,
+      size = 10
+  ): Promise<Pagina<TurmaResponseDTO>> => {
     const queryParams = new URLSearchParams({
       incluirInativas: String(incluirInativas),
       page: String(page),
@@ -188,9 +204,12 @@ export const turmaService = {
       sort: 'criacao,desc',
     });
 
-    const response = await api.get(`/api/turmas/minhas-turmas?${queryParams.toString()}`, {
-      headers: getHeaders(),
-    });
+    const response = await api.get(
+        `/api/turmas/minhas-turmas?${queryParams.toString()}`,
+        {
+          headers: getHeaders(),
+        }
+    );
 
     return response.data;
   },

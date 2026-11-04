@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import {render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -17,6 +17,35 @@ function modelo(overrides: Partial<Modelo> = {}): Modelo {
         quantidadeCriterios: 3,
         ...overrides,
     };
+}
+
+function configurarHandlerModelos() {
+    const modelos = [
+        modelo({
+            id: '1',
+            nome: 'Modelo Padrão Algoritmos I',
+            codigoDisciplina: 'EXA854',
+        }),
+        modelo({
+            id: '2',
+            nome: 'Modelo Estruturas de Dados',
+            codigoDisciplina: 'EXA616',
+        }),
+    ];
+
+    server.use(
+        http.get(`${API_BASE}/api/modelos`, ({ request }) => {
+            const url = new URL(request.url);
+            const termo = url.searchParams.get('termo')?.toLowerCase() ?? '';
+
+            const filtrados = modelos.filter((m) =>
+                m.nome.toLowerCase().includes(termo) ||
+                m.codigoDisciplina.toLowerCase().includes(termo),
+            );
+
+            return HttpResponse.json(paginaCom(filtrados));
+        }),
+    );
 }
 
 function paginaCom(modelos: Modelo[]) {
@@ -99,16 +128,7 @@ describe('ModeloListPage (integração)', () => {
     });
 
     it('filtra modelos pelo nome pesquisado', async () => {
-        server.use(
-            http.get(`${API_BASE}/api/modelos`, () =>
-                HttpResponse.json(
-                    paginaCom([
-                        modelo({ id: '1', nome: 'Modelo Padrão Algoritmos I', codigoDisciplina: 'EXA854' }),
-                        modelo({ id: '2', nome: 'Modelo Estruturas de Dados', codigoDisciplina: 'EXA616' }),
-                    ]),
-                ),
-            ),
-        );
+        configurarHandlerModelos();
 
         const user = userEvent.setup({ delay: null });
         renderPagina();
@@ -116,33 +136,44 @@ describe('ModeloListPage (integração)', () => {
         await screen.findByText('Modelo Padrão Algoritmos I');
         expect(screen.getByText('Modelo Estruturas de Dados')).toBeInTheDocument();
 
-        await user.type(screen.getByPlaceholderText('Pesquisar modelo...'), 'Estruturas');
+        await user.type(
+            screen.getByPlaceholderText('Pesquisar modelo...'),
+            'Estruturas',
+        );
 
-        expect(screen.queryByText('Modelo Padrão Algoritmos I')).not.toBeInTheDocument();
-        expect(screen.getByText('Modelo Estruturas de Dados')).toBeInTheDocument();
+        await waitFor(() => {
+            expect(
+                screen.queryByText('Modelo Padrão Algoritmos I'),
+            ).not.toBeInTheDocument();
+
+            expect(
+                screen.getByText('Modelo Estruturas de Dados'),
+            ).toBeInTheDocument();
+        }, { timeout: 3000 });
     });
 
     it('filtra modelos pelo código da disciplina pesquisado', async () => {
-        server.use(
-            http.get(`${API_BASE}/api/modelos`, () =>
-                HttpResponse.json(
-                    paginaCom([
-                        modelo({ id: '1', nome: 'Modelo Padrão Algoritmos I', codigoDisciplina: 'EXA854' }),
-                        modelo({ id: '2', nome: 'Modelo Estruturas de Dados', codigoDisciplina: 'EXA616' }),
-                    ]),
-                ),
-            ),
-        );
+        configurarHandlerModelos();
 
         const user = userEvent.setup({ delay: null });
         renderPagina();
 
         await screen.findByText('Modelo Padrão Algoritmos I');
 
-        await user.type(screen.getByPlaceholderText('Pesquisar modelo...'), 'EXA616');
+        await user.type(
+            screen.getByPlaceholderText('Pesquisar modelo...'),
+            'EXA616',
+        );
 
-        expect(screen.queryByText('Modelo Padrão Algoritmos I')).not.toBeInTheDocument();
-        expect(screen.getByText('Modelo Estruturas de Dados')).toBeInTheDocument();
+        await waitFor(() => {
+            expect(
+                screen.queryByText('Modelo Padrão Algoritmos I'),
+            ).not.toBeInTheDocument();
+
+            expect(
+                screen.getByText('Modelo Estruturas de Dados'),
+            ).toBeInTheDocument();
+        }, { timeout: 3000 });
     });
 
     it('navega para a tela de cadastro ao clicar em "Cadastrar novo modelo"', async () => {

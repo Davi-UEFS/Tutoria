@@ -12,6 +12,7 @@
     { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
     { "key": "token", "value": "", "type": "string" },
     { "key": "tokenOutroTutor", "value": "", "type": "string" },
+    { "key": "tokenAluno", "value": "", "type": "string" },
     { "key": "turmaId", "value": "", "type": "string" },
     { "key": "codigoConvite", "value": "", "type": "string" },
     { "key": "problemaId", "value": "", "type": "string" },
@@ -42,6 +43,27 @@
             "pm.collectionVariables.set('sessaoId2', cenario.sessaoIds[1]);"
           ] } }],
           "request": { "method": "POST", "url": "{{baseUrl}}/api/test-support/turma2problemas2sessoes" }
+        },
+        {
+          "name": "Criar aluno para consultar feedback",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve criar aluno', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('tokenAluno', pm.response.json().token);"
+          ] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "url": "{{baseUrl}}/api/test-support/aluno" }
+        },
+        {
+          "name": "Matricular aluno para consultar feedback",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve matricular aluno', () => pm.response.to.have.status(201));"
+          ] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAluno}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"codigoConvite\": \"{{codigoConvite}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/api/turmas/inscricao"
+          }
         },
         {
           "name": "Consultar sem sessões concluídas",
@@ -95,6 +117,18 @@
             "pm.expect(pm.response.json().texto).to.eql('A turma apresentou excelente desempenho e colaboração.');"
           ] } }],
           "request": { "method": "GET", "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo" }
+        },
+        {
+          "name": "Aluno matriculado consulta feedback registrado",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Deve permitir a consulta pelo aluno', () => pm.response.to.have.status(200));",
+            "pm.expect(pm.response.json().texto).to.eql('A turma apresentou excelente desempenho e colaboração.');"
+          ] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tokenAluno}}", "type": "string" }] },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/problemas/{{problemaId}}/feedback-coletivo"
+          }
         },
         {
           "name": "Impedir segundo feedback do mesmo problema",

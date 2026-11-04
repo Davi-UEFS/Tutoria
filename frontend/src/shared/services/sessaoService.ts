@@ -51,6 +51,10 @@ export interface Pagina<T> {
     empty: boolean;
 }
 
+export interface NotaSessaoResponse {
+    nota: number | null;
+}
+
 function extrairMensagemErro(error: unknown): string {
     if (axios.isAxiosError(error)) {
         if (!error.response) {
@@ -113,6 +117,13 @@ function extrairMensagemErro(error: unknown): string {
     return "Ocorreu um erro inesperado.";
 }
 
+export async function obterNotaDaSessao(
+    sessaoId: string
+): Promise<NotaSessaoResponse> {
+    const response = await api.get(`/api/sessoes/${sessaoId}/nota`);
+    return response.data;
+}
+
 // Listar sessões de um problema
 export async function listarSessoesPorProblema(
     problemaId: string,
@@ -123,6 +134,30 @@ export async function listarSessoesPorProblema(
         const response = await api.get<Pagina<Sessao>>(
             `/api/problemas/${problemaId}/sessoes`,
             page === undefined && size === undefined ? undefined : { params: { page, size } }
+        );
+
+        return response.data;
+    } catch (error) {
+        throw new Error(extrairMensagemErro(error));
+    }
+}
+
+export async function listarHistoricoSessoesPorTurma(
+    turmaId: string,
+    dataAntesDe: string,
+    page = 0,
+    size = 20
+): Promise<Pagina<Sessao>> {
+    try {
+        const response = await api.get<Pagina<Sessao>>(
+            `/api/turmas/${turmaId}/sessoes/historico`,
+            {
+                params: {
+                    dataAntesDe,
+                    page,
+                    size,
+                },
+            }
         );
 
         return response.data;
@@ -170,7 +205,7 @@ export async function arquivarSessao(
     try {
         await api.patch(`/api/sessoes/${id}/arquivar`, {}, {
             headers: {
-                "Content-Type" : "application/json",
+                "Content-Type": "application/json",
             }
         });
     } catch (error) {
@@ -196,11 +231,12 @@ export async function buscarSessao(
 export async function listarSessoesPorTurma(
     turmaId: string,
     page = 0,
-    size = 20
+    size = 20,
+    status?: string
 ): Promise<Pagina<Sessao>> {
     try {
         const response = await api.get<Pagina<Sessao>>(`/api/turmas/${turmaId}/sessoes`, {
-            params: { page, size }
+            params: { page, size, ... (status && { status }) }
         });
         return response.data;
     } catch (error) {

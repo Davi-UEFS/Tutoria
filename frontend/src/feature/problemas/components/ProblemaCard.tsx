@@ -30,7 +30,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                 backgroundColor: "#F2F2F2",
                 borderRadius: '25px',
                 width: "100%",
-                maxWidth: "360px",
+                maxWidth: "560px",
                 padding: "10px 15px",
             }}
         >
@@ -70,7 +70,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 12, color: "text.secondary" }}>
                             Data início:
                         </Typography>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.secondary" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.primary" }}>
                             {problema.dataInicio}
                         </Typography>
                     </Stack>
@@ -79,7 +79,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 12, color: "text.secondary" }}>
                             Data fim:
                         </Typography>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.secondary" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: 16, color: "text.primary" }}>
                             {problema.dataFim}
                         </Typography>
                     </Stack>

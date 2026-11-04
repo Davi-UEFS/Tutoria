@@ -19,6 +19,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import java.util.List;
 
@@ -155,6 +157,31 @@ public class SessaoService {
 
         return pageSessao.map(sessaoMapper::toResponse);
 
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SessaoResponseDTO> listarHistoricoSessoesPorTurma(
+            UUID turmaId,
+            UUID usuarioId,
+            LocalDate dataAntesDe,
+            Pageable pageable) {
+
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Turma da sessão não encontrada"
+                ));
+
+        validarPertencimentoATurma(turma, usuarioId);
+
+        Page<Sessao> sessoes = sessaoRepository
+                .findByProblema_Turma_IdAndDataPlanejadaBeforeAndStatusIn(
+                        turmaId,
+                        dataAntesDe,
+                        List.of(StatusSessao.PLANEJADA, StatusSessao.CONCLUIDA),
+                        pageable
+                );
+
+        return sessoes.map(sessaoMapper::toResponse);
     }
 
     @Transactional

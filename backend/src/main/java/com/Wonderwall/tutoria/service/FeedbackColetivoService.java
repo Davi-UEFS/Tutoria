@@ -9,6 +9,7 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.FeedbackColetivoRepository;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.SessaoRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,11 +25,12 @@ public class FeedbackColetivoService {
     private final FeedbackColetivoRepository feedbackColetivoRepository;
     private final ProblemaRepository problemaRepository;
     private final SessaoRepository sessaoRepository;
+    private final InscricaoRepository inscricaoRepository;
 
     @Transactional(readOnly = true)
-    public FeedbackColetivoResponseDTO consultar(UUID problemaId, UUID tutorId) {
+    public FeedbackColetivoResponseDTO consultar(UUID problemaId, UUID usuarioId) {
         Problema problema = buscarProblemaAtivo(problemaId);
-        validarTutorResponsavel(problema, tutorId);
+        validarPodeConsultar(problema, usuarioId);
 
         return feedbackColetivoRepository.findByProblema_Id(problemaId)
                 .map(feedback -> resposta(feedback, todasSessoesConcluidas(problemaId)))
@@ -77,9 +79,25 @@ public class FeedbackColetivoService {
         }
     }
 
+    private void validarPodeConsultar(Problema problema, UUID usuarioId) {
+        if (problema.getTurma().getProfessor().getId().equals(usuarioId)) {
+            return;
+        }
+
+        boolean alunoMatriculado = inscricaoRepository
+                .existsByAluno_IdAndTurma_IdAndAtivaTrue(usuarioId, problema.getTurma().getId());
+        if (!alunoMatriculado) {
+            throw new AutorizacaoInvalidaException("Usuário não tem acesso a esta turma.");
+        }
+    }
+
     private boolean todasSessoesConcluidas(UUID problemaId) {
-        return sessaoRepository.existsByProblemaId(problemaId)
-                && !sessaoRepository.existsByProblemaIdAndStatusNot(problemaId, StatusSessao.CONCLUIDA);
+        return sessaoRepository.existeSessaoAtivaPorProblema(problemaId, StatusSessao.ARQUIVADA)
+                && !sessaoRepository.existeSessaoAtivaNaoConcluidaPorProblema(
+                        problemaId,
+                        StatusSessao.CONCLUIDA,
+                        StatusSessao.ARQUIVADA
+                );
     }
 
     private FeedbackColetivoResponseDTO resposta(FeedbackColetivo feedback, boolean todasSessoesConcluidas) {

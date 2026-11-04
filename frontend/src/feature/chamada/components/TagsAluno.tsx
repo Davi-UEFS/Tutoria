@@ -21,6 +21,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { tagService, type Tag } from '../../../shared/services/tagService';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { isAxiosError } from 'axios';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 interface TagsAlunoProps {
     participacaoId?: string | null;
@@ -62,6 +63,13 @@ export function TagsAluno({
     const [tentativa, setTentativa] = useState(0);
     const [tagParaExcluir, setTagParaExcluir] = useState<Tag | null>(null);
 
+    const [paginaCatalogo, setPaginaCatalogo] = useState(0);
+    const [totalPaginasCatalogo, setTotalPaginasCatalogo] = useState(0);
+    const [carregandoCatalogo, setCarregandoCatalogo] = useState(false);
+    const [atualizacaoCatalogo, setAtualizacaoCatalogo] = useState(0);
+
+    const tamanhoPaginaCatalogo = 8;
+
     useEffect(() => {
         let ativo = true;
 
@@ -72,19 +80,15 @@ export function TagsAluno({
             setNovaTag('');
 
             try {
-                const [tagsAluno, tagsDisponiveis] = await Promise.all([
-                    participacaoId
-                        ? tagService.listarDoAluno(participacaoId)
-                        : Promise.resolve<Tag[]>([]),
-                    aberto ? tagService.listar() : Promise.resolve<Tag[]>([]),
-                ]);
+                const tagsAluno = participacaoId
+                    ? await tagService.listarDoAluno(participacaoId)
+                    : [];
 
                 if (!ativo) return;
 
                 setConfirmadas(tagsAluno);
                 setSelecionadas(tagsAluno);
 
-                if (aberto) setCatalogo(tagsDisponiveis);
 
                 setLeituraOk(true);
             } catch {
@@ -102,6 +106,56 @@ export function TagsAluno({
             ativo = false;
         };
     }, [participacaoId, aberto, tentativa]);
+
+    useEffect(() => {
+        let ativo = true;
+
+        async function carregarCatalogo() {
+            if (!aberto) return;
+
+            setCarregandoCatalogo(true);
+
+            try {
+                let resultado = await tagService.listar(
+                    paginaCatalogo,
+                    tamanhoPaginaCatalogo,
+                );
+
+                // Se a página atual ficou vazia após uma exclusão,
+                // volta automaticamente para a página anterior.
+                if (resultado.content.length === 0 && paginaCatalogo > 0) {
+                    const paginaAnterior = paginaCatalogo - 1;
+
+                    resultado = await tagService.listar(
+                        paginaAnterior,
+                        tamanhoPaginaCatalogo,
+                    );
+
+                    if (ativo) {
+                        setPaginaCatalogo(paginaAnterior);
+                    }
+                }
+
+                if (!ativo) return;
+
+                setCatalogo(resultado.content);
+                setTotalPaginasCatalogo(resultado.totalPages);
+            } catch (error) {
+                if (ativo) {
+                    console.error('Erro ao carregar catálogo de tags:', error);
+                    setErro('Não foi possível carregar as opções de tags.');
+                }
+            } finally {
+                if (ativo) setCarregandoCatalogo(false);
+            }
+        }
+
+        void carregarCatalogo();
+
+        return () => {
+            ativo = false;
+        };
+    }, [aberto, paginaCatalogo, tentativa, atualizacaoCatalogo]);
 
     const podeAlterar =
         Boolean(participacaoId) &&
@@ -147,11 +201,8 @@ export function TagsAluno({
         try {
             const criada = await tagService.criar(nomeNormalizado);
 
-            setCatalogo((atuais) =>
-                [...atuais, criada].sort((a, b) =>
-                    a.nome.localeCompare(b.nome, 'pt-BR'),
-                ),
-            );
+            setAtualizacaoCatalogo((atual) => atual + 1);
+
             setSelecionadas((atuais) => [...atuais, criada]);
             setNovaTag('');
         } catch {
@@ -235,9 +286,7 @@ export function TagsAluno({
         try {
             await tagService.excluir(tagId);
 
-            setCatalogo((atuais) =>
-                atuais.filter((tag) => tag.id !== tagId),
-            );
+            setAtualizacaoCatalogo((atual) => atual + 1);
 
 
             setTagParaExcluir(null);
@@ -299,7 +348,7 @@ export function TagsAluno({
                     size="small"
                     startIcon={<AddIcon />}
                     disabled={!presente || ocupado}
-                    onClick={() => setAberto(true)}
+                    onClick={() => { setPaginaCatalogo(0), setAberto(true)}}
                     sx={{
                         border: '1px dashed #8BBCE0',
                         borderRadius: 2,
@@ -512,6 +561,13 @@ export function TagsAluno({
                                 TAGS RÁPIDAS
                             </Typography>
 
+                            {carregandoCatalogo ? (
+                                <Box display="flex" justifyContent="center" py={2}>
+                                    <CircularProgress size={24} />
+                                </Box>
+                            ) : (
+                                <>
+
                             <Box
                                 role="region"
                                 aria-labelledby={`${tituloId}-rapidas`}
@@ -619,6 +675,16 @@ export function TagsAluno({
                                     Nenhuma tag disponível no catálogo.
                                 </Typography>
                             )}
+
+                                    {totalPaginasCatalogo > 1 && (
+                                        <PaginationComponent
+                                            paginaAtual={paginaCatalogo}
+                                            totalPaginas={totalPaginasCatalogo}
+                                            onChange={setPaginaCatalogo}
+                                        />
+                                    )}
+                                    </>
+                                )}
                         </>
                     )}
                 </DialogContent>

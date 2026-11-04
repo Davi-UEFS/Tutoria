@@ -30,8 +30,8 @@ import '../components/HistoricoAluno.css';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
 import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import AlunoCard from '../../../shared/components/AlunoCard';
+import PaginationComponent from '../../../shared/components/PaginationComponent';
 
-const TAMANHO_PAGINA = 100;
 const TAMANHO_PAGINA_SESSOES = 100;
 
 interface ResumoAluno {
@@ -45,18 +45,6 @@ interface DesempenhoSessaoAluno {
   problemaNome: string;
   participacao: ItemChamadaResponse;
   avaliacao: AvaliacaoAlunoResponse | null;
-}
-
-async function listarTodosAlunos(turmaId: string): Promise<AlunoTurmaResponse[]> {
-  const primeiraPagina = await inscricaoService.listarAlunosDaTurma(turmaId, 0, TAMANHO_PAGINA);
-  const alunos = [...primeiraPagina.content];
-
-  for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina += 1) {
-    const resultado = await inscricaoService.listarAlunosDaTurma(turmaId, pagina, TAMANHO_PAGINA);
-    alunos.push(...resultado.content);
-  }
-
-  return alunos;
 }
 
 async function listarTodasSessoes(turmaId: string): Promise<Sessao[]> {
@@ -91,6 +79,13 @@ export default function TurmaAlunosPage() {
   const [alunoParaRemover, setAlunoParaRemover] = useState<AlunoTurmaResponse | null>(null);
   const [removendo, setRemovendo] = useState(false);
   const [relatorioAberto, setRelatorioAberto] = useState(false);
+
+  const [paginaAtual, setPaginaAtual] = useState(0);
+  const [tamanhoPagina] = useState(8);
+  const [totalPaginas, setTotalPaginas] = useState(0);
+  const [totalAlunos, setTotalAlunos] = useState(0);
+
+
   const [aviso, setAviso] = useState<{
     mensagem: string;
     severidade: 'success' | 'info' | 'error';
@@ -115,12 +110,18 @@ export default function TurmaAlunosPage() {
 
     Promise.all([
       turmaService.buscarPorId(turmaId),
-      listarTodosAlunos(turmaId),
+      inscricaoService.listarAlunosDaTurma(
+          turmaId,
+          paginaAtual,
+          tamanhoPagina
+      ),
     ])
-      .then(([dadosTurma, listaAlunos]) => {
+      .then(([dadosTurma, paginaAlunos]) => {
         if (!ativo) return;
         setTurma(dadosTurma);
-        setAlunos(listaAlunos);
+        setAlunos(paginaAlunos.content);
+        setTotalPaginas(paginaAlunos.totalPages);
+        setTotalAlunos(paginaAlunos.totalElements);
 
         void (async () => {
           try {
@@ -150,23 +151,39 @@ export default function TurmaAlunosPage() {
               chamadas.map(({ sessaoId, chamada }) => [sessaoId, chamada])
             );
             const resumos = Object.fromEntries(
-              listaAlunos.map((aluno) => {
-                const participacoes = chamadas
-                  .map(({ chamada }) => chamada.participacoes.find((item) => item.alunoId === aluno.id))
-                  .filter((item): item is ItemChamadaResponse => item !== undefined);
-                const papeis = participacoes.reduce<Record<string, number>>((contagens, participacao) => {
-                  if (participacao.presente && participacao.papelNome) {
-                    contagens[participacao.papelNome] = (contagens[participacao.papelNome] ?? 0) + 1;
-                  }
-                  return contagens;
-                }, {});
+                paginaAlunos.content.map((aluno) => {
+                  const participacoes = chamadas
+                      .map(({ chamada }) =>
+                          chamada.participacoes.find((item) => item.alunoId === aluno.id)
+                      )
+                      .filter(
+                          (item): item is ItemChamadaResponse =>
+                              item !== undefined
+                      );
 
-                return [aluno.id, {
-                  presencas: participacoes.filter((participacao) => participacao.presente).length,
-                  sessoesConsideradas: participacoes.length,
-                  papeis,
-                }];
-              })
+                  const papeis = participacoes.reduce<Record<string, number>>(
+                      (contagens, participacao) => {
+                        if (participacao.presente && participacao.papelNome) {
+                          contagens[participacao.papelNome] =
+                              (contagens[participacao.papelNome] ?? 0) + 1;
+                        }
+
+                        return contagens;
+                      },
+                      {}
+                  );
+
+                  return [
+                    aluno.id,
+                    {
+                      presencas: participacoes.filter(
+                          (participacao) => participacao.presente
+                      ).length,
+                      sessoesConsideradas: participacoes.length,
+                      papeis,
+                    },
+                  ];
+                })
             );
             setChamadasPorSessao(chamadasMap);
             setResumosAlunos(resumos);
@@ -192,9 +209,11 @@ export default function TurmaAlunosPage() {
     return () => {
       ativo = false;
     };
-  }, [turmaId]);
+  }, [turmaId, paginaAtual, tamanhoPagina]);
 
-  const alunoSelecionado = alunoId ? alunos.find((aluno) => aluno.id === alunoId) : undefined;
+  const alunoSelecionado = alunoId
+      ? alunos.find((aluno) => aluno.id === alunoId)
+      : undefined;
 
   useEffect(() => {
     if (!alunoId || !turmaId || !alunoSelecionado || carregandoResumo) return;
@@ -370,7 +389,7 @@ export default function TurmaAlunosPage() {
                       fontWeight: 700,
                     }}
                   >
-                    {alunos.length} {alunos.length === 1 ? 'ALUNO' : 'ALUNOS'}
+                    {totalAlunos} {totalAlunos === 1 ? 'ALUNO' : 'ALUNOS'}
                   </Typography>
                   <Button
                     variant="contained"
@@ -386,27 +405,29 @@ export default function TurmaAlunosPage() {
                 {alunos.length === 0 ? (
                   <Alert severity="info">Nenhum aluno está inscrito nesta turma.</Alert>
                 ) : (
-                  <Box
-                    sx={{
-                      display: 'grid',
-                      gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
-                      gap: 2,
-                    }}
-                  >
-                    {alunos.map((aluno) => (
-                      <AlunoCard
-                        key={aluno.id}
-                        aluno={aluno}
-                        carregandoResumo={carregandoResumo}
-                        erroResumo={erroResumo}
-                        contarPapeisDoAluno={contarPapeisDoAluno}
-                        taxaFrequencia={taxaFrequencia}
-                        abrirDetalhes={abrirDetalhes}
-                        removerAluno={(aluno) => setAlunoParaRemover(aluno)}
-                        mostraMatricula={true}
-                      />
-                    ))}
-                  </Box>
+                    <><Box
+                        sx={{
+                          display: 'grid',
+                          gridTemplateColumns: {xs: '1fr', md: 'repeat(2, minmax(0, 1fr))'},
+                          gap: 2,
+                        }}
+                    >
+                      {alunos.map((aluno) => (
+                          <AlunoCard
+                              key={aluno.id}
+                              aluno={aluno}
+                              carregandoResumo={carregandoResumo}
+                              erroResumo={erroResumo}
+                              contarPapeisDoAluno={contarPapeisDoAluno}
+                              taxaFrequencia={taxaFrequencia}
+                              abrirDetalhes={abrirDetalhes}
+                              removerAluno={(aluno) => setAlunoParaRemover(aluno)}
+                              mostraMatricula={true}/>
+                      ))}
+                    </Box><PaginationComponent
+                        paginaAtual={paginaAtual}
+                        totalPaginas={totalPaginas}
+                        onChange={setPaginaAtual}/></>
                 )}
               </>
             )}

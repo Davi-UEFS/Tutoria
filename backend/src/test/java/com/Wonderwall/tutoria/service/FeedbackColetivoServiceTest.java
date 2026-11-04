@@ -4,11 +4,13 @@ import com.Wonderwall.tutoria.dto.request.feedback.FeedbackColetivoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.feedback.FeedbackColetivoResponseDTO;
 import com.Wonderwall.tutoria.entity.FeedbackColetivo;
 import com.Wonderwall.tutoria.entity.Problema;
+import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.FeedbackColetivoRepository;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.SessaoRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +46,9 @@ class FeedbackColetivoServiceTest {
     @Mock
     private SessaoRepository sessaoRepository;
 
+    @Mock
+    private InscricaoRepository inscricaoRepository;
+
     @InjectMocks
     private FeedbackColetivoService feedbackColetivoService;
 
@@ -71,8 +76,9 @@ class FeedbackColetivoServiceTest {
 
     @Test
     void deveInformarQuandoAindaNaoHaFeedbackEAsSessoesNaoForamConcluidas() {
-        when(sessaoRepository.existsByProblemaId(problemaId)).thenReturn(true);
-        when(sessaoRepository.existsByProblemaIdAndStatusNot(eq(problemaId), any())).thenReturn(true);
+        when(sessaoRepository.existeSessaoAtivaPorProblema(problemaId, StatusSessao.ARQUIVADA)).thenReturn(true);
+        when(sessaoRepository.existeSessaoAtivaNaoConcluidaPorProblema(
+                eq(problemaId), eq(StatusSessao.CONCLUIDA), eq(StatusSessao.ARQUIVADA))).thenReturn(true);
         when(feedbackColetivoRepository.findByProblema_Id(problemaId)).thenReturn(Optional.empty());
 
         FeedbackColetivoResponseDTO resposta = feedbackColetivoService.consultar(problemaId, tutorId);
@@ -83,8 +89,7 @@ class FeedbackColetivoServiceTest {
 
     @Test
     void deveRegistrarUmUnicoFeedbackAposConclusaoDasSessoes() {
-        when(sessaoRepository.existsByProblemaId(problemaId)).thenReturn(true);
-        when(sessaoRepository.existsByProblemaIdAndStatusNot(eq(problemaId), any())).thenReturn(false);
+        prepararSessoesAtivasConcluidas();
         when(feedbackColetivoRepository.existsByProblema_Id(problemaId)).thenReturn(false);
         when(feedbackColetivoRepository.save(any(FeedbackColetivo.class))).thenAnswer(invocacao -> {
             FeedbackColetivo feedback = invocacao.getArgument(0);
@@ -106,8 +111,9 @@ class FeedbackColetivoServiceTest {
 
     @Test
     void naoDeveRegistrarAntesDeConcluirTodasAsSessoes() {
-        when(sessaoRepository.existsByProblemaId(problemaId)).thenReturn(true);
-        when(sessaoRepository.existsByProblemaIdAndStatusNot(eq(problemaId), any())).thenReturn(true);
+        when(sessaoRepository.existeSessaoAtivaPorProblema(problemaId, StatusSessao.ARQUIVADA)).thenReturn(true);
+        when(sessaoRepository.existeSessaoAtivaNaoConcluidaPorProblema(
+                eq(problemaId), eq(StatusSessao.CONCLUIDA), eq(StatusSessao.ARQUIVADA))).thenReturn(true);
 
         RegraDeNegocioException excecao = assertThrows(RegraDeNegocioException.class, () ->
                 feedbackColetivoService.registrar(
@@ -120,8 +126,7 @@ class FeedbackColetivoServiceTest {
 
     @Test
     void naoDeveRegistrarMaisDeUmFeedbackParaOMesmoProblema() {
-        when(sessaoRepository.existsByProblemaId(problemaId)).thenReturn(true);
-        when(sessaoRepository.existsByProblemaIdAndStatusNot(eq(problemaId), any())).thenReturn(false);
+        prepararSessoesAtivasConcluidas();
         when(feedbackColetivoRepository.existsByProblema_Id(problemaId)).thenReturn(true);
 
         assertThrows(RegraDeNegocioException.class, () -> feedbackColetivoService.registrar(
@@ -135,5 +140,39 @@ class FeedbackColetivoServiceTest {
         assertThrows(AutorizacaoInvalidaException.class, () -> feedbackColetivoService.consultar(
                 problemaId,
                 UUID.randomUUID()));
+    }
+
+    @Test
+    void devePermitirFeedbackQuandoAsDemaisSessoesEstaoArquivadas() {
+        prepararSessoesAtivasConcluidas();
+        when(feedbackColetivoRepository.existsByProblema_Id(problemaId)).thenReturn(false);
+        when(feedbackColetivoRepository.save(any(FeedbackColetivo.class)))
+                .thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        FeedbackColetivoResponseDTO resposta = feedbackColetivoService.registrar(
+                problemaId, new FeedbackColetivoRequestDTO("Feedback"), tutorId);
+
+        assertEquals("Feedback", resposta.texto());
+    }
+
+    @Test
+    void devePermitirAlunoMatriculadoConsultarFeedback() {
+        UUID alunoId = UUID.randomUUID();
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                eq(alunoId), any())).thenReturn(true);
+        when(feedbackColetivoRepository.findByProblema_Id(problemaId)).thenReturn(Optional.empty());
+        prepararSessoesAtivasConcluidas();
+
+        FeedbackColetivoResponseDTO resposta = feedbackColetivoService.consultar(problemaId, alunoId);
+
+        assertNull(resposta.texto());
+        assertEquals(true, resposta.todasSessoesConcluidas());
+    }
+
+    private void prepararSessoesAtivasConcluidas() {
+        when(sessaoRepository.existeSessaoAtivaPorProblema(problemaId, StatusSessao.ARQUIVADA))
+                .thenReturn(true);
+        when(sessaoRepository.existeSessaoAtivaNaoConcluidaPorProblema(
+                problemaId, StatusSessao.CONCLUIDA, StatusSessao.ARQUIVADA)).thenReturn(false);
     }
 }
