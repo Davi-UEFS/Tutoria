@@ -37,10 +37,10 @@ export const HomeTutorPage: React.FC = () => {
     try {
       setLoading(true);
       setError('');
-      
+
       // Chamada GET para /api/turmas/minhas-turmas?incluirInativas=true
       const response = await turmaService.listarMinhasTurmas(true);
-      
+
       // Converte o TurmaResponseDTO[] do backend para o tipo Turma esperado pelo Card
       const turmasFormatadas: Turma[] = (response.content || []).map((dto: TurmaResponseDTO) => ({
         id: dto.id,
@@ -68,7 +68,7 @@ export const HomeTutorPage: React.FC = () => {
   };
 
   const turmasAtivasCount = turmas.filter((t) => t.status === 'Ativa').length;
-  
+
 
   // Estado de Carregamento
   if (loading) {
@@ -87,7 +87,15 @@ export const HomeTutorPage: React.FC = () => {
   }
 
   return (
-    <Box sx={{ width: '100%', minWidth: 0, px: { xs: 2, sm: 0 }, boxSizing: 'border-box' }}>
+    <Box
+      sx={{
+        width: '100%',
+        minWidth: 0,
+        px: { xs: 2, sm: 0 },
+        pb: { xs: 8, sm: 4 },
+        boxSizing: 'border-box',
+      }}
+    >
       {/* Alerta em caso de erro no backend */}
       {error && (
         <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
@@ -108,6 +116,8 @@ export const HomeTutorPage: React.FC = () => {
             py: { xs: 3, sm: 0 },
           }}
         >
+
+
           <Grid
             container
             spacing={{ xs: 2, sm: 4 }}
@@ -157,7 +167,7 @@ export const HomeTutorPage: React.FC = () => {
                   px: 3,
                   py: 1.2,
                   fontWeight: 'bold',
-                  mb: { xs: 3, sm: 4 },
+                  mb: { xs: 4, sm: 0 },
                   width: { xs: '100%', sm: 'auto' },
                 }}
               >
