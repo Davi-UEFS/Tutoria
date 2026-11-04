@@ -515,9 +515,17 @@ export default function SessoesPage() {
                                 </Stack>
                             )}
 
-                            <Stack sx={{ mb: 1 }}>
-                                <FormControlLabel control={<SwitchComponent checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />} label="Autoavaliação" />
-                                <FormControlLabel control={<SwitchComponent checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />} label="Avaliação em pares" />
+                            <Stack spacing={1.5} sx={{ mb: 1 }}>
+                                <FormControlLabel
+                                    sx={{ gap: 1 }}
+                                    control={<SwitchComponent checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />}
+                                    label="Autoavaliação"
+                                />
+                                <FormControlLabel
+                                    sx={{ gap: 1 }}
+                                    control={<SwitchComponent checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />}
+                                    label="Avaliação em pares"
+                                />
                             </Stack>
                         </DialogContent>
                         <DialogActions sx={{ px: 3, pb: 2 }}>

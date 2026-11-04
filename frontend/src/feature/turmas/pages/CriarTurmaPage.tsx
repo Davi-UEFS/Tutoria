@@ -62,6 +62,12 @@ export const CriarTurmaPage: React.FC = () => {
 
     // 3. Estados: Fórmula de Notas / Pesos (DTO exige: pesoTutor, pesoAutovaliacao, pesoAvaliacaoPares)
     const [modeloBase, setModeloBase] = useState('');
+    const [modeloOriginalId, setModeloOriginalId] = useState<string | null>(null);
+    const [configuracaoOriginal, setConfiguracaoOriginal] = useState<{
+        criterios: CriterioConfigurado[];
+        pesos: Pesos;
+        rubricasCustomizadas: Record<string, Rubrica>;
+    } | null>(null);
     const [criteriosConfigurados, setCriteriosConfigurados] = useState<CriterioConfigurado[]>([]);
     const [criterioComRubricaAberta, setCriterioComRubricaAberta] = useState<CriterioOption | null>(null);
     const [indiceCriterioAberto, setIndiceCriterioAberto] = useState(0);
@@ -99,6 +105,9 @@ export const CriarTurmaPage: React.FC = () => {
                 setCargaHoraria(String(turma.cargaHoraria));
                 setDataInicio(turma.dataInicioPeriodo);
                 setDataFim(turma.dataFimPeriodo);
+                const modeloId = turma.modeloId ?? null;
+                setModeloOriginalId(modeloId);
+                setModeloBase(modeloId ?? '');
                 const pesosRecebidos = [
                     turma.pesoTutor,
                     turma.pesoAutovaliacao,
@@ -115,14 +124,28 @@ export const CriarTurmaPage: React.FC = () => {
                     pares: avaliacaoParesAtiva ? converterPeso(turma.pesoAvaliacaoPares) : 0,
                 });
                 if (configuracoes.length > 0) {
+                    const pesosConfigurados = Object.fromEntries(
+                        configuracoes.map((criterio) => [criterio.criterioModeloId, criterio.peso])
+                    );
                     setCriteriosConfigurados(configuracoes);
-                    setPesos(Object.fromEntries(configuracoes.map((criterio) => [criterio.criterioModeloId, criterio.peso])));
+                    setPesos(pesosConfigurados);
+                    setConfiguracaoOriginal({
+                        criterios: configuracoes,
+                        pesos: pesosConfigurados,
+                        rubricasCustomizadas: {},
+                    });
                 } else {
-                    setPesos({
+                    const pesosIniciais = {
                         assiduidade: converterPeso(turma.pesoTutor),
                         discussao: converterPeso(turma.pesoAutovaliacao),
                         contribuicao: converterPeso(turma.pesoAvaliacaoPares),
                         progresso: 0,
+                    };
+                    setPesos(pesosIniciais);
+                    setConfiguracaoOriginal({
+                        criterios: [],
+                        pesos: pesosIniciais,
+                        rubricasCustomizadas: {},
                     });
                 }
                 setAutoavaliacao(autoavaliacaoAtiva);
@@ -160,7 +183,26 @@ export const CriarTurmaPage: React.FC = () => {
 
     // Manipulação de Modelo Base e Pesos
     const handleModeloBaseChange = (modeloId: string, modeloSelecionado?: ModeloOption) => {
+        // Ao sair do template original, preserva a configuração que estava sendo editada
+        // para que o tutor possa recuperá-la caso decida voltar à seleção inicial.
+        if (modeloOriginalId && modeloBase === modeloOriginalId && modeloId !== modeloOriginalId) {
+            setConfiguracaoOriginal({
+                criterios: criteriosConfigurados,
+                pesos: { ...pesos },
+                rubricasCustomizadas: { ...rubricasCustomizadas },
+            });
+        }
+
         setModeloBase(modeloId);
+
+        // Reutiliza a configuração original da turma em vez de substituí-la pelos
+        // pesos padrão do template quando o tutor volta a selecioná-lo.
+        if (modeloOriginalId && modeloId === modeloOriginalId && configuracaoOriginal) {
+            setCriteriosConfigurados(configuracaoOriginal.criterios);
+            setPesos({ ...configuracaoOriginal.pesos });
+            setRubricasCustomizadas({ ...configuracaoOriginal.rubricasCustomizadas });
+            return;
+        }
 
         if (modeloSelecionado && modeloSelecionado.criterios) {
             // Mapeia os pesos iniciais baseados nos critérios do modelo escolhido
@@ -297,6 +339,7 @@ export const CriarTurmaPage: React.FC = () => {
                     avaliacaoPares: payload.avaliacaoPares,
                     ativa: turmaAtiva,
                     criteriosConfigurados: payload.criteriosConfigurados,
+                    modeloId: modeloBase || null,
                 });
                 navigate(`/turmas/${turmaId}`);
             } else {

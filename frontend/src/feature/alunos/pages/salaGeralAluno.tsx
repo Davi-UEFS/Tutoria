@@ -1,12 +1,12 @@
-import {useParams} from "react-router-dom";
-import {useSalaGeralAluno} from "../hooks/useSalaGeralAluno.ts";
+import { useParams } from "react-router-dom";
+import { useSalaGeralAluno } from "../hooks/useSalaGeralAluno.ts";
 import {
     Alert,
     Snackbar,
 } from "@mui/material";
-import {useState} from "react";
+import { useState } from "react";
 import '../../turmas/pages/SalaGeralPage.css';
-import {IconGraduationCap} from "../../turmas/components/icons.tsx";
+import { IconGraduationCap } from "../../turmas/components/icons.tsx";
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno.tsx";
 
 export default function SalaGeralAluno() {
@@ -33,7 +33,7 @@ export default function SalaGeralAluno() {
                         {/* //////////////////////////////
                         //////////// HEADER //////////////
                         //////////////////////////////////*/}
-                        <TurmaNavegacao turmaId={turmaId} nomeTurma={data.turma.nome}/>
+                        <TurmaNavegacao turmaId={turmaId} nomeTurma={data.turma.nome} />
 
                         {/* ////////////////////////////////////////
                         /////////////SUMARIO/ INFORMACOES DA SALA///
@@ -49,17 +49,19 @@ export default function SalaGeralAluno() {
 
                             <div className="banner__direita">
                                 <span className={data.turma.ativa ? 'banner__status' : 'banner__status banner__status--inativa'}>
-                                  {data.turma.ativa ? 'Ativa' : 'Inativa'}
+                                    {data.turma.ativa ? 'Ativa' : 'Inativa'}
                                 </span>
                             </div>
                         </section>
 
+
+                        {/* 
                         <section className="sala__placeholder" aria-label="Conteúdo futuro da sala">
                             <h2 className="sala__placeholder-titulo">Conteúdo da turma</h2>
                             <p className="sala__placeholder-texto">
                                 Indicadores, gráficos de evolução e distribuição de desempenho serão adicionados posteriormente.
                             </p>
-                        </section>
+                        </section>*/}
 
                         <Snackbar open={Boolean(erroAcao)} autoHideDuration={6000} onClose={() => setErroAcao('')}>
                             <Alert severity="error" onClose={() => setErroAcao('')}>{erroAcao}</Alert>
