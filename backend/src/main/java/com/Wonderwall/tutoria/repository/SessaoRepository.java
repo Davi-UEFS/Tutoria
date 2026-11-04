@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,6 +23,27 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
     boolean existsByProblemaIdAndStatus(UUID problemaId, StatusSessao status);
 
     boolean existsByProblemaIdAndStatusNot(UUID problemaId, StatusSessao status);
+
+    @Query("""
+            select count(s) > 0 from Sessao s
+            where s.problema.id = :problemaId
+              and s.status <> :statusArquivada
+            """)
+    boolean existeSessaoAtivaPorProblema(
+            @Param("problemaId") UUID problemaId,
+            @Param("statusArquivada") StatusSessao statusArquivada
+    );
+
+    @Query("""
+            select count(s) > 0 from Sessao s
+            where s.problema.id = :problemaId
+              and s.status not in (:statusConcluida, :statusArquivada)
+            """)
+    boolean existeSessaoAtivaNaoConcluidaPorProblema(
+            @Param("problemaId") UUID problemaId,
+            @Param("statusConcluida") StatusSessao statusConcluida,
+            @Param("statusArquivada") StatusSessao statusArquivada
+    );
 
     boolean existsByProblemaIdAndStatusAndIdNot(
             UUID problemaId,

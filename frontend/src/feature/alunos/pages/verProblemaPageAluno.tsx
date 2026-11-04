@@ -7,6 +7,7 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { type Problema, buscarProblemaPorId } from "../../../shared/services/problemasService";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { type Sessao, listarSessoesPorProblema } from "../../../shared/services/sessaoService";
+import { feedbackColetivoService, type FeedbackColetivo } from "../../../shared/services/feedbackColetivoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno";
 
@@ -21,18 +22,21 @@ export const SalaVerProblemaAluno: React.FC = () => {
     const [problema, setProblema] = useState<Problema | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [sessoes, setSessoes] = useState<Sessao[]>([]);
+    const [feedback, setFeedback] = useState<FeedbackColetivo | null>(null);
 
     useEffect(() => {
         if (id && turmaId) {
             const carregarDados = async () => {
                 try {
-                    const [problemaData, listaSessoes] = await Promise.all([
+                    const [problemaData, listaSessoes, feedbackData] = await Promise.all([
                         buscarProblemaPorId(id),
-                        listarSessoesPorProblema(id)
+                        listarSessoesPorProblema(id),
+                        feedbackColetivoService.consultar(id),
                     ]);
 
                     setProblema(problemaData);
                     setSessoes(listaSessoes.content);
+                    setFeedback(feedbackData);
                 } catch (error) {
                     console.error("Erro ao buscar detalhes", error);
                 } finally {
@@ -80,8 +84,6 @@ export const SalaVerProblemaAluno: React.FC = () => {
             </div>
         );
     }
-
-    const canFeedback = false;
 
     return (
         <div className="sala">
@@ -148,28 +150,18 @@ export const SalaVerProblemaAluno: React.FC = () => {
                             </Typography>
                         </Stack>
 
-                        {!canFeedback ? (
+                        {feedback?.texto ? (
                             <Box sx={{ width: "100%", display: "flex", justifyContent: "center" }}>
                                 <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "#000000", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
-                                    Não é possível realizar o feedback. Conclua todas as sessões primeiro.
+                                    {feedback.texto}
                                 </Typography>
                             </Box>
                         ) : (
-                            <Button
-                                variant="outlined"
-                                sx={{
-                                    width: "100%",
-                                    height: "36px",
-                                    borderRadius: "15px",
-                                    border: "1px dashed #818181",
-                                    color: "#818181",
-                                    textTransform: "none",
-                                    fontWeight: 500,
-                                    fontSize: "14px"
-                                }}
-                            >
-                                Realizar feedback
-                            </Button>
+                            <Box sx={{ width: "100%", display: "flex", justifyContent: "center" }}>
+                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "#000000", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
+                                    Feedback coletivo ainda não disponível.
+                                </Typography>
+                            </Box>
                         )}
                     </Stack>
 
