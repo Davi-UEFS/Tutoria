@@ -263,10 +263,16 @@ public class TurmaService {
 
         // Trava do modelo
         if (dto.criteriosConfigurados() != null) {
+
             UUID modeloAtualId = buscarModeloIdDaTurma(turma.getId());
             boolean isNovoModeloSelecionado = dto.modeloId() != null && !dto.modeloId().equals(modeloAtualId);
 
             if (isNovoModeloSelecionado) {
+
+                if(turma.getBloqueada()) throw new RegraDeNegocioException(
+                        "A configuração da turma está bloqueada."
+                );
+
                 // 1. Busca o novo modelo
                 ModeloEstrutural novoModelo = modeloEstruturalRepository.findById(dto.modeloId())
                         .orElseThrow(() -> new EntityNotFoundException("Modelo Estrutural informado não existe."));
