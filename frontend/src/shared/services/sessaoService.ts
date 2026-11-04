@@ -51,6 +51,10 @@ export interface Pagina<T> {
     empty: boolean;
 }
 
+export interface NotaSessaoResponse {
+    nota: number | null;
+}
+
 function extrairMensagemErro(error: unknown): string {
     if (axios.isAxiosError(error)) {
         if (!error.response) {
@@ -111,6 +115,13 @@ function extrairMensagemErro(error: unknown): string {
     }
 
     return "Ocorreu um erro inesperado.";
+}
+
+export async function obterNotaDaSessao(
+    sessaoId: string
+): Promise<NotaSessaoResponse> {
+    const response = await api.get(`/sessoes/${sessaoId}/nota`);
+    return response.data;
 }
 
 // Listar sessões de um problema
@@ -194,7 +205,7 @@ export async function arquivarSessao(
     try {
         await api.patch(`/api/sessoes/${id}/arquivar`, {}, {
             headers: {
-                "Content-Type" : "application/json",
+                "Content-Type": "application/json",
             }
         });
     } catch (error) {
@@ -225,7 +236,7 @@ export async function listarSessoesPorTurma(
 ): Promise<Pagina<Sessao>> {
     try {
         const response = await api.get<Pagina<Sessao>>(`/api/turmas/${turmaId}/sessoes`, {
-            params: { page, size, ... (status && {status}) }
+            params: { page, size, ... (status && { status }) }
         });
         return response.data;
     } catch (error) {

@@ -12,7 +12,8 @@ import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { ProblemaDropdown } from "../components/ProblemaDropdown";
 import {
     type Sessao, criarSessao, arquivarSessao,
-    atualizarSessao, listarSessoesPorTurma, listarSessoesPorProblema
+    atualizarSessao, listarSessoesPorTurma, listarSessoesPorProblema,
+    obterNotaDaSessao
 } from "../../../shared/services/sessaoService";
 import { buscarProblemasPorTurma, type Problema } from "../../../shared/services/problemasService";
 import { turmaService } from "../../../shared/services/turmaService";
@@ -60,6 +61,7 @@ export default function SessoesPage() {
     const [paginaAtual, setPaginaAtual] = useState<number>(0);
     const [tamanhoPagina] = useState<number>(8);
     const [totalPaginas, setTotalPaginas] = useState<number>(0);
+    const [notaSessao, setNotaSessao] = useState<number | null>(null);
 
     const carregarDados = async () => {
         if (!turmaId) {
@@ -111,6 +113,7 @@ export default function SessoesPage() {
         if (!sessaoId || !turmaId) return;
 
         let ativo = true;
+        setNotaSessao(null);
         setCarregandoDetalhes(true);
         setErroDetalhes(null);
         setChamadaDetalhes(null);
@@ -120,8 +123,9 @@ export default function SessoesPage() {
         Promise.all([
             chamadaService.obterChamada(sessaoId),
             avaliacaoService.buscarCriteriosDaTurma(turmaId),
+            obterNotaDaSessao(sessaoId),
         ])
-            .then(async ([chamada, criterios]) => {
+            .then(async ([chamada, criterios, nota]) => {
                 if (chamada.turmaId !== turmaId) {
                     throw new Error("A sessão não pertence à turma selecionada.");
                 }
@@ -138,6 +142,8 @@ export default function SessoesPage() {
                 if (!ativo) return;
                 setChamadaDetalhes(chamada);
                 setCriteriosDetalhes(criterios);
+                setNotaSessao(nota.nota);
+
                 setAvaliacoesDetalhes(Object.fromEntries(
                     avaliacoes.map(({ alunoId, avaliacao }) => [alunoId, avaliacao])
                 ));
@@ -157,14 +163,6 @@ export default function SessoesPage() {
             ativo = false;
         };
     }, [sessaoDetalhes?.id, turmaId]);
-
-    const notasDaSessao = Object.values(avaliacoesDetalhes)
-        .filter(avaliacao => avaliacao.presente && avaliacao.itens.length > 0)
-        .map(avaliacao => avaliacao.notaComPapel)
-        .filter((nota): nota is number => typeof nota === 'number' && Number.isFinite(nota));
-    const mediaDaSessao = notasDaSessao.length > 0
-        ? notasDaSessao.reduce((soma, nota) => soma + nota, 0) / notasDaSessao.length
-        : null;
 
     const abrirCriacao = () => {
         setSessaoEdicao(null);
@@ -301,7 +299,7 @@ export default function SessoesPage() {
 
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
-                        onChange={e => {setFiltroProblema(e.target.value); setPaginaAtual(0);}}
+                        onChange={e => { setFiltroProblema(e.target.value); setPaginaAtual(0); }}
                         sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
@@ -319,7 +317,7 @@ export default function SessoesPage() {
                     ) : (
                         <><Box sx={{
                             display: 'grid',
-                            gridTemplateColumns: {xs: '1fr', md: 'repeat(2, 1fr)'},
+                            gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
                             gap: 2,
                             width: "100%",
                             justifyItems: "center"
@@ -334,13 +332,13 @@ export default function SessoesPage() {
                                     nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
                                     onEdit={abrirEdicao}
                                     onDelete={setSessaoArquivamento}
-                                    onDetails={() => setSessaoDetalhes(sessao)}/>
+                                    onDetails={() => setSessaoDetalhes(sessao)} />
                             ))}
                         </Box>
                             <PaginationComponent
-                            paginaAtual={paginaAtual}
-                            totalPaginas={totalPaginas}
-                            onChange={setPaginaAtual}/></>
+                                paginaAtual={paginaAtual}
+                                totalPaginas={totalPaginas}
+                                onChange={setPaginaAtual} /></>
                     )}
 
 
@@ -394,13 +392,17 @@ export default function SessoesPage() {
                                             Média geral da sessão
                                         </Typography>
                                         <Typography sx={{ fontSize: 30, fontWeight: 800, color: 'primary.main', my: 0.5 }}>
-                                            {formatarNota(mediaDaSessao)}
-                                            {mediaDaSessao !== null && <Box component="span" sx={{ fontSize: 16, fontWeight: 500 }}> / 10</Box>}
+                                            {formatarNota(notaSessao)}
+                                            {notaSessao !== null && (
+                                                <Box component="span" sx={{ fontSize: 16, fontWeight: 500 }}>
+                                                    {" / 10"}
+                                                </Box>
+                                            )}
                                         </Typography>
                                         <Typography variant="body2" color="text.secondary">
-                                            {notasDaSessao.length > 0
-                                                ? `Média das notas finais com papel de ${notasDaSessao.length} aluno(s) presente(s) com avaliação registrada.`
-                                                : 'Ainda não há avaliações registradas para calcular a média.'}
+                                            {notaSessao !== null
+                                                ? "Nota calculada pelo sistema."
+                                                : "Ainda não há nota calculada para esta sessão."}
                                         </Typography>
                                     </Paper>
                                     {chamadaDetalhes.participacoes.map(participacao => {
