@@ -120,7 +120,7 @@ function extrairMensagemErro(error: unknown): string {
 export async function obterNotaDaSessao(
     sessaoId: string
 ): Promise<NotaSessaoResponse> {
-    const response = await api.get(`/sessoes/${sessaoId}/nota`);
+    const response = await api.get(`/api/sessoes/${sessaoId}/nota`);
     return response.data;
 }
 
