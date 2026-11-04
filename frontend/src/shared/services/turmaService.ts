@@ -64,6 +64,7 @@ export interface TurmaResponseDTO {
   avaliacaoPares: boolean;
   criacao: string;
   linkAcesso?: string | null;
+  modeloId?: string | null;
 }
 
 export interface AtualizarTurmaPayload {
@@ -79,6 +80,7 @@ export interface AtualizarTurmaPayload {
   avaliacaoPares: boolean;
   ativa: boolean;
   criteriosConfigurados?: ConfigurarCriterioPayload[];
+  modeloId?: string | null;
 }
 
 export interface AlunoTurmaDTO {
@@ -193,7 +195,7 @@ export const turmaService = {
     return response.data;
   },
 
-    // GET /api/turmas/{id}
+  // GET /api/turmas/{id}
   buscarPorId: async (id: string): Promise<TurmaResponseDTO> => {
     try {
       const response = await api.get(`/api/turmas/${id}`, {
