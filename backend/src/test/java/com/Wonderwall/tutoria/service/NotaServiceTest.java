@@ -171,6 +171,8 @@ class NotaServiceTest {
         ParticipacaoSessao partComNulos = new ParticipacaoSessao();
         Sessao sessao2 = new Sessao();
         sessao2.setDataPlanejada(LocalDate.now().minusDays(1));
+        sessao2.setStatus(StatusSessao.CONCLUIDA);
+        sessao2.setHorarioChamadaRealizada(LocalDateTime.now());
         partComNulos.setSessao(sessao2);
         partComNulos.setPresente(true);
         partComNulos.setNotaTutorSessao(new BigDecimal("7.0"));
@@ -216,9 +218,12 @@ class NotaServiceTest {
     void buscarMediaDaSessao_ignoraNulosEJustificadasIncluiAusenciaZeroSemAlterarLista() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
         ParticipacaoSessao pendente = new ParticipacaoSessao();
+        pendente.setSessao(sessao);
         ParticipacaoSessao ausente = new ParticipacaoSessao();
+        ausente.setSessao(sessao);
         ausente.setNotaSessaoFinal(BigDecimal.ZERO);
         ParticipacaoSessao justificada = new ParticipacaoSessao();
+        justificada.setSessao(sessao);
         justificada.setFaltaJustificada(true);
         justificada.setNotaSessaoFinal(BigDecimal.TEN);
         List<ParticipacaoSessao> registros = List.of(participacao, pendente, ausente, justificada);
@@ -231,7 +236,8 @@ class NotaServiceTest {
     @Test
     void buscarMediaDaSessao_semNotasMantemErroDeNegocio() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
-        when(participacaoSessaoRepository.findBySessao_Id(sessaoId)).thenReturn(List.of(new ParticipacaoSessao()));
+        participacao.setNotaSessaoFinal(null);
+        when(participacaoSessaoRepository.findBySessao_Id(sessaoId)).thenReturn(List.of(participacao));
         RegraDeNegocioException erro = assertThrows(RegraDeNegocioException.class,
                 () -> notaService.buscarMediaDaSessao(sessaoId, tutorId));
         assertEquals("Não existem notas registradas para esta sessão.", erro.getMessage());
@@ -243,5 +249,40 @@ class NotaServiceTest {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
         assertThrows(RegraDeNegocioException.class, () -> notaService.buscarMediaDaSessao(sessaoId, tutorId));
         verify(participacaoSessaoRepository, never()).findBySessao_Id(any());
+    }
+
+    @Test
+    void buscarNotasDaTurmaPorAluno_daMesmoPesoAosProblemas() {
+        Problema segundoProblema = new Problema();
+        segundoProblema.setId(UUID.randomUUID());
+        segundoProblema.setTurma(turma);
+        List<ParticipacaoSessao> registros = List.of(
+                registro(problema, "8"), registro(problema, "8"), registro(problema, "8"),
+                registro(segundoProblema, "2"));
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository
+                .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, alunoId, StatusSessao.CONCLUIDA)).thenReturn(registros);
+
+        var resposta = notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, alunoId);
+        assertEquals(new BigDecimal("5.00"), resposta.resumo().mediaFinal());
+        assertEquals(new BigDecimal("5.00"), resposta.resumo().mediaTutor());
+        assertEquals(4, resposta.resumo().totalSessoes());
+        assertEquals(4, resposta.historico().size());
+    }
+
+    private ParticipacaoSessao registro(Problema problema, String nota) {
+        Sessao sessao = new Sessao();
+        sessao.setId(UUID.randomUUID());
+        sessao.setProblema(problema);
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
+        sessao.setDataPlanejada(LocalDate.now());
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setSessao(sessao);
+        participacao.setNotaSessaoFinal(new BigDecimal(nota));
+        participacao.setNotaTutorSessao(new BigDecimal(nota));
+        return participacao;
     }
 }

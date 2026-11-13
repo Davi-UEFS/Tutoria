@@ -5,17 +5,23 @@ import com.Wonderwall.tutoria.dto.response.notas.NotasResponseDTO;
 import com.Wonderwall.tutoria.entity.Inscricao;
 import com.Wonderwall.tutoria.entity.Problema;
 import com.Wonderwall.tutoria.entity.Turma;
+import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
+import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ProblemaRepository;
+import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +32,7 @@ public class HistoricoDesempenhoService {
     private final ProblemaRepository problemaRepository;
     private final NotaService notaService;
     private final CalculoNotaService calculoNotaService;
+    private final ParticipacaoSessaoRepository participacaoSessaoRepository;
 
     @Transactional(readOnly = true)
     public HistoricoDesempenhoTurmaResponseDTO buscarHistoricoDaTurma(UUID turmaId, UUID tutorId) {
@@ -37,41 +44,45 @@ public class HistoricoDesempenhoService {
         }
 
         List<Problema> problemas = problemaRepository.findByTurmaId(turmaId);
+        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository
+                .findBySessao_Problema_Turma_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, StatusSessao.CONCLUIDA);
+        Map<UUID, List<ParticipacaoSessao>> porAluno = participacoes.stream()
+                .collect(Collectors.groupingBy(p -> p.getAluno().getId()));
         List<HistoricoDesempenhoTurmaResponseDTO.AlunoHistoricoDesempenhoDTO> alunos =
                 inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId).stream()
                         .map(Inscricao::getAluno)
-                        .map(aluno -> montarHistoricoDoAluno(turmaId, tutorId, aluno.getId(), aluno.getNome(),
-                                aluno.getMatricula(), problemas))
+                        .map(aluno -> montarHistoricoDoAluno(aluno, problemas,
+                                porAluno.getOrDefault(aluno.getId(), List.of())))
                         .toList();
 
         return new HistoricoDesempenhoTurmaResponseDTO(
                 turmaId,
-                calculoNotaService.calcularMedia(alunos, aluno -> aluno.notasDaTurma().resumo().mediaFinal()),
+                calculoNotaService.calcularMediaGeralDaTurma(participacoes),
                 alunos
         );
     }
 
     private HistoricoDesempenhoTurmaResponseDTO.AlunoHistoricoDesempenhoDTO montarHistoricoDoAluno(
-            UUID turmaId,
-            UUID tutorId,
-            UUID alunoId,
-            String nome,
-            String matricula,
-            List<Problema> problemas
+            Usuario aluno,
+            List<Problema> problemas,
+            List<ParticipacaoSessao> participacoes
     ) {
-        NotasResponseDTO notasDaTurma = notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
+        NotasResponseDTO notasDaTurma = notaService.montarNotasDaTurma(participacoes);
+        Map<UUID, List<ParticipacaoSessao>> porProblema = participacoes.stream()
+                .collect(Collectors.groupingBy(p -> p.getSessao().getProblema().getId()));
         List<HistoricoDesempenhoTurmaResponseDTO.NotasPorProblemaDTO> notasPorProblema = problemas.stream()
                 .map(problema -> new HistoricoDesempenhoTurmaResponseDTO.NotasPorProblemaDTO(
                         problema.getId(),
                         problema.getTitulo(),
-                        notaService.buscarNotasDoProblemaPorAluno(problema.getId(), alunoId, tutorId)
+                        notaService.montarNotasDoProblema(porProblema.getOrDefault(problema.getId(), List.of()))
                 ))
                 .toList();
 
         return new HistoricoDesempenhoTurmaResponseDTO.AlunoHistoricoDesempenhoDTO(
-                alunoId,
-                nome,
-                matricula,
+                aluno.getId(),
+                aluno.getNome(),
+                aluno.getMatricula(),
                 notasDaTurma,
                 notasPorProblema
         );

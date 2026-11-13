@@ -460,13 +460,111 @@ class CalculoNotaServiceTest {
         verify(participacoes, never()).findBySessao_Problema_IdAndAluno_Id(any(), any());
     }
 
+    @Test
+    void mediaGeralDoProblema_daMesmoPesoAsSessoesComQuantidadesDiferentesDeNotas() {
+        Problema problema = problema();
+        Sessao primeira = sessaoDoProblema(problema);
+        Sessao segunda = sessaoDoProblema(problema);
+        List<ParticipacaoSessao> notas = List.of(
+                notaDaSessao(primeira, "10"), notaDaSessao(primeira, "0"), notaDaSessao(segunda, "10"));
+
+        assertThat(service.calcularMediaGeralDaSessao(notas.subList(0, 2))).isEqualByComparingTo("5.00");
+        assertThat(service.calcularMediaGeralDoProblema(notas)).isEqualByComparingTo("7.50");
+    }
+
+    @Test
+    void mediaGeralDaTurma_daMesmoPesoAosProblemas() {
+        Problema primeiro = problema();
+        Problema segundo = problema();
+        Sessao s1 = sessaoDoProblema(primeiro);
+        Sessao s2 = sessaoDoProblema(primeiro);
+        Sessao s3 = sessaoDoProblema(segundo);
+        List<ParticipacaoSessao> notas = List.of(
+                notaDaSessao(s1, "10"), notaDaSessao(s1, "0"),
+                notaDaSessao(s2, "10"), notaDaSessao(s3, "2"));
+
+        assertThat(service.calcularMediaGeralDaTurma(notas)).isEqualByComparingTo("4.75");
+    }
+
+    @Test
+    void resumoIndividualDaTurma_usaMediasDosProblemasEmTodosOsComponentes() {
+        Problema primeiro = problema();
+        Problema segundo = problema();
+        List<ParticipacaoSessao> notas = List.of(
+                notaDaSessao(sessaoDoProblema(primeiro), "8"),
+                notaDaSessao(sessaoDoProblema(primeiro), "8"),
+                notaDaSessao(sessaoDoProblema(primeiro), "8"),
+                notaDaSessao(sessaoDoProblema(segundo), "2"));
+        notas.forEach(nota -> {
+            nota.setNotaTutorSessao(nota.getNotaSessaoFinal());
+            nota.setNotaAutoavaliacao(nota.getNotaSessaoFinal());
+            nota.setNotaAvaliacaoPares(nota.getNotaSessaoFinal());
+        });
+        var resumo = service.calcularResumoNotasDaTurma(notas);
+        assertThat(resumo.mediaFinal()).isEqualByComparingTo("5.00");
+        assertThat(resumo.mediaTutor()).isEqualByComparingTo("5.00");
+        assertThat(resumo.mediaAuto()).isEqualByComparingTo("5.00");
+        assertThat(resumo.mediaPares()).isEqualByComparingTo("5.00");
+        assertThat(resumo.totalSessoes()).isEqualTo(4);
+        assertThat(resumo.sessoesComNotaFinal()).isEqualTo(4);
+    }
+
+    @Test
+    void hierarquia_excluiPendenciasJustificadasESessoesNaoElegiveisSemExcluirZero() {
+        Problema problema = problema();
+        Sessao concluida = sessaoDoProblema(problema);
+        ParticipacaoSessao justificada = notaDaSessao(concluida, "10");
+        justificada.setFaltaJustificada(true);
+        Sessao andamento = sessaoDoProblema(problema());
+        andamento.setStatus(StatusSessao.EM_ANDAMENTO);
+        Sessao semChamada = sessaoDoProblema(problema());
+        semChamada.setHorarioChamadaRealizada(null);
+        Sessao arquivada = sessaoDoProblema(problema());
+        arquivada.setStatus(StatusSessao.ARQUIVADA);
+        List<ParticipacaoSessao> ignoradas = List.of(justificada, notaDaSessao(concluida, null),
+                notaDaSessao(andamento, "10"), notaDaSessao(semChamada, "10"), notaDaSessao(arquivada, "10"));
+        assertThat(service.calcularMediaGeralDaTurma(ignoradas)).isNull();
+        assertThat(service.calcularResumoNotasDaTurma(ignoradas).mediaFinal()).isNull();
+        assertThat(service.calcularMediaGeralDaTurma(List.of())).isNull();
+        var comZero = new java.util.ArrayList<>(ignoradas);
+        comZero.add(notaDaSessao(concluida, "0"));
+        assertThat(service.calcularMediaGeralDaTurma(comZero)).isEqualByComparingTo("0.00");
+        var resumo = service.calcularResumoNotasDaTurma(comZero);
+        assertThat(resumo.mediaFinal()).isEqualByComparingTo("0.00");
+        assertThat(resumo.totalSessoes()).isEqualTo(3);
+        assertThat(resumo.sessoesComNotaFinal()).isEqualTo(1);
+    }
+
+    private Problema problema() {
+        Problema problema = new Problema();
+        problema.setId(UUID.randomUUID());
+        return problema;
+    }
+
+    private Sessao sessaoDoProblema(Problema problema) {
+        Sessao sessao = new Sessao();
+        sessao.setId(UUID.randomUUID());
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
+        sessao.setProblema(problema);
+        return sessao;
+    }
+
+    private ParticipacaoSessao notaDaSessao(Sessao sessao, String nota) {
+        ParticipacaoSessao participacao = notaRegistrada(nota);
+        participacao.setSessao(sessao);
+        return participacao;
+    }
+
     private ParticipacaoSessao notaRegistrada(String notaFinal) {
         ParticipacaoSessao participacao = new ParticipacaoSessao();
         Sessao sessao = new Sessao();
         sessao.setId(UUID.randomUUID());
         sessao.setStatus(StatusSessao.CONCLUIDA);
         sessao.setHorarioChamadaRealizada(LocalDateTime.now());
-        sessao.setProblema(new Problema());
+        Problema problema = new Problema();
+        problema.setId(UUID.randomUUID());
+        sessao.setProblema(problema);
         participacao.setSessao(sessao);
         participacao.setAluno(new Usuario());
         participacao.setNotaSessaoFinal(notaFinal == null ? null : new BigDecimal(notaFinal));

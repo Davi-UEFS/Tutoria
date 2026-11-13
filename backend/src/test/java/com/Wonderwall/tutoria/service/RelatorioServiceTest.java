@@ -1,6 +1,10 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.relatorio.RelatorioOptions;
+import com.Wonderwall.tutoria.entity.*;
+import com.Wonderwall.tutoria.repository.*;
+import com.Wonderwall.tutoria.mapper.NotaMapper;
+import org.mapstruct.factory.Mappers;
 import com.Wonderwall.tutoria.dto.response.frequencia.FrequenciaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.frequencia.ItemFrequenciaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.frequencia.ResumoFrequenciaResponseDTO;
@@ -32,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -360,6 +365,59 @@ class RelatorioServiceTest {
             assertEquals("—", historico.getRow(1).getCell(8).getStringCellValue());
             assertEquals("—", historico.getRow(1).getCell(9).getStringCellValue());
         }
+    }
+
+    @Test
+    void planilhaDaTurma_exportaMediaDosProblemasSemAlterarNotasDoHistorico() throws IOException {
+        CalculoNotaService calculo = new CalculoNotaService(mock(ParticipacaoSessaoRepository.class),
+                mock(NotaFinalProblemaRepository.class), mock(AvaliacaoParRepository.class),
+                mock(NotaCriterioSessaoRepository.class));
+        NotaService notasReais = new NotaService(mock(ParticipacaoSessaoRepository.class), mock(TurmaRepository.class),
+                mock(ProblemaRepository.class), mock(SessaoRepository.class), mock(InscricaoRepository.class),
+                Mappers.getMapper(NotaMapper.class), calculo);
+        UUID primeiroProblema = UUID.randomUUID();
+        UUID segundoProblema = UUID.randomUUID();
+        List<ParticipacaoSessao> participacoes = List.of(
+                participacao(primeiroProblema, "8"), participacao(primeiroProblema, "8"),
+                participacao(primeiroProblema, "8"), participacao(segundoProblema, "2"));
+        prepararAlunoDaTurma();
+        when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId))
+                .thenReturn(notasReais.montarNotasDaTurma(participacoes));
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, semPresenca);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var resumo = workbook.getSheet("Resumo da Turma").getRow(1);
+            assertEquals(4, resumo.getCell(2).getNumericCellValue());
+            assertEquals(4, resumo.getCell(3).getNumericCellValue());
+            assertEquals(5.0, resumo.getCell(4).getNumericCellValue());
+            assertEquals(5.0, resumo.getCell(5).getNumericCellValue());
+            assertEquals(5.0, resumo.getCell(6).getNumericCellValue());
+            assertEquals(5.0, resumo.getCell(7).getNumericCellValue());
+            var historico = workbook.getSheet("Histórico Detalhado");
+            assertEquals(4, historico.getLastRowNum());
+            assertEquals(8.0, historico.getRow(1).getCell(4).getNumericCellValue());
+            assertEquals(2.0, historico.getRow(4).getCell(4).getNumericCellValue());
+        }
+    }
+
+    private ParticipacaoSessao participacao(UUID problemaId, String valor) {
+        Problema problema = new Problema();
+        problema.setId(problemaId);
+        Sessao sessao = new Sessao();
+        sessao.setId(UUID.randomUUID());
+        sessao.setProblema(problema);
+        sessao.setDataPlanejada(LocalDate.now());
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setSessao(sessao);
+        BigDecimal nota = new BigDecimal(valor);
+        participacao.setNotaSessaoFinal(nota);
+        participacao.setNotaTutorSessao(nota);
+        participacao.setNotaAutoavaliacao(nota);
+        participacao.setNotaAvaliacaoPares(nota);
+        return participacao;
     }
 
     private void prepararAlunoDaTurma() {

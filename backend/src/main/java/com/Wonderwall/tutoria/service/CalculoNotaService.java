@@ -16,6 +16,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.UUID;
@@ -134,17 +136,62 @@ public class CalculoNotaService {
     }
 
     public ResumoNotasResponseDTO calcularResumoNotas(List<ParticipacaoSessao> participacoes) {
-        List<ParticipacaoSessao> validas = participacoes.stream()
+        List<ParticipacaoSessao> concluidas = selecionarSessoesConcluidas(participacoes);
+        List<ParticipacaoSessao> validas = concluidas.stream()
                 .filter(p -> !p.isFaltaJustificada())
                 .toList();
         int sessoesComNotaFinal = (int) validas.stream().filter(p -> p.getNotaSessaoFinal() != null).count();
         return new ResumoNotasResponseDTO(
-                participacoes.size(),
+                concluidas.size(),
                 sessoesComNotaFinal,
                 calcularMedia(validas, ParticipacaoSessao::getNotaSessaoFinal),
                 calcularMedia(validas, ParticipacaoSessao::getNotaTutorSessao),
                 calcularMedia(validas, ParticipacaoSessao::getNotaAutoavaliacao),
                 calcularMedia(validas, ParticipacaoSessao::getNotaAvaliacaoPares));
+    }
+
+    public BigDecimal calcularMediaGeralDaSessao(List<ParticipacaoSessao> participacoes) {
+        List<ParticipacaoSessao> validas = selecionarSessoesConcluidas(participacoes).stream()
+                .filter(p -> !p.isFaltaJustificada())
+                .toList();
+        return calcularMedia(validas, ParticipacaoSessao::getNotaSessaoFinal);
+    }
+
+    public BigDecimal calcularMediaGeralDoProblema(List<ParticipacaoSessao> participacoes) {
+        Map<UUID, List<ParticipacaoSessao>> porSessao = selecionarSessoesConcluidas(participacoes).stream()
+                .collect(Collectors.groupingBy(p -> p.getSessao().getId()));
+        return calcularMedia(porSessao.values(), this::calcularMediaGeralDaSessao);
+    }
+
+    public BigDecimal calcularMediaGeralDaTurma(List<ParticipacaoSessao> participacoes) {
+        Map<UUID, List<ParticipacaoSessao>> porProblema = agruparPorProblema(participacoes);
+        return calcularMedia(porProblema.values(), this::calcularMediaGeralDoProblema);
+    }
+
+    public ResumoNotasResponseDTO calcularResumoNotasDaTurma(List<ParticipacaoSessao> participacoes) {
+        List<ParticipacaoSessao> concluidas = selecionarSessoesConcluidas(participacoes);
+        List<ResumoNotasResponseDTO> resumos = agruparPorProblema(concluidas).values().stream()
+                .map(this::calcularResumoNotas)
+                .toList();
+        int sessoesComNota = resumos.stream().mapToInt(ResumoNotasResponseDTO::sessoesComNotaFinal).sum();
+        return new ResumoNotasResponseDTO(
+                concluidas.size(), sessoesComNota,
+                calcularMedia(resumos, ResumoNotasResponseDTO::mediaFinal),
+                calcularMedia(resumos, ResumoNotasResponseDTO::mediaTutor),
+                calcularMedia(resumos, ResumoNotasResponseDTO::mediaAuto),
+                calcularMedia(resumos, ResumoNotasResponseDTO::mediaPares));
+    }
+
+    private Map<UUID, List<ParticipacaoSessao>> agruparPorProblema(List<ParticipacaoSessao> participacoes) {
+        return selecionarSessoesConcluidas(participacoes).stream()
+                .collect(Collectors.groupingBy(p -> p.getSessao().getProblema().getId()));
+    }
+
+    private List<ParticipacaoSessao> selecionarSessoesConcluidas(List<ParticipacaoSessao> participacoes) {
+        return participacoes.stream()
+                .filter(p -> p.getSessao().getStatus() == StatusSessao.CONCLUIDA)
+                .filter(p -> p.getSessao().getHorarioChamadaRealizada() != null)
+                .toList();
     }
 
     private List<ParticipacaoSessao> buscarParticipacoesConcluidasDoProblema(UUID problemaId, UUID alunoId) {
