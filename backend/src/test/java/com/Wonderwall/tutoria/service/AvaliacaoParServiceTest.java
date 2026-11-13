@@ -95,8 +95,7 @@ class AvaliacaoParServiceTest {
         assertThat(gravada.getStatus()).isEqualTo(StatusAvaliacao.SUBMETIDA);
         assertThat(gravada.isAutoavaliacao()).isTrue();
 
-        assertThat(participacao.getNotaAutoavaliacao()).isEqualByComparingTo("8.50");
-        verify(participacaoSessaoRepository).save(participacao);
+        verify(calculoNotaService).recalcularNotaSessao(participacao);
 
         assertThat(resultado.nota()).isEqualByComparingTo("8.50");
         assertThat(resultado.autoavaliacao()).isTrue();
@@ -118,7 +117,7 @@ class AvaliacaoParServiceTest {
         assertThat(existente.getJustificativaAluno()).isEqualTo("Melhorei");
         assertThat(existente.getDataAtualizacao()).isNotNull();
         assertThat(existente.getDataSubmissao()).isEqualTo(LocalDateTime.of(2026, 10, 1, 14, 0));
-        assertThat(participacao.getNotaAutoavaliacao()).isEqualByComparingTo("9.00");
+        verify(calculoNotaService).recalcularNotaSessao(participacao);
         assertThat(resultado.nota()).isEqualByComparingTo("9.00");
     }
 
@@ -339,8 +338,7 @@ class AvaliacaoParServiceTest {
         assertThat(resultado.justificativaAluno()).isEqualTo("Mereço 10");
         assertThat(resultado.justificativaTutor()).isEqualTo("Pouca participação");
         assertThat(resultado.dataRetificacao()).isNotNull();
-        assertThat(participacao.getNotaAutoavaliacao()).isEqualByComparingTo("7.00");
-        verify(participacaoSessaoRepository).save(participacao);
+        verify(calculoNotaService).recalcularNotaSessao(participacao);
     }
 
     @Test

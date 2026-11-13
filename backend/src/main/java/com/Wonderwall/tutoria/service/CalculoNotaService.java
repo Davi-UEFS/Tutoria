@@ -2,9 +2,11 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.response.avaliacao.NotasProblemaResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
+import com.Wonderwall.tutoria.repository.AvaliacaoParRepository;
+import com.Wonderwall.tutoria.repository.NotaCriterioSessaoRepository;
 import com.Wonderwall.tutoria.repository.NotaFinalProblemaRepository;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
-import com.Wonderwall.tutoria.util.CalculadoraNotaUtil;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,46 +20,41 @@ import java.util.UUID;
 @AllArgsConstructor
 public class CalculoNotaService {
 
+    private static final BigDecimal DIVISOR_RUBRICAS = new BigDecimal("1000");
+
     private final ParticipacaoSessaoRepository participacaoSessaoRepository;
     private final NotaFinalProblemaRepository notaFinalProblemaRepository;
+    private final AvaliacaoParRepository avaliacaoParRepository;
+    private final NotaCriterioSessaoRepository notaCriterioSessaoRepository;
 
     @Transactional
     public void recalcularNotaSessao(ParticipacaoSessao participacao) {
-        // Falta justificada: notaSessaoFinal = null (fora da média)
-        if (participacao.isFaltaJustificada()) {
-            participacao.setNotaSessaoFinal(null);
-            participacaoSessaoRepository.save(participacao);
-            return;
-        }
-
-        // Ausente não justificado: notaSessaoFinal = 0.00
-        if (!participacao.isPresente()) {
-            participacao.setNotaSessaoFinal(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-            participacaoSessaoRepository.save(participacao);
-            return;
-        }
-
-        // Presente sem avaliação do tutor (notaTutorSessao nula): notaSessaoFinal = null (pendente)
-        BigDecimal notaRubricas = participacao.getNotaTutorSessao();
-        if (notaRubricas == null) {
-            participacao.setNotaSessaoFinal(null);
-            participacaoSessaoRepository.save(participacao);
-            return;
-        }
-
-        // Presente e avaliado: calcula com papel (Passo 1)
-        Papel papel = participacao.getPapel();
-        BigDecimal notaComPapel = CalculadoraNotaUtil.calcularNotaComPapel(
-                notaRubricas,
-                papel != null ? papel.getNotaFixa() : null,
-                papel != null ? papel.getNome() : null
-        );
-
-        // combina tutor (com papel) + autoavaliação + pares conforme os pesos da sessão
-        BigDecimal notaFinal = combinarComponentes(participacao, notaComPapel);
-
-        participacao.setNotaSessaoFinal(notaFinal);
+        List<NotaCriterioSessao> criterios = notaCriterioSessaoRepository
+                .findByParticipacaoSessao_Id(participacao.getId());
+        participacao.setNotaTutorSessao(calcularNotaTutor(criterios));
+        atualizarNotasDosAlunos(participacao);
+        participacao.setNotaSessaoFinal(calcularNotaFinalSessao(participacao));
         participacaoSessaoRepository.save(participacao);
+    }
+
+    public BigDecimal calcularNotaCriterio(BigDecimal percentual, BigDecimal peso) {
+        return percentual.multiply(peso).divide(DIVISOR_RUBRICAS, 2, RoundingMode.HALF_UP);
+    }
+
+    public BigDecimal calcularNotaComPapel(BigDecimal notaRubricas, BigDecimal notaFixa, String nomePapel) {
+        if (notaRubricas == null) {
+            return null;
+        }
+        if (notaFixa == null) {
+            if (nomePapel != null) {
+                throw new RegraDeNegocioException("O papel '" + nomePapel + "' não tem nota fixa configurada.");
+            }
+            return notaRubricas;
+        }
+
+        BigDecimal pesoDasRubricas = BigDecimal.TEN.subtract(notaFixa);
+        return notaFixa.add(notaRubricas.multiply(pesoDasRubricas)
+                .divide(BigDecimal.TEN, 2, RoundingMode.HALF_UP));
     }
 
     @Transactional
@@ -136,46 +133,92 @@ public class CalculoNotaService {
         );
     }
 
-    private BigDecimal combinarComponentes(ParticipacaoSessao p, BigDecimal notaTutorComPapel) {
-        Sessao sessao = p.getSessao();
-        boolean concluida = sessao.getStatus() == StatusSessao.CONCLUIDA;
-
-        // Tutor sempre entra
-        BigDecimal pesoTutor = peso(sessao.getPesoNotaTutor());
-        BigDecimal soma = notaTutorComPapel.multiply(pesoTutor);
-        BigDecimal somaPesos = pesoTutor;
-
-        // Autoavaliação
-        if (sessao.isHabilitaAutoavaliacao()) {
-            BigDecimal nota = p.getNotaAutoavaliacao();
-            if (nota == null && concluida) nota = BigDecimal.ZERO;
-            if (nota != null) {
-                BigDecimal peso = BigDecimal.valueOf(sessao.getPesoAutoavaliacao());
-                soma = soma.add(nota.multiply(peso));
-                somaPesos = somaPesos.add(peso);
-            }
+    private BigDecimal calcularNotaTutor(List<NotaCriterioSessao> criterios) {
+        if (criterios.isEmpty()) {
+            return null;
         }
 
-        // Pares
-        if (sessao.isHabilitaAvaliacaoPares()) {
-            BigDecimal nota = p.getNotaAvaliacaoPares();
-            if (nota == null && concluida) nota = BigDecimal.ZERO;
-            if (nota != null) {
-                BigDecimal peso = BigDecimal.valueOf(sessao.getPesoAvaliacaoPares());
-                soma = soma.add(nota.multiply(peso));
-                somaPesos = somaPesos.add(peso);
-            }
-        }
-
-        if (somaPesos.signum() == 0) {
-            return notaTutorComPapel.setScale(2, RoundingMode.HALF_UP);
-        }
-        // Arredonda uma única vez
-        return soma.divide(somaPesos, 2, RoundingMode.HALF_UP);
+        BigDecimal somaProdutos = criterios.stream()
+                .map(criterio -> criterio.getTurmaRubricaConfig().getPercentual()
+                        .multiply(criterio.getPesoCriterioMomento()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return somaProdutos.divide(DIVISOR_RUBRICAS, 2, RoundingMode.HALF_UP);
     }
 
-    // funciona se o peso for Integer, Double ou BigDecimal
-    private BigDecimal peso(Number n) {
-        return n == null ? BigDecimal.ZERO : new BigDecimal(n.toString());
+    private BigDecimal calcularNotaFinalSessao(ParticipacaoSessao participacao) {
+        if (participacao.isFaltaJustificada()) {
+            return null;
+        }
+        if (!participacao.isPresente()) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        if (participacao.getNotaTutorSessao() == null) {
+            return null;
+        }
+
+        Papel papel = participacao.getPapel();
+        BigDecimal notaComPapel = calcularNotaComPapel(
+                participacao.getNotaTutorSessao(),
+                papel != null ? papel.getNotaFixa() : null,
+                papel != null ? papel.getNome() : null);
+        Sessao sessao = participacao.getSessao();
+        List<ComponenteNota> componentes = List.of(
+                new ComponenteNota(notaComPapel, sessao.getPesoNotaTutor(), true),
+                new ComponenteNota(participacao.getNotaAutoavaliacao(), sessao.getPesoAutoavaliacao(),
+                        sessao.isHabilitaAutoavaliacao()),
+                new ComponenteNota(participacao.getNotaAvaliacaoPares(), sessao.getPesoAvaliacaoPares(),
+                        sessao.isHabilitaAvaliacaoPares()));
+
+        BigDecimal soma = BigDecimal.ZERO;
+        BigDecimal somaPesos = BigDecimal.ZERO;
+        for (ComponenteNota componente : componentes) {
+            if (componente.habilitado() && componente.nota() != null) {
+                BigDecimal peso = BigDecimal.valueOf(componente.peso());
+                soma = soma.add(componente.nota().multiply(peso));
+                somaPesos = somaPesos.add(peso);
+            }
+        }
+
+        return somaPesos.signum() == 0
+                ? notaComPapel.setScale(2, RoundingMode.HALF_UP)
+                : soma.divide(somaPesos, 2, RoundingMode.HALF_UP);
+    }
+
+    private void atualizarNotasDosAlunos(ParticipacaoSessao participacao) {
+        Sessao sessao = participacao.getSessao();
+        UUID alunoId = participacao.getAluno().getId();
+        boolean concluida = sessao.getStatus() == StatusSessao.CONCLUIDA;
+        boolean justificada = participacao.isFaltaJustificada();
+
+        BigDecimal autoavaliacao = sessao.isHabilitaAutoavaliacao() && !justificada
+                ? avaliacaoParRepository
+                        .findBySessao_IdAndAvaliador_IdAndAvaliado_Id(sessao.getId(), alunoId, alunoId)
+                        .map(AvaliacaoPar::getNotaEfetiva)
+                        .orElse(null)
+                : null;
+        BigDecimal pares = sessao.isHabilitaAvaliacaoPares() && !justificada
+                ? calcularMediaPares(sessao.getId(), alunoId)
+                : null;
+
+        participacao.setNotaAutoavaliacao(resolverNotaAusente(autoavaliacao,
+                sessao.isHabilitaAutoavaliacao() && concluida && !justificada, BigDecimal.ZERO));
+        participacao.setNotaAvaliacaoPares(resolverNotaAusente(pares,
+                sessao.isHabilitaAvaliacaoPares() && concluida && !justificada, BigDecimal.TEN));
+    }
+
+    private BigDecimal resolverNotaAusente(BigDecimal nota, boolean aplicarPadrao, BigDecimal padrao) {
+        return nota == null && aplicarPadrao ? padrao.setScale(2) : nota;
+    }
+
+    private BigDecimal calcularMediaPares(UUID sessaoId, UUID alunoId) {
+        List<BigDecimal> notas = avaliacaoParRepository.findNotasRecebidasDePares(sessaoId, alunoId);
+        if (notas.isEmpty()) {
+            return null;
+        }
+        return notas.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(notas.size()), 2, RoundingMode.HALF_UP);
+    }
+
+    private record ComponenteNota(BigDecimal nota, double peso, boolean habilitado) {
     }
 }

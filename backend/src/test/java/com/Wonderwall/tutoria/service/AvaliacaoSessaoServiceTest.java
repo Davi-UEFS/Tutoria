@@ -12,7 +12,6 @@ import com.Wonderwall.tutoria.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -45,9 +44,10 @@ public class AvaliacaoSessaoServiceTest {
     @Mock
     private TurmaRepository turmaRepository;
     @Mock
-    private CalculoNotaService calculoNotaService;
+    private AvaliacaoParRepository avaliacaoParRepository;
+    @Mock
+    private NotaFinalProblemaRepository notaFinalProblemaRepository;
 
-    @InjectMocks
     private AvaliacaoSessaoService service;
 
     private UUID sessaoId;
@@ -63,6 +63,12 @@ public class AvaliacaoSessaoServiceTest {
 
     @BeforeEach
     void setup() {
+        CalculoNotaService calculoNotaService = new CalculoNotaService(
+                participacaoSessaoRepository, notaFinalProblemaRepository,
+                avaliacaoParRepository, notaCriterioSessaoRepository);
+        service = new AvaliacaoSessaoService(sessaoRepository, participacaoSessaoRepository,
+                turmaCriterioConfigRepository, sessaoCriterioConfigRepository,
+                notaCriterioSessaoRepository, calculoNotaService);
         sessaoId = UUID.randomUUID();
         tutorId = UUID.randomUUID();
         turmaId = UUID.randomUUID();
@@ -131,27 +137,35 @@ public class AvaliacaoSessaoServiceTest {
     }
 
     @Test
-    void deveAplicarNotaFixaDoPapelSemAlterarANotaDasRubricas() {
+    void deveManterNotaTutorComoRubricasEExporNotaComPapel() {
         participacao.setPapel(papel("Coordenador", "1.00"));
 
         AvaliacaoAlunoResponseDTO resposta = avaliar(item(criterio1, 5), item(criterio2, 3));
 
         assertNota("7.50", resposta.notaTutorSessao());
         assertNota("7.75", resposta.notaComPapel());
+        assertNota("7.50", participacao.getNotaTutorSessao());
         assertEquals("Coordenador", resposta.papelNome());
         assertNota("1.00", resposta.notaFixaPapel());
     }
 
     @Test
-    void deveChegarEmDezComPesosDecimais() {
-        TurmaCriterioConfig a = criterio("33.33", 1);
-        TurmaCriterioConfig b = criterio("33.33", 2);
-        TurmaCriterioConfig c = criterio("33.34", 3);
-        when(turmaCriterioConfigRepository.findByTurmaId(turmaId)).thenReturn(List.of(a, b, c));
+    void avaliarSessaoConcluida_incluiPapelUmaVezEAplicaPadroesDeFechamento() {
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setHabilitaAutoavaliacao(true);
+        sessao.setHabilitaAvaliacaoPares(true);
+        sessao.setPesoNotaTutor(60);
+        sessao.setPesoAutoavaliacao(20);
+        sessao.setPesoAvaliacaoPares(20);
+        participacao.setPapel(papel("Coordenador", "1.00"));
 
-        AvaliacaoAlunoResponseDTO resposta = avaliar(item(a, 5), item(b, 5), item(c, 5));
+        AvaliacaoAlunoResponseDTO resposta = avaliar(item(criterio1, 5), item(criterio2, 3));
 
-        assertNota("10.00", resposta.notaTutorSessao());
+        assertNota("7.50", resposta.notaTutorSessao());
+        assertNota("7.75", resposta.notaComPapel());
+        assertNota("0.00", participacao.getNotaAutoavaliacao());
+        assertNota("10.00", participacao.getNotaAvaliacaoPares());
+        assertNota("6.65", resposta.notaSessaoFinal());
     }
 
     @Test

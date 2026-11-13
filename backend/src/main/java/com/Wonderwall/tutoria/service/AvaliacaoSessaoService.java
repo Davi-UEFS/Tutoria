@@ -9,13 +9,11 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.*;
-import com.Wonderwall.tutoria.util.CalculadoraNotaUtil;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -150,9 +148,6 @@ public class AvaliacaoSessaoService {
                         configuracao -> configuracao.getTurmaCriterioConfig().getCriterioModelo().getId(),
                         configuracao -> configuracao));
 
-        // Soma dos produtos (percentual x peso)
-        BigDecimal somaExata = BigDecimal.ZERO;
-
         for (ItemAvaliacaoRequestDTO item : itensDTO) {
             SessaoCriterioConfig configuracaoDaSessao = criterioConfigMap.get(item.criterioModeloId());
             TurmaCriterioConfig criterioConfig = configuracaoDaSessao.getTurmaCriterioConfig();
@@ -164,12 +159,8 @@ public class AvaliacaoSessaoService {
                             "O nível de rubrica informado não existe para o critério correspondente."));
 
             BigDecimal pesoCriterio = configuracaoDaSessao.getPeso();
-            BigDecimal produto = rubricaConfig.getPercentual().multiply(pesoCriterio);
-
-            somaExata = somaExata.add(produto);
-
-            // Valor que vai para a coluna do critério
-            BigDecimal valorCalculado = produto.divide(new BigDecimal("1000"), 2, RoundingMode.HALF_UP);
+            BigDecimal valorCalculado = calculoNotaService.calcularNotaCriterio(
+                    rubricaConfig.getPercentual(), pesoCriterio);
 
             NotaCriterioSessao notaCriterio = notaCriterioSessaoRepository
                     .findByParticipacaoSessao_IdAndTurmaCriterioConfig_Id(participacao.getId(), criterioConfig.getId())
@@ -184,9 +175,6 @@ public class AvaliacaoSessaoService {
             notaCriterioSessaoRepository.save(notaCriterio);
         }
 
-        // (escala 0 a 10)
-        participacao.setNotaTutorSessao(somaExata.divide(new BigDecimal("1000"), 2, RoundingMode.HALF_UP));
-        participacaoSessaoRepository.save(participacao);
     }
 
     private List<SessaoCriterioConfig> obterConfiguracoesDaSessao(Sessao sessao, Turma turma) {
@@ -226,21 +214,19 @@ public class AvaliacaoSessaoService {
                 .toList();
 
         Papel papel = participacao.getPapel();
-        BigDecimal notaRubricas = participacao.getNotaTutorSessao();
-        BigDecimal notaFinal = participacao.getNotaSessaoFinal();
-
-        BigDecimal notaComPapel = CalculadoraNotaUtil.calcularNotaComPapel(
-                notaRubricas,
+        BigDecimal notaTutor = participacao.getNotaTutorSessao();
+        BigDecimal notaComPapel = calculoNotaService.calcularNotaComPapel(
+                notaTutor,
                 papel != null ? papel.getNotaFixa() : null,
-                papel != null ? papel.getNome() : null
-        );
+                papel != null ? papel.getNome() : null);
+        BigDecimal notaFinal = participacao.getNotaSessaoFinal();
 
         return new AvaliacaoAlunoResponseDTO(
                 sessao.getId(),
                 participacao.getAluno().getId(),
                 participacao.isPresente(),
                 itens,
-                notaRubricas,
+                notaTutor,
                 papel != null ? papel.getNome() : null,
                 papel != null ? papel.getNotaFixa() : null,
                 notaComPapel,

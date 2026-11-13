@@ -89,10 +89,6 @@ class AvaliacaoParServiceParesTest {
         when(userRepository.getReferenceById(colega1.getId())).thenReturn(colega1);
         when(userRepository.getReferenceById(colega2.getId())).thenReturn(colega2);
         when(avaliacaoParRepository.saveAll(anyList())).thenAnswer(i -> i.getArgument(0));
-        when(avaliacaoParRepository.findNotasRecebidasDePares(sessao.getId(), colega1.getId()))
-                .thenReturn(List.of(new BigDecimal("8.00"), new BigDecimal("9.00")));
-        when(avaliacaoParRepository.findNotasRecebidasDePares(sessao.getId(), colega2.getId()))
-                .thenReturn(List.of(new BigDecimal("6.00")));
         prepararParticipacao(colega1, p1);
         prepararParticipacao(colega2, p2);
 
@@ -115,10 +111,8 @@ class AvaliacaoParServiceParesTest {
         assertThat(gravadas.get(0).getJustificativaAluno()).isEqualTo("Ótimo");
 
         assertThat(resultado).hasSize(2);
-        assertThat(p1.getNotaAvaliacaoPares()).isEqualByComparingTo("8.50");
-        assertThat(p2.getNotaAvaliacaoPares()).isEqualByComparingTo("6.00");
-        verify(participacaoSessaoRepository).save(p1);
-        verify(participacaoSessaoRepository).save(p2);
+        verify(calculoNotaService).recalcularNotaSessao(p1);
+        verify(calculoNotaService).recalcularNotaSessao(p2);
     }
 
     @Test
@@ -135,8 +129,6 @@ class AvaliacaoParServiceParesTest {
                 .thenReturn(List.of(existente));
         when(userRepository.getReferenceById(colega1.getId())).thenReturn(colega1);
         when(avaliacaoParRepository.saveAll(anyList())).thenAnswer(i -> i.getArgument(0));
-        when(avaliacaoParRepository.findNotasRecebidasDePares(sessao.getId(), colega1.getId()))
-                .thenReturn(List.of(new BigDecimal("9.00")));
         prepararParticipacao(colega1, p1);
 
         avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto);
@@ -145,7 +137,7 @@ class AvaliacaoParServiceParesTest {
         assertThat(existente.getJustificativaAluno()).isEqualTo("Depois");
         assertThat(existente.getDataAtualizacao()).isNotNull();
         assertThat(existente.getDataSubmissao()).isEqualTo(LocalDateTime.of(2026, 10, 1, 14, 0));
-        assertThat(p1.getNotaAvaliacaoPares()).isEqualByComparingTo("9.00");
+        verify(calculoNotaService).recalcularNotaSessao(p1);
     }
 
     @Test
@@ -162,8 +154,6 @@ class AvaliacaoParServiceParesTest {
                 .thenReturn(List.of(existente));
         when(userRepository.getReferenceById(colega1.getId())).thenReturn(colega1);
         when(avaliacaoParRepository.saveAll(anyList())).thenAnswer(i -> i.getArgument(0));
-        when(avaliacaoParRepository.findNotasRecebidasDePares(sessao.getId(), colega1.getId()))
-                .thenReturn(List.of(new BigDecimal("8.00")));
         prepararParticipacao(colega1, p1);
 
         avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(), dto);
