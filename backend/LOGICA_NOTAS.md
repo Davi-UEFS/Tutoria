@@ -1,6 +1,8 @@
 # Lógica atual das notas
 
-Este documento descreve o comportamento atual do backend.
+Este documento descreve o comportamento implementado no backend. A padronização acordada dos cálculos de notas e médias está concluída e centralizada em `CalculoNotaService`.
+
+Os serviços de avaliação validam e registram as escolhas e os envios; o serviço de cálculo busca os registros, aplica as regras e salva as notas derivadas. As consultas de notas consolidadas, relatórios e históricos de desempenho consideram somente sessões concluídas com chamada realizada.
 
 ## 1. Nota do tutor
 
@@ -25,7 +27,6 @@ O papel é aplicado na composição da nota final e no campo de resposta `notaCo
 - Em andamento, componentes ainda sem envio permanecem `null`.
 - Na conclusão, autoavaliação habilitada não enviada vale **0**, inclusive em ausência sem justificativa. Falta justificada é excluída.
 - Na conclusão, pares habilitado sem nenhum voto recebido vale **10**. Havendo votos, usa somente a média dos votos enviados: voto em branco não gera uma nota individual. Uma nota zero enviada explicitamente conta normalmente.
-- Esses valores são gravados nos componentes da participação, sem criar avaliações artificiais. A cada recálculo, os envios originais são consultados; reabrir a sessão remove os padrões de fechamento e volta ao cálculo provisório.
 - Componentes desabilitados ou de uma participação com falta justificada ficam `null` e não entram na composição.
 
 ## 3. Nota final da sessão
@@ -62,13 +63,24 @@ Os padrões de fechamento são aplicados apenas ao status `CONCLUIDA`. Em andame
 
 Se a soma dos pesos considerados for zero, retorna a nota do tutor com papel.
 
+Os pesos configurados não são alterados: a divisão considera apenas os pesos dos componentes incluídos. Com pesos tutor/auto/pares de `60/20/20`:
+
+| Componentes considerados | Pesos efetivos |
+|---|---|
+| Somente tutor | 100% tutor |
+| Tutor e auto | 75% tutor e 25% auto |
+| Tutor e pares | 75% tutor e 25% pares |
+| Todos | 60% tutor, 20% auto e 20% pares |
+
+O `record` privado `ComponenteNota` agrupa nota, peso e habilitação para aplicar a mesma ponderação aos três componentes.
+
 ## 4. Médias e relatórios
 
 **Regra geral: zero entra na média; `null` não entra na soma nem na contagem.**
 
 | Resultado | Como é calculado |
 |---|---|
-| Nota consolidada do problema | Média das notas finais não nulas das sessões concluídas |
+| Nota consolidada do problema | Média das notas finais não nulas das sessões concluídas com chamada realizada, excluindo faltas justificadas |
 | Resumo do problema | Médias das sessões concluídas com chamada realizada, excluindo faltas justificadas |
 | Média do aluno na turma | Média das notas finais elegíveis das sessões da turma; não é a média das médias dos problemas |
 | Média dos alunos em uma sessão | Média das notas finais não nulas da sessão; consulta exige conclusão e chamada realizada |
@@ -87,7 +99,7 @@ O total de sessões do resumo inclui as participações retornadas, mesmo as que
 - Os cálculos usam duas casas decimais e arredondamento `HALF_UP` nas etapas de divisão. Existem arredondamentos intermediários.
 - O total das rubricas é calculado antes de arredondar cada contribuição individual.
 - A média final da turma utiliza médias individuais já arredondadas.
-- A nota consolidada do problema e o resumo consultado usam caminhos distintos: o resumo também exige chamada realizada e exclui explicitamente faltas justificadas. Unificá-los exige definir qual regra deve prevalecer.
+- A consolidação e a consulta do problema selecionam somente sessões concluídas com chamada realizada. Faltas justificadas não entram nas médias. O detalhamento mantém sessões elegíveis com nota pendente (`null`) para mostrar a pendência.
 
 ## 6. Responsabilidades e dados anteriores
 
@@ -99,8 +111,18 @@ O total de sessões do resumo inclui as participações retornadas, mesmo as que
 
 Fluxo do tutor: validar escolhas → calcular e salvar contribuições individuais → recalcular o total a partir dos critérios registrados → atualizar e salvar a participação. O total usa `pesoCriterioMomento`, preservando o peso usado na avaliação.
 
-Os métodos públicos existentes de recálculo da sessão e do problema foram mantidos. Os cálculos das médias dos relatórios continuam nos serviços atuais, para uma próxima etapa.
+Os métodos públicos existentes de recálculo da sessão e do problema foram mantidos. `CalculoNotaService.calcularMedia` concentra a média simples: ignora notas nulas, inclui zero, retorna `null` sem notas e arredonda para duas casas com `HALF_UP`. Ele é usado para pares, problema, sessão e média final da turma.
+
+`CalculoNotaService.calcularResumoNotas` calcula as médias separadas dos componentes e as contagens. `NotaService` seleciona as sessões concluídas com chamada, valida o acesso e monta o histórico; `HistoricoDesempenhoService` organiza os alunos e delega a média ao cálculo central. PDF e Excel continuam consumindo essas consultas já filtradas.
+
+A nota provisória em andamento é preservada e fica fora das consultas de notas consolidadas. Avaliações do tutor, envios de alunos, retificações, alterações da chamada e atualizações da sessão disparam recálculos nos respectivos fluxos. Ao concluir, todas as participações são recalculadas a partir dos registros atuais, com os padrões de fechamento, e a consolidação do problema é atualizada; não se usa apenas a nota provisória anterior. Ao reabrir, os registros são preservados, o resultado volta a ser provisório e a sessão sai da média do problema; se não restarem notas elegíveis, a consolidação é removida. Na chamada, a consolidação do problema ocorre após registrar o horário da chamada.
 
 A estrutura da entidade e a configuração do Hibernate/Flyway permanecem como antes. A nota do tutor armazenada continua sendo somente a nota das rubricas.
 
 As notas finais históricas não são recalculadas em massa automaticamente. Uma nova avaliação, alteração da chamada ou atualização da sessão dispara o recálculo pelas regras novas. Até esse recálculo, consultas que leem diretamente os valores antigos persistidos podem continuar mostrando os resultados anteriores.
+
+## 7. Validação e regra adiada
+
+- A última execução da suíte do backend passou com **497 testes**, incluindo cálculos, médias, nulos, zeros, faltas justificadas, conclusão, reabertura e consolidação. Neste ambiente, foram usados o agente Mockito e o modo headless.
+- A validação pelas coleções Postman continua pendente. A consulta de notas do problema deve esperar somente sessões concluídas com chamada realizada. As rotas e os formatos das respostas foram preservados.
+- Após reabrir em `EM_ANDAMENTO`, o aluno presente pode editar as avaliações habilitadas. Se uma autoavaliação já foi retificada, a edição altera a nota original, mas a retificada continua prevalecendo. Essa regra permanece como está, por decisão de tratar a retificação posteriormente.

@@ -14,10 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -28,6 +25,7 @@ public class HistoricoDesempenhoService {
     private final InscricaoRepository inscricaoRepository;
     private final ProblemaRepository problemaRepository;
     private final NotaService notaService;
+    private final CalculoNotaService calculoNotaService;
 
     @Transactional(readOnly = true)
     public HistoricoDesempenhoTurmaResponseDTO buscarHistoricoDaTurma(UUID turmaId, UUID tutorId) {
@@ -48,7 +46,7 @@ public class HistoricoDesempenhoService {
 
         return new HistoricoDesempenhoTurmaResponseDTO(
                 turmaId,
-                calcularMediaFinalDaTurma(alunos),
+                calculoNotaService.calcularMedia(alunos, aluno -> aluno.notasDaTurma().resumo().mediaFinal()),
                 alunos
         );
     }
@@ -79,20 +77,4 @@ public class HistoricoDesempenhoService {
         );
     }
 
-    private BigDecimal calcularMediaFinalDaTurma(
-            List<HistoricoDesempenhoTurmaResponseDTO.AlunoHistoricoDesempenhoDTO> alunos
-    ) {
-        List<BigDecimal> mediasIndividuais = alunos.stream()
-                .map(aluno -> aluno.notasDaTurma().resumo().mediaFinal())
-                .filter(Objects::nonNull)
-                .toList();
-
-        if (mediasIndividuais.isEmpty()) {
-            return null;
-        }
-
-        return mediasIndividuais.stream()
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .divide(BigDecimal.valueOf(mediasIndividuais.size()), 2, RoundingMode.HALF_UP);
-    }
 }

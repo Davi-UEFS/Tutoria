@@ -12,11 +12,16 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ProblemaRepository;
 import com.Wonderwall.tutoria.repository.TurmaRepository;
+import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
+import com.Wonderwall.tutoria.repository.NotaFinalProblemaRepository;
+import com.Wonderwall.tutoria.repository.AvaliacaoParRepository;
+import com.Wonderwall.tutoria.repository.NotaCriterioSessaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -26,6 +31,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +47,11 @@ class HistoricoDesempenhoServiceTest {
     private ProblemaRepository problemaRepository;
     @Mock
     private NotaService notaService;
+    @Spy
+    private CalculoNotaService calculoNotaService = new CalculoNotaService(
+            mock(ParticipacaoSessaoRepository.class), mock(NotaFinalProblemaRepository.class),
+            mock(AvaliacaoParRepository.class), mock(NotaCriterioSessaoRepository.class));
+
     @InjectMocks
     private HistoricoDesempenhoService service;
 
@@ -103,9 +115,38 @@ class HistoricoDesempenhoServiceTest {
                 () -> service.buscarHistoricoDaTurma(turmaId, UUID.randomUUID()));
     }
 
+    @Test
+    void mediaDaTurma_ignoraAlunoSemMediaEIncluiZero() {
+        prepararMediasIndividuais("0.00", null);
+        assertEquals(new BigDecimal("0.00"), service.buscarHistoricoDaTurma(turmaId, tutorId).mediaFinalTurma());
+    }
+
+    @Test
+    void mediaDaTurma_todosSemNotaRetornaNull() {
+        prepararMediasIndividuais(null, null);
+        assertNull(service.buscarHistoricoDaTurma(turmaId, tutorId).mediaFinalTurma());
+    }
+
+    @Test
+    void mediaDaTurma_semAlunosRetornaNull() {
+        when(inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId)).thenReturn(List.of());
+        when(problemaRepository.findByTurmaId(turmaId)).thenReturn(List.of());
+        assertNull(service.buscarHistoricoDaTurma(turmaId, tutorId).mediaFinalTurma());
+    }
+
+    private void prepararMediasIndividuais(String primeira, String segunda) {
+        when(inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId)).thenReturn(List.of(
+                inscricao(usuario(alunoUmId, "Ana", "1"), problema.getTurma()),
+                inscricao(usuario(alunoDoisId, "Bruno", "2"), problema.getTurma())));
+        when(problemaRepository.findByTurmaId(turmaId)).thenReturn(List.of());
+        when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoUmId, tutorId)).thenReturn(notasComMedia(primeira));
+        when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoDoisId, tutorId)).thenReturn(notasComMedia(segunda));
+    }
+
     private NotasResponseDTO notasComMedia(String mediaFinal) {
         return new NotasResponseDTO(
-                new ResumoNotasResponseDTO(1, 1, new BigDecimal(mediaFinal), null, null, null),
+                new ResumoNotasResponseDTO(1, mediaFinal == null ? 0 : 1,
+                        mediaFinal == null ? null : new BigDecimal(mediaFinal), null, null, null),
                 List.of()
         );
     }

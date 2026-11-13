@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.response.avaliacao.NotasProblemaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.notas.ResumoNotasResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.AvaliacaoParRepository;
@@ -13,7 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
 import java.util.UUID;
 
 @Service
@@ -59,10 +63,9 @@ public class CalculoNotaService {
 
     @Transactional
     public void recalcularNotaProblema(UUID problemaId, UUID alunoId) {
-        // Pega as participações do aluno nas sessões CONCLUIDA do problema que tenham nota não nula
-        List<ParticipacaoSessao> participacoesValidas = participacaoSessaoRepository
-                .findBySessao_Problema_IdAndAluno_Id(problemaId, alunoId).stream()
-                .filter(p -> p.getSessao().getStatus() == StatusSessao.CONCLUIDA)
+        List<ParticipacaoSessao> participacoesValidas = buscarParticipacoesConcluidasDoProblema(problemaId, alunoId)
+                .stream()
+                .filter(p -> !p.isFaltaJustificada())
                 .filter(p -> p.getNotaSessaoFinal() != null)
                 .toList();
 
@@ -73,17 +76,7 @@ public class CalculoNotaService {
             return;
         }
 
-        // Faz a média e arredonda uma vez só, em 2 casas e HALF_UP
-        BigDecimal somaNotas = BigDecimal.ZERO;
-        for (ParticipacaoSessao p : participacoesValidas) {
-            somaNotas = somaNotas.add(p.getNotaSessaoFinal());
-        }
-
-        BigDecimal mediaFinal = somaNotas.divide(
-                BigDecimal.valueOf(participacoesValidas.size()),
-                2,
-                RoundingMode.HALF_UP
-        );
+        BigDecimal mediaFinal = calcularMedia(participacoesValidas, ParticipacaoSessao::getNotaSessaoFinal);
 
         // Atualiza ou cria a NotaFinalProblema, com dataRegistro
         NotaFinalProblema notaFinalProblema = notaFinalProblemaRepository
@@ -109,9 +102,7 @@ public class CalculoNotaService {
                 .findByProblema_IdAndAluno_Id(problemaId, alunoId)
                 .orElse(null);
 
-        // 2. Busca todas as participações/sessões desse aluno para o problema
-        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository
-                .findBySessao_Problema_IdAndAluno_Id(problemaId, alunoId);
+        List<ParticipacaoSessao> participacoes = buscarParticipacoesConcluidasDoProblema(problemaId, alunoId);
 
         // 3. Mapeia as sessões para o DTO interno
         List<NotasProblemaResponseDTO.SessaoNotaDTO> sessoesDto = participacoes.stream()
@@ -131,6 +122,35 @@ public class CalculoNotaService {
                 notaFinalProblema != null ? notaFinalProblema.getDataRegistro() : null,
                 sessoesDto
         );
+    }
+
+    public <T> BigDecimal calcularMedia(Collection<T> itens, Function<T, BigDecimal> extrairNota) {
+        List<BigDecimal> notas = itens.stream().map(extrairNota).filter(Objects::nonNull).toList();
+        if (notas.isEmpty()) {
+            return null;
+        }
+        return notas.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(notas.size()), 2, RoundingMode.HALF_UP);
+    }
+
+    public ResumoNotasResponseDTO calcularResumoNotas(List<ParticipacaoSessao> participacoes) {
+        List<ParticipacaoSessao> validas = participacoes.stream()
+                .filter(p -> !p.isFaltaJustificada())
+                .toList();
+        int sessoesComNotaFinal = (int) validas.stream().filter(p -> p.getNotaSessaoFinal() != null).count();
+        return new ResumoNotasResponseDTO(
+                participacoes.size(),
+                sessoesComNotaFinal,
+                calcularMedia(validas, ParticipacaoSessao::getNotaSessaoFinal),
+                calcularMedia(validas, ParticipacaoSessao::getNotaTutorSessao),
+                calcularMedia(validas, ParticipacaoSessao::getNotaAutoavaliacao),
+                calcularMedia(validas, ParticipacaoSessao::getNotaAvaliacaoPares));
+    }
+
+    private List<ParticipacaoSessao> buscarParticipacoesConcluidasDoProblema(UUID problemaId, UUID alunoId) {
+        return participacaoSessaoRepository
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA);
     }
 
     private BigDecimal calcularNotaTutor(List<NotaCriterioSessao> criterios) {
@@ -212,11 +232,7 @@ public class CalculoNotaService {
 
     private BigDecimal calcularMediaPares(UUID sessaoId, UUID alunoId) {
         List<BigDecimal> notas = avaliacaoParRepository.findNotasRecebidasDePares(sessaoId, alunoId);
-        if (notas.isEmpty()) {
-            return null;
-        }
-        return notas.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
-                .divide(BigDecimal.valueOf(notas.size()), 2, RoundingMode.HALF_UP);
+        return calcularMedia(notas, Function.identity());
     }
 
     private record ComponenteNota(BigDecimal nota, double peso, boolean habilitado) {

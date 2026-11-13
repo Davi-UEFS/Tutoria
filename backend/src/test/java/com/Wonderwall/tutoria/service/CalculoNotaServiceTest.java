@@ -12,6 +12,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.function.Function;
+import org.mockito.ArgumentCaptor;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,14 +31,15 @@ class CalculoNotaServiceTest {
     private AvaliacaoParRepository avaliacoes;
     private NotaCriterioSessaoRepository criterios;
     private ParticipacaoSessaoRepository participacoes;
+    private NotaFinalProblemaRepository notasProblema;
 
     @BeforeEach
     void setUp() {
         avaliacoes = mock(AvaliacaoParRepository.class);
         criterios = mock(NotaCriterioSessaoRepository.class);
         participacoes = mock(ParticipacaoSessaoRepository.class);
-        service = new CalculoNotaService(participacoes,
-                mock(NotaFinalProblemaRepository.class), avaliacoes, criterios);
+        notasProblema = mock(NotaFinalProblemaRepository.class);
+        service = new CalculoNotaService(participacoes, notasProblema, avaliacoes, criterios);
     }
 
     private Sessao sessao(StatusSessao status, boolean auto, boolean pares) {
@@ -327,6 +332,145 @@ class CalculoNotaServiceTest {
     void recusaPapelSemNotaFixa(String nomePapel) {
         assertThatThrownBy(() -> service.calcularNotaComPapel(new BigDecimal("7.50"), null, nomePapel))
                 .isInstanceOf(RegraDeNegocioException.class);
+    }
+
+    @Test
+    void media_ignoraNulosIncluiZeroEArredondaNoFinal() {
+        assertThat(service.calcularMedia(Arrays.asList(null, BigDecimal.ZERO,
+                new BigDecimal("7.50"), new BigDecimal("8.51")), Function.identity()))
+                .isEqualByComparingTo("5.34");
+        assertThat(service.calcularMedia(List.<BigDecimal>of(), Function.identity())).isNull();
+        assertThat(service.calcularMedia(Arrays.<BigDecimal>asList(null, null), Function.identity())).isNull();
+    }
+
+    @Test
+    void resumo_excluiJustificadasEContaCadaComponenteSeparadamente() {
+        ParticipacaoSessao avaliada = notaRegistrada("8");
+        avaliada.setNotaTutorSessao(new BigDecimal("7"));
+        avaliada.setNotaAutoavaliacao(BigDecimal.TEN);
+        avaliada.setNotaAvaliacaoPares(new BigDecimal("9"));
+        ParticipacaoSessao ausente = notaRegistrada("0");
+        ParticipacaoSessao justificada = notaRegistrada("10");
+        justificada.setFaltaJustificada(true);
+        justificada.setNotaTutorSessao(BigDecimal.TEN);
+        justificada.setNotaAutoavaliacao(BigDecimal.TEN);
+        justificada.setNotaAvaliacaoPares(BigDecimal.TEN);
+
+        var resumo = service.calcularResumoNotas(List.of(avaliada, ausente, justificada));
+
+        assertThat(resumo.totalSessoes()).isEqualTo(3);
+        assertThat(resumo.sessoesComNotaFinal()).isEqualTo(2);
+        assertThat(resumo.mediaFinal()).isEqualByComparingTo("4.00");
+        assertThat(resumo.mediaTutor()).isEqualByComparingTo("7.00");
+        assertThat(resumo.mediaAuto()).isEqualByComparingTo("10.00");
+        assertThat(resumo.mediaPares()).isEqualByComparingTo("9.00");
+    }
+
+    @Test
+    void resumo_semNotasRetornaMediasNulas() {
+        var resumo = service.calcularResumoNotas(List.of(notaRegistrada(null)));
+        assertThat(resumo.totalSessoes()).isEqualTo(1);
+        assertThat(resumo.sessoesComNotaFinal()).isZero();
+        assertThat(resumo.mediaFinal()).isNull();
+        assertThat(resumo.mediaTutor()).isNull();
+        assertThat(resumo.mediaAuto()).isNull();
+        assertThat(resumo.mediaPares()).isNull();
+    }
+
+    @Test
+    void problema_consolidaConcluidasComChamadaIgnorandoPendentesEJustificadas() {
+        UUID problemaId = UUID.randomUUID();
+        UUID alunoId = UUID.randomUUID();
+        ParticipacaoSessao avaliada = notaRegistrada("8");
+        ParticipacaoSessao justificada = notaRegistrada("10");
+        justificada.setFaltaJustificada(true);
+        when(participacoes
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of(avaliada, notaRegistrada("0"), notaRegistrada(null), justificada));
+
+        service.recalcularNotaProblema(problemaId, alunoId);
+
+        ArgumentCaptor<NotaFinalProblema> captor = ArgumentCaptor.forClass(NotaFinalProblema.class);
+        verify(notasProblema).save(captor.capture());
+        assertThat(captor.getValue().getNotaFinal()).isEqualByComparingTo("4.00");
+        assertThat(captor.getValue().getProblema()).isSameAs(avaliada.getSessao().getProblema());
+        assertThat(captor.getValue().getAluno()).isSameAs(avaliada.getAluno());
+        verify(participacoes, never()).findBySessao_Problema_IdAndAluno_Id(any(), any());
+    }
+
+    @Test
+    void problema_atualizaRegistroExistentePreservandoFeedback() {
+        UUID problemaId = UUID.randomUUID();
+        UUID alunoId = UUID.randomUUID();
+        NotaFinalProblema existente = new NotaFinalProblema();
+        existente.setId(UUID.randomUUID());
+        existente.setComentarioFeedback("Feedback registrado");
+        when(notasProblema.findByProblema_IdAndAluno_Id(problemaId, alunoId)).thenReturn(Optional.of(existente));
+        when(participacoes
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of(notaRegistrada("7")));
+
+        service.recalcularNotaProblema(problemaId, alunoId);
+
+        verify(notasProblema).save(existente);
+        assertThat(existente.getNotaFinal()).isEqualByComparingTo("7.00");
+        assertThat(existente.getComentarioFeedback()).isEqualTo("Feedback registrado");
+    }
+
+    @Test
+    void reabertura_semSessoesElegiveisRemoveConsolidacaoMasMantemProvisoria() {
+        UUID problemaId = UUID.randomUUID();
+        UUID alunoId = UUID.randomUUID();
+        ParticipacaoSessao reaberta = participacao(sessao(StatusSessao.CONCLUIDA, true, true), "8", null, null);
+        service.recalcularNotaSessao(reaberta);
+        assertThat(reaberta.getNotaSessaoFinal()).isEqualByComparingTo("6.80");
+        reaberta.getSessao().setStatus(StatusSessao.EM_ANDAMENTO);
+        service.recalcularNotaSessao(reaberta);
+        NotaFinalProblema existente = new NotaFinalProblema();
+        when(notasProblema.findByProblema_IdAndAluno_Id(problemaId, alunoId)).thenReturn(Optional.of(existente));
+        when(participacoes
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA)).thenReturn(List.of());
+
+        service.recalcularNotaProblema(problemaId, alunoId);
+
+        verify(notasProblema).delete(existente);
+        verify(notasProblema, never()).save(any());
+        assertThat(reaberta.getNotaSessaoFinal()).isEqualByComparingTo("8");
+    }
+
+    @Test
+    void consultaProblema_detalhaSomenteConcluidasComChamada() {
+        UUID problemaId = UUID.randomUUID();
+        UUID alunoId = UUID.randomUUID();
+        ParticipacaoSessao concluida = notaRegistrada("8");
+        ParticipacaoSessao pendente = notaRegistrada(null);
+        when(participacoes
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA)).thenReturn(List.of(concluida, pendente));
+
+        var resposta = service.obterNotasDoProblema(problemaId, alunoId);
+
+        assertThat(resposta.sessoes()).hasSize(2);
+        assertThat(resposta.sessoes()).allSatisfy(sessao -> assertThat(sessao.status()).isEqualTo("CONCLUIDA"));
+        assertThat(resposta.sessoes().getFirst().notaSessaoFinal()).isEqualByComparingTo("8");
+        assertThat(resposta.sessoes().get(1).notaSessaoFinal()).isNull();
+        verify(participacoes, never()).findBySessao_Problema_IdAndAluno_Id(any(), any());
+    }
+
+    private ParticipacaoSessao notaRegistrada(String notaFinal) {
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        Sessao sessao = new Sessao();
+        sessao.setId(UUID.randomUUID());
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
+        sessao.setProblema(new Problema());
+        participacao.setSessao(sessao);
+        participacao.setAluno(new Usuario());
+        participacao.setNotaSessaoFinal(notaFinal == null ? null : new BigDecimal(notaFinal));
+        return participacao;
     }
 
     private NotaCriterioSessao criterio(String percentual, String peso) {

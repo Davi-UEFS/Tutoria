@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +28,7 @@ public class NotaService {
     private final SessaoRepository sessaoRepository;
     private final InscricaoRepository inscricaoRepository;
     private final NotaMapper notaMapper;
+    private final CalculoNotaService calculoNotaService;
 
     /**
      * Consulta a nota de uma sessão pelo próprio aluno ou pelo tutor da turma.
@@ -131,25 +131,14 @@ public class NotaService {
         List<ParticipacaoSessao> participacoes =
                 participacaoSessaoRepository.findBySessao_Id(sessaoId);
 
-        participacoes.removeIf(participacao ->
-                participacao.getNotaSessaoFinal() == null
-        );
-
-        if (participacoes.isEmpty()) {
-            throw new RegraDeNegocioException(
-                    "Não existem notas registradas para esta sessão."
-            );
+        List<ParticipacaoSessao> validas = participacoes.stream()
+                .filter(p -> !p.isFaltaJustificada())
+                .toList();
+        BigDecimal media = calculoNotaService.calcularMedia(validas, ParticipacaoSessao::getNotaSessaoFinal);
+        if (media == null) {
+            throw new RegraDeNegocioException("Não existem notas registradas para esta sessão.");
         }
-
-        BigDecimal somaNotas = participacoes.stream()
-                .map(ParticipacaoSessao::getNotaSessaoFinal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return somaNotas.divide(
-                BigDecimal.valueOf(participacoes.size()),
-                2,
-                RoundingMode.HALF_UP
-        );
+        return media;
     }
 
     private void validarAcessoTutorDaTurma(
@@ -192,58 +181,6 @@ public class NotaService {
         validarSeAlunoPertenceATurma(turma, alunoId);
     }
 
-    /**
-     * Calcula as médias das notas disponíveis.
-     * Faltas justificadas não entram no cálculo.
-     */
-    private ResumoNotasResponseDTO calcularMediaDasSessoes(
-            List<ParticipacaoSessao> participacoes) {
-
-        int sessoesComNotaFinal = 0;
-        int sessoesComNotaTutor = 0;
-        int sessoesComAuto = 0;
-        int sessoesComPares = 0;
-
-        BigDecimal somaNotasFinais = BigDecimal.ZERO;
-        BigDecimal somaNotasTutor = BigDecimal.ZERO;
-        BigDecimal somaNotasAuto = BigDecimal.ZERO;
-        BigDecimal somaNotasPares = BigDecimal.ZERO;
-
-        for (ParticipacaoSessao part : participacoes) {
-            if (part.isFaltaJustificada()) {
-                continue;
-            }
-
-            if (part.getNotaSessaoFinal() != null) {
-                sessoesComNotaFinal++;
-                somaNotasFinais = somaNotasFinais.add(part.getNotaSessaoFinal());
-            }
-
-            if (part.getNotaTutorSessao() != null) {
-                sessoesComNotaTutor++;
-                somaNotasTutor = somaNotasTutor.add(part.getNotaTutorSessao());
-            }
-
-            if (part.getNotaAutoavaliacao() != null) {
-                sessoesComAuto++;
-                somaNotasAuto = somaNotasAuto.add(part.getNotaAutoavaliacao());
-            }
-
-            if (part.getNotaAvaliacaoPares() != null) {
-                sessoesComPares++;
-                somaNotasPares = somaNotasPares.add(part.getNotaAvaliacaoPares());
-            }
-        }
-
-        return new ResumoNotasResponseDTO(
-                participacoes.size(),
-                sessoesComNotaFinal,
-                calcularMedia(somaNotasFinais, sessoesComNotaFinal),
-                calcularMedia(somaNotasTutor, sessoesComNotaTutor),
-                calcularMedia(somaNotasAuto, sessoesComAuto),
-                calcularMedia(somaNotasPares, sessoesComPares));
-    }
-
     private NotasResponseDTO montarResposta(
             List<ParticipacaoSessao> participacoes) {
 
@@ -254,20 +191,9 @@ public class NotaService {
                 .map(notaMapper::toResponse)
                 .toList();
 
-        ResumoNotasResponseDTO resumo = calcularMediaDasSessoes(participacoes);
+        ResumoNotasResponseDTO resumo = calculoNotaService.calcularResumoNotas(participacoes);
 
         return new NotasResponseDTO(resumo, historico);
-    }
-
-    private BigDecimal calcularMedia(BigDecimal soma, int quantidade) {
-        if (quantidade == 0) {
-            return null;
-        }
-
-        return soma.divide(
-                BigDecimal.valueOf(quantidade),
-                2,
-                RoundingMode.HALF_UP);
     }
 
     /**

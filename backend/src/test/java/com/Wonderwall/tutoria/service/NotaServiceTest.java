@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -39,6 +40,11 @@ class NotaServiceTest {
     private InscricaoRepository inscricaoRepository;
     @Mock
     private NotaMapper notaMapper;
+
+    @Spy
+    private CalculoNotaService calculoNotaService = new CalculoNotaService(
+            mock(ParticipacaoSessaoRepository.class), mock(NotaFinalProblemaRepository.class),
+            mock(AvaliacaoParRepository.class), mock(NotaCriterioSessaoRepository.class));
 
     @InjectMocks
     private NotaService notaService;
@@ -204,5 +210,38 @@ class NotaServiceTest {
         verify(participacaoSessaoRepository)
                 .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
                         turmaId, alunoId, StatusSessao.CONCLUIDA);
+    }
+
+    @Test
+    void buscarMediaDaSessao_ignoraNulosEJustificadasIncluiAusenciaZeroSemAlterarLista() {
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        ParticipacaoSessao pendente = new ParticipacaoSessao();
+        ParticipacaoSessao ausente = new ParticipacaoSessao();
+        ausente.setNotaSessaoFinal(BigDecimal.ZERO);
+        ParticipacaoSessao justificada = new ParticipacaoSessao();
+        justificada.setFaltaJustificada(true);
+        justificada.setNotaSessaoFinal(BigDecimal.TEN);
+        List<ParticipacaoSessao> registros = List.of(participacao, pendente, ausente, justificada);
+        when(participacaoSessaoRepository.findBySessao_Id(sessaoId)).thenReturn(registros);
+
+        assertEquals(new BigDecimal("4.25"), notaService.buscarMediaDaSessao(sessaoId, tutorId));
+        assertEquals(4, registros.size());
+    }
+
+    @Test
+    void buscarMediaDaSessao_semNotasMantemErroDeNegocio() {
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        when(participacaoSessaoRepository.findBySessao_Id(sessaoId)).thenReturn(List.of(new ParticipacaoSessao()));
+        RegraDeNegocioException erro = assertThrows(RegraDeNegocioException.class,
+                () -> notaService.buscarMediaDaSessao(sessaoId, tutorId));
+        assertEquals("Não existem notas registradas para esta sessão.", erro.getMessage());
+    }
+
+    @Test
+    void buscarMediaDaSessao_emAndamentoRecusaMesmoComNotaProvisoria() {
+        sessao.setStatus(StatusSessao.EM_ANDAMENTO);
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        assertThrows(RegraDeNegocioException.class, () -> notaService.buscarMediaDaSessao(sessaoId, tutorId));
+        verify(participacaoSessaoRepository, never()).findBySessao_Id(any());
     }
 }
