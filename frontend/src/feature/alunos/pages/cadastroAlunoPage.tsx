@@ -5,6 +5,8 @@ import {
   Box,
   Button,
   CircularProgress,
+  Checkbox,
+  Link,
   Dialog,
   DialogActions,
   DialogContent,
@@ -17,7 +19,7 @@ import {
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import PageHeaderCadastro from '../components/PageHeaderCadastro';
 import CustomInput from '../../../shared/components/CustomInput';
 import { alunoService } from '../../../shared/services/alunoService';
@@ -44,6 +46,7 @@ export default function CadastroAlunoDesktopPage() {
     confirmarSenha: '',
   });
 
+  const [aceitouTermos, setAceitouTermos] = useState(false);
   const [foto, setFoto] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [sucessoModalAberto, setSucessoModalAberto] = useState(false);
@@ -101,6 +104,11 @@ export default function CadastroAlunoDesktopPage() {
       return;
     }
 
+    if (!aceitouTermos) {
+      mostrarErro('Você precisa aceitar os Termos de Uso para concluir o cadastro.');
+      return;
+    }
+
     try {
       setLoading(true);
       await alunoService.cadastrar({
@@ -133,7 +141,7 @@ export default function CadastroAlunoDesktopPage() {
         bgcolor: '#fff',
         [DESKTOP]: {
             height: '100vh',
-            overflow: 'hidden',
+            overflowY: 'auto',
             flexDirection: 'row',
             bgcolor: '#fff',
           },
@@ -282,6 +290,23 @@ export default function CadastroAlunoDesktopPage() {
                   />
                 </Grid>
               </Grid>
+
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+                <Checkbox
+                  id="aceite-termos"
+                  checked={aceitouTermos}
+                  onChange={(event) => setAceitouTermos(event.target.checked)}
+                  disabled={loading}
+                  sx={{ p: 0.5 }}
+                />
+                <Typography component="div" variant="body2" sx={{ pt: 0.5, lineHeight: 1.6 }}>
+                  <label htmlFor="aceite-termos">Li e aceito os </label>
+                  <Link component={RouterLink} to="/termos-de-uso" target="_blank" rel="noopener noreferrer">
+                    Termos de Uso e Condições de Serviço
+                  </Link>
+                  {', incluindo as informações de privacidade e uso da foto no carômetro.'}
+                </Typography>
+              </Box>
 
               <Button
                 type="submit"

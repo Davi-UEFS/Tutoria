@@ -22,6 +22,7 @@
         // então pegamos direto pelo seletor CSS.
         const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
         await user.upload(fileInput, foto);
+        await user.click(screen.getByRole('checkbox', { name: /li e aceito os/i }));
     }
 
     function renderPagina() {

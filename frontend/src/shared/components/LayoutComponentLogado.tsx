@@ -1,3 +1,4 @@
+import Footer from './Footer';
 import { useMemo, useState } from 'react';
 import {
     AppBar,
@@ -303,6 +304,7 @@ export default function LayoutComponentLogado() {
                     <Outlet />
                 </Container>
             </Box>
+            <Footer />
         </Box>
     );
 }
