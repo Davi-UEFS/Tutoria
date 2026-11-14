@@ -239,8 +239,6 @@ export default function SessoesPage() {
 
             setSessaoArquivamento(null);
 
-            await carregarDados();
-
             if (paginaAtual > 0 && sessoes.length === 1) {
                 setPaginaAtual(pagina => pagina - 1);
             } else {

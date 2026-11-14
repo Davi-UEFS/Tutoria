@@ -293,11 +293,15 @@ export const ChamadaPage: React.FC = () => {
 
         setNumeroSessao(indice + 1);
 
+
+        /* DESNECESSÁRIO, POIS O useEffect JA CARREGA QUANDO setSessaoId lá em cima.
         // Recupera a chamada e as participações já registradas.
         await carregarChamadaDaSessao(
           sessaoEmAndamento.id,
           listaPapeis
         );
+        */
+
       } else {
         setSessao(null);
         setNumeroSessao(0);
