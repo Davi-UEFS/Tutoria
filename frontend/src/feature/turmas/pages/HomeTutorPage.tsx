@@ -44,7 +44,7 @@ export const HomeTutorPage: React.FC = () => {
       setError('');
 
       // Chamada GET para /api/turmas/minhas-turmas?incluirInativas=true
-      const response = await turmaService.listarMinhasTurmas(true);
+      const response = await turmaService.listarMinhasTurmas(true, paginaAtual, tamanhoPagina);
 
       // Converte o TurmaResponseDTO[] do backend para o tipo Turma esperado pelo Card
       const turmasFormatadas: Turma[] = (response.content || []).map((dto: TurmaResponseDTO) => ({
