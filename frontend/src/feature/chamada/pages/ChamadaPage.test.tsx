@@ -53,10 +53,15 @@ describe('ChamadaPage', () => {
             </MemoryRouter>
         );
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Finalizar sessão' }));
+        const botaoFinalizar = await screen.findByRole('button', { name: 'Finalizar sessão' });
+        expect(chamadaService.listarPapeis).toHaveBeenCalledTimes(1);
+        expect(chamadaService.obterChamada).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(botaoFinalizar);
         fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }));
 
         expect(await screen.findByText('Aba Sessões')).toBeInTheDocument();
+        expect(chamadaService.listarPapeis).toHaveBeenCalledTimes(1);
         expect(atualizarSessao).toHaveBeenCalledWith({
             sessao: 's1',
             problema: 'p1',

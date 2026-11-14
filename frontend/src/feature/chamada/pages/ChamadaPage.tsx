@@ -98,6 +98,7 @@ export const ChamadaPage: React.FC = () => {
 
   const [alunos, setAlunos] = useState<AlunoChamada[]>([]);
   const [papeis, setPapeis] = useState<Papel[]>([]);
+  const [papeisCarregados, setPapeisCarregados] = useState(false);
   const [nomeTurma, setNomeTurma] = useState<string>('');
   const [turmaIdSessao, setTurmaIdSessao] = useState<string>(turmaId || '');
   const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
@@ -154,6 +155,31 @@ export const ChamadaPage: React.FC = () => {
     { id: null, nome: 'Nenhum' },
     ...papeis.map((papel) => ({ id: papel.id, nome: papel.nome })),
   ];
+
+  useEffect(() => {
+    let ativo = true;
+
+    chamadaService.listarPapeis()
+      .then((listaPapeis) => {
+        if (!ativo) return;
+        setPapeis(listaPapeis);
+        setPapeisCarregados(true);
+      })
+      .catch((error: unknown) => {
+        if (!ativo) return;
+        console.error('Erro ao carregar papéis:', error);
+        setSnackbar({
+          open: true,
+          message: 'Não foi possível carregar os papéis da chamada.',
+          severity: 'error',
+        });
+        setLoading(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const carregarPaginaHistorico = async (pagina: number) => {
     if (!turmaId) return;
@@ -241,16 +267,15 @@ export const ChamadaPage: React.FC = () => {
 
   // Carrega e orquestra as sessões da turma
   const carregarDadosGerais = useCallback(async () => {
+    if (!papeisCarregados) return;
+
     setLoading(true);
 
     try {
-      const listaPapeis = await chamadaService.listarPapeis();
-      setPapeis(listaPapeis);
-
       // Se já existe um ID na rota ou nos parâmetros,
       // carrega diretamente a chamada daquela sessão.
       if (sessaoId) {
-        await carregarChamadaDaSessao(sessaoId, listaPapeis);
+        await carregarChamadaDaSessao(sessaoId, papeis);
         return;
       }
 
@@ -292,16 +317,6 @@ export const ChamadaPage: React.FC = () => {
         );
 
         setNumeroSessao(indice + 1);
-
-
-        /* DESNECESSÁRIO, POIS O useEffect JA CARREGA QUANDO setSessaoId lá em cima.
-        // Recupera a chamada e as participações já registradas.
-        await carregarChamadaDaSessao(
-          sessaoEmAndamento.id,
-          listaPapeis
-        );
-        */
-
       } else {
         setSessao(null);
         setNumeroSessao(0);
@@ -336,7 +351,7 @@ export const ChamadaPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [sessaoId, turmaId, carregarChamadaDaSessao]);
+  }, [sessaoId, turmaId, carregarChamadaDaSessao, papeis, papeisCarregados]);
 
   useEffect(() => {
     carregarDadosGerais();
