@@ -24,7 +24,7 @@ vi.mock('../../../shared/services/turmaService', () => ({
 }));
 
 vi.mock('../../../shared/services/sessaoService', () => ({
-    listarSessoesPorProblema: vi.fn(),
+    listarTodasSessoesPorProblema: vi.fn(),
 }));
 
 const renderPagina = () => {
@@ -48,17 +48,7 @@ describe('ProblemasPage', () => {
         } as any);
 
         // Por padrão, retorna 0 sessões
-        vi.mocked(sessaoService.listarSessoesPorProblema).mockResolvedValue({
-            content: [],
-            pageable: { pageNumber: 0, pageSize: 20 },
-            totalElements: 0,
-            totalPages: 0,
-            number: 0,
-            size: 20,
-            first: true,
-            last: true,
-            empty: true,
-        });
+        vi.mocked(sessaoService.listarTodasSessoesPorProblema).mockResolvedValue([]);
     });
 
     it('renderiza a lista de problemas e o nome da turma', async () => {

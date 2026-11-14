@@ -9,7 +9,7 @@ import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema,
 import { turmaService } from "../../../shared/services/turmaService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
-import { listarSessoesPorProblema, type Sessao } from "../../../shared/services/sessaoService";
+import { listarTodasSessoesPorProblema } from "../../../shared/services/sessaoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
 import { TurmaNavegacao } from "../../turmas/components/TurmaNavegacao";
 import { FeedbackSnackbar } from "../../../shared/components/FeedbackSnackbar";
@@ -195,10 +195,9 @@ export default function ProblemasPage() {
                 setNomeTurma(dadosTurma.nome);
 
                 const sessoesPromises = dadosProblemas.map(async (p) => {
-                    const sessoes = await listarSessoesPorProblema(p.id);
-                    const arraySessoes = Array.isArray(sessoes) ? sessoes : (sessoes as any).content || [];
-                    const concluidas = arraySessoes.filter((s: Sessao) => s.status === 'CONCLUIDA').length;
-                    return { problemaId: p.id, totais: arraySessoes.length, concluidas };
+                    const sessoes = await listarTodasSessoesPorProblema(p.id);
+                    const concluidas = sessoes.filter(s => s.status === 'CONCLUIDA').length;
+                    return { problemaId: p.id, totais: sessoes.length, concluidas };
                 });
 
                 const resultadosSessoes = await Promise.all(sessoesPromises);
