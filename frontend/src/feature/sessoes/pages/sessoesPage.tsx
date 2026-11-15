@@ -122,7 +122,7 @@ export default function SessoesPage() {
 
         Promise.all([
             chamadaService.obterChamada(sessaoId),
-            avaliacaoService.buscarCriteriosDaTurma(turmaId),
+            turmaService.buscarConfiguracaoAvaliacao(turmaId),
             obterNotaDaSessao(sessaoId),
         ])
             .then(async ([chamada, criterios, nota]) => {

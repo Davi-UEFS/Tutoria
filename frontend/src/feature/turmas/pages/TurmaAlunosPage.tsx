@@ -211,7 +211,7 @@ export default function TurmaAlunosPage() {
     setDesempenhoAluno([]);
 
     Promise.all([
-      avaliacaoService.buscarCriteriosDaTurma(turmaId),
+      turmaService.buscarConfiguracaoAvaliacao(turmaId),
       Promise.all(sessoesConcluidas.map(async (sessao) => {
         const participacao = chamadasPorSessao[sessao.id]?.participacoes
           .find((item) => item.alunoId === alunoId);

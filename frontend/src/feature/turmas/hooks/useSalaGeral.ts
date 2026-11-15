@@ -10,7 +10,7 @@ import { chamadaService } from '../../../shared/services/chamadaService';
 import { avaliacaoService, type AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
 import { inscricaoService } from '../../../shared/services/inscricaoService';
 import { buscarProblemasPorTurma, type Problema } from '../../../shared/services/problemasService';
-import type { CriterioConfigurado } from '../../../shared/services/turmaService';
+import { turmaService, type CriterioConfigurado } from '../../../shared/services/turmaService';
 import { api } from '../../../shared/services/api';
 
 const TAMANHO_PAGINA = 100;
@@ -272,7 +272,7 @@ export function useSalaGeral(turmaId?: string) {
 
       listarTodosOsAlunos(turmaId),
 
-      avaliacaoService.buscarCriteriosDaTurma(turmaId),
+      turmaService.buscarConfiguracaoAvaliacao(turmaId),
 
       carregarMediasPorProblema(turmaId),
     ])

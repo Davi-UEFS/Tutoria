@@ -28,7 +28,7 @@ import {
   avaliacaoService,
   type AvaliacaoAlunoResponse,
 } from '../../../shared/services/avaliacaoService';
-import type { CriterioConfigurado } from '../../../shared/services/turmaService';
+import { turmaService, type CriterioConfigurado } from '../../../shared/services/turmaService';
 import { buscarSessao } from '../../../shared/services/sessaoService';
 
 export default function AvaliacaoPage() {
@@ -74,7 +74,7 @@ export default function AvaliacaoPage() {
     setErroCarregamento('');
 
     Promise.all([
-      avaliacaoService.buscarCriteriosDaTurma(turmaId),
+      turmaService.buscarConfiguracaoAvaliacao(turmaId),
       chamadaService.obterChamada(sessaoId),
       buscarSessao(sessaoId),
     ])

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ChamadaPage } from './ChamadaPage';
 import { chamadaService } from '../../../shared/services/chamadaService';
-import { atualizarSessao, listarSessoesPorProblema, listarSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { atualizarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { turmaService } from '../../../shared/services/turmaService';
 
@@ -32,8 +32,7 @@ describe('ChamadaPage', () => {
             dataPlanejada: '2026-10-17',
             participacoes: [],
         });
-        vi.mocked(listarSessoesPorProblema).mockResolvedValue({ content: [sessao] } as never);
-        vi.mocked(listarSessoesPorTurma).mockResolvedValue({ content: [sessao] } as never);
+        vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([sessao]);
         vi.mocked(buscarProblemasPorTurma).mockResolvedValue([{ id: 'p1', titulo: 'Problema 1' }] as never);
         vi.mocked(turmaService.buscarPorId).mockResolvedValue({
             nome: 'Turma de teste',

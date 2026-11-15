@@ -5,11 +5,13 @@ import VerSessaoPage from './sessaoAtualPage';
 import { listarSessoesPorTurma, listarSessoesPorProblema } from '../../../shared/services/sessaoService';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { turmaService } from '../../../shared/services/turmaService';
+import { inscricaoService } from '../../../shared/services/inscricaoService';
 
 // Mocks
 vi.mock('../../../shared/services/sessaoService');
 vi.mock('../../../shared/services/problemasService');
 vi.mock('../../../shared/services/turmaService');
+vi.mock('../../../shared/services/inscricaoService');
 
 describe('VerSessaoPage', () => {
     beforeEach(() => {
@@ -20,7 +22,9 @@ describe('VerSessaoPage', () => {
         ]);
         (listarSessoesPorProblema as any).mockResolvedValue({ content: [] });
         (listarSessoesPorTurma as any).mockResolvedValue({ content: [] });
-        (turmaService.listarAlunosDaTurma as any).mockResolvedValue([{ id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: '' }]);
+        vi.mocked(inscricaoService.listarTodosAlunosDaTurma).mockResolvedValue([
+            { id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: null, matricula: null },
+        ]);
         (turmaService.buscarPorId as any).mockResolvedValue({ nome: 'Matemática' });
     });
 

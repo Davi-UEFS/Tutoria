@@ -34,6 +34,7 @@ import {
     type Problema
 } from '../../../shared/services/problemasService';
 import { turmaService } from '../../../shared/services/turmaService';
+import { inscricaoService } from '../../../shared/services/inscricaoService';
 
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
@@ -101,7 +102,7 @@ export default function VerSessaoPage() {
             const [sessoesTurma, listaAlunos, turmaData, listaProblemas] =
                 await Promise.all([
                     listarTodasSessoesTurma(turmaId),
-                    turmaService.listarAlunosDaTurma(turmaId),
+                    inscricaoService.listarTodosAlunosDaTurma(turmaId),
                     turmaService.buscarPorId(turmaId),
                     buscarProblemasPorTurma(turmaId)
                 ]);

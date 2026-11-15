@@ -83,13 +83,6 @@ export interface AtualizarTurmaPayload {
   modeloId?: string | null;
 }
 
-export interface AlunoTurmaDTO {
-  id: string;
-  nome: string;
-  fotoPerfilUrl: string;
-  matricula: string | null;
-}
-
 export interface Pagina<T> {
   content: T[];
   pageable: {
@@ -256,18 +249,6 @@ export const turmaService = {
       await api.delete(`/api/turmas/${id}`, {
         headers: getHeaders(),
       });
-    } catch (error) {
-      const detalhes = extrairDetalhesErro(error);
-      throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);
-    }
-  },
-
-  listarAlunosDaTurma: async (turmaId: string): Promise<AlunoTurmaDTO[]> => {
-    try {
-      const response = await api.get(`/api/turmas/${turmaId}/alunos`, {
-        headers: getHeaders(),
-      });
-      return response.data.content || [];
     } catch (error) {
       const detalhes = extrairDetalhesErro(error);
       throw new TurmaApiError(detalhes.message, detalhes.fieldErrors);

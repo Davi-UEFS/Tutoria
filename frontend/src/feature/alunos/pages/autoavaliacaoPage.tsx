@@ -15,7 +15,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { Sessao } from '../../../shared/services/sessaoService';
 import { buscarSessao, listarSessoesPorProblema } from '../../../shared/services/sessaoService';
 import { buscarTurma } from '../../../shared/services/salaGeralService';
-import { turmaService } from '../../../shared/services/turmaService';
+import { inscricaoService } from '../../../shared/services/inscricaoService';
 import {
     autoavaliacaoService,
     AutoavaliacaoApiError,
@@ -170,7 +170,7 @@ export default function AutoavaliacaoPage() {
 
                 const [turmaData, alunosData, meuPerfil] = await Promise.all([
                     buscarTurma(turmaId),
-                    turmaService.listarAlunosDaTurma(turmaId),
+                    inscricaoService.listarTodosAlunosDaTurma(turmaId),
                     alunoService.buscarMeuPerfil(),
                 ]);
                 const sessoesPaginadas = await listarSessoesPorProblema(sessaoData.problemaId);
@@ -178,7 +178,7 @@ export default function AutoavaliacaoPage() {
 
                 setUsuario(meuPerfil);
 
-                const listaAlunos = (alunosData ?? []) as AlunoTurma[];
+                const listaAlunos = alunosData;
                 const idDoAvaliador = minhasData.autoavaliacao?.avaliadorId
                     ?? minhasData.avaliacoesColegas[0]?.avaliadorId
                     ?? meuPerfil?.id;
