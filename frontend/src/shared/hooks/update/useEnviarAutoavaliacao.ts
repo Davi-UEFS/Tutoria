@@ -1,0 +1,21 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+    autoavaliacaoService,
+    type AutoavaliacaoRequestDTO,
+} from '../../services/autoavaliacaoService.ts';
+
+export function useEnviarAutoavaliacao() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ sessaoId, dados }: {
+            sessaoId: string;
+            dados: AutoavaliacaoRequestDTO;
+        }) => autoavaliacaoService.enviarAutoavaliacao(sessaoId, dados),
+        onSuccess: async (_avaliacao, { sessaoId }) => {
+            await queryClient.invalidateQueries({
+                queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'minhas'],
+            });
+        },
+    });
+}
