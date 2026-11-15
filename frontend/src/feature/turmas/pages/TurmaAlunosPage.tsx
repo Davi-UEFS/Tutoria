@@ -19,7 +19,7 @@ import HistoricoAluno from '../components/HistoricoAluno';
 import { useNavigate, useParams } from 'react-router-dom';
 import { inscricaoService, type AlunoTurmaResponse } from '../../../shared/services/inscricaoService';
 import { turmaService, type TurmaResponseDTO } from '../../../shared/services/turmaService';
-import { listarSessoesPorTurma, type Sessao } from '../../../shared/services/sessaoService';
+import { listarTodasSessoesPorTurma, type Sessao } from '../../../shared/services/sessaoService';
 import { chamadaService, type ChamadaResponse, type ItemChamadaResponse } from '../../../shared/services/chamadaService';
 import { avaliacaoService, type AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
@@ -32,7 +32,6 @@ import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import AlunoCard from '../../../shared/components/AlunoCard';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 
-const TAMANHO_PAGINA_SESSOES = 100;
 
 interface ResumoAluno {
   presencas: number;
@@ -45,18 +44,6 @@ interface DesempenhoSessaoAluno {
   problemaNome: string;
   participacao: ItemChamadaResponse;
   avaliacao: AvaliacaoAlunoResponse | null;
-}
-
-async function listarTodasSessoes(turmaId: string): Promise<Sessao[]> {
-  const primeiraPagina = await listarSessoesPorTurma(turmaId, 0, TAMANHO_PAGINA_SESSOES);
-  const sessoes = [...primeiraPagina.content];
-
-  for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina += 1) {
-    const resultado = await listarSessoesPorTurma(turmaId, pagina, TAMANHO_PAGINA_SESSOES);
-    sessoes.push(...resultado.content);
-  }
-
-  return sessoes;
 }
 
 export default function TurmaAlunosPage() {
@@ -126,7 +113,7 @@ export default function TurmaAlunosPage() {
         void (async () => {
           try {
             const [sessoes, problemas] = await Promise.all([
-              listarTodasSessoes(turmaId),
+              listarTodasSessoesPorTurma(turmaId),
               buscarProblemasPorTurma(turmaId),
             ]);
             if (!ativo) return;

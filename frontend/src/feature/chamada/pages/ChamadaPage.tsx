@@ -37,6 +37,7 @@ import {
   atualizarSessao,
   listarSessoesPorTurma,
   listarHistoricoSessoesPorTurma,
+  listarTodasSessoesPorTurma,
   type Sessao,
 } from '../../../shared/services/sessaoService';
 import {
@@ -69,21 +70,6 @@ const normalizarData = (data: string): string => {
 // Verifica se o status representa uma sessão concluída.
 const sessaoEstaConcluida = (status: string): boolean => {
   return status === 'CONCLUIDA' || status === 'FINALIZADA';
-};
-
-// Busca todas as páginas de sessões da turma.
-const listarTodasSessoesTurma = async (
-  turmaId: string
-): Promise<Sessao[]> => {
-  const primeiraPagina = await listarSessoesPorTurma(turmaId, 0, 100);
-  const sessoes = [...primeiraPagina.content];
-
-  for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina++) {
-    const resultado = await listarSessoesPorTurma(turmaId, pagina, 100);
-    sessoes.push(...resultado.content);
-  }
-
-  return sessoes;
 };
 
 export const ChamadaPage: React.FC = () => {
@@ -283,7 +269,7 @@ export const ChamadaPage: React.FC = () => {
 
       const [turmaData, sessoesTurma, listaProblemas] = await Promise.all([
         turmaService.buscarPorId(turmaId),
-        listarTodasSessoesTurma(turmaId),
+        listarTodasSessoesPorTurma(turmaId),
         buscarProblemasPorTurma(turmaId),
       ]);
 
@@ -431,7 +417,7 @@ export const ChamadaPage: React.FC = () => {
     try {
       // Atualiza a lista antes de reabrir para evitar trabalhar
       // com informações antigas.
-      const sessoesTurma = await listarTodasSessoesTurma(turmaId);
+      const sessoesTurma = await listarTodasSessoesPorTurma(turmaId);
 
       const sessaoEmAndamento = sessoesTurma.find(
         (s) => s.status === 'EM_ANDAMENTO'
@@ -539,7 +525,7 @@ export const ChamadaPage: React.FC = () => {
 
     try {
       const dataAtual = obterDataAtual();
-      const sessoesTurma = await listarTodasSessoesTurma(turmaId);
+      const sessoesTurma = await listarTodasSessoesPorTurma(turmaId);
 
       // Não permite iniciar outra sessão enquanto houver uma em andamento.
       const sessaoEmAndamento = sessoesTurma.find(

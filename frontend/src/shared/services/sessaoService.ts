@@ -156,6 +156,20 @@ export async function listarTodasSessoesPorProblema(
     return sessoes;
 }
 
+export async function listarTodasSessoesPorTurma(
+    turmaId: string,
+): Promise<Sessao[]> {
+    const primeiraPagina = await listarSessoesPorTurma(turmaId, 0, 100);
+    const sessoes = [...primeiraPagina.content];
+
+    for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina++) {
+        const resultado = await listarSessoesPorTurma(turmaId, pagina, 100);
+        sessoes.push(...resultado.content);
+    }
+
+    return sessoes;
+}
+
 export async function listarHistoricoSessoesPorTurma(
     turmaId: string,
     dataAntesDe: string,
