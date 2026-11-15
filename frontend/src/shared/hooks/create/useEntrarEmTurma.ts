@@ -11,6 +11,7 @@ export function useEntrarEmTurma() {
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'listas', 'aluno', inscricao.aluno_id] }),
                 queryClient.invalidateQueries({ queryKey: ['alunos', 'listas', 'turma', inscricao.turma_id] }),
                 queryClient.invalidateQueries({ queryKey: ['chamadas'] }),
+                queryClient.invalidateQueries({ queryKey: ['avaliacoes'] }),
             ]);
         },
     });

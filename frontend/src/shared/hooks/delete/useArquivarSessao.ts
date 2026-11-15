@@ -10,6 +10,7 @@ export function useArquivarSessao() {
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'listas'] }),
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'detalhes', id] }),
+                queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', id] }),
             ]);
         },
     });

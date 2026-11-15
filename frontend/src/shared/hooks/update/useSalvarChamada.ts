@@ -7,9 +7,10 @@ export function useSalvarChamada() {
     return useMutation({
         mutationFn: (dados: RegistrarChamadaPayload) => chamadaService.salvarChamada(dados),
         onSuccess: async (_resultado, dados) => {
-            await queryClient.invalidateQueries({
-                queryKey: ['chamadas', 'detalhes', dados.sessaoId],
-            });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['chamadas', 'detalhes', dados.sessaoId] }),
+                queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', dados.sessaoId] }),
+            ]);
         },
     });
 }

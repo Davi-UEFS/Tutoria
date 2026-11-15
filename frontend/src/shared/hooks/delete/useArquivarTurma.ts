@@ -13,6 +13,7 @@ export function useArquivarTurma() {
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'listas'] }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'detalhes', id] }),
+                queryClient.invalidateQueries({ queryKey: ['avaliacoes'] }),
             ]);
         },
     });

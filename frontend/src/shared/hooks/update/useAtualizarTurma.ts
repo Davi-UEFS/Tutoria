@@ -16,6 +16,7 @@ export function useAtualizarTurma() {
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'detalhes', id] }),
                 queryClient.invalidateQueries({ queryKey: ['sessoes'] }),
                 queryClient.invalidateQueries({ queryKey: ['chamadas'] }),
+                queryClient.invalidateQueries({ queryKey: ['avaliacoes'] }),
             ]);
         },
     });
