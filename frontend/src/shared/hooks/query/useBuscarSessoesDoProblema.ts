@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { listarSessoesPorProblema } from '../services/sessaoService.ts';
+import { listarSessoesPorProblema } from '../../services/sessaoService.ts';
 
 export function useBuscarSessoesDoProblema(
     problemaId: string,

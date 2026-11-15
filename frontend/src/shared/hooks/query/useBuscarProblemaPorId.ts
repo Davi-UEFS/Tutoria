@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { buscarProblemaPorId } from '../services/problemasService.ts';
+import { buscarProblemaPorId } from '../../services/problemasService.ts';
 
 export function useBuscarProblemaPorId(problemaId: string) {
     return useQuery({

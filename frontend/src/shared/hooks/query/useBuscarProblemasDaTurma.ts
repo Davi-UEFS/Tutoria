@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { buscarProblemasPorTurma } from '../services/problemasService.ts';
+import { buscarProblemasPorTurma } from '../../services/problemasService.ts';
 
 export function useBuscarProblemasDaTurma(turmaId: string) {
     return useQuery({

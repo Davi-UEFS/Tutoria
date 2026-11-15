@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { listarSessoesPorTurma } from '../services/sessaoService.ts';
+import { listarSessoesPorTurma } from '../../services/sessaoService.ts';
 
 export function useBuscarSessoesDaTurma(
     turmaId: string,

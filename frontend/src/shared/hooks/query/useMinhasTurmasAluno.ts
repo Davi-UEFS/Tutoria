@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { inscricaoService } from '../services/inscricaoService';
+import { inscricaoService } from '../../services/inscricaoService.ts';
 
 export function useMinhasTurmasAluno(userId: string) {
     return useQuery({

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { turmaService } from '../services/turmaService';
+import { turmaService } from '../../services/turmaService.ts';
 
 export function useBuscarTurmaPorId(turmaId: string) {
     return useQuery({
