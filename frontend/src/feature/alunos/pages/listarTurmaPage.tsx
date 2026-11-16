@@ -1,9 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { Box, Stack, Typography, Alert, CircularProgress } from '@mui/material';
 import { useParams } from 'react-router-dom';
 import '../../turmas/pages/SalaGeralPage.css';
 import AlunoCard from '../../../shared/components/AlunoCard.tsx';
-import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService.ts';
 import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno.tsx';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 import { useBuscarAlunosDaTurma } from '../../../shared/hooks/query/useBuscarAlunosDaTurma.ts';
@@ -11,21 +10,13 @@ import { useBuscarAlunosDaTurma } from '../../../shared/hooks/query/useBuscarAlu
 export default function ListarTurmaPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
 
-    const [alunos, setAlunos] = useState<AlunoTurmaResponse[]>([]);
     const [paginaAtual, setPaginaAtual] = useState(0);
     const [tamanhoPagina] = useState(8);
     const { data: listaAlunos, isLoading: carregando, error: erro } = useBuscarAlunosDaTurma(turmaId!, paginaAtual, tamanhoPagina);
 
-    const [totalPaginas, setTotalPaginas] = useState(0);
-    const [totalAlunos, setTotalAlunos] = useState(0);
-
-    useMemo(() => {
-        if (listaAlunos) {
-            setAlunos(listaAlunos.content);
-            setTotalPaginas(listaAlunos.totalPages);
-            setTotalAlunos(listaAlunos.totalElements);
-        }
-    }, [listaAlunos])
+    const alunos = listaAlunos?.content ?? [];
+    const totalPaginas = listaAlunos?.totalPages ?? 0;
+    const totalAlunos = listaAlunos?.totalElements ?? 0;
 
     return (
         <div className="sala">
