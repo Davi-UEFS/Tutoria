@@ -32,6 +32,7 @@ import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaP
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
 import { useBuscarTodosAlunosDaTurma } from '../../../shared/hooks/query/useBuscarTodosAlunosDaTurma';
 import { useBuscarTodasSessoesDoProblema } from '../../../shared/hooks/query/useBuscarTodasSessoesDoProblema';
+import { useBuscarMinhasAvaliacoes } from '../../../shared/hooks/query/useBuscarMinhasAvaliacoes';
 
 // Importação do hook de consulta de minhas avaliações se preferir (ou mantemos via state/effect controlado)
 import { useQuery } from '@tanstack/react-query';
@@ -114,12 +115,7 @@ export default function AutoavaliacaoPage() {
         data: minhasAvaliacoes, 
         isLoading: loadingAvaliacoes,
         error: erroAvaliacoes 
-    } = useQuery<MinhasAvaliacoesResponseDTO, unknown>({
-        queryKey: ['minhasAvaliacoes', sessaoId],
-        queryFn: () => autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId!),
-        enabled: Boolean(sessaoId && sessao?.status === 'EM_ANDAMENTO'),
-        retry: false,
-    });
+    } = useBuscarMinhasAvaliacoes(usuario?.id ?? '', sessaoId!, !!usuario && !!sessaoId);
 
     const [enviando, setEnviando] = useState(false);
     const [notaAuto, setNotaAuto] = useState<number | null>(null);
