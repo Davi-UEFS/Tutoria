@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowBackRounded } from '@mui/icons-material';
 import { Box, Button, Container, Link, Paper, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import Footer from '../../../shared/components/Footer';
 import Logo from '../../../shared/components/VerticalLogo';
 
@@ -16,6 +16,8 @@ const secoes = [
 ];
 
 export default function TermosDeUsoPage() {
+  const navigate = useNavigate();
+
   useEffect(() => {
     const anterior = document.title;
     document.title = 'Termos de Uso | Tutoria';
@@ -39,13 +41,12 @@ export default function TermosDeUsoPage() {
               <Logo width={140} height={30} />
             </Box>
             <Button
-              component={RouterLink}
-              to="/cadastro"
+              onClick={() => navigate(-1)}
               color="primary"
               startIcon={<ArrowBackRounded />}
               sx={{ minWidth: 0, px: { xs: 0.5, sm: 1.5 }, borderRadius: 999 }}
             >
-              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Voltar para cadastro</Box>
+              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Voltar para Página Anterior</Box>
               <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>Voltar</Box>
             </Button>
           </Box>
