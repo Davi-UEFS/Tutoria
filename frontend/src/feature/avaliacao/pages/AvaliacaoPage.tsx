@@ -30,6 +30,7 @@ import {
 } from '../../../shared/services/avaliacaoService';
 import { turmaService, type CriterioConfigurado } from '../../../shared/services/turmaService';
 import { buscarSessao } from '../../../shared/services/sessaoService';
+import { salvarFeedback } from '../../../shared/services/feedbackIndividualService';
 
 export default function AvaliacaoPage() {
   const navigate = useNavigate();
@@ -219,7 +220,7 @@ export default function AvaliacaoPage() {
       }));
       const feedbackIndividual = (feedbacks[alunoAtual.id] ?? '').trim();
       if (feedbackIndividual) {
-        await avaliacaoService.salvarFeedback(sessaoId, alunoAtual.id, { feedbackIndividual });
+        await salvarFeedback(sessaoId, alunoAtual.id, { feedbackIndividual });
       }
       setMensagem(`Alterações de ${alunoAtual.nome} salvas com sucesso.`);
     } catch (error) {
