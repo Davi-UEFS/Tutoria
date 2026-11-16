@@ -10,10 +10,6 @@ export interface AvaliarAlunoPayload {
   itens: ItemAvaliacaoPayload[];
 }
 
-export interface FeedbackIndividualPayload {
-  feedbackIndividual: string;
-}
-
 export interface ItemAvaliacaoResponse {
   criterioModeloId: string;
   nivelOrdem: number;
@@ -76,15 +72,4 @@ export const avaliacaoService = {
     }
   },
 
-  async salvarFeedback(
-    sessaoId: string,
-    alunoId: string,
-    payload: FeedbackIndividualPayload
-  ): Promise<void> {
-    try {
-      await api.put(`/api/sessoes/${sessaoId}/feedback/${alunoId}`, payload);
-    } catch (error) {
-      throw new Error(mensagemErro(error));
-    }
-  },
 };
