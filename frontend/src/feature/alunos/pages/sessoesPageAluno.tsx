@@ -1,16 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
     Alert, Box, Typography, Stack, CircularProgress, Select, MenuItem
 } from "@mui/material";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { useParams, useNavigate} from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { SessaoCard } from "../../../shared/components/SessaoCard";
-import { type ProblemaOption } from "../../sessoes/components/ProblemaDropdown";
-import {
-    type Sessao, listarSessoesPorTurma, listarSessoesPorProblema
-} from "../../../shared/services/sessaoService";
-import { buscarProblemasPorTurma } from "../../../shared/services/problemasService";
-import { turmaService } from "../../../shared/services/turmaService";
+import { useBuscarSessoesDaTurma } from "../../../shared/hooks/query/useBuscarSessoesDaTurma";
+import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
+import { useBuscarProblemasDaTurma } from "../../../shared/hooks/query/useBuscarProblemasDaTurma";
+import { useBuscarTurmaPorId } from "../../../shared/hooks/query/useBuscarTurmaPorId";
 import FeedbackIndividualDialog, { type FeedbackSelecionado } from "../components/FeedbackIndividualDialog";
 import { buscarMeuFeedback, type MeuFeedbackResponse } from "../../../shared/services/feedbackIndividualService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
@@ -22,61 +20,41 @@ export default function SalaSessoesPageAluno() {
     const navigate = useNavigate();
     const base = `/aluno/turmas/${turmaId}`;
 
-    const [nomeTurma, setNomeTurma] = useState<string>('');
-    const [nomeTutor, setNomeTutor] = useState<string>('Tutor(a)');
-    const [sessoes, setSessoes] = useState<Sessao[]>([]);
-    const [problemas, setProblemas] = useState<ProblemaOption[]>([]);
-    const [feedbacks, setFeedbacks] = useState<Record<string, MeuFeedbackResponse>>({});
-    const [feedbackSelecionado, setFeedbackSelecionado] = useState<FeedbackSelecionado | null>(null);
-    const [carregando, setCarregando] = useState(true);
-    const [erro, setErro] = useState<string | null>(null);
-    const [erroPresencas, setErroPresencas] = useState(false);
-    const [filtroProblema, setFiltroProblema] = useState("");
-
+    const { data: turma, isLoading: carregandoTurma, error: erroTurma } = useBuscarTurmaPorId(turmaId || '');
+    const { data: problemas, isLoading: carregandoProblemas, error: erroProblemas } = useBuscarProblemasDaTurma(turmaId || '');
+    
     const [paginaAtual, setPaginaAtual] = useState(0);
     const [tamanhoPagina] = useState(8);
-    const [totalPaginas, setTotalPaginas] = useState(0);
+    const [filtroProblema, setFiltroProblema] = useState("");
 
-    const carregarDados = async () => {
-        if (!turmaId) {
-            setErro("Turma não informada.");
-            setCarregando(false);
-            return;
-        }
+    const { data: sessoesTurma, isLoading: carregandoSessoesTurma, error: erroSessoesTurma } = useBuscarSessoesDaTurma(turmaId || '', paginaAtual, tamanhoPagina);
+    const { data: sessoesProblema, isLoading: carregandoSessoesProblema, error: erroSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema));
 
-        try {
-            const [pagina, dadosProblemas, turmaData] = await Promise.all([
-                filtroProblema
-                    ? listarSessoesPorProblema(
-                        filtroProblema,
-                        paginaAtual,
-                        tamanhoPagina
-                    )
-                    : listarSessoesPorTurma(
-                        turmaId,
-                        paginaAtual,
-                        tamanhoPagina
-                    ),
-                buscarProblemasPorTurma(turmaId),
-                turmaService.buscarPorId(turmaId)
-            ]);
 
-            setSessoes(pagina.content);
-            setTotalPaginas(pagina.totalPages);
+    const sessoes = filtroProblema ? sessoesProblema?.content || [] : sessoesTurma?.content || [];
+    const totalPaginas = filtroProblema ? sessoesProblema?.totalPages || 0 : sessoesTurma?.totalPages || 0;
 
-            setNomeTurma(turmaData.nome);
-            setNomeTutor(turmaData.professorNome || 'Tutor(a)');
+    const nomeTutor = turma?.professorNome || 'Tutor(a)';
 
-            setProblemas(
-                dadosProblemas.map(p => ({
-                    id: p.id,
-                    titulo: p.titulo
-                }))
-            );
+    const erroObj = erroTurma || erroProblemas || erroSessoesTurma || erroSessoesProblema;
+    const erro = erroObj instanceof Error ? erroObj.message : erroObj ? 'Ocorreu um erro ao carregar os dados.' : null;
+    const carregando = carregandoTurma || carregandoProblemas || carregandoSessoesTurma || carregandoSessoesProblema;
 
-            const concluidas = pagina.content.filter(
-                sessao => sessao.status === 'CONCLUIDA'
-            );
+    const [feedbackSelecionado, setFeedbackSelecionado] = useState<FeedbackSelecionado | null>(null);
+    const [feedbacks, setFeedbacks] = useState<Record<string, MeuFeedbackResponse>>({});
+
+    const [erroPresencas, setErroPresencas] = useState(false);
+
+    const concluidas = useMemo(() => sessoes.filter(sessao => sessao.status === 'CONCLUIDA'), [sessoes]);
+
+    useEffect(() => {
+        let ativo = true;
+
+        async function buscarFeedbacksDaPagina() {
+            if (concluidas.length === 0) {
+                setFeedbacks({});
+                return;
+            }
 
             const consultas = await Promise.allSettled(
                 concluidas.map(async sessao => ({
@@ -85,43 +63,29 @@ export default function SalaSessoesPageAluno() {
                 }))
             );
 
+            if (!ativo) return;
+
             setFeedbacks(
                 Object.fromEntries(
                     consultas
-                        .filter(
-                            (
-                                consulta
-                            ): consulta is PromiseFulfilledResult<{
-                                id: string;
-                                feedback: MeuFeedbackResponse;
-                            }> => consulta.status === 'fulfilled'
-                        )
-                        .map(consulta => [
-                            consulta.value.id,
-                            consulta.value.feedback
-                        ])
+                        .filter((c): c is PromiseFulfilledResult<{ id: string; feedback: MeuFeedbackResponse }> => c.status === 'fulfilled')
+                        .map(c => [c.value.id, c.value.feedback])
                 )
             );
 
-            setErroPresencas(
-                consultas.some(consulta => consulta.status === 'rejected')
-            );
-        } catch (e) {
-            setErro(
-                e instanceof Error
-                    ? e.message
-                    : "Erro ao carregar as sessões."
-            );
-        } finally {
-            setCarregando(false);
+            setErroPresencas(consultas.some(c => c.status === 'rejected'));
         }
-    };
 
-    const handleAvaliar = (sessaoId : string) => {
+        void buscarFeedbacksDaPagina();
+
+        return () => {
+            ativo = false;
+        };
+    }, [concluidas]);
+
+    const handleAvaliar = (sessaoId: string) => {
         navigate(`${base}/sessoes/${sessaoId}/avaliar`);
     }
-
-    useEffect(() => { void carregarDados(); }, [turmaId, paginaAtual, tamanhoPagina, filtroProblema]);
 
     const sessoesOrdenadas = sessoes;
 
@@ -129,11 +93,11 @@ export default function SalaSessoesPageAluno() {
         <div className="sala">
             <div className="sala__conteudo">
 
-                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
+                <TurmaNavegacao turmaId={turmaId} />
 
                 <Stack sx={{ maxWidth: { xs: "450px", md: "1100px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
-                    {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }} onClose={() => setErro(null)}>{erro}</Alert>}
+                    {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }}>{erro}</Alert>}
                     {erroPresencas && (
                         <Alert severity="warning" sx={{ width: "100%", mb: 2 }}>
                             Não foi possível consultar a presença em todas as sessões concluídas.
@@ -149,11 +113,11 @@ export default function SalaSessoesPageAluno() {
 
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
-                        onChange={e => {setFiltroProblema(e.target.value); setPaginaAtual(0)}}
+                        onChange={e => { setFiltroProblema(e.target.value); setPaginaAtual(0) }}
                         sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
-                        {problemas.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
+                        {problemas?.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
                     </Select>
 
                     {carregando ? (
@@ -167,7 +131,7 @@ export default function SalaSessoesPageAluno() {
                     ) : (
                         <><Box sx={{
                             display: 'grid',
-                            gridTemplateColumns: {xs: '1fr', md: 'repeat(2, 1fr)'},
+                            gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
                             gap: 2,
                             width: "100%",
                             justifyContent: "center"
@@ -176,7 +140,7 @@ export default function SalaSessoesPageAluno() {
                                 const numero = String(
                                     paginaAtual * tamanhoPagina + index + 1
                                 ).padStart(2, '0');
-                                const problema = problemas.find(p => p.id === sessao.problemaId)?.titulo ?? 'Problema';
+                                const problema = problemas?.find(p => p.id === sessao.problemaId)?.titulo ?? 'Problema';
                                 const concluida = sessao.status === 'CONCLUIDA';
                                 const presenca = feedbacks[sessao.id];
                                 const podeAbrir = concluida && presenca?.presente;
@@ -189,11 +153,11 @@ export default function SalaSessoesPageAluno() {
                                         complementoPresenca={presenca?.presente
                                             ? 'Presente · Clique para ver seu feedback'
                                             : 'Ausente'}
-                                        onEvaluate={handleAvaliar}/>
+                                        onEvaluate={handleAvaliar} />
                                 );
 
                                 return (
-                                    <Box key={sessao.id} sx={{width: '100%'}}>
+                                    <Box key={sessao.id} sx={{ width: '100%' }}>
                                         {podeAbrir ? (
                                             <Box
                                                 component="button"
@@ -214,7 +178,7 @@ export default function SalaSessoesPageAluno() {
                                                     background: 'none',
                                                     textAlign: 'left',
                                                     cursor: 'pointer',
-                                                    '&:focus-visible': {outline: '3px solid #fc5020', outlineOffset: 2}
+                                                    '&:focus-visible': { outline: '3px solid #fc5020', outlineOffset: 2 }
                                                 }}
                                             >
                                                 {card}
@@ -224,9 +188,9 @@ export default function SalaSessoesPageAluno() {
                                 );
                             })}
                         </Box><PaginationComponent
-                            paginaAtual={paginaAtual}
-                            totalPaginas={totalPaginas}
-                            onChange={setPaginaAtual}/></>
+                                paginaAtual={paginaAtual}
+                                totalPaginas={totalPaginas}
+                                onChange={setPaginaAtual} /></>
                     )}
                 </Stack>
                 <FeedbackIndividualDialog feedback={feedbackSelecionado} onClose={() => setFeedbackSelecionado(null)} />
