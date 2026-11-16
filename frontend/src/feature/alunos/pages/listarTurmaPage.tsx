@@ -1,63 +1,31 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { Box, Stack, Typography, Alert, CircularProgress } from '@mui/material';
 import { useParams } from 'react-router-dom';
-import { inscricaoService } from '../../../shared/services/inscricaoService.ts';
 import '../../turmas/pages/SalaGeralPage.css';
 import AlunoCard from '../../../shared/components/AlunoCard.tsx';
 import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService.ts';
 import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno.tsx';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
+import { useBuscarAlunosDaTurma } from '../../../shared/hooks/query/useBuscarAlunosDaTurma.ts';
 
 export default function ListarTurmaPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
 
     const [alunos, setAlunos] = useState<AlunoTurmaResponse[]>([]);
-    const [carregando, setCarregando] = useState(true);
-    const [erro, setErro] = useState<string | null>(null);
-
     const [paginaAtual, setPaginaAtual] = useState(0);
     const [tamanhoPagina] = useState(8);
+    const { data: listaAlunos, isLoading: carregando, error: erro } = useBuscarAlunosDaTurma(turmaId!, paginaAtual, tamanhoPagina);
+
     const [totalPaginas, setTotalPaginas] = useState(0);
-
-    const carregarDados = useCallback(async () => {
-        if (!turmaId || turmaId === "undefined") {
-            setErro('Não foi possível identificar a turma.');
-            setCarregando(false);
-            return;
-        }
-
-        try {
-            setCarregando(true);
-            setErro(null);
-
-            // Busca apenas o que é necessário para esta tela: Turma e Alunos
-            const listaAlunos = await inscricaoService.listarAlunosDaTurma(turmaId,
-                paginaAtual,
-                tamanhoPagina);
-
-            const alunosFormatados = listaAlunos.content.map(a => ({
-                id: a.id,
-                nome: a.nome,
-                fotoPerfilUrl: a.fotoPerfilUrl || '',
-                matricula: a.matricula,
-            }));
-
-            setAlunos(alunosFormatados);
-            setTotalPaginas(listaAlunos.totalPages);
-            setTotalAlunos(listaAlunos.totalElements);
-
-        } catch (error) {
-            setErro(error instanceof Error ? error.message : 'Não foi possível carregar os alunos da turma.');
-        } finally {
-            setCarregando(false);
-        }
-    }, [turmaId, paginaAtual, tamanhoPagina]);
-
     const [totalAlunos, setTotalAlunos] = useState(0);
 
-    useEffect(() => {
-        carregarDados();
-    }, [carregarDados]);
+    useMemo(() => {
+        if (listaAlunos) {
+            setAlunos(listaAlunos.content);
+            setTotalPaginas(listaAlunos.totalPages);
+            setTotalAlunos(listaAlunos.totalElements);
+        }
+    }, [listaAlunos])
 
     return (
         <div className="sala">
@@ -68,7 +36,7 @@ export default function ListarTurmaPageAluno() {
                 <Stack sx={{ maxWidth: '100%', alignItems: 'center', justifyContent: "center", margin: "0 auto", mt: 4 }}>
 
                     {erro && (
-                        <Alert severity="error" sx={{ width: '100%', mb: 2 }}>{erro}</Alert>
+                        <Alert severity="error" sx={{ width: '100%', mb: 2 }}>{erro.message}</Alert>
                     )}
 
                     {carregando ? (
