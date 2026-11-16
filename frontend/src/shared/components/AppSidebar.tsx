@@ -19,6 +19,7 @@ import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
+import { funcionalidadesNavegacao } from '../config/navegacao';
 
 export type SidebarTab = 'turmas' | 'desempenho' | 'notificacoes' | 'perfil' | 'modelos';
 
@@ -97,6 +98,18 @@ export default function AppSidebar({
       icon: <CheckBoxOutlinedIcon />,
     });
   }
+
+  const visibleNavItems = (userRole === 'Administrador' ? [] : navItems).filter(
+    (item) => {
+      if (item.tab === 'modelos') {
+        return funcionalidadesNavegacao.modelos;
+      }
+      if (item.tab === 'notificacoes') {
+        return funcionalidadesNavegacao.notificacoes;
+      }
+      return true;
+    },
+  );
 
   return (
     <Drawer
@@ -202,7 +215,7 @@ export default function AppSidebar({
             mb: 3,
           }}
         >
-          {(userRole === 'Administrador' ? [] : navItems).map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = activeTab === item.tab;
 
             return (
