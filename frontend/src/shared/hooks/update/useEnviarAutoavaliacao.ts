@@ -12,10 +12,11 @@ export function useEnviarAutoavaliacao() {
             sessaoId: string;
             dados: AutoavaliacaoRequestDTO;
         }) => autoavaliacaoService.enviarAutoavaliacao(sessaoId, dados),
-        onSuccess: async (_avaliacao, { sessaoId }) => {
-            await queryClient.invalidateQueries({
-                queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'minhas'],
-            });
+        onSuccess: async (avaliacao, { sessaoId }) => {
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'minhas'] }),
+                queryClient.invalidateQueries({ queryKey: ['sessoes', 'feedback', sessaoId, avaliacao.avaliadoId] }),
+            ]);
         },
     });
 }

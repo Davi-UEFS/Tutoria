@@ -6,8 +6,11 @@ export function useCriarSessao() {
 
     return useMutation({
         mutationFn: (dados: SessaoRequest) => criarSessao(dados),
-        onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ['sessoes', 'listas'] });
+        onSuccess: async (_sessao, dados) => {
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['sessoes', 'listas'] }),
+                queryClient.invalidateQueries({ queryKey: ['problemas', 'feedback', dados.problema] }),
+            ]);
         },
     });
 }

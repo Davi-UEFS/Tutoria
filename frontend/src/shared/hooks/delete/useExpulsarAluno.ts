@@ -13,6 +13,7 @@ export function useExpulsarAluno() {
                 queryClient.invalidateQueries({ queryKey: ['alunos', 'listas', 'turma', turmaId] }),
                 queryClient.invalidateQueries({ queryKey: ['chamadas'] }),
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes'] }),
+                queryClient.invalidateQueries({ queryKey: ['problemas', 'feedback'] }),
             ]);
         },
     });

@@ -21,6 +21,9 @@ export function useAvaliarAluno() {
                 ['avaliacoes', 'detalhes', 'sessao', avaliacao.sessaoId, 'aluno', avaliacao.alunoId],
                 avaliacao,
             );
+            await queryClient.invalidateQueries({
+                queryKey: ['sessoes', 'feedback', avaliacao.sessaoId, avaliacao.alunoId],
+            });
         },
     });
 }

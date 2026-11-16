@@ -13,9 +13,10 @@ export function useEnviarAvaliacaoPares() {
             dados: AvaliacaoParesLoteRequestDTO;
         }) => autoavaliacaoService.enviarAvaliacaoPares(sessaoId, dados),
         onSuccess: async (_avaliacoes, { sessaoId }) => {
-            await queryClient.invalidateQueries({
-                queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'minhas'],
-            });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'minhas'] }),
+                queryClient.invalidateQueries({ queryKey: ['sessoes', 'feedback', sessaoId] }),
+            ]);
         },
     });
 }
