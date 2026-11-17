@@ -47,7 +47,7 @@ export const UnauthorizedPage: React.FC = () => {
         </Typography>
 
         <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
-          Você não possui permissão para acessar esta área. Esta funcionalidade é restrita aos tutores/professores da plataforma.
+          Você não possui permissão para acessar esta área. Voce não possui acesso a esta funcionalidade.
         </Typography>
 
         <Button
