@@ -6,19 +6,22 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
+
 @Component
 @Mapper(componentModel = "spring")
 public interface NotaMapper {
 
-    @Mapping(target = "sessaoId", source = "sessao.id")
-    @Mapping(target = "problemaId", source = "sessao.problema.id")
-    @Mapping(target = "sessaoData", source = "sessao.dataPlanejada")
-    @Mapping(target = "notaFinal", source = "notaSessaoFinal")
-    @Mapping(target = "notaTutor", source = "notaTutorSessao")
-    @Mapping(target = "notaPares", source = "notaAvaliacaoPares")
-    @Mapping(target = "notaAuto", source = "notaAutoavaliacao")
-    @Mapping(target = "pesoNotaTutor", source = "sessao.pesoNotaTutor")
-    @Mapping(target = "pesoNotaAutoavaliacao", source = "sessao.pesoAutoavaliacao")
-    @Mapping(target = "pesoNotaAvaliacaoPares", source = "sessao.pesoAvaliacaoPares")
-    ItemNotaResponseDTO toResponse(ParticipacaoSessao participacaoSessao);
+    @Mapping(target = "sessaoId", source = "participacao.sessao.id")
+    @Mapping(target = "problemaId", source = "participacao.sessao.problema.id")
+    @Mapping(target = "sessaoData", source = "participacao.sessao.dataPlanejada")
+    @Mapping(target = "notaFinal", source = "participacao.notaSessaoFinal")
+    @Mapping(target = "notaTutor", source = "participacao.notaTutorSessao")
+    @Mapping(target = "notaPares", source = "participacao.notaAvaliacaoPares")
+    @Mapping(target = "notaAuto", source = "participacao.notaAutoavaliacao")
+    @Mapping(target = "pesoNotaTutor", source = "participacao.sessao.pesoNotaTutor")
+    @Mapping(target = "pesoNotaAutoavaliacao", source = "participacao.sessao.pesoAutoavaliacao")
+    @Mapping(target = "pesoNotaAvaliacaoPares", source = "participacao.sessao.pesoAvaliacaoPares")
+    @Mapping(target = "notaTutorComPapel", source = "notaTutorComPapel")
+    ItemNotaResponseDTO toResponse(ParticipacaoSessao participacao, BigDecimal notaTutorComPapel);
 }

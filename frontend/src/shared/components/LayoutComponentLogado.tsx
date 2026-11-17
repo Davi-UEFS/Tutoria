@@ -1,5 +1,5 @@
-
-import { useState } from 'react';
+import Footer from './Footer';
+import { useMemo, useState } from 'react';
 import {
     AppBar,
     Toolbar,
@@ -10,8 +10,10 @@ import {
     Button,
 } from '@mui/material';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 
 import AppSidebar, { type SidebarTab } from './AppSidebar';
+import { funcionalidadesNavegacao } from '../config/navegacao';
 
 import logoSvg from '../../assets/vertical_logo.svg';
 
@@ -120,7 +122,7 @@ export default function LayoutComponentLogado() {
                         ? 'notificacoes'
                         : 'turmas';
 
-    const menuItems = isTutor
+    const menuItemsBase = isTutor
         ? [
             {
                 label: 'Minhas turmas',
@@ -149,10 +151,15 @@ export default function LayoutComponentLogado() {
                 path: caminhos.notificacoes,
             },
         ];
-
-    const toggleDrawer = (open: boolean) => () => {
-        setDrawerOpen(open);
-    };
+    const menuItems = menuItemsBase.filter((item) => {
+        if (item.path === caminhos.modelos) {
+            return funcionalidadesNavegacao.modelos;
+        }
+        if (item.path === caminhos.notificacoes) {
+            return funcionalidadesNavegacao.notificacoes;
+        }
+        return true;
+    });
 
     const handleNavigate = (path: string) => {
         navigate(path);
@@ -244,8 +251,8 @@ export default function LayoutComponentLogado() {
                         >
                             {menuItems.map((item) => {
                                 const isActive =
-                                    location.pathname === item.path;
-
+                                    location.pathname === item.path ||
+                                    location.pathname.startsWith(`${item.path}/`);
                                 return (
                                     <Button
                                         key={item.label}
@@ -253,20 +260,23 @@ export default function LayoutComponentLogado() {
                                             navigate(item.path)
                                         }
                                         disableRipple
+                                        startIcon={<HomeRoundedIcon />}
                                         sx={{
                                             textTransform: 'none',
                                             fontSize: '15px',
-                                            fontWeight: isActive
-                                                ? 700
-                                                : 500,
-                                            color: isActive
-                                                ? '#0066B3'
-                                                : '#666666',
+                                            fontWeight: 700,
+                                            color: '#0066B3',
                                             minWidth: 'auto',
-                                            p: 0,
+                                            px: 2,
+                                            py: 1,
+                                            borderRadius: '999px',
+                                            bgcolor: isActive ? '#E8F1F8' : 'transparent',
                                             '&:hover': {
-                                                bgcolor: 'transparent',
+                                                bgcolor: '#E8F1F8',
                                                 color: '#0066B3',
+                                            },
+                                            '& .MuiButton-startIcon': {
+                                                mr: 0.75,
                                             },
                                         }}
                                     >
@@ -408,6 +418,7 @@ export default function LayoutComponentLogado() {
                     <Outlet />
                 </Container>
             </Box>
+            <Footer />
         </Box>
     );
 }

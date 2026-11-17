@@ -17,6 +17,7 @@ import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useNavigate } from 'react-router-dom';
 import { alunoService } from '../../../shared/services/alunoService';
+import { inscricaoService } from '../../../shared/services/inscricaoService';
 import { turmaService } from '../../../shared/services/turmaService';
 
 export const PerfilPage: React.FC = () => {
@@ -76,11 +77,38 @@ export const PerfilPage: React.FC = () => {
                     updatedUser.tipo === 'TUTOR' ||
                     updatedUser.tipo === 'PROFESSOR';
                 let turmasAtivas = updatedUser.turmasAtivasCount;
+                let alunosSobTutoria = updatedUser.alunosCount;
 
                 if (isTutor) {
                     const respostaTurmas = await turmaService.listarMinhasTurmas(false, 0, 100);
                     turmasAtivas = respostaTurmas.content.filter((turma) => turma.ativa).length;
                     updatedUser.turmasAtivasCount = turmasAtivas;
+
+                    const alunosIds = new Set<string>();
+
+                    await Promise.all(
+                        respostaTurmas.content
+                            .filter((turma) => turma.ativa)
+                            .map(async (turma) => {
+                                let pagina = 0;
+                                let totalPaginas = 1;
+
+                                while (pagina < totalPaginas) {
+                                    const respostaAlunos = await inscricaoService.listarAlunosDaTurma(
+                                        turma.id,
+                                        pagina,
+                                        100,
+                                    );
+
+                                    respostaAlunos.content.forEach((aluno) => alunosIds.add(aluno.id));
+                                    totalPaginas = respostaAlunos.totalPages;
+                                    pagina += 1;
+                                }
+                            }),
+                    );
+
+                    alunosSobTutoria = alunosIds.size;
+                    updatedUser.alunosCount = alunosSobTutoria;
                 }
 
                 localStorage.setItem('@user', JSON.stringify(updatedUser));
@@ -92,7 +120,7 @@ export const PerfilPage: React.FC = () => {
                     isTutor,
                     fotoUrl: perfil.fotoPerfilUrl,
                     turmasAtivas,
-                    alunosSobTutoria: updatedUser.alunosCount,
+                    alunosSobTutoria,
                 });
             } catch (error) {
                 console.error('Erro ao buscar perfil do backend', error);

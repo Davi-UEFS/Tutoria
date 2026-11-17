@@ -71,11 +71,11 @@ Além da estrutura geral em camadas, a utilização de padrões GoF (Gang of Fou
 * **Onde aplicar:** Na comunicação entre o *Controller* e a API REST.
 * **Por que usar:** Protege as entidades do banco de dados (ex: não expor `senha_hash` da tabela `usuario`). Permite validar entradas com anotações (ex: `@NotNull`, `@Min`, `@Max`) antes de atingir a regra de negócio e evita o tráfego de dados desnecessários na rede.
 
-### B. Strategy Pattern (Padrão Estratégia)
+### B. Serviço de domínio para cálculo de notas
 
-* **Onde aplicar:** No motor de cálculo de notas da sessão (`US04`).
-* **Por que usar:** A regra de nota da sessão varia dinamicamente dependendo das chaves da aula (`habilita_autoavaliacao` e `habilita_avaliacao_pares`) e do status de acolhimento em `avaliacao_par` (`status = 'acolhida'`).
-* **Benefício:** Você cria uma interface `CalculoNotaStrategy` e implementações separadas (ex: `CalculoApenasTutorStrategy`, `CalculoPonderadoCompletoStrategy`). Isso elimina estruturas gigantescas de `if/else` no código, tornando o algoritmo de cálculo limpo e extensível.
+* **Onde aplicar:** Em `CalculoNotaService`, injetado por construtor nos serviços de avaliação.
+* **Responsabilidade:** Centralizar o cálculo das rubricas, aplicação do papel, autoavaliação, pares e nota final da sessão, consultando os registros necessários e salvando as notas derivadas.
+* **Divisão:** Os serviços de avaliação continuam validando e salvando as escolhas e os envios. As regras e fórmulas estão em [Lógica das notas](LOGICA_NOTAS.md).
 
 ### C. Repository Pattern (Spring Data JPA)
 

@@ -1,3 +1,4 @@
+import Footer from '../../../shared/components/Footer';
 import { Box } from '@mui/material';
 
 import PageHeader from './components/PageHeader';
@@ -19,6 +20,8 @@ const LandingPage = () => {
       <MethodologySection />
 
       <AboutSection />
+
+      <Footer />
     </Box>
   );
 };

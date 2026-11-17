@@ -8,5 +8,7 @@ public record ResumoNotasResponseDTO(
         BigDecimal mediaFinal,
         BigDecimal mediaTutor,
         BigDecimal mediaAuto,
-        BigDecimal mediaPares
+        BigDecimal mediaPares,
+        BigDecimal mediaTutorComPapel,
+        boolean possuiAjustePapel
 ) {}

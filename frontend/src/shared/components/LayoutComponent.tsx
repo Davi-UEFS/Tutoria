@@ -1,3 +1,4 @@
+import Footer from './Footer';
 import { useState } from 'react';
 import { Box, Container } from '@mui/material';
 import { Outlet } from 'react-router-dom';
@@ -55,6 +56,7 @@ export default function LayoutComponent() {
                     <Outlet />
                 </Container>
             </Box>
+            <Footer />
         </Box>
     );
 }

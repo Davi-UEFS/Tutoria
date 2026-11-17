@@ -3,6 +3,7 @@ package com.Wonderwall.tutoria.repository;
 import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -38,6 +39,11 @@ public interface ParticipacaoSessaoRepository extends JpaRepository<Participacao
             UUID alunoId,
             StatusSessao status
     );
+
+    @EntityGraph(attributePaths = {"sessao", "sessao.problema", "aluno"})
+    List<ParticipacaoSessao>
+    findBySessao_Problema_Turma_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+            UUID turmaId, StatusSessao status);
 
     List<ParticipacaoSessao>
     findByAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
