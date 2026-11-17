@@ -475,9 +475,9 @@ export default function AutoavaliacaoPage() {
             <div className="sala__conteudo">
                 <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
 
-                <Stack direction="row" sx={{ maxWidth: 450, margin: '0 auto', mt: 4, px: 2, alignItems: 'center' }}>
-                    <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 14, color: '#0066B3' }}>
+                <Stack direction="row" sx={{ width: '100%', mt: 4, px: 1, alignItems: 'center' }}>
+                    <Button variant="text" startIcon={<ArrowBackIcon fontSize="large" />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 20, color: '#0066B3' }}>
                             Voltar
                         </Typography>
                     </Button>
@@ -502,12 +502,12 @@ export default function AutoavaliacaoPage() {
                 </Box>
 
                 <Stack spacing={1.5} sx={{ width: '100%', px: 1 }}>
-                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 12, lineHeight: '23px', color: '#475569' }}>
+                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 15, lineHeight: '23px', color: '#475569' }}>
                         Avalie a sua participação e o desempenho individual de cada colega da turma.
                     </Typography>
                     <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '5px 10px', gap: '8px', backgroundColor: 'rgba(255, 251, 235, 0.9)', border: '1px solid rgba(253, 230, 138, 0.7)', borderRadius: '12px' }}>
-                        <WarningAmberIcon sx={{ color: '#D97706', fontSize: 20 }} />
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 10, lineHeight: '16px', color: '#78350F' }}>
+                        <WarningAmberIcon sx={{ color: '#D97706', fontSize: 25 }} />
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 15, lineHeight: '20px', color: '#78350F' }}>
                             Atente-se ao prazo para enviar a avaliação.
                         </Typography>
                     </Box>

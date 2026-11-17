@@ -38,6 +38,8 @@ import ListarTurmaPageAluno from "../feature/alunos/pages/listarTurmaPage.tsx"
 import AutoavaliacaoPage from "../feature/alunos/pages/autoavaliacaoPage.tsx";
 import DesempenhoAlunoPage from '../feature/alunos/pages/DesempenhoAlunoPage';
 
+import TermosDeUsoPage from "../feature/termos/pages/TermosDeUsoPage";
+
 export default function App() {
     return (
         <Routes>
@@ -47,6 +49,7 @@ export default function App() {
 
 
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/termos-de-uso" element={<TermosDeUsoPage />} />
             <Route path="/cadastro" element={<CadastroAlunoPage />} />
             <Route path="/recuperar-senha" element={<RecuperarSenhaPage />} />
             <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
