@@ -180,10 +180,20 @@ public class CalculoNotaService {
     }
 
     public BigDecimal calcularMediaGeralDoProblema(List<ParticipacaoSessao> participacoes) {
+        return calcularResumoMediaGeralDoProblema(participacoes).mediaFinal();
+    }
+
+    public ResumoMediaProblema calcularResumoMediaGeralDoProblema(List<ParticipacaoSessao> participacoes) {
         Map<UUID, List<ParticipacaoSessao>> porSessao = selecionarSessoesConcluidas(participacoes).stream()
                 .collect(Collectors.groupingBy(p -> p.getSessao().getId()));
-        return calcularMedia(porSessao.values(), this::calcularMediaGeralDaSessao);
+        List<BigDecimal> medias = porSessao.values().stream()
+                .map(this::calcularMediaGeralDaSessao)
+                .filter(Objects::nonNull)
+                .toList();
+        return new ResumoMediaProblema(calcularMedia(medias, Function.identity()), medias.size());
     }
+
+    public record ResumoMediaProblema(BigDecimal mediaFinal, int sessoesComNota) {}
 
     public BigDecimal calcularMediaGeralDaTurma(List<ParticipacaoSessao> participacoes) {
         Map<UUID, List<ParticipacaoSessao>> porProblema = agruparPorProblema(participacoes);
