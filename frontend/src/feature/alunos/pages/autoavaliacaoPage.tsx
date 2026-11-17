@@ -33,10 +33,7 @@ import { useBuscarTodasSessoesDoProblema } from '../../../shared/hooks/query/use
 import { useBuscarMinhasAvaliacoes } from '../../../shared/hooks/query/useBuscarMinhasAvaliacoes';
 import { useEnviarAutoavaliacao } from '../../../shared/hooks/update/useEnviarAutoavaliacao';
 import { useEnviarAvaliacaoPares } from '../../../shared/hooks/update/useEnviarAvaliacaoPares';
-
-// Importação do hook de consulta de minhas avaliações se preferir (ou mantemos via state/effect controlado)
-import { useQuery } from '@tanstack/react-query';
-import { alunoService } from '../../../shared/services/alunoService';
+import { useBuscarMeuPerfil } from '../../../shared/hooks/query/useBuscarMeuPerfil';
 
 interface AlunoTurma {
     id: string;
@@ -105,11 +102,7 @@ export default function AutoavaliacaoPage() {
     const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!);
     const { data: alunos = [], isLoading: loadingAlunos } = useBuscarTodosAlunosDaTurma(turmaId!);
     const { data: sessoes = [] } = useBuscarTodasSessoesDoProblema(sessao?.problemaId!);
-    const { data: usuario } = useQuery({
-        queryKey: ['meuPerfil'],
-        queryFn: () => alunoService.buscarMeuPerfil(),
-        staleTime: 1000 * 60 * 10, // 10 minutos cacheado
-    });
+    const { data: usuario, isLoading: loadingUsuario } = useBuscarMeuPerfil();
 
     const enviarAutoavaliacao = useEnviarAutoavaliacao();
     const enviarAvaliacaoPares = useEnviarAvaliacaoPares();
@@ -172,7 +165,7 @@ export default function AutoavaliacaoPage() {
 
     const alunoAusente = Boolean(erroAvaliacoes && ehErroAlunoAusente(erroAvaliacoes));
 
-    const loading = loadingTurma || loadingSessao || loadingAlunos || loadingAvaliacoes;
+    const loading = loadingTurma || loadingSessao || loadingAlunos || loadingAvaliacoes || loadingUsuario;
 
     const nomeTurma = turma?.nome ?? '';
     const fazAuto = Boolean(sessao?.autoavaliacao);

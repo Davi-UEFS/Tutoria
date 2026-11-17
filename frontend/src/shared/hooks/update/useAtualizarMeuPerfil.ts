@@ -11,8 +11,8 @@ export function useAtualizarMeuPerfil() {
         mutationFn: (dados: AlunoAtualizacaoRequest) =>
             alunoService.atualizarMeuPerfil(dados),
         onSuccess: async (perfil) => {
-            await queryClient.cancelQueries({ queryKey: ['usuarios', 'detalhes', perfil.id] });
-            queryClient.setQueryData(['usuarios', 'detalhes', perfil.id], perfil);
+            await queryClient.cancelQueries({ queryKey: ['usuarios', 'detalhes', 'me'] });
+            queryClient.setQueryData(['usuarios', 'detalhes', 'me'], perfil);
 
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['alunos', 'listas'] }),

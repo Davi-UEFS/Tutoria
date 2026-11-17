@@ -1,6 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 
 import {
     Box,
@@ -80,7 +79,6 @@ export default function HomeAlunoPage() {
     const { codigo } = useParams<{ codigo: string }>()
     const location = useLocation();
     const navigate = useNavigate();
-    const queryClient = useQueryClient();
 
     const [modalEntrarOpen, setModalEntrarOpen] = useState(false);
 
@@ -202,7 +200,6 @@ export default function HomeAlunoPage() {
 
         try {
             const inscricao = await entrarEmTurma.mutateAsync(codigoLimpo);
-            await queryClient.invalidateQueries({ queryKey: ['turmas'] });
 
             setModalEntrarOpen(false);
 
