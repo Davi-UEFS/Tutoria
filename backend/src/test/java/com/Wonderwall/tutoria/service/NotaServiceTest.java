@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mapstruct.factory.Mappers;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -39,6 +41,11 @@ class NotaServiceTest {
     private InscricaoRepository inscricaoRepository;
     @Mock
     private NotaMapper notaMapper;
+
+    @Spy
+    private CalculoNotaService calculoNotaService = new CalculoNotaService(
+            mock(ParticipacaoSessaoRepository.class), mock(NotaFinalProblemaRepository.class),
+            mock(AvaliacaoParRepository.class), mock(NotaCriterioSessaoRepository.class));
 
     @InjectMocks
     private NotaService notaService;
@@ -106,7 +113,7 @@ class NotaServiceTest {
                 .thenReturn(Optional.of(participacao));
 
         ItemNotaResponseDTO mockResponse = mock(ItemNotaResponseDTO.class);
-        when(notaMapper.toResponse(participacao)).thenReturn(mockResponse);
+        when(notaMapper.toResponse(participacao, participacao.getNotaTutorSessao())).thenReturn(mockResponse);
 
         ItemNotaResponseDTO response = notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, alunoId);
 
@@ -125,7 +132,7 @@ class NotaServiceTest {
                 .thenReturn(Optional.of(participacao));
 
         ItemNotaResponseDTO mockResponse = mock(ItemNotaResponseDTO.class);
-        when(notaMapper.toResponse(participacao)).thenReturn(mockResponse);
+        when(notaMapper.toResponse(participacao, participacao.getNotaTutorSessao())).thenReturn(mockResponse);
 
         ItemNotaResponseDTO response = notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, tutorId);
 
@@ -165,6 +172,8 @@ class NotaServiceTest {
         ParticipacaoSessao partComNulos = new ParticipacaoSessao();
         Sessao sessao2 = new Sessao();
         sessao2.setDataPlanejada(LocalDate.now().minusDays(1));
+        sessao2.setStatus(StatusSessao.CONCLUIDA);
+        sessao2.setHorarioChamadaRealizada(LocalDateTime.now());
         partComNulos.setSessao(sessao2);
         partComNulos.setPresente(true);
         partComNulos.setNotaTutorSessao(new BigDecimal("7.0"));
@@ -204,5 +213,105 @@ class NotaServiceTest {
         verify(participacaoSessaoRepository)
                 .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
                         turmaId, alunoId, StatusSessao.CONCLUIDA);
+    }
+
+    @Test
+    void buscarMediaDaSessao_ignoraNulosEJustificadasIncluiAusenciaZeroSemAlterarLista() {
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        ParticipacaoSessao pendente = new ParticipacaoSessao();
+        pendente.setSessao(sessao);
+        ParticipacaoSessao ausente = new ParticipacaoSessao();
+        ausente.setSessao(sessao);
+        ausente.setNotaSessaoFinal(BigDecimal.ZERO);
+        ParticipacaoSessao justificada = new ParticipacaoSessao();
+        justificada.setSessao(sessao);
+        justificada.setFaltaJustificada(true);
+        justificada.setNotaSessaoFinal(BigDecimal.TEN);
+        List<ParticipacaoSessao> registros = List.of(participacao, pendente, ausente, justificada);
+        when(participacaoSessaoRepository.findBySessao_Id(sessaoId)).thenReturn(registros);
+
+        assertEquals(new BigDecimal("4.25"), notaService.buscarMediaDaSessao(sessaoId, tutorId));
+        assertEquals(4, registros.size());
+    }
+
+    @Test
+    void buscarMediaDaSessao_semNotasMantemErroDeNegocio() {
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        participacao.setNotaSessaoFinal(null);
+        when(participacaoSessaoRepository.findBySessao_Id(sessaoId)).thenReturn(List.of(participacao));
+        RegraDeNegocioException erro = assertThrows(RegraDeNegocioException.class,
+                () -> notaService.buscarMediaDaSessao(sessaoId, tutorId));
+        assertEquals("Não existem notas registradas para esta sessão.", erro.getMessage());
+    }
+
+    @Test
+    void buscarMediaDaSessao_emAndamentoRecusaMesmoComNotaProvisoria() {
+        sessao.setStatus(StatusSessao.EM_ANDAMENTO);
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        assertThrows(RegraDeNegocioException.class, () -> notaService.buscarMediaDaSessao(sessaoId, tutorId));
+        verify(participacaoSessaoRepository, never()).findBySessao_Id(any());
+    }
+
+    @Test
+    void buscarNotasDaTurmaPorAluno_daMesmoPesoAosProblemas() {
+        Problema segundoProblema = new Problema();
+        segundoProblema.setId(UUID.randomUUID());
+        segundoProblema.setTurma(turma);
+        List<ParticipacaoSessao> registros = List.of(
+                registro(problema, "8"), registro(problema, "8"), registro(problema, "8"),
+                registro(segundoProblema, "2"));
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository
+                .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, alunoId, StatusSessao.CONCLUIDA)).thenReturn(registros);
+
+        var resposta = notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, alunoId);
+        assertEquals(new BigDecimal("5.00"), resposta.resumo().mediaFinal());
+        assertEquals(new BigDecimal("5.00"), resposta.resumo().mediaTutor());
+        assertEquals(4, resposta.resumo().totalSessoes());
+        assertEquals(4, resposta.historico().size());
+    }
+
+    private ParticipacaoSessao registro(Problema problema, String nota) {
+        Sessao sessao = new Sessao();
+        sessao.setId(UUID.randomUUID());
+        sessao.setProblema(problema);
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
+        sessao.setDataPlanejada(LocalDate.now());
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setSessao(sessao);
+        participacao.setNotaSessaoFinal(new BigDecimal(nota));
+        participacao.setNotaTutorSessao(new BigDecimal(nota));
+        return participacao;
+    }
+
+    @Test
+    void consultaDaSessaoEHistorico_expoemNotaComPapelPreservandoCamposAntigos() {
+        Papel papel = new Papel();
+        papel.setNome("Coordenador");
+        papel.setNotaFixa(new BigDecimal("2.00"));
+        participacao.setPapel(papel);
+        NotaService serviceComMapperReal = new NotaService(participacaoSessaoRepository, turmaRepository,
+                problemaRepository, sessaoRepository, inscricaoRepository,
+                Mappers.getMapper(NotaMapper.class), calculoNotaService);
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        var notaSessao = serviceComMapperReal.buscarNotaDaSessaoAluno(sessaoId, alunoId, tutorId);
+        var notasProblema = serviceComMapperReal.montarNotasDoProblema(List.of(participacao));
+
+        assertEquals(new BigDecimal("8.40"), notaSessao.notaTutorComPapel());
+        assertEquals(new BigDecimal("8.0"), notaSessao.notaTutor());
+        assertEquals(new BigDecimal("8.5"), notaSessao.notaFinal());
+        assertEquals(sessaoId, notaSessao.sessaoId());
+        assertEquals(problemaId, notaSessao.problemaId());
+        assertEquals(notaSessao, notasProblema.historico().getFirst());
+        assertEquals(new BigDecimal("8.40"), notasProblema.resumo().mediaTutorComPapel());
+        assertEquals(new BigDecimal("8.00"), notasProblema.resumo().mediaTutor());
+        assertTrue(notasProblema.resumo().possuiAjustePapel());
     }
 }

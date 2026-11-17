@@ -12,7 +12,6 @@ import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.AvaliacaoParRepository;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.SessaoRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
@@ -21,9 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -53,7 +50,6 @@ public class AvaliacaoParService {
     private final ParticipacaoSessaoRepository participacaoSessaoRepository;
     private final SessaoRepository sessaoRepository;
     private final UserRepository userRepository;
-    private final InscricaoRepository inscricaoRepository;
     private final CalculoNotaService calculoNotaService;
 
     // ====================================================================
@@ -104,7 +100,7 @@ public class AvaliacaoParService {
 
         AvaliacaoPar salva = avaliacaoParRepository.save(avaliacao);
 
-        recalcularNotaAutoavaliacao(sessaoId, alunoId, salva.getNotaEfetiva());
+        recalcularNotaDaParticipacao(sessaoId, alunoId);
 
         return AvaliacaoParResponseDTO.toDTO(salva);
     }
@@ -235,7 +231,7 @@ public class AvaliacaoParService {
         List<AvaliacaoPar> salvas = avaliacaoParRepository.saveAll(avaliacoes);
 
         for (UUID avaliadoId : avaliadosDoLote) {
-            recalcularNotaAvaliacaoPares(sessaoId, avaliadoId);
+            recalcularNotaDaParticipacao(sessaoId, avaliadoId);
         }
 
         return salvas.stream().map(AvaliacaoParResponseDTO::toDTO).toList();
@@ -300,7 +296,7 @@ public class AvaliacaoParService {
         avaliacao.retificar(dto.novaNota(), dto.justificativa(), LocalDateTime.now());
         AvaliacaoPar salva = avaliacaoParRepository.save(avaliacao);
 
-        recalcularNotaAutoavaliacao(sessao.getId(), avaliacao.getAvaliado().getId(), salva.getNotaEfetiva());
+        recalcularNotaDaParticipacao(sessao.getId(), avaliacao.getAvaliado().getId());
 
         calculoNotaService.recalcularNotaProblema(
                 sessao.getProblema().getId(), avaliacao.getAvaliado().getId());
@@ -400,35 +396,7 @@ public class AvaliacaoParService {
         return existente;
     }
 
-    private void recalcularNotaAutoavaliacao(UUID sessaoId, UUID alunoId, BigDecimal notaAutoavaliacao) {
-        BigDecimal nota = notaAutoavaliacao != null
-                ? notaAutoavaliacao
-                : avaliacaoParRepository
-                        .findBySessao_IdAndAvaliador_IdAndAvaliado_Id(sessaoId, alunoId, alunoId)
-                        .map(AvaliacaoPar::getNotaEfetiva)
-                        .orElse(null);
-
-        ParticipacaoSessao participacao = buscarParticipacao(sessaoId, alunoId);
-        participacao.setNotaAutoavaliacao(nota);
-        participacaoSessaoRepository.save(participacao);
-        calculoNotaService.recalcularNotaSessao(participacao);
-    }
-
-    private void recalcularNotaAvaliacaoPares(UUID sessaoId, UUID avaliadoId) {
-        List<BigDecimal> notas = avaliacaoParRepository
-                .findNotasRecebidasDePares(sessaoId, avaliadoId);
-
-        ParticipacaoSessao participacao = buscarParticipacao(sessaoId, avaliadoId);
-        participacao.setNotaAvaliacaoPares(calcularMedia(notas));
-        participacaoSessaoRepository.save(participacao);
-        calculoNotaService.recalcularNotaSessao(participacao);
-    }
-
-    private BigDecimal calcularMedia(List<BigDecimal> notas) {
-        if (notas.isEmpty()) {
-            return null;
-        }
-        BigDecimal soma = notas.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        return soma.divide(BigDecimal.valueOf(notas.size()), 2, RoundingMode.HALF_UP);
+    private void recalcularNotaDaParticipacao(UUID sessaoId, UUID alunoId) {
+        calculoNotaService.recalcularNotaSessao(buscarParticipacao(sessaoId, alunoId));
     }
 }

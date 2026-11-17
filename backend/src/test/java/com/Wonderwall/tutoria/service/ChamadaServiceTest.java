@@ -92,6 +92,12 @@ public class ChamadaServiceTest {
                 .thenReturn(Optional.empty());
         when(userRepository.findById(alunoId)).thenReturn(Optional.of(aluno));
 
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        doAnswer(invocacao -> {
+            assertNotNull(sessao.getHorarioChamadaRealizada());
+            return null;
+        }).when(calculoNotaService).recalcularNotaProblema(sessao.getProblema().getId(), alunoId);
+
         chamadaService.realizarChamada(sessaoId, tutorId,
                 new RegistrarChamadaRequestDTO(sessaoId, null, null, List.of(item)));
 

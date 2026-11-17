@@ -1,129 +1,181 @@
 package com.Wonderwall.tutoria.service;
 
-import com.Wonderwall.tutoria.dto.response.notas.HistoricoDesempenhoTurmaResponseDTO;
-import com.Wonderwall.tutoria.dto.response.notas.NotasResponseDTO;
-import com.Wonderwall.tutoria.dto.response.notas.ResumoNotasResponseDTO;
-import com.Wonderwall.tutoria.entity.Inscricao;
-import com.Wonderwall.tutoria.entity.Problema;
-import com.Wonderwall.tutoria.entity.Role;
-import com.Wonderwall.tutoria.entity.Turma;
-import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
-import com.Wonderwall.tutoria.repository.InscricaoRepository;
-import com.Wonderwall.tutoria.repository.ProblemaRepository;
-import com.Wonderwall.tutoria.repository.TurmaRepository;
+import com.Wonderwall.tutoria.mapper.NotaMapper;
+import com.Wonderwall.tutoria.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class HistoricoDesempenhoServiceTest {
 
-    @Mock
-    private TurmaRepository turmaRepository;
-    @Mock
-    private InscricaoRepository inscricaoRepository;
-    @Mock
-    private ProblemaRepository problemaRepository;
-    @Mock
-    private NotaService notaService;
-    @InjectMocks
-    private HistoricoDesempenhoService service;
+    @Mock private TurmaRepository turmaRepository;
+    @Mock private InscricaoRepository inscricaoRepository;
+    @Mock private ProblemaRepository problemaRepository;
+    @Mock private ParticipacaoSessaoRepository participacaoRepository;
 
+    private HistoricoDesempenhoService service;
     private UUID turmaId;
     private UUID tutorId;
-    private UUID alunoUmId;
-    private UUID alunoDoisId;
+    private Turma turma;
+    private Usuario ana;
+    private Usuario bruno;
     private Problema problema;
 
     @BeforeEach
     void setUp() {
         turmaId = UUID.randomUUID();
         tutorId = UUID.randomUUID();
-        alunoUmId = UUID.randomUUID();
-        alunoDoisId = UUID.randomUUID();
-
-        Usuario tutor = usuario(tutorId, "Tutor", null);
-        Turma turma = new Turma();
+        turma = new Turma();
         turma.setId(turmaId);
-        turma.setProfessor(tutor);
-
-        problema = new Problema();
-        problema.setId(UUID.randomUUID());
-        problema.setTitulo("Problema 1");
-        problema.setTurma(turma);
-
+        turma.setProfessor(usuario(tutorId, "Tutor"));
+        ana = usuario(UUID.randomUUID(), "Ana");
+        bruno = usuario(UUID.randomUUID(), "Bruno");
+        problema = problema("Problema 1");
+        CalculoNotaService calculo = new CalculoNotaService(participacaoRepository,
+                mock(NotaFinalProblemaRepository.class), mock(AvaliacaoParRepository.class),
+                mock(NotaCriterioSessaoRepository.class));
+        NotaService notas = new NotaService(participacaoRepository, turmaRepository, problemaRepository,
+                mock(SessaoRepository.class), inscricaoRepository, Mappers.getMapper(NotaMapper.class), calculo);
+        service = new HistoricoDesempenhoService(turmaRepository, inscricaoRepository,
+                problemaRepository, notas, calculo, participacaoRepository);
         when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
     }
 
     @Test
-    void deveConsolidarNotasDaTurmaPorAlunoEProblema() {
-        when(inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId)).thenReturn(List.of(
-                inscricao(usuario(alunoUmId, "Ana", "2024001"), problema.getTurma()),
-                inscricao(usuario(alunoDoisId, "Bruno", "2024002"), problema.getTurma())
-        ));
-        when(problemaRepository.findByTurmaId(turmaId)).thenReturn(List.of(problema));
-        when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoUmId, tutorId))
-                .thenReturn(notasComMedia("8.00"));
-        when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoDoisId, tutorId))
-                .thenReturn(notasComMedia("6.00"));
-        when(notaService.buscarNotasDoProblemaPorAluno(problema.getId(), alunoUmId, tutorId))
-                .thenReturn(notasComMedia("9.00"));
-        when(notaService.buscarNotasDoProblemaPorAluno(problema.getId(), alunoDoisId, tutorId))
-                .thenReturn(notasComMedia("7.00"));
+    void deveConsolidarNotasDaTurmaPorAlunoEProblemaComUmaBuscaDeParticipacoes() {
+        Sessao sessao = sessao(problema);
+        prepararDados(List.of(problema), List.of(ana, bruno), List.of(nota(sessao, ana, "8"), nota(sessao, bruno, "6")));
 
-        HistoricoDesempenhoTurmaResponseDTO resposta = service.buscarHistoricoDaTurma(turmaId, tutorId);
+        var resposta = service.buscarHistoricoDaTurma(turmaId, tutorId);
 
-        assertEquals(turmaId, resposta.turmaId());
         assertEquals(new BigDecimal("7.00"), resposta.mediaFinalTurma());
         assertEquals(2, resposta.alunos().size());
         assertEquals("Ana", resposta.alunos().getFirst().nome());
         assertEquals(new BigDecimal("8.00"), resposta.alunos().getFirst().notasDaTurma().resumo().mediaFinal());
         assertEquals("Problema 1", resposta.alunos().getFirst().problemas().getFirst().tituloProblema());
-        assertEquals(new BigDecimal("9.00"), resposta.alunos().getFirst().problemas().getFirst().notas().resumo().mediaFinal());
-        verify(notaService).buscarNotasDoProblemaPorAluno(problema.getId(), alunoDoisId, tutorId);
+        assertEquals(new BigDecimal("8.00"), resposta.alunos().getFirst().problemas().getFirst().notas().resumo().mediaFinal());
+        verify(participacaoRepository, times(1))
+                .findBySessao_Problema_Turma_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, StatusSessao.CONCLUIDA);
+        verify(participacaoRepository, never())
+                .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        any(), any(), any());
+        verify(participacaoRepository, never())
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        any(), any(), any());
     }
 
     @Test
     void deveRecusarTutorQueNaoPertenceATurma() {
         assertThrows(AutorizacaoInvalidaException.class,
                 () -> service.buscarHistoricoDaTurma(turmaId, UUID.randomUUID()));
+        verifyNoInteractions(participacaoRepository);
     }
 
-    private NotasResponseDTO notasComMedia(String mediaFinal) {
-        return new NotasResponseDTO(
-                new ResumoNotasResponseDTO(1, 1, new BigDecimal(mediaFinal), null, null, null),
-                List.of()
-        );
+    @Test
+    void mediaDaTurma_ignoraAlunoSemMediaEIncluiZero() {
+        Sessao sessao = sessao(problema);
+        prepararDados(List.of(problema), List.of(ana, bruno),
+                List.of(nota(sessao, ana, "0"), nota(sessao, bruno, null)));
+        var resposta = service.buscarHistoricoDaTurma(turmaId, tutorId);
+        assertEquals(new BigDecimal("0.00"), resposta.mediaFinalTurma());
+        assertNull(resposta.alunos().get(1).notasDaTurma().resumo().mediaFinal());
     }
 
-    private Usuario usuario(UUID id, String nome, String matricula) {
+    @Test
+    void mediaDaTurma_todosSemNotaRetornaNull() {
+        Sessao sessao = sessao(problema);
+        prepararDados(List.of(problema), List.of(ana, bruno),
+                List.of(nota(sessao, ana, null), nota(sessao, bruno, null)));
+        assertNull(service.buscarHistoricoDaTurma(turmaId, tutorId).mediaFinalTurma());
+    }
+
+    @Test
+    void mediaDaTurma_semAlunosRetornaNull() {
+        prepararDados(List.of(), List.of(), List.of());
+        assertNull(service.buscarHistoricoDaTurma(turmaId, tutorId).mediaFinalTurma());
+    }
+
+    @Test
+    void historicoGeralEIndividual_respeitamAsRespectivasHierarquias() {
+        Problema segundo = problema("Problema 2");
+        Sessao s1 = sessao(problema);
+        Sessao s2 = sessao(problema);
+        Sessao s3 = sessao(segundo);
+        ParticipacaoSessao justificada = nota(s2, bruno, null);
+        justificada.setFaltaJustificada(true);
+        prepararDados(List.of(problema, segundo), List.of(ana, bruno), List.of(
+                nota(s1, ana, "10"), nota(s1, bruno, "0"), nota(s2, ana, "10"), justificada,
+                nota(s3, ana, "2"), nota(s3, bruno, "2")));
+
+        var resposta = service.buscarHistoricoDaTurma(turmaId, tutorId);
+
+        assertEquals(new BigDecimal("4.75"), resposta.mediaFinalTurma());
+        assertEquals(new BigDecimal("6.00"), resposta.alunos().getFirst().notasDaTurma().resumo().mediaFinal());
+        assertEquals(new BigDecimal("1.00"), resposta.alunos().get(1).notasDaTurma().resumo().mediaFinal());
+        assertEquals(3, resposta.alunos().getFirst().notasDaTurma().resumo().totalSessoes());
+    }
+
+    private void prepararDados(List<Problema> problemas, List<Usuario> alunos, List<ParticipacaoSessao> notas) {
+        when(problemaRepository.findByTurmaId(turmaId)).thenReturn(problemas);
+        when(inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId)).thenReturn(alunos.stream().map(aluno -> {
+            Inscricao inscricao = new Inscricao();
+            inscricao.setAluno(aluno);
+            inscricao.setTurma(turma);
+            return inscricao;
+        }).toList());
+        when(participacaoRepository
+                .findBySessao_Problema_Turma_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, StatusSessao.CONCLUIDA)).thenReturn(notas);
+    }
+
+    private Usuario usuario(UUID id, String nome) {
         Usuario usuario = new Usuario();
         usuario.setId(id);
         usuario.setNome(nome);
-        usuario.setMatricula(matricula);
-        usuario.setTipo(Role.ALUNO);
+        usuario.setMatricula("2024001");
         return usuario;
     }
 
-    private Inscricao inscricao(Usuario aluno, Turma turma) {
-        Inscricao inscricao = new Inscricao();
-        inscricao.setAluno(aluno);
-        inscricao.setTurma(turma);
-        inscricao.setAtiva(true);
-        return inscricao;
+    private Problema problema(String titulo) {
+        Problema problema = new Problema();
+        problema.setId(UUID.randomUUID());
+        problema.setTitulo(titulo);
+        problema.setTurma(turma);
+        return problema;
+    }
+
+    private Sessao sessao(Problema problema) {
+        Sessao sessao = new Sessao();
+        sessao.setId(UUID.randomUUID());
+        sessao.setProblema(problema);
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
+        sessao.setDataPlanejada(LocalDate.now());
+        return sessao;
+    }
+
+    private ParticipacaoSessao nota(Sessao sessao, Usuario aluno, String valor) {
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setSessao(sessao);
+        participacao.setAluno(aluno);
+        participacao.setNotaSessaoFinal(valor == null ? null : new BigDecimal(valor));
+        return participacao;
     }
 }

@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.chamada.RegistrarChamadaRequestDTO;
+import com.Wonderwall.tutoria.dto.request.chamada.ItemChamadaRequestDTO;
 import com.Wonderwall.tutoria.dto.response.chamada.ChamadaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.chamada.ItemChamadaResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
@@ -101,12 +102,15 @@ public class ChamadaService {
 
             participacaoRepository.save(participacao);
             calculoNotaService.recalcularNotaSessao(participacao);
-            calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), item.alunoId());
         }
 
         // 5. Atualiza o horário em que a chamada foi consolidada na sessão
         sessao.setHorarioChamadaRealizada(LocalDateTime.now());
         sessaoRepository.save(sessao);
+        requestDTO.participacoes().stream()
+                .map(ItemChamadaRequestDTO::alunoId)
+                .distinct()
+                .forEach(alunoId -> calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), alunoId));
     }
 
     @Transactional(readOnly = true)

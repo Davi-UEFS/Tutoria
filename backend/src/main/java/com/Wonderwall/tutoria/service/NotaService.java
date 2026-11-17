@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +28,7 @@ public class NotaService {
     private final SessaoRepository sessaoRepository;
     private final InscricaoRepository inscricaoRepository;
     private final NotaMapper notaMapper;
+    private final CalculoNotaService calculoNotaService;
 
     /**
      * Consulta a nota de uma sessão pelo próprio aluno ou pelo tutor da turma.
@@ -57,7 +57,7 @@ public class NotaService {
                 .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Participação não encontrada"));
 
-        return notaMapper.toResponse(participacao);
+        return montarItemNota(participacao);
     }
 
     /** Consulta notas do próprio aluno autenticado. */
@@ -73,6 +73,7 @@ public class NotaService {
         return buscarNotasDaTurmaPorAluno(turmaId, alunoId, alunoId);
     }
 
+    @Transactional(readOnly = true)
     public NotasResponseDTO buscarNotasDoProblemaPorAluno(
             UUID problemaId, UUID alunoId, UUID usuarioAutenticadoId) {
 
@@ -86,9 +87,10 @@ public class NotaService {
                 .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
                         problemaId, alunoId, StatusSessao.CONCLUIDA);
 
-        return montarResposta(participacoes);
+        return montarNotasDoProblema(participacoes);
     }
 
+    @Transactional(readOnly = true)
     public NotasResponseDTO buscarNotasDaTurmaPorAluno(
             UUID turmaId, UUID alunoId, UUID usuarioAutenticadoId) {
 
@@ -101,7 +103,7 @@ public class NotaService {
                 .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
                         turmaId, alunoId, StatusSessao.CONCLUIDA);
 
-        return montarResposta(participacoes);
+        return montarNotasDaTurma(participacoes);
     }
 
     public BigDecimal buscarMediaDaSessao(
@@ -131,25 +133,11 @@ public class NotaService {
         List<ParticipacaoSessao> participacoes =
                 participacaoSessaoRepository.findBySessao_Id(sessaoId);
 
-        participacoes.removeIf(participacao ->
-                participacao.getNotaSessaoFinal() == null
-        );
-
-        if (participacoes.isEmpty()) {
-            throw new RegraDeNegocioException(
-                    "Não existem notas registradas para esta sessão."
-            );
+        BigDecimal media = calculoNotaService.calcularMediaGeralDaSessao(participacoes);
+        if (media == null) {
+            throw new RegraDeNegocioException("Não existem notas registradas para esta sessão.");
         }
-
-        BigDecimal somaNotas = participacoes.stream()
-                .map(ParticipacaoSessao::getNotaSessaoFinal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        return somaNotas.divide(
-                BigDecimal.valueOf(participacoes.size()),
-                2,
-                RoundingMode.HALF_UP
-        );
+        return media;
     }
 
     private void validarAcessoTutorDaTurma(
@@ -192,82 +180,30 @@ public class NotaService {
         validarSeAlunoPertenceATurma(turma, alunoId);
     }
 
-    /**
-     * Calcula as médias das notas disponíveis.
-     * Faltas justificadas não entram no cálculo.
-     */
-    private ResumoNotasResponseDTO calcularMediaDasSessoes(
-            List<ParticipacaoSessao> participacoes) {
+    NotasResponseDTO montarNotasDoProblema(List<ParticipacaoSessao> participacoes) {
+        return montarResposta(participacoes, calculoNotaService.calcularResumoNotas(participacoes));
+    }
 
-        int sessoesComNotaFinal = 0;
-        int sessoesComNotaTutor = 0;
-        int sessoesComAuto = 0;
-        int sessoesComPares = 0;
-
-        BigDecimal somaNotasFinais = BigDecimal.ZERO;
-        BigDecimal somaNotasTutor = BigDecimal.ZERO;
-        BigDecimal somaNotasAuto = BigDecimal.ZERO;
-        BigDecimal somaNotasPares = BigDecimal.ZERO;
-
-        for (ParticipacaoSessao part : participacoes) {
-            if (part.isFaltaJustificada()) {
-                continue;
-            }
-
-            if (part.getNotaSessaoFinal() != null) {
-                sessoesComNotaFinal++;
-                somaNotasFinais = somaNotasFinais.add(part.getNotaSessaoFinal());
-            }
-
-            if (part.getNotaTutorSessao() != null) {
-                sessoesComNotaTutor++;
-                somaNotasTutor = somaNotasTutor.add(part.getNotaTutorSessao());
-            }
-
-            if (part.getNotaAutoavaliacao() != null) {
-                sessoesComAuto++;
-                somaNotasAuto = somaNotasAuto.add(part.getNotaAutoavaliacao());
-            }
-
-            if (part.getNotaAvaliacaoPares() != null) {
-                sessoesComPares++;
-                somaNotasPares = somaNotasPares.add(part.getNotaAvaliacaoPares());
-            }
-        }
-
-        return new ResumoNotasResponseDTO(
-                participacoes.size(),
-                sessoesComNotaFinal,
-                calcularMedia(somaNotasFinais, sessoesComNotaFinal),
-                calcularMedia(somaNotasTutor, sessoesComNotaTutor),
-                calcularMedia(somaNotasAuto, sessoesComAuto),
-                calcularMedia(somaNotasPares, sessoesComPares));
+    NotasResponseDTO montarNotasDaTurma(List<ParticipacaoSessao> participacoes) {
+        return montarResposta(participacoes, calculoNotaService.calcularResumoNotasDaTurma(participacoes));
     }
 
     private NotasResponseDTO montarResposta(
-            List<ParticipacaoSessao> participacoes) {
+            List<ParticipacaoSessao> participacoes, ResumoNotasResponseDTO resumo) {
 
         List<ItemNotaResponseDTO> historico = participacoes.stream()
                 .sorted(Comparator.comparing(
                         (ParticipacaoSessao p) -> p.getSessao().getDataPlanejada())
                         .reversed())
-                .map(notaMapper::toResponse)
+                .map(this::montarItemNota)
                 .toList();
-
-        ResumoNotasResponseDTO resumo = calcularMediaDasSessoes(participacoes);
 
         return new NotasResponseDTO(resumo, historico);
     }
 
-    private BigDecimal calcularMedia(BigDecimal soma, int quantidade) {
-        if (quantidade == 0) {
-            return null;
-        }
-
-        return soma.divide(
-                BigDecimal.valueOf(quantidade),
-                2,
-                RoundingMode.HALF_UP);
+    private ItemNotaResponseDTO montarItemNota(ParticipacaoSessao participacao) {
+        BigDecimal notaTutorComPapel = calculoNotaService.calcularNotaTutorComPapel(participacao);
+        return notaMapper.toResponse(participacao, notaTutorComPapel);
     }
 
     /**
