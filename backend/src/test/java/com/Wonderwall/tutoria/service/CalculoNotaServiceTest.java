@@ -334,6 +334,105 @@ class CalculoNotaServiceTest {
                 .isInstanceOf(RegraDeNegocioException.class);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "8.00, 2.00, 8.40, true",
+            "10.00, 2.00, 10.00, false",
+            "8.00, 0.00, 8.00, false",
+            "8.00, , 8.00, false",
+            "0.00, 2.00, 2.00, true",
+            ", 2.00, , false",
+            "10.000, 2.00, 10.00, false",
+            "9.999, 2.00, 10.00, false"
+    })
+    void resumo_aplicaPapelSemAlterarNotaOriginalEIndicaSomenteDiferencasVisiveis(
+            String rubricas, String fixa, String esperada, boolean possuiAjuste) {
+        ParticipacaoSessao participacao = notaRegistrada("8.50");
+        BigDecimal notaOriginal = rubricas == null ? null : new BigDecimal(rubricas);
+        participacao.setNotaTutorSessao(notaOriginal);
+        if (fixa != null) participacao.setPapel(papel(fixa));
+
+        BigDecimal ajustada = service.calcularNotaTutorComPapel(participacao);
+        var resumo = service.calcularResumoNotas(List.of(participacao));
+
+        assertThat(participacao.getNotaTutorSessao()).isEqualTo(notaOriginal);
+        assertThat(resumo.mediaFinal()).isEqualByComparingTo("8.50");
+        assertThat(resumo.possuiAjustePapel()).isEqualTo(possuiAjuste);
+        if (esperada == null) {
+            assertThat(ajustada).isNull();
+            assertThat(resumo.mediaTutorComPapel()).isNull();
+        } else {
+            assertThat(ajustada).isEqualByComparingTo(esperada);
+            assertThat(resumo.mediaTutorComPapel()).isEqualByComparingTo(esperada);
+            assertThat(resumo.mediaTutor()).isEqualByComparingTo(notaOriginal.setScale(2, java.math.RoundingMode.HALF_UP));
+        }
+    }
+
+    @Test
+    void resumo_ignoraAjustesDeSessoesJustificadasEmAndamentoESemChamada() {
+        ParticipacaoSessao valida = notaRegistrada("8");
+        valida.setNotaTutorSessao(new BigDecimal("8"));
+        ParticipacaoSessao justificada = notaRegistrada("2");
+        justificada.setFaltaJustificada(true);
+        ParticipacaoSessao emAndamento = notaRegistrada("2");
+        emAndamento.getSessao().setStatus(StatusSessao.EM_ANDAMENTO);
+        ParticipacaoSessao semChamada = notaRegistrada("2");
+        semChamada.getSessao().setHorarioChamadaRealizada(null);
+        List.of(justificada, emAndamento, semChamada).forEach(p -> {
+            p.setNotaTutorSessao(new BigDecimal("2"));
+            p.setPapel(papel("2"));
+        });
+
+        var resumo = service.calcularResumoNotas(List.of(valida, justificada, emAndamento, semChamada));
+
+        assertThat(resumo.mediaTutorComPapel()).isEqualByComparingTo("8.00");
+        assertThat(resumo.possuiAjustePapel()).isFalse();
+    }
+
+    @Test
+    void resumoDaTurma_consolidaNotaComPapelPelaMediaDosProblemas() {
+        Problema primeiro = problema();
+        Problema segundo = problema();
+        List<ParticipacaoSessao> notas = List.of(
+                notaDaSessao(sessaoDoProblema(primeiro), "8"),
+                notaDaSessao(sessaoDoProblema(primeiro), "8"),
+                notaDaSessao(sessaoDoProblema(primeiro), "8"),
+                notaDaSessao(sessaoDoProblema(segundo), "2"));
+        notas.forEach(p -> p.setNotaTutorSessao(p.getNotaSessaoFinal()));
+        notas.getFirst().setPapel(papel("3"));
+
+        var resumo = service.calcularResumoNotasDaTurma(notas);
+
+        // Primeiro problema: (8,60 + 8 + 8) / 3 = 8,20; turma: (8,20 + 2) / 2 = 5,10.
+        assertThat(resumo.mediaTutorComPapel()).isEqualByComparingTo("5.10");
+        assertThat(resumo.mediaTutor()).isEqualByComparingTo("5.00");
+        assertThat(resumo.mediaFinal()).isEqualByComparingTo("5.00");
+        assertThat(resumo.possuiAjustePapel()).isTrue();
+    }
+
+    @Test
+    void resumoDaTurma_indicaSessaoAjustadaMesmoQuandoMediaArredondadaNaoMuda() {
+        Problema problema = problema();
+        ParticipacaoSessao ajustada = notaDaSessao(sessaoDoProblema(problema), "9.99");
+        ajustada.setNotaTutorSessao(new BigDecimal("9.99"));
+        ajustada.setPapel(papel("5"));
+        ParticipacaoSessao semAjuste = notaDaSessao(sessaoDoProblema(problema), "10");
+        semAjuste.setNotaTutorSessao(BigDecimal.TEN);
+
+        var resumo = service.calcularResumoNotasDaTurma(List.of(ajustada, semAjuste));
+
+        assertThat(resumo.mediaTutor()).isEqualByComparingTo("10.00");
+        assertThat(resumo.mediaTutorComPapel()).isEqualByComparingTo("10.00");
+        assertThat(resumo.possuiAjustePapel()).isTrue();
+    }
+
+    private Papel papel(String notaFixa) {
+        Papel papel = new Papel();
+        papel.setNome("Coordenador");
+        papel.setNotaFixa(new BigDecimal(notaFixa));
+        return papel;
+    }
+
     @Test
     void media_ignoraNulosIncluiZeroEArredondaNoFinal() {
         assertThat(service.calcularMedia(Arrays.asList(null, BigDecimal.ZERO,
@@ -375,6 +474,8 @@ class CalculoNotaServiceTest {
         assertThat(resumo.mediaTutor()).isNull();
         assertThat(resumo.mediaAuto()).isNull();
         assertThat(resumo.mediaPares()).isNull();
+        assertThat(resumo.mediaTutorComPapel()).isNull();
+        assertThat(resumo.possuiAjustePapel()).isFalse();
     }
 
     @Test

@@ -57,7 +57,7 @@ public class NotaService {
                 .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Participação não encontrada"));
 
-        return notaMapper.toResponse(participacao);
+        return montarItemNota(participacao);
     }
 
     /** Consulta notas do próprio aluno autenticado. */
@@ -195,10 +195,15 @@ public class NotaService {
                 .sorted(Comparator.comparing(
                         (ParticipacaoSessao p) -> p.getSessao().getDataPlanejada())
                         .reversed())
-                .map(notaMapper::toResponse)
+                .map(this::montarItemNota)
                 .toList();
 
         return new NotasResponseDTO(resumo, historico);
+    }
+
+    private ItemNotaResponseDTO montarItemNota(ParticipacaoSessao participacao) {
+        BigDecimal notaTutorComPapel = calculoNotaService.calcularNotaTutorComPapel(participacao);
+        return notaMapper.toResponse(participacao, notaTutorComPapel);
     }
 
     /**

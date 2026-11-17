@@ -63,6 +63,26 @@ public class CalculoNotaService {
                 .divide(BigDecimal.TEN, 2, RoundingMode.HALF_UP));
     }
 
+    /**
+     * Auxiliar público para uso pelo NotaService na montagem dos DTOs de notas.
+     * Extrai os dados da participação e reutiliza a fórmula existente de ajuste pelo papel.
+     */
+    public BigDecimal calcularNotaTutorComPapel(ParticipacaoSessao participacao) {
+        Papel papel = participacao.getPapel();
+        return calcularNotaComPapel(
+                participacao.getNotaTutorSessao(),
+                papel != null ? papel.getNotaFixa() : null,
+                papel != null ? papel.getNome() : null);
+    }
+
+    private boolean papelAlterouNota(ParticipacaoSessao participacao) {
+        BigDecimal notaOriginal = participacao.getNotaTutorSessao();
+        BigDecimal notaAjustada = calcularNotaTutorComPapel(participacao);
+        return notaOriginal != null && notaAjustada != null
+                && notaOriginal.setScale(2, RoundingMode.HALF_UP)
+                .compareTo(notaAjustada.setScale(2, RoundingMode.HALF_UP)) != 0;
+    }
+
     @Transactional
     public void recalcularNotaProblema(UUID problemaId, UUID alunoId) {
         List<ParticipacaoSessao> participacoesValidas = buscarParticipacoesConcluidasDoProblema(problemaId, alunoId)
@@ -147,7 +167,9 @@ public class CalculoNotaService {
                 calcularMedia(validas, ParticipacaoSessao::getNotaSessaoFinal),
                 calcularMedia(validas, ParticipacaoSessao::getNotaTutorSessao),
                 calcularMedia(validas, ParticipacaoSessao::getNotaAutoavaliacao),
-                calcularMedia(validas, ParticipacaoSessao::getNotaAvaliacaoPares));
+                calcularMedia(validas, ParticipacaoSessao::getNotaAvaliacaoPares),
+                calcularMedia(validas, this::calcularNotaTutorComPapel),
+                validas.stream().anyMatch(this::papelAlterouNota));
     }
 
     public BigDecimal calcularMediaGeralDaSessao(List<ParticipacaoSessao> participacoes) {
@@ -179,7 +201,9 @@ public class CalculoNotaService {
                 calcularMedia(resumos, ResumoNotasResponseDTO::mediaFinal),
                 calcularMedia(resumos, ResumoNotasResponseDTO::mediaTutor),
                 calcularMedia(resumos, ResumoNotasResponseDTO::mediaAuto),
-                calcularMedia(resumos, ResumoNotasResponseDTO::mediaPares));
+                calcularMedia(resumos, ResumoNotasResponseDTO::mediaPares),
+                calcularMedia(resumos, ResumoNotasResponseDTO::mediaTutorComPapel),
+                resumos.stream().anyMatch(ResumoNotasResponseDTO::possuiAjustePapel));
     }
 
     private Map<UUID, List<ParticipacaoSessao>> agruparPorProblema(List<ParticipacaoSessao> participacoes) {
@@ -223,11 +247,7 @@ public class CalculoNotaService {
             return null;
         }
 
-        Papel papel = participacao.getPapel();
-        BigDecimal notaComPapel = calcularNotaComPapel(
-                participacao.getNotaTutorSessao(),
-                papel != null ? papel.getNotaFixa() : null,
-                papel != null ? papel.getNome() : null);
+        BigDecimal notaComPapel = calcularNotaTutorComPapel(participacao);
         Sessao sessao = participacao.getSessao();
         List<ComponenteNota> componentes = List.of(
                 new ComponenteNota(notaComPapel, sessao.getPesoNotaTutor(), true),

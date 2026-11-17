@@ -11,6 +11,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.openpdf.text.*;
 import org.openpdf.text.Font;
 import org.openpdf.text.pdf.PdfPCell;
@@ -26,6 +27,7 @@ import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -35,6 +37,9 @@ import java.util.function.Function;
 @Service
 @RequiredArgsConstructor
 public class RelatorioService {
+
+    private static final String LEGENDA_AJUSTE_PAPEL =
+            "* Nota do tutor ajustada pelo papel. Na média, indica sessões com ajuste.";
 
     private final NotaService notaService;
     private final FrequenciaService frequenciaService;
@@ -144,15 +149,16 @@ public class RelatorioService {
             CellStyle cabecalho = criarEstiloCabecalho(workbook);
             CellStyle celula = criarEstiloCelula(workbook);
             CellStyle nota = criarEstiloNumerico(workbook, celula, "0.00");
+            CellStyle notaAjustada = criarEstiloNumerico(workbook, celula, "0.00\\*");
             CellStyle percentual = criarEstiloNumerico(workbook, celula, "0.00\"%\"");
 
             // Aba de resumo geral
             Sheet resumo = workbook.createSheet(nomeAbaResumo);
-            criarResumoExcel(resumo, dados, cabecalho, celula, nota, percentual, options);
+            criarResumoExcel(resumo, dados, cabecalho, celula, nota, notaAjustada, percentual, options);
 
             // Aba de historico detalhado
             Sheet historico = workbook.createSheet("Histórico Detalhado");
-            criarHistoricoExcel(historico, dados, cabecalho, celula, nota, options);
+            criarHistoricoExcel(historico, dados, cabecalho, celula, nota, notaAjustada, options);
 
             // Organizacao
             configurarPlanilha(resumo, criarTitulosResumo(options).size());
@@ -175,7 +181,8 @@ public class RelatorioService {
      *
      */
     private void criarResumoExcel(Sheet sheet, Map<UUID, DadosAlunoRelatorio> dados,
-                                  CellStyle cabecalho, CellStyle celula, CellStyle nota, CellStyle percentual, RelatorioOptions options) {
+                                  CellStyle cabecalho, CellStyle celula, CellStyle nota, CellStyle notaAjustada,
+                                  CellStyle percentual, RelatorioOptions options) {
 
         List<String> titulos = criarTitulosResumo(options);
 
@@ -194,14 +201,6 @@ public class RelatorioService {
             criarCelulaTexto(row, coluna++, d.aluno().nome(), celula);
             criarCelulaInteiro(row, coluna++, d.notas().resumo().totalSessoes(), celula);
             criarCelulaInteiro(row, coluna++, d.notas().resumo().sessoesComNotaFinal(), celula);
-            criarCelulaNota(row, coluna++, d.notas().resumo().mediaFinal(), nota, celula);
-
-            if(options.incluirDetalhes()){
-                criarCelulaNota(row, coluna++, d.notas().resumo().mediaTutor(), nota, celula);
-                criarCelulaNota(row, coluna++, d.notas().resumo().mediaAuto(), nota, celula);
-                criarCelulaNota(row, coluna++, d.notas().resumo().mediaPares(), nota, celula);
-            }
-
             if (options.incluirPresenca()) {
                 FrequenciaResponseDTO frequencia = d.frequencia();
 
@@ -214,8 +213,19 @@ public class RelatorioService {
                 }
             }
 
+            if (options.incluirDetalhes()) {
+                criarCelulaNotaComIndicador(row, coluna++, d.notas().resumo().mediaTutorComPapel(),
+                        d.notas().resumo().possuiAjustePapel(),
+                        "Média calculada com notas do tutor ajustadas pelo papel em uma ou mais sessões.",
+                        nota, notaAjustada, celula);
+                criarCelulaNota(row, coluna++, d.notas().resumo().mediaAuto(), nota, celula);
+                criarCelulaNota(row, coluna++, d.notas().resumo().mediaPares(), nota, celula);
+            }
+            criarCelulaNota(row, coluna, d.notas().resumo().mediaFinal(), nota, celula);
+
             row.setHeightInPoints(24);
         }
+        adicionarLegendaExcel(sheet, titulos.size());
     }
 
     /** Cria a aba de Histórico Detalhado da planilha. Não retorna nada, apenas cria a planilha na sheet por referência.
@@ -229,7 +239,8 @@ public class RelatorioService {
      *
      */
     private void criarHistoricoExcel(Sheet sheet, Map<UUID, DadosAlunoRelatorio> dados,
-                                     CellStyle cabecalho, CellStyle celula, CellStyle nota, RelatorioOptions options) {
+                                     CellStyle cabecalho, CellStyle celula, CellStyle nota, CellStyle notaAjustada,
+                                     RelatorioOptions options) {
 
         List<String> titulos = criarTitulosHistorico(options);
 
@@ -251,21 +262,24 @@ public class RelatorioService {
                 criarCelulaTexto(row, coluna++, d.aluno().matricula(), celula);
                 criarCelulaTexto(row, coluna++, s.data() == null ? "—" : s.data().toString(), celula);
                 criarCelulaTexto(row, coluna++, f == null ? "—" : f.problemaNome(), celula);
-                criarCelulaNota(row, coluna++, n == null ? null : n.notaFinal(), nota, celula);
-
-                if(options.incluirDetalhes()) {
-                    criarCelulaNota(row, coluna++, n == null ? null : n.notaTutor(), nota, celula);
-                    criarCelulaNota(row, coluna++, n == null ? null : n.notaAuto(), nota, celula);
-                    criarCelulaNota(row, coluna++, n == null ? null : n.notaPares(), nota, celula);
-                }
-
                 if(options.incluirPresenca()) {
                     criarCelulaTexto(row, coluna++, f == null ? "—" : f.presente() ? "Sim" : "Não", celula);
                     criarCelulaTexto(row, coluna++, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", celula);
                 }
+                if (options.incluirDetalhes()) {
+                    criarCelulaNotaComIndicador(row, coluna++, n == null ? null : n.notaTutorComPapel(),
+                            notaTutorFoiAjustada(n),
+                            n == null ? "" : "Nota das rubricas: " + formatarNota(n.notaTutor())
+                                    + ". Nota ajustada pelo papel: " + formatarNota(n.notaTutorComPapel()) + ".",
+                            nota, notaAjustada, celula);
+                    criarCelulaNota(row, coluna++, n == null ? null : n.notaAuto(), nota, celula);
+                    criarCelulaNota(row, coluna++, n == null ? null : n.notaPares(), nota, celula);
+                }
+                criarCelulaNota(row, coluna, n == null ? null : n.notaFinal(), nota, celula);
                 row.setHeightInPoints(24);
             }
         }
+        adicionarLegendaExcel(sheet, titulos.size());
     }
 
     private List<DadosSessaoRelatorio> obterSessoesOrdenadas(DadosAlunoRelatorio dados) {
@@ -362,6 +376,34 @@ public class RelatorioService {
         }
     }
 
+    private void criarCelulaNotaComIndicador(Row row, int coluna, BigDecimal valor, boolean ajustada,
+                                            String explicacao, CellStyle nota, CellStyle notaAjustada,
+                                            CellStyle celula) {
+        criarCelulaNota(row, coluna, valor, ajustada ? notaAjustada : nota, celula);
+        if (!ajustada || valor == null) return;
+
+        Sheet sheet = row.getSheet();
+        CreationHelper helper = sheet.getWorkbook().getCreationHelper();
+        ClientAnchor ancora = helper.createClientAnchor();
+        ancora.setCol1(coluna);
+        ancora.setCol2(coluna + 3);
+        ancora.setRow1(row.getRowNum());
+        ancora.setRow2(row.getRowNum() + 3);
+        Comment comentario = sheet.createDrawingPatriarch().createCellComment(ancora);
+        comentario.setAuthor("Tutoria");
+        comentario.setString(helper.createRichTextString(explicacao));
+        row.getCell(coluna).setCellComment(comentario);
+    }
+
+    private void adicionarLegendaExcel(Sheet sheet, int colunas) {
+        if (sheet.getCellComments().isEmpty()) return;
+
+        int linha = sheet.getLastRowNum() + 2;
+        Row row = sheet.createRow(linha);
+        row.createCell(0).setCellValue(LEGENDA_AJUSTE_PAPEL);
+        sheet.addMergedRegion(new CellRangeAddress(linha, linha, 0, colunas - 1));
+    }
+
     private void configurarPlanilha(Sheet sheet, int colunas) {
         for (int i = 0; i < colunas; i++) {
             sheet.autoSizeColumn(i);
@@ -404,6 +446,10 @@ public class RelatorioService {
                 data.setSpacingAfter(18);
                 documento.add(data);
                 documento.add(criarTabelaResumoPdf(dados, options));
+                if (options.incluirDetalhes() && dados.values().stream()
+                        .anyMatch(d -> d.notas().resumo().possuiAjustePapel())) {
+                    adicionarLegendaPdf(documento, fonteNormal);
+                }
 
                 documento.newPage();
                 Paragraph historicoTitulo = new Paragraph("Histórico Detalhado", fonteTitulo);
@@ -411,6 +457,10 @@ public class RelatorioService {
                 historicoTitulo.setSpacingAfter(12);
                 documento.add(historicoTitulo);
                 documento.add(criarTabelaHistoricoPdf(dados, options));
+                if (options.incluirDetalhes() && dados.values().stream()
+                        .flatMap(d -> d.notas().historico().stream()).anyMatch(this::notaTutorFoiAjustada)) {
+                    adicionarLegendaPdf(documento, fonteNormal);
+                }
                 documento.close();
                 return output.toByteArray();
             } catch (DocumentException e) {
@@ -439,13 +489,6 @@ public class RelatorioService {
             adicionarCelulaPdf(tabela, d.aluno().nome(), false);
             adicionarCelulaPdf(tabela, String.valueOf(d.notas().resumo().totalSessoes()), false);
             adicionarCelulaPdf(tabela, String.valueOf(d.notas().resumo().sessoesComNotaFinal()), false);
-            adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaFinal()), false);
-            if (options.incluirDetalhes()) {
-                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaTutor()), false);
-                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaAuto()), false);
-                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaPares()), false);
-            }
-
             if (options.incluirPresenca()) {
                 FrequenciaResponseDTO frequencia = d.frequencia();
 
@@ -466,6 +509,14 @@ public class RelatorioService {
                     );
                 }
             }
+
+            if (options.incluirDetalhes()) {
+                adicionarCelulaPdf(tabela, formatarNotaComIndicador(d.notas().resumo().mediaTutorComPapel(),
+                        d.notas().resumo().possuiAjustePapel()), false);
+                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaAuto()), false);
+                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaPares()), false);
+            }
+            adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaFinal()), false);
 
         }
         return tabela;
@@ -494,18 +545,17 @@ public class RelatorioService {
                 adicionarCelulaPdf(tabela, d.aluno().matricula(), false);
                 adicionarCelulaPdf(tabela, s.data() == null ? "—" : s.data().format(formatoData), false);
                 adicionarCelulaPdf(tabela, f == null ? "—" : f.problemaNome(), false);
-                adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaFinal()), false);
-
-                if(options.incluirDetalhes()) {
-                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaTutor()), false);
-                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaAuto()), false);
-                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaPares()), false);
-                }
-
                 if(options.incluirPresenca()) {
                     adicionarCelulaPdf(tabela, f == null ? "—" : f.presente() ? "Sim" : "Não", false);
                     adicionarCelulaPdf(tabela, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", false);
                 }
+                if (options.incluirDetalhes()) {
+                    adicionarCelulaPdf(tabela, formatarNotaComIndicador(n == null ? null : n.notaTutorComPapel(),
+                            notaTutorFoiAjustada(n)), false);
+                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaAuto()), false);
+                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaPares()), false);
+                }
+                adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaFinal()), false);
             }
         }
         return tabela;
@@ -528,6 +578,22 @@ public class RelatorioService {
         tabela.addCell(celula);
     }
 
+    private void adicionarLegendaPdf(Document documento, Font fonte) throws DocumentException {
+        Paragraph legenda = new Paragraph(LEGENDA_AJUSTE_PAPEL, fonte);
+        legenda.setSpacingBefore(8);
+        documento.add(legenda);
+    }
+
+    private boolean notaTutorFoiAjustada(ItemNotaResponseDTO nota) {
+        return nota != null && nota.notaTutor() != null && nota.notaTutorComPapel() != null
+                && nota.notaTutor().setScale(2, RoundingMode.HALF_UP)
+                .compareTo(nota.notaTutorComPapel().setScale(2, RoundingMode.HALF_UP)) != 0;
+    }
+
+    private String formatarNotaComIndicador(BigDecimal valor, boolean ajustada) {
+        return formatarNota(valor) + (ajustada && valor != null ? "*" : "");
+    }
+
     private String formatarNota(BigDecimal valor) {
         return valor == null ? "—" : formatarNumero(valor.doubleValue());
     }
@@ -543,7 +609,11 @@ public class RelatorioService {
         titulos.add("Nome");
         titulos.add("Sessões Realizadas");
         titulos.add("Sessões com Avaliações");
-        titulos.add("Média Final");
+
+        if (options.incluirPresenca()) {
+            titulos.add("Frequência (%)");
+            titulos.add("Faltas Justificadas");
+        }
 
         if (options.incluirDetalhes()) {
             titulos.add("Média Tutor");
@@ -551,10 +621,7 @@ public class RelatorioService {
             titulos.add("Média por Pares");
         }
 
-        if (options.incluirPresenca()) {
-            titulos.add("Frequência (%)");
-            titulos.add("Faltas Justificadas");
-        }
+        titulos.add("Média Final");
 
         return titulos;
     }
@@ -566,7 +633,11 @@ public class RelatorioService {
         titulos.add("Matrícula");
         titulos.add("Data da Sessão");
         titulos.add("Problema");
-        titulos.add("Nota Final");
+
+        if (options.incluirPresenca()) {
+            titulos.add("Presença");
+            titulos.add("Falta Justificada");
+        }
 
         if (options.incluirDetalhes()) {
             titulos.add("Nota Tutor");
@@ -574,10 +645,7 @@ public class RelatorioService {
             titulos.add("Avaliação por Pares");
         }
 
-        if (options.incluirPresenca()) {
-            titulos.add("Presença");
-            titulos.add("Falta Justificada");
-        }
+        titulos.add("Nota Final");
 
         return titulos;
     }

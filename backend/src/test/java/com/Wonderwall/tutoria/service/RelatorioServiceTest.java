@@ -13,9 +13,15 @@ import com.Wonderwall.tutoria.dto.response.notas.ItemNotaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.notas.NotasResponseDTO;
 import com.Wonderwall.tutoria.dto.response.notas.ResumoNotasResponseDTO;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,10 +34,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -108,21 +117,21 @@ class RelatorioServiceTest {
 
             assertEquals("Matrícula", resumo.getRow(0).getCell(0).getStringCellValue());
             assertEquals("Nome", resumo.getRow(0).getCell(1).getStringCellValue());
-            assertEquals("Média Tutor", resumo.getRow(0).getCell(5).getStringCellValue());
-            assertEquals("Média Autoavaliações", resumo.getRow(0).getCell(6).getStringCellValue());
-            assertEquals("Média por Pares", resumo.getRow(0).getCell(7).getStringCellValue());
-            assertEquals("Frequência (%)", resumo.getRow(0).getCell(8).getStringCellValue());
-            assertEquals("Faltas Justificadas", resumo.getRow(0).getCell(9).getStringCellValue());
+            assertEquals("Média Tutor", resumo.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Média Autoavaliações", resumo.getRow(0).getCell(7).getStringCellValue());
+            assertEquals("Média por Pares", resumo.getRow(0).getCell(8).getStringCellValue());
+            assertEquals("Frequência (%)", resumo.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Faltas Justificadas", resumo.getRow(0).getCell(5).getStringCellValue());
 
             assertEquals("2024001", resumo.getRow(1).getCell(0).getStringCellValue());
             assertEquals("Aluno Teste", resumo.getRow(1).getCell(1).getStringCellValue());
             assertEquals(1, resumo.getRow(1).getCell(2).getNumericCellValue());
-            assertEquals(8.5, resumo.getRow(1).getCell(4).getNumericCellValue());
-            assertEquals(8.0, resumo.getRow(1).getCell(5).getNumericCellValue());
-            assertEquals(9.0, resumo.getRow(1).getCell(6).getNumericCellValue());
-            assertEquals(8.5, resumo.getRow(1).getCell(7).getNumericCellValue());
-            assertEquals(100.0, resumo.getRow(1).getCell(8).getNumericCellValue());
-            assertEquals(0, resumo.getRow(1).getCell(9).getNumericCellValue());
+            assertEquals(8.5, resumo.getRow(1).getCell(9).getNumericCellValue());
+            assertEquals(8.0, resumo.getRow(1).getCell(6).getNumericCellValue());
+            assertEquals(9.0, resumo.getRow(1).getCell(7).getNumericCellValue());
+            assertEquals(8.5, resumo.getRow(1).getCell(8).getNumericCellValue());
+            assertEquals(100.0, resumo.getRow(1).getCell(4).getNumericCellValue());
+            assertEquals(0, resumo.getRow(1).getCell(5).getNumericCellValue());
 
             var historico = workbook.getSheet("Histórico Detalhado");
 
@@ -130,19 +139,19 @@ class RelatorioServiceTest {
             assertEquals("Matrícula", historico.getRow(0).getCell(1).getStringCellValue());
             assertEquals("Data da Sessão", historico.getRow(0).getCell(2).getStringCellValue());
             assertEquals("Problema", historico.getRow(0).getCell(3).getStringCellValue());
-            assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
-            assertEquals("Nota Tutor", historico.getRow(0).getCell(5).getStringCellValue());
-            assertEquals("Presença", historico.getRow(0).getCell(8).getStringCellValue());
-            assertEquals("Falta Justificada", historico.getRow(0).getCell(9).getStringCellValue());
+            assertEquals("Nota Final", historico.getRow(0).getCell(9).getStringCellValue());
+            assertEquals("Nota Tutor", historico.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Presença", historico.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Falta Justificada", historico.getRow(0).getCell(5).getStringCellValue());
 
             assertEquals("Aluno Teste", historico.getRow(1).getCell(0).getStringCellValue());
             assertEquals("2024001", historico.getRow(1).getCell(1).getStringCellValue());
             assertEquals("2026-03-10", historico.getRow(1).getCell(2).getStringCellValue());
             assertEquals("Problema Teste", historico.getRow(1).getCell(3).getStringCellValue());
-            assertEquals(8.5, historico.getRow(1).getCell(4).getNumericCellValue());
-            assertEquals(8.0, historico.getRow(1).getCell(5).getNumericCellValue());
-            assertEquals("Sim", historico.getRow(1).getCell(8).getStringCellValue());
-            assertEquals("Não", historico.getRow(1).getCell(9).getStringCellValue());
+            assertEquals(8.5, historico.getRow(1).getCell(9).getNumericCellValue());
+            assertEquals(8.0, historico.getRow(1).getCell(6).getNumericCellValue());
+            assertEquals("Sim", historico.getRow(1).getCell(4).getStringCellValue());
+            assertEquals("Não", historico.getRow(1).getCell(5).getStringCellValue());
         }
 
         verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
@@ -168,11 +177,11 @@ class RelatorioServiceTest {
 
             assertEquals(8, resumo.getRow(0).getLastCellNum());
 
-            assertEquals("Média Final", resumo.getRow(0).getCell(4).getStringCellValue());
-            assertEquals("Média Tutor", resumo.getRow(0).getCell(5).getStringCellValue());
-            assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
-            assertEquals("Nota Tutor", historico.getRow(0).getCell(5).getStringCellValue());
-            assertEquals(8.0, resumo.getRow(1).getCell(5).getNumericCellValue());
+            assertEquals("Média Final", resumo.getRow(0).getCell(7).getStringCellValue());
+            assertEquals("Média Tutor", resumo.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Nota Final", historico.getRow(0).getCell(7).getStringCellValue());
+            assertEquals("Nota Tutor", historico.getRow(0).getCell(4).getStringCellValue());
+            assertEquals(8.0, resumo.getRow(1).getCell(4).getNumericCellValue());
         }
     }
 
@@ -192,14 +201,14 @@ class RelatorioServiceTest {
             var historico = workbook.getSheet("Histórico Detalhado");
 
             assertEquals(7, resumo.getRow(0).getLastCellNum());
-            assertEquals("Média Final", resumo.getRow(0).getCell(4).getStringCellValue());
-            assertEquals("Frequência (%)", resumo.getRow(0).getCell(5).getStringCellValue());
-            assertEquals("Faltas Justificadas", resumo.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Média Final", resumo.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Frequência (%)", resumo.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Faltas Justificadas", resumo.getRow(0).getCell(5).getStringCellValue());
 
             assertEquals(7, historico.getRow(0).getLastCellNum());
-            assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
-            assertEquals("Presença", historico.getRow(0).getCell(5).getStringCellValue());
-            assertEquals("Falta Justificada", historico.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Nota Final", historico.getRow(0).getCell(6).getStringCellValue());
+            assertEquals("Presença", historico.getRow(0).getCell(4).getStringCellValue());
+            assertEquals("Falta Justificada", historico.getRow(0).getCell(5).getStringCellValue());
         }
     }
 
@@ -319,7 +328,7 @@ class RelatorioServiceTest {
 
         ItemNotaResponseDTO itemNotaSemData = new ItemNotaResponseDTO(
                 sessaoId, problemaId, null, BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0),
-                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE
+                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0)
         );
 
         NotasResponseDTO notasSemData = new NotasResponseDTO(notas.resumo(), List.of(itemNotaSemData));
@@ -360,10 +369,10 @@ class RelatorioServiceTest {
             var resumo = workbook.getSheet("Resumo da Turma");
             var historico = workbook.getSheet("Histórico Detalhado");
 
-            assertEquals("—", resumo.getRow(1).getCell(8).getStringCellValue());
-            assertEquals("—", resumo.getRow(1).getCell(9).getStringCellValue());
-            assertEquals("—", historico.getRow(1).getCell(8).getStringCellValue());
-            assertEquals("—", historico.getRow(1).getCell(9).getStringCellValue());
+            assertEquals("—", resumo.getRow(1).getCell(4).getStringCellValue());
+            assertEquals("—", resumo.getRow(1).getCell(5).getStringCellValue());
+            assertEquals("—", historico.getRow(1).getCell(4).getStringCellValue());
+            assertEquals("—", historico.getRow(1).getCell(5).getStringCellValue());
         }
     }
 
@@ -390,15 +399,127 @@ class RelatorioServiceTest {
             var resumo = workbook.getSheet("Resumo da Turma").getRow(1);
             assertEquals(4, resumo.getCell(2).getNumericCellValue());
             assertEquals(4, resumo.getCell(3).getNumericCellValue());
+            assertEquals(5.0, resumo.getCell(7).getNumericCellValue());
             assertEquals(5.0, resumo.getCell(4).getNumericCellValue());
             assertEquals(5.0, resumo.getCell(5).getNumericCellValue());
             assertEquals(5.0, resumo.getCell(6).getNumericCellValue());
-            assertEquals(5.0, resumo.getCell(7).getNumericCellValue());
             var historico = workbook.getSheet("Histórico Detalhado");
             assertEquals(4, historico.getLastRowNum());
-            assertEquals(8.0, historico.getRow(1).getCell(4).getNumericCellValue());
-            assertEquals(2.0, historico.getRow(4).getCell(4).getNumericCellValue());
+            assertEquals(8.0, historico.getRow(1).getCell(7).getNumericCellValue());
+            assertEquals(2.0, historico.getRow(4).getCell(7).getNumericCellValue());
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "true, true, false", "true, false, false", "false, true, false", "false, false, false",
+            "true, true, true", "true, false, true", "false, true, true", "false, false, true"
+    })
+    void deveExportarNotaAjustadaComFinalPorUltimoEmExcelEPdf(
+            boolean presenca, boolean detalhes, boolean porProblema) throws IOException {
+        notas = notasComNotaTutor("8.00", "8.40", true);
+        prepararAlunoDaTurma();
+        if (porProblema) {
+            prepararNotasDoProblema();
+            if (presenca) prepararFrequenciaDoProblema();
+        } else {
+            prepararNotasDaTurma();
+            if (presenca) prepararFrequenciaDaTurma();
+        }
+        RelatorioOptions options = new RelatorioOptions(presenca, detalhes, false);
+        byte[] excel = porProblema
+                ? relatorioService.gerarPlanilhaProblema(turmaId, problemaId, tutorId, options)
+                : relatorioService.gerarPlanilhaTurma(turmaId, tutorId, options);
+        byte[] pdf = porProblema
+                ? relatorioService.gerarPdfProblema(turmaId, problemaId, tutorId, options)
+                : relatorioService.gerarPdfTurma(turmaId, tutorId, options);
+        int ultimaColuna = 4 + (presenca ? 2 : 0) + (detalhes ? 3 : 0);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(excel); PdfReader reader = new PdfReader(pdf)) {
+            PdfTextExtractor extractor = new PdfTextExtractor(reader);
+            DataFormatter formatter = new DataFormatter(Locale.forLanguageTag("pt-BR"));
+            for (int aba = 0; aba < 2; aba++) {
+                var sheet = workbook.getSheetAt(aba);
+                var cabecalho = sheet.getRow(0);
+                var linha = sheet.getRow(1);
+                String tituloFinal = aba == 0 ? "Média Final" : "Nota Final";
+                String tituloTutor = aba == 0 ? "Média Tutor" : "Nota Tutor";
+                String textoPdf = extractor.getTextFromPage(aba + 1).replaceAll("\\s+", " ");
+
+                assertEquals(ultimaColuna + 1, cabecalho.getLastCellNum());
+                assertEquals(tituloFinal, cabecalho.getCell(ultimaColuna).getStringCellValue());
+                assertEquals(8.5, linha.getCell(ultimaColuna).getNumericCellValue());
+                assertTrue(textoPdf.contains(tituloFinal), textoPdf);
+                if (detalhes) {
+                    int colunaTutor = presenca ? 6 : 4;
+                    var notaTutor = linha.getCell(colunaTutor);
+                    assertEquals(tituloTutor, cabecalho.getCell(colunaTutor).getStringCellValue());
+                    assertEquals(CellType.NUMERIC, notaTutor.getCellType());
+                    assertEquals(8.4, notaTutor.getNumericCellValue());
+                    assertEquals("8,40*", formatter.formatCellValue(notaTutor));
+                    assertNotNull(notaTutor.getCellComment());
+                    String comentario = notaTutor.getCellComment().getString().getString();
+                    if (aba == 0) {
+                        assertTrue(comentario.contains("uma ou mais sessões"));
+                    } else {
+                        assertTrue(comentario.contains("Nota das rubricas: 8,00"));
+                        assertTrue(comentario.contains("Nota ajustada pelo papel: 8,40"));
+                    }
+                    assertTrue(sheet.getRow(sheet.getLastRowNum()).getCell(0).getStringCellValue()
+                            .contains("* Nota do tutor ajustada pelo papel"));
+                    assertTrue(textoPdf.contains("8,40*"), textoPdf);
+                    assertTrue(textoPdf.contains("* Nota do tutor ajustada pelo papel"), textoPdf);
+                    assertTrue(textoPdf.indexOf(tituloTutor) < textoPdf.indexOf(tituloFinal), textoPdf);
+                    if (presenca) {
+                        String tituloPresenca = aba == 0 ? "Frequência (%)" : "Presença";
+                        assertTrue(textoPdf.indexOf(tituloPresenca) < textoPdf.indexOf(tituloTutor), textoPdf);
+                    }
+                } else {
+                    assertTrue(sheet.getCellComments().isEmpty());
+                    assertFalse(textoPdf.contains(tituloTutor));
+                    assertFalse(textoPdf.contains("*"));
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"10.00, 10.00", "8.000, 8.00", ","})
+    void naoDeveMarcarNotaIgualOuAusente(String original, String ajustada) throws IOException {
+        notas = notasComNotaTutor(original, ajustada, false);
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+
+        try (XSSFWorkbook workbook = abrirWorkbook(
+                relatorioService.gerarPlanilhaTurma(turmaId, tutorId, semPresenca));
+             PdfReader reader = new PdfReader(relatorioService.gerarPdfTurma(turmaId, tutorId, semPresenca))) {
+            PdfTextExtractor extractor = new PdfTextExtractor(reader);
+            for (int aba = 0; aba < 2; aba++) {
+                var sheet = workbook.getSheetAt(aba);
+                var cell = sheet.getRow(1).getCell(4);
+                assertNull(cell.getCellComment());
+                assertTrue(sheet.getCellComments().isEmpty());
+                assertFalse(extractor.getTextFromPage(aba + 1).contains("*"));
+                if (ajustada == null) {
+                    assertEquals("—", cell.getStringCellValue());
+                } else {
+                    assertEquals(CellType.NUMERIC, cell.getCellType());
+                    assertEquals(new BigDecimal(ajustada).doubleValue(), cell.getNumericCellValue());
+                    assertFalse(cell.getCellStyle().getDataFormatString().contains("*"));
+                }
+            }
+        }
+    }
+
+    private NotasResponseDTO notasComNotaTutor(String original, String ajustada, boolean possuiAjuste) {
+        BigDecimal notaOriginal = original == null ? null : new BigDecimal(original);
+        BigDecimal notaAjustada = ajustada == null ? null : new BigDecimal(ajustada);
+        var resumo = new ResumoNotasResponseDTO(1, 1, new BigDecimal("8.50"), notaOriginal,
+                new BigDecimal("9.00"), new BigDecimal("8.50"), notaAjustada, possuiAjuste);
+        var item = new ItemNotaResponseDTO(sessaoId, problemaId, LocalDate.of(2026, 3, 10),
+                new BigDecimal("8.50"), notaOriginal, new BigDecimal("9.00"), new BigDecimal("8.50"),
+                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, notaAjustada);
+        return new NotasResponseDTO(resumo, List.of(item));
     }
 
     private ParticipacaoSessao participacao(UUID problemaId, String valor) {
@@ -453,13 +574,13 @@ class RelatorioServiceTest {
         ResumoNotasResponseDTO resumo = new ResumoNotasResponseDTO(
                 1, 1,
                 BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0),
-                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5)
+                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0), false
         );
 
         ItemNotaResponseDTO item = new ItemNotaResponseDTO(
                 sessaoId, problemaId, LocalDate.of(2026, 3, 10),
                 BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0), BigDecimal.valueOf(9.0),
-                BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE
+                BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0)
         );
 
         return new NotasResponseDTO(resumo, List.of(item));

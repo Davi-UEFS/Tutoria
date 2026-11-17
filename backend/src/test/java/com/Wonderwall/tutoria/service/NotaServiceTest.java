@@ -14,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mapstruct.factory.Mappers;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -112,7 +113,7 @@ class NotaServiceTest {
                 .thenReturn(Optional.of(participacao));
 
         ItemNotaResponseDTO mockResponse = mock(ItemNotaResponseDTO.class);
-        when(notaMapper.toResponse(participacao)).thenReturn(mockResponse);
+        when(notaMapper.toResponse(participacao, participacao.getNotaTutorSessao())).thenReturn(mockResponse);
 
         ItemNotaResponseDTO response = notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, alunoId);
 
@@ -131,7 +132,7 @@ class NotaServiceTest {
                 .thenReturn(Optional.of(participacao));
 
         ItemNotaResponseDTO mockResponse = mock(ItemNotaResponseDTO.class);
-        when(notaMapper.toResponse(participacao)).thenReturn(mockResponse);
+        when(notaMapper.toResponse(participacao, participacao.getNotaTutorSessao())).thenReturn(mockResponse);
 
         ItemNotaResponseDTO response = notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, tutorId);
 
@@ -284,5 +285,33 @@ class NotaServiceTest {
         participacao.setNotaSessaoFinal(new BigDecimal(nota));
         participacao.setNotaTutorSessao(new BigDecimal(nota));
         return participacao;
+    }
+
+    @Test
+    void consultaDaSessaoEHistorico_expoemNotaComPapelPreservandoCamposAntigos() {
+        Papel papel = new Papel();
+        papel.setNome("Coordenador");
+        papel.setNotaFixa(new BigDecimal("2.00"));
+        participacao.setPapel(papel);
+        NotaService serviceComMapperReal = new NotaService(participacaoSessaoRepository, turmaRepository,
+                problemaRepository, sessaoRepository, inscricaoRepository,
+                Mappers.getMapper(NotaMapper.class), calculoNotaService);
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        var notaSessao = serviceComMapperReal.buscarNotaDaSessaoAluno(sessaoId, alunoId, tutorId);
+        var notasProblema = serviceComMapperReal.montarNotasDoProblema(List.of(participacao));
+
+        assertEquals(new BigDecimal("8.40"), notaSessao.notaTutorComPapel());
+        assertEquals(new BigDecimal("8.0"), notaSessao.notaTutor());
+        assertEquals(new BigDecimal("8.5"), notaSessao.notaFinal());
+        assertEquals(sessaoId, notaSessao.sessaoId());
+        assertEquals(problemaId, notaSessao.problemaId());
+        assertEquals(notaSessao, notasProblema.historico().getFirst());
+        assertEquals(new BigDecimal("8.40"), notasProblema.resumo().mediaTutorComPapel());
+        assertEquals(new BigDecimal("8.00"), notasProblema.resumo().mediaTutor());
+        assertTrue(notasProblema.resumo().possuiAjustePapel());
     }
 }
