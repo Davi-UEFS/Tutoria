@@ -14,10 +14,8 @@ import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Sessao } from '../../../shared/services/sessaoService';
 import { 
-    autoavaliacaoService,
     AutoavaliacaoApiError,
     type AvaliacaoParResponseDTO,
-    type MinhasAvaliacoesResponseDTO,
 } from '../../../shared/services/autoavaliacaoService';
 import {
     AvaliacaoCard,
@@ -33,6 +31,8 @@ import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessa
 import { useBuscarTodosAlunosDaTurma } from '../../../shared/hooks/query/useBuscarTodosAlunosDaTurma';
 import { useBuscarTodasSessoesDoProblema } from '../../../shared/hooks/query/useBuscarTodasSessoesDoProblema';
 import { useBuscarMinhasAvaliacoes } from '../../../shared/hooks/query/useBuscarMinhasAvaliacoes';
+import { useEnviarAutoavaliacao } from '../../../shared/hooks/update/useEnviarAutoavaliacao';
+import { useEnviarAvaliacaoPares } from '../../../shared/hooks/update/useEnviarAvaliacaoPares';
 
 // Importação do hook de consulta de minhas avaliações se preferir (ou mantemos via state/effect controlado)
 import { useQuery } from '@tanstack/react-query';
@@ -110,6 +110,9 @@ export default function AutoavaliacaoPage() {
         queryFn: () => alunoService.buscarMeuPerfil(),
         staleTime: 1000 * 60 * 10, // 10 minutos cacheado
     });
+
+    const enviarAutoavaliacao = useEnviarAutoavaliacao();
+    const enviarAvaliacaoPares = useEnviarAvaliacaoPares();
 
     const { 
         data: minhasAvaliacoes, 
@@ -250,21 +253,27 @@ export default function AutoavaliacaoPage() {
             }
 
             if (podeEnviarAuto && notaAuto !== null) {
-                const autoavaliacaoSalva = await autoavaliacaoService.enviarAutoavaliacao(sessaoId, {
-                    nota: notaAuto,
-                    justificativa: justificativaAuto.trim() || undefined,
+                const autoavaliacaoSalva = await enviarAutoavaliacao.mutateAsync({
+                    sessaoId,
+                    dados: {
+                        nota: notaAuto,
+                        justificativa: justificativaAuto.trim() || undefined,
+                    }
                 });
                 setNotaAuto(notaDaAvaliacao(autoavaliacaoSalva));
                 setJustificativaAuto(justificativaDaAvaliacao(autoavaliacaoSalva));
             }
 
             if (podeEnviarPares) {
-                const paresSalvos = await autoavaliacaoService.enviarAvaliacaoPares(sessaoId, {
-                    avaliacoes: avaliacoesColegas.map((item) => ({
-                        avaliadoId: item.aluno.id,
-                        nota: item.nota as number,
-                        justificativa: item.justificativa.trim() || undefined,
-                    })),
+                const paresSalvos = await enviarAvaliacaoPares.mutateAsync({
+                    sessaoId,
+                    dados: {
+                        avaliacoes: avaliacoesColegas.map((item) => ({
+                            avaliadoId: item.aluno.id,
+                            nota: item.nota as number,
+                            justificativa: item.justificativa.trim() || undefined,
+                        }))
+                    }
                 });
                 const porAluno = new Map(paresSalvos.map((avaliacao) => [avaliacao.avaliadoId, avaliacao]));
                 setAvaliacoesColegas((atuais) => atuais.map((item) => {

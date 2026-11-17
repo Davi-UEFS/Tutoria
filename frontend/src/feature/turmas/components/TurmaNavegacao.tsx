@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
 import '../pages/SalaGeralPage.css';
 
 const ABAS = [
@@ -10,42 +10,15 @@ const ABAS = [
   { rotulo: 'Turma', caminho: '/turma' },
 ];
 
-const nomesTurmas = new Map<string, string>();
-
-function obterNomeEmCache(turmaId: string | undefined): string | undefined {
-  if (!turmaId) return undefined;
-
-  const nomeEmMemoria = nomesTurmas.get(turmaId);
-  if (nomeEmMemoria) return nomeEmMemoria;
-
-  const nomePersistido = sessionStorage.getItem(`turma:${turmaId}:nome`);
-  if (nomePersistido) {
-    nomesTurmas.set(turmaId, nomePersistido);
-  }
-  return nomePersistido || undefined;
-}
-
-function nomeFoiCarregado(nomeTurma: string | undefined): nomeTurma is string {
-  return Boolean(nomeTurma && nomeTurma !== 'Turma' && nomeTurma !== 'Carregando...');
-}
-
 interface TurmaNavegacaoProps {
   turmaId: string | undefined;
-  nomeTurma?: string;
 }
 
-export function TurmaNavegacao({ turmaId, nomeTurma }: TurmaNavegacaoProps) {
+export function TurmaNavegacao({ turmaId }: TurmaNavegacaoProps) {
   const base = `/turmas/${turmaId}`;
-  const [nomeAnterior] = useState(() => obterNomeEmCache(turmaId));
 
-  useEffect(() => {
-    if (turmaId && nomeFoiCarregado(nomeTurma)) {
-      nomesTurmas.set(turmaId, nomeTurma);
-      sessionStorage.setItem(`turma:${turmaId}:nome`, nomeTurma);
-    }
-  }, [nomeTurma, turmaId]);
-
-  const nomeExibido = nomeFoiCarregado(nomeTurma) ? nomeTurma : nomeAnterior;
+  const { data: turma, error: erroTurma } = useBuscarTurmaPorId(turmaId || '');
+  const nomeExibido = turma?.nome || erroTurma?.message || 'Carregando...';
 
   return (
     <div className="titulo-linha">
@@ -55,7 +28,7 @@ export function TurmaNavegacao({ turmaId, nomeTurma }: TurmaNavegacaoProps) {
           <NavLink
             key={aba.rotulo}
             to={`${base}${aba.caminho}`}
-            end={aba.exata}
+            end
             className={({ isActive }) => (isActive ? 'aba aba--ativa' : 'aba')}
           >
             {aba.rotulo}

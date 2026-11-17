@@ -68,7 +68,6 @@ const statusConcluida = (status: string) =>
 export default function VerSessaoPage() {
     const { turmaId } = useParams<{ turmaId: string }>();
     const navigate = useNavigate();
-    const [nomeTurma, setNomeTurma] = useState<string>('');
     const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
     const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
     const [sessao, setSessao] = useState<Sessao | null>(null);
@@ -115,7 +114,6 @@ export default function VerSessaoPage() {
                 fotoUrl: a.fotoPerfilUrl || ''
             })));
 
-            setNomeTurma(turmaData.nome);
             setAutoAvaliacaoTurma(turmaData.autoavaliacao);
             setAvaliacaoParesTurma(turmaData.avaliacaoPares);
 
@@ -419,7 +417,7 @@ export default function VerSessaoPage() {
         <div className="sala">
             <div className="sala__conteudo">
 
-                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
+                <TurmaNavegacao turmaId={turmaId} />
 
                 <Stack sx={{ maxWidth: '450px', alignItems: 'center', justifyContent: "center", margin: "0 auto" }}>
 

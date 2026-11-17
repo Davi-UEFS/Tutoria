@@ -6,18 +6,22 @@ import CodigoConvite from '../components/CodigoConvite';
 import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
 import { IconGraduationCap, IconSettings } from '../components/icons';
 import { useSalaGeral } from '../hooks/useSalaGeral';
-import { turmaService } from '../../../shared/services/turmaService';
+import { useArquivarTurma } from '../../../shared/hooks/delete/useArquivarTurma';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
 import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import './SalaGeralPage.css';
 import { FeedbackSnackbar } from '../../../shared/components/FeedbackSnackbar';
 import { rolarParaInicio } from '../../../shared/utils/ui';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function SalaGeralPage() {
   const { turmaId } = useParams<{ turmaId: string }>();
-  const { data, loading, erro } = useSalaGeral(turmaId);
   const navigate = useNavigate();
+
+  const { data, loading, erro } = useSalaGeral(turmaId);
+  const arquivarTurma = useArquivarTurma();
+
   const [configuracoesAbertas, setConfiguracoesAbertas] = useState(false);
   const [confirmarArquivamento, setConfirmarArquivamento] = useState(false);
   const [arquivando, setArquivando] = useState(false);
@@ -25,6 +29,8 @@ export default function SalaGeralPage() {
   const [erroFeedback, setErroFeedback] = useState('');
   const base = `/turmas/${turmaId}`;
   const [relatorioAberto, setRelatorioAberto] = useState(false);
+
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (erro && !loading) {
@@ -35,7 +41,7 @@ export default function SalaGeralPage() {
   return (
     <div className="sala">
       <div className="sala__conteudo">
-        <TurmaNavegacao turmaId={turmaId} nomeTurma={data?.turma.nome} />
+        <TurmaNavegacao turmaId={turmaId} />
 
         {loading && (
           <p className="sala__estado" role="status">
@@ -165,7 +171,8 @@ export default function SalaGeralPage() {
                     setArquivando(true);
                     setErroAcao('');
                     try {
-                      await turmaService.arquivarTurma(turmaId);
+                      await arquivarTurma.mutateAsync(turmaId);
+                      await queryClient.invalidateQueries({ queryKey: ['turmas'] });
                       rolarParaInicio();
                       navigate('/home-tutor');
                     } catch (error) {
