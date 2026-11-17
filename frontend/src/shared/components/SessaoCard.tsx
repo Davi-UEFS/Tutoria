@@ -36,11 +36,16 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     onDetails,
     onEvaluate,
 }) => {
-    const temMenu = Boolean(onEdit && onDelete);
-
+    const planejada = sessao.status === 'PLANEJADA';
+    const emAndamento = sessao.status === 'EM_ANDAMENTO';
     const concluida =
         sessao.status === 'CONCLUIDA' ||
         sessao.status === 'Concluída';
+
+    const temMenu = !emAndamento && (
+        (planejada && Boolean(onEdit || onDelete)) ||
+        (concluida && Boolean(onDelete))
+    );
 
     const sessaoEmAndamento =
         (sessao.status === "EM_ANDAMENTO" || sessao.status === "Em andamento") &&
@@ -153,8 +158,12 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
             {temMenu && (
                 <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
                     <SessaoOptionsMenu
-                        onEdit={() => onEdit?.(sessao)}
-                        onDelete={() => onDelete?.(sessao)}
+                        onEdit={planejada && onEdit
+                            ? () => onEdit(sessao)
+                            : undefined}
+                        onDelete={onDelete
+                            ? () => onDelete(sessao)
+                            : undefined}
                     />
                 </Box>
             )}
@@ -274,7 +283,8 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                     <Button
                         size="small"
                         variant="contained"
-                        sx={{color: "primary.constrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
+                        sx={{
+                            color: "primary.constrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
                             "&:hover": {
                                 backgroundColor: "secondary.dark",
 

@@ -5,11 +5,14 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 
 interface SessaoOptionsMenuProps {
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
-export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({ onEdit, onDelete }) => {
+export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
+  onEdit,
+  onDelete
+}) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
 
@@ -23,24 +26,24 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({ onEdit, on
 
   const handleEdit = () => {
     handleClose();
-    onEdit();
+    if(onEdit) onEdit();
   };
 
   const handleDelete = () => {
     handleClose();
-    onDelete();
+    if(onDelete) onDelete();
   };
 
   return (
     <Box>
-      <IconButton 
-        onClick={handleClick} 
-        size="small" 
+      <IconButton
+        onClick={handleClick}
+        size="small"
         sx={{ color: '#3F4850' }}
       >
         <MoreVertIcon />
       </IconButton>
-      
+
       <Menu
         anchorEl={anchorEl}
         open={open}
@@ -68,53 +71,59 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({ onEdit, on
           }
         }}
       >
-        <MenuItem 
-          onClick={handleEdit}
-          sx={{
-            borderRadius: '8px',
-            padding: '8px 12px',
-            gap: '10px',
-            color: '#3F4850',
-            '&:hover': {
-              backgroundColor: '#F7FAFC'
-            }
-          }}
-        >
-          <EditOutlinedIcon sx={{ fontSize: '18px' }} />
-          <Typography sx={{ 
-            fontFamily: "'Poppins', sans-serif", 
-            fontWeight: 500, 
-            fontSize: '13px', 
-            lineHeight: '20px' 
-          }}>
-            Editar sessão
-          </Typography>
-        </MenuItem>
+        {onEdit && (
+          <MenuItem
+            onClick={handleEdit}
+            sx={{
+              borderRadius: '8px',
+              padding: '8px 12px',
+              gap: '10px',
+              color: '#3F4850',
+              '&:hover': {
+                backgroundColor: '#F7FAFC'
+              }
+            }}
+          >
+            <EditOutlinedIcon sx={{ fontSize: '18px' }} />
+            <Typography sx={{
+              fontFamily: "'Poppins', sans-serif",
+              fontWeight: 500,
+              fontSize: '13px',
+              lineHeight: '20px'
+            }}>
+              Editar sessão
+            </Typography>
+          </MenuItem>
+        )}
 
-        <Divider sx={{ borderColor: '#E2E8F0', my: '0 !important' }} />
+        {onEdit && onDelete && (
+          <Divider sx={{ borderColor: '#E2E8F0', my: '0 !important' }} />
+        )}
 
-        <MenuItem 
-          onClick={handleDelete}
-          sx={{
-            borderRadius: '8px',
-            padding: '8px 12px',
-            gap: '10px',
-            color: '#DC2626',
-            '&:hover': {
-              backgroundColor: '#FEF2F2'
-            }
-          }}
-        >
-          <DeleteOutlineIcon sx={{ fontSize: '18px', color: '#DC2626' }} />
-          <Typography sx={{ 
-            fontFamily: "'Poppins', sans-serif", 
-            fontWeight: 600, 
-            fontSize: '13px', 
-            lineHeight: '20px' 
-          }}>
-            Excluir sessão
-          </Typography>
-        </MenuItem>
+        {onDelete && (
+          <MenuItem
+            onClick={handleDelete}
+            sx={{
+              borderRadius: '8px',
+              padding: '8px 12px',
+              gap: '10px',
+              color: '#DC2626',
+              '&:hover': {
+                backgroundColor: '#FEF2F2'
+              }
+            }}
+          >
+            <DeleteOutlineIcon sx={{ fontSize: '18px', color: '#DC2626' }} />
+            <Typography sx={{
+              fontFamily: "'Poppins', sans-serif",
+              fontWeight: 600,
+              fontSize: '13px',
+              lineHeight: '20px'
+            }}>
+              Arquivar sessão
+            </Typography>
+          </MenuItem>
+        )}
       </Menu>
     </Box>
   );
