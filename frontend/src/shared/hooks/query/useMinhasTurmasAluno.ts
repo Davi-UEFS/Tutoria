@@ -1,13 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { inscricaoService } from '../../services/inscricaoService';
 
-export function useMinhasTurmasAluno(
-    userId: string,
-    enabled = true,
-) {
+export function useMinhasTurmasAluno() {
     return useQuery({
-        queryKey: ['turmas', 'listas', 'aluno', userId],
+        queryKey: ['turmas', 'listas', 'aluno'],
         queryFn: () => inscricaoService.listarMinhasTurmas(),
-        enabled: enabled && !!userId,
+        enabled: !!localStorage.getItem('@token'),
     });
 }

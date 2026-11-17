@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 
 import {
     Box,
@@ -135,7 +136,14 @@ export default function HomeAlunoPage() {
         };
     }, []);
 
-    const { data: inscricoes, isLoading: carregando, error: erroTurmas } = useMinhasTurmasAluno(usuarioLogado.id);
+    const {
+        data: inscricoes,
+        isLoading,
+        isFetching,
+        error: erroTurmas,
+    } = useMinhasTurmasAluno();
+
+    const carregando = isLoading || (isFetching && !inscricoes);
 
     const turmas = useMemo(() => {
         if (!inscricoes) return [];
