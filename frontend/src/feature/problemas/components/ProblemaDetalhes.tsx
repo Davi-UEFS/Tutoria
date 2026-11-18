@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, TextField, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
@@ -12,7 +12,7 @@ import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaP
 import { useBuscarFeedbackColetivo } from '../../../shared/hooks/query/useBuscarFeedbackColetivo';
 import { useRegistrarFeedbackColetivo } from '../../../shared/hooks/create/useRegistrarFeedbackColetivo';
 
-import { type IndicadoresProblema } from '../../../shared/services/detalhesProblemaService';
+import { detalhesProblemaService, type IndicadoresProblema } from '../../../shared/services/detalhesProblemaService';
 import { SessaoCard } from '../../../shared/components/SessaoCard';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 import '../../turmas/pages/SalaGeralPage.css';
@@ -43,12 +43,31 @@ export default function ProblemaDetalhes() {
   const [salvandoFeedback, setSalvandoFeedback] = useState(false);
   const [erroFeedbackAcao, setErroFeedbackAcao] = useState<string | null>(null);
 
-  // Indicadores (poderão ser integrados a hook próprio futuramente se houver, mantidos via estado controlado)
-  const [indicadores] = useState<IndicadoresProblema>({ media: null, frequencia: null, avisos: [] });
-  const [carregandoIndicadores] = useState(false);
+  const [indicadores, setIndicadores] = useState<IndicadoresProblema>({ media: null, frequencia: null, avisos: [] });
+  const [carregandoIndicadores, setCarregandoIndicadores] = useState(false);
 
   const sessoes = sessoesPaginadas?.content ?? [];
   const totalPaginas = sessoesPaginadas?.totalPages ?? 0;
+
+  useEffect(() => {
+    if (!turmaId || !id || carregandoSessoes) return;
+
+    let ativo = true;
+    setCarregandoIndicadores(true);
+
+    detalhesProblemaService
+      .carregarIndicadores(turmaId, id, sessoesPaginadas?.content ?? [])
+      .then(resultado => {
+        if (ativo) setIndicadores(resultado);
+      })
+      .finally(() => {
+        if (ativo) setCarregandoIndicadores(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [turmaId, id, carregandoSessoes, sessoesPaginadas]);
 
   const concluidas = sessoes.filter(sessao => sessao.status === 'CONCLUIDA').length;
   const concluido = sessoes.length > 0 && concluidas === sessoes.length;
@@ -83,7 +102,7 @@ export default function ProblemaDetalhes() {
   }
 
   const abas = [
-    { rotulo: 'Geral', caminho: '' }, 
+    { rotulo: 'Geral', caminho: '' },
     { rotulo: 'Problemas', caminho: '/problemas' },
     { rotulo: 'Sessões', caminho: '/sessoes' },
     { rotulo: 'Sessão Atual', caminho: '/sessao-atual' },
@@ -97,10 +116,10 @@ export default function ProblemaDetalhes() {
           <h1 className="titulo-linha__nome">{turma?.nome || 'Detalhes do problema'}</h1>
           <nav className="abas" aria-label="Seções da turma">
             {abas.map(aba => (
-              <NavLink 
-                key={aba.rotulo} 
-                to={`${base}${aba.caminho}`} 
-                end 
+              <NavLink
+                key={aba.rotulo}
+                to={`${base}${aba.caminho}`}
+                end
                 className={aba.caminho === '/problemas' ? 'aba aba--ativa' : 'aba'}
               >
                 {aba.rotulo}
@@ -134,7 +153,7 @@ export default function ProblemaDetalhes() {
                   <span className="problema-detalhes__periodo"><CalendarMonthIcon />{formatarData(problema.dataInicio)} a {formatarData(problema.dataFim)}</span>
                 </div>
                 <h3>{problema.titulo}</h3>
-                
+
                 <div className="problema-detalhes__indicadores" aria-busy={carregandoIndicadores}>
                   <div className="problema-detalhes__indicador problema-detalhes__indicador--nota"><strong>{carregandoIndicadores ? '…' : formatarNumero(indicadores.media)}<small>/10</small></strong><span>Média final</span></div>
                   <div className="problema-detalhes__indicador problema-detalhes__indicador--presenca"><strong>{carregandoIndicadores ? '…' : indicadores.frequencia === null ? '—' : `${formatarNumero(indicadores.frequencia, 0)}%`}</strong><span>Presença média</span></div>
@@ -171,12 +190,12 @@ export default function ProblemaDetalhes() {
                       {sessoes.map((sessao, indice) => {
                         const numeroSessao = String(paginaAtual * tamanhoPagina + indice + 1).padStart(2, '0');
                         return (
-                          <SessaoCard 
-                            key={sessao.id} 
-                            sessao={sessao} 
-                            titulo={`Sessão ${numeroSessao}`} 
-                            nomeProblema={problema.titulo} 
-                            onDetails={abrirSessao} 
+                          <SessaoCard
+                            key={sessao.id}
+                            sessao={sessao}
+                            titulo={`Sessão ${numeroSessao}`}
+                            nomeProblema={problema.titulo}
+                            onDetails={abrirSessao}
                           />
                         );
                       })}
