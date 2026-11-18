@@ -10,6 +10,7 @@ export function useCriarSessao() {
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'listas'] }),
                 queryClient.invalidateQueries({ queryKey: ['problemas', 'feedback', dados.problema] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
             ]);
         },
     });

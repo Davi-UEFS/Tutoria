@@ -14,6 +14,7 @@ export function useAtualizarSessao() {
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', dados.sessao] }),
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'feedback', dados.sessao] }),
                 queryClient.invalidateQueries({ queryKey: ['problemas', 'feedback'] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
             ]);
         },
     });

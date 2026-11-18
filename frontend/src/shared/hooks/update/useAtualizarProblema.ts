@@ -12,6 +12,7 @@ export function useAtualizarProblema() {
                 queryClient.invalidateQueries({ queryKey: ['problemas', 'listas'] }),
                 queryClient.invalidateQueries({ queryKey: ['problemas', 'detalhes', id] }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'listas', 'aluno'] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
             ]);
         },
     });

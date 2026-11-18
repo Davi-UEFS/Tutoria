@@ -11,6 +11,7 @@ export function useSalvarChamada() {
                 queryClient.invalidateQueries({ queryKey: ['chamadas', 'detalhes', dados.sessaoId] }),
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', dados.sessaoId] }),
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'feedback', dados.sessaoId] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
             ]);
         },
     });

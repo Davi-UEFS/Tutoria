@@ -1,5 +1,5 @@
 import type { TurmaSala } from '../../feature/turmas/types/salaGeral';
-import { turmaService } from './turmaService';
+import { turmaService, type TurmaResponseDTO } from './turmaService';
 
 // O back não tem campo de semestre: derivado da data de início (jan–jun = .1, jul–dez = .2).
 function calcularSemestre(dataInicio: string): string {
@@ -7,9 +7,7 @@ function calcularSemestre(dataInicio: string): string {
   return `${ano}.${mes <= 6 ? 1 : 2}`;
 }
 
-// ✅ CONECTADO AO BACK (GET /api/turmas/{id}, via turmaService)
-export async function buscarTurma(turmaId: string): Promise<TurmaSala> {
-  const t = await turmaService.buscarPorId(turmaId);
+export function mapearTurmaParaSala(t: TurmaResponseDTO): TurmaSala {
   return {
     id: t.id,
     nome: t.nome,
@@ -19,4 +17,9 @@ export async function buscarTurma(turmaId: string): Promise<TurmaSala> {
     linkAcesso: t.linkAcesso ?? null,
     professorNome: t.professorNome ?? '',
   };
+}
+
+// ✅ CONECTADO AO BACK (GET /api/turmas/{id}, via turmaService)
+export async function buscarTurma(turmaId: string): Promise<TurmaSala> {
+  return mapearTurmaParaSala(await turmaService.buscarPorId(turmaId));
 }

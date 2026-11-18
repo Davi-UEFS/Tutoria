@@ -21,9 +21,12 @@ export function useAvaliarAluno() {
                 ['avaliacoes', 'detalhes', 'sessao', avaliacao.sessaoId, 'aluno', avaliacao.alunoId],
                 avaliacao,
             );
-            await queryClient.invalidateQueries({
-                queryKey: ['sessoes', 'feedback', avaliacao.sessaoId, avaliacao.alunoId],
-            });
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: ['sessoes', 'feedback', avaliacao.sessaoId, avaliacao.alunoId],
+                }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
+            ]);
         },
     });
 }

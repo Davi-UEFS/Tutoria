@@ -14,6 +14,7 @@ export function useArquivarTurma() {
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'listas'] }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'detalhes', id] }),
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes'] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas', id] }),
             ]);
         },
     });

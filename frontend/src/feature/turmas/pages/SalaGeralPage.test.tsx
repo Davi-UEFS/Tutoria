@@ -1,0 +1,134 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
+import { turmaService, type TurmaResponseDTO } from '../../../shared/services/turmaService';
+import { chamadaService } from '../../../shared/services/chamadaService';
+import { atualizarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
+import { buscarMetricasDaTurma } from '../services/metricasTurmaService';
+import type { MetricasSala } from '../types/salaGeral';
+import { ChamadaPage } from '../../chamada/pages/ChamadaPage';
+import SalaGeralPage from './SalaGeralPage';
+
+vi.mock('../../../shared/services/turmaService');
+vi.mock('../../../shared/services/chamadaService');
+vi.mock('../../../shared/services/sessaoService');
+vi.mock('../../../shared/services/problemasService');
+vi.mock('../services/metricasTurmaService');
+
+const turma: TurmaResponseDTO = {
+  id: 't1',
+  nome: 'Turma de teste',
+  nomeDisciplina: 'Engenharia de Software',
+  professorNome: 'Professor de teste',
+  codigoConvite: 'ABC123',
+  dataInicioPeriodo: '2026-01-01',
+  dataFimPeriodo: '2026-12-31',
+  cargaHoraria: 60,
+  ativa: true,
+  bloqueada: false,
+  pesoTutor: 100,
+  pesoAutovaliacao: 0,
+  pesoAvaliacaoPares: 0,
+  autoavaliacao: false,
+  avaliacaoPares: false,
+  criacao: '2026-01-01T12:00:00Z',
+};
+
+const sessao = {
+  id: 's1',
+  problemaId: 'p1',
+  dataPlanejada: '2026-10-17',
+  status: 'EM_ANDAMENTO',
+  autoavaliacao: false,
+  avaliacaoPares: false,
+};
+const sessaoAnterior = { ...sessao, id: 's0', status: 'CONCLUIDA', dataPlanejada: '2026-10-16' };
+
+const metricasIniciais: MetricasSala = {
+  mediaTurma: 8,
+  presenca: 100,
+  coberturaAvaliacao: 100,
+  faltasJustificadas: 0,
+  faltasNaoJustificadas: 0,
+  sessoesConcluidas: 1,
+  sessoesPlanejadas: 0,
+  sessoesTotais: 2,
+  alunos: 1,
+  evolucao: [{ problemaId: 'p1', rotulo: 'Problema 1', nota: 8, sessoesComNota: 1 }],
+  mediasPorAluno: [8],
+  criterios: [],
+};
+const metricasAtualizadas = { ...metricasIniciais, sessoesConcluidas: 2 };
+
+describe('SalaGeralPage (navegação)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(turmaService.buscarPorId).mockResolvedValue(turma);
+    vi.mocked(buscarMetricasDaTurma)
+      .mockResolvedValueOnce(metricasIniciais)
+      .mockResolvedValue(metricasAtualizadas);
+    vi.mocked(chamadaService.listarPapeis).mockResolvedValue([]);
+    vi.mocked(chamadaService.obterChamada).mockResolvedValue({
+      sessaoId: 's1',
+      turmaId: 't1',
+      nomeTurma: turma.nome,
+      dataPlanejada: sessao.dataPlanejada,
+      participacoes: [],
+    });
+    vi.mocked(chamadaService.salvarChamada).mockResolvedValue(undefined);
+    vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([sessaoAnterior, sessao]);
+    vi.mocked(buscarProblemasPorTurma).mockResolvedValue([{
+      id: 'p1', titulo: 'Problema 1', dataInicio: '2026-01-01', dataFim: '2026-12-31',
+    }]);
+    vi.mocked(atualizarSessao).mockImplementation(async dados => {
+      const atualizada = { ...sessao, status: dados.status };
+      vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([sessaoAnterior, atualizada]);
+      return atualizada;
+    });
+  });
+
+  it('reutiliza o cache ao voltar à sala e atualiza as métricas após finalizar uma sessão', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderWithQueryClient(
+      <MemoryRouter initialEntries={['/turmas/t1']}>
+        <Routes>
+          <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
+          <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
+          <Route
+            path="/turmas/:turmaId/sessoes"
+            element={<Link to="/turmas/t1">Voltar à sala</Link>}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('region', { name: 'Análise geral da turma' });
+    expect(screen.getByText('Sessões concluídas').parentElement).toHaveTextContent('1');
+    expect(buscarMetricasDaTurma).toHaveBeenCalledTimes(1);
+    expect(turmaService.buscarPorId).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('link', { name: 'Sessão Atual' }));
+    await screen.findByText(/Chamada não registrada/);
+    await user.click(screen.getByRole('link', { name: 'Geral' }));
+
+    await screen.findByRole('region', { name: 'Análise geral da turma' });
+    expect(buscarMetricasDaTurma).toHaveBeenCalledTimes(1);
+    expect(turmaService.buscarPorId).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('link', { name: 'Sessão Atual' }));
+    await screen.findByText(/Chamada não registrada/);
+    await user.click(screen.getByRole('button', { name: 'Finalizar sessão' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirmar' }));
+    await user.click(await screen.findByRole('link', { name: 'Voltar à sala' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Sessões concluídas').parentElement).toHaveTextContent('2');
+    });
+    expect(buscarMetricasDaTurma).toHaveBeenCalledTimes(2);
+    expect(turmaService.buscarPorId).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(['turmas', 'metricas', 't1'])).toEqual(metricasAtualizadas);
+  });
+});

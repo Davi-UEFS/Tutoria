@@ -16,6 +16,7 @@ export function useEnviarAutoavaliacao() {
             await Promise.all([
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'minhas'] }),
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'feedback', sessaoId, avaliacao.avaliadoId] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
             ]);
         },
     });

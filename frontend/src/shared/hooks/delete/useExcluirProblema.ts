@@ -14,6 +14,7 @@ export function useExcluirProblema() {
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'listas', 'aluno'] }),
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes'] }),
                 queryClient.invalidateQueries({ queryKey: ['problemas', 'feedback', id] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
             ]);
         },
     });
