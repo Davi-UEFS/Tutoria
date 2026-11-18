@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ChamadaPage } from './ChamadaPage';
 import { chamadaService } from '../../../shared/services/chamadaService';
-import { atualizarSessao, listarSessoesPorProblema, listarSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { atualizarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { turmaService } from '../../../shared/services/turmaService';
 
@@ -23,7 +24,7 @@ describe('ChamadaPage', () => {
     };
 
     beforeEach(() => {
-        vi.clearAllMocks();
+        vi.resetAllMocks();
         vi.mocked(chamadaService.listarPapeis).mockResolvedValue([]);
         vi.mocked(chamadaService.obterChamada).mockResolvedValue({
             sessaoId: 's1',
@@ -32,8 +33,8 @@ describe('ChamadaPage', () => {
             dataPlanejada: '2026-10-17',
             participacoes: [],
         });
-        vi.mocked(listarSessoesPorProblema).mockResolvedValue({ content: [sessao] } as never);
-        vi.mocked(listarSessoesPorTurma).mockResolvedValue({ content: [sessao] } as never);
+        vi.mocked(chamadaService.salvarChamada).mockResolvedValue(undefined);
+        vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([sessao]);
         vi.mocked(buscarProblemasPorTurma).mockResolvedValue([{ id: 'p1', titulo: 'Problema 1' }] as never);
         vi.mocked(turmaService.buscarPorId).mockResolvedValue({
             nome: 'Turma de teste',
@@ -44,7 +45,7 @@ describe('ChamadaPage', () => {
     });
 
     it('finaliza a sessão ativa e navega para a aba Sessões', async () => {
-        render(
+        renderWithQueryClient(
             <MemoryRouter initialEntries={['/turmas/t1/sessao-atual']}>
                 <Routes>
                     <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
@@ -53,10 +54,22 @@ describe('ChamadaPage', () => {
             </MemoryRouter>
         );
 
-        fireEvent.click(await screen.findByRole('button', { name: 'Finalizar sessão' }));
+        await screen.findByText(/Chamada não registrada/);
+        const botaoFinalizar = await screen.findByRole('button', { name: 'Finalizar sessão' });
+        expect(chamadaService.listarPapeis).toHaveBeenCalledTimes(1);
+        expect(chamadaService.obterChamada).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(botaoFinalizar);
+        vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([{ ...sessao, status: 'CONCLUIDA' }]);
         fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }));
 
         expect(await screen.findByText('Aba Sessões')).toBeInTheDocument();
+        expect(chamadaService.listarPapeis).toHaveBeenCalledTimes(1);
+        expect(chamadaService.salvarChamada).toHaveBeenCalledWith({ sessaoId: 's1', participacoes: [] });
+        await waitFor(() => {
+            expect(chamadaService.obterChamada).toHaveBeenCalledTimes(3);
+            expect(listarTodasSessoesPorTurma).toHaveBeenCalledTimes(2);
+        });
         expect(atualizarSessao).toHaveBeenCalledWith({
             sessao: 's1',
             problema: 'p1',

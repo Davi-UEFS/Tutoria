@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
     Alert,
     Box,
@@ -13,23 +13,27 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Sessao } from '../../../shared/services/sessaoService';
-import { buscarSessao, listarSessoesPorProblema } from '../../../shared/services/sessaoService';
-import { buscarTurma } from '../../../shared/services/salaGeralService';
-import { turmaService } from '../../../shared/services/turmaService';
-import {
-    autoavaliacaoService,
+import { 
     AutoavaliacaoApiError,
     type AvaliacaoParResponseDTO,
-    type MinhasAvaliacoesResponseDTO,
 } from '../../../shared/services/autoavaliacaoService';
 import {
     AvaliacaoCard,
     type AvaliacaoCardUsuario,
 } from '../components/AvaliacaoCard';
 import '../../turmas/pages/SalaGeralPage.css';
-import { alunoService, type PerfilUsuario } from '../../../shared/services/alunoService';
 import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno';
 import { rolarParaInicio } from '../../../shared/utils/ui';
+
+// Importação dos novos hooks do TanStack Query criados pela equipe
+import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
+import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
+import { useBuscarTodosAlunosDaTurma } from '../../../shared/hooks/query/useBuscarTodosAlunosDaTurma';
+import { useBuscarTodasSessoesDoProblema } from '../../../shared/hooks/query/useBuscarTodasSessoesDoProblema';
+import { useBuscarMinhasAvaliacoes } from '../../../shared/hooks/query/useBuscarMinhasAvaliacoes';
+import { useEnviarAutoavaliacao } from '../../../shared/hooks/update/useEnviarAutoavaliacao';
+import { useEnviarAvaliacaoPares } from '../../../shared/hooks/update/useEnviarAvaliacaoPares';
+import { useBuscarMeuPerfil } from '../../../shared/hooks/query/useBuscarMeuPerfil';
 
 interface AlunoTurma {
     id: string;
@@ -75,10 +79,7 @@ function justificativaDaAvaliacao(avaliacao?: AvaliacaoParResponseDTO | null): s
 function ehErroAlunoAusente(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false;
 
-    const mensagem = error instanceof Error
-        ? error.message
-        : '';
-
+    const mensagem = error instanceof Error ? error.message : '';
     const corpo = error instanceof AutoavaliacaoApiError
         ? typeof error.data === 'string'
             ? error.data
@@ -97,158 +98,85 @@ export default function AutoavaliacaoPage() {
     const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
     const navigate = useNavigate();
 
-    const [nomeTurma, setNomeTurma] = useState('');
-    const [usuario, setUsuario] = useState<PerfilUsuario | null>(null);
-    const [loading, setLoading] = useState(true);
+    const { data: turma, isLoading: loadingTurma } = useBuscarTurmaPorId(turmaId!);
+    const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!);
+    const { data: alunos = [], isLoading: loadingAlunos } = useBuscarTodosAlunosDaTurma(turmaId!);
+    const { data: sessoes = [] } = useBuscarTodasSessoesDoProblema(sessao?.problemaId!);
+    const { data: usuario, isLoading: loadingUsuario } = useBuscarMeuPerfil();
+
+    const enviarAutoavaliacao = useEnviarAutoavaliacao();
+    const enviarAvaliacaoPares = useEnviarAvaliacaoPares();
+
+    const { 
+        data: minhasAvaliacoes, 
+        isLoading: loadingAvaliacoes,
+        error: erroAvaliacoes 
+    } = useBuscarMinhasAvaliacoes(usuario?.id ?? '', sessaoId!, !!usuario && !!sessaoId);
+
     const [enviando, setEnviando] = useState(false);
-    const [sessao, setSessao] = useState<Sessao | null>(null);
-    const [sessoes, setSessoes] = useState<Sessao[]>([]);
-    const [alunos, setAlunos] = useState<AlunoTurma[]>([]);
-    const [minhasAvaliacoes, setMinhasAvaliacoes] = useState<MinhasAvaliacoesResponseDTO | null>(null);
-    const [fazAuto, setFazAuto] = useState(false);
-    const [fazPares, setFazPares] = useState(false);
-    const [autoEditavel, setAutoEditavel] = useState(false);
-    const [paresEditavel, setParesEditavel] = useState(false);
     const [notaAuto, setNotaAuto] = useState<number | null>(null);
     const [justificativaAuto, setJustificativaAuto] = useState('');
     const [avaliacoesColegas, setAvaliacoesColegas] = useState<AvaliacaoColega[]>([]);
     const [erro, setErro] = useState<string | null>(null);
-    const [alunoAusente, setAlunoAusente] = useState(false);
     const [sucesso, setSucesso] = useState<string | null>(null);
 
-    useEffect(() => {
-        let ativo = true;
+    useMemo(() => {
+        if (minhasAvaliacoes) {
+            setNotaAuto(notaDaAvaliacao(minhasAvaliacoes.autoavaliacao));
+            setJustificativaAuto(justificativaDaAvaliacao(minhasAvaliacoes.autoavaliacao));
 
-        async function carregarDados() {
-            if (!turmaId || !sessaoId) {
-                setErro('Não foi possível identificar a turma ou a sessão pela URL.');
-                setLoading(false);
-                return;
-            }
+            const idDoAvaliador = minhasAvaliacoes.autoavaliacao?.avaliadorId
+                ?? minhasAvaliacoes.avaliacoesColegas[0]?.avaliadorId
+                ?? usuario?.id;
 
-            setLoading(true);
-            setErro(null);
-            setAlunoAusente(false);
+            const alunoPorId = idDoAvaliador
+                ? alunos.find((aluno) => aluno.id === idDoAvaliador)
+                : undefined;
 
-            try {
-                const sessaoData = await buscarSessao(sessaoId);
-                if (!ativo) return;
-                setSessao(sessaoData);
+            const alunoPorNome = usuario?.nome
+                ? alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuario.nome))
+                : undefined;
 
-                if (sessaoData.status !== 'EM_ANDAMENTO') {
-                    setErro('Esta sessão não está em andamento. A avaliação só pode ser preenchida e enviada durante uma sessão em andamento.');
-                    return;
-                }
+            const idAlunoAtual = alunoPorId?.id ?? alunoPorNome?.id ?? idDoAvaliador;
 
-                let minhasData: MinhasAvaliacoesResponseDTO;
+            const idsColegas = new Set<string>([
+                ...(minhasAvaliacoes.colegasPendentes ?? []),
+                ...(minhasAvaliacoes.avaliacoesColegas ?? []).map((avaliacao) => avaliacao.avaliadoId),
+            ]);
 
-                try {
-                    minhasData =
-                        await autoavaliacaoService.consultarMinhasAvaliacoes(sessaoId);
-                } catch (error: unknown) {
-                    if (ehErroAlunoAusente(error)) {
-                        if (ativo) {
-                            setMinhasAvaliacoes(null);
-                            setNotaAuto(null);
-                            setJustificativaAuto('');
-                            setAvaliacoesColegas([]);
-                            setFazAuto(false);
-                            setFazPares(false);
-                            setAutoEditavel(false);
-                            setParesEditavel(false);
-                            setErro(null);
-                            setAlunoAusente(true);
-                        }
+            const avaliacaoPorColega = new Map(
+                (minhasAvaliacoes.avaliacoesColegas ?? []).map((avaliacao) => [avaliacao.avaliadoId, avaliacao]),
+            );
 
-                        return;
-                    }
+            const colegasDaSessao = alunos
+                .filter((aluno) => aluno.id !== idAlunoAtual && idsColegas.has(aluno.id))
+                .map((aluno) => {
+                    const avaliacao = avaliacaoPorColega.get(aluno.id);
+                    return {
+                        aluno,
+                        nota: notaDaAvaliacao(avaliacao),
+                        justificativa: justificativaDaAvaliacao(avaliacao),
+                    };
+                });
 
-                    throw error;
-                }
-
-                if (!ativo) return;
-
-                const [turmaData, alunosData, meuPerfil] = await Promise.all([
-                    buscarTurma(turmaId),
-                    turmaService.listarAlunosDaTurma(turmaId),
-                    alunoService.buscarMeuPerfil(),
-                ]);
-                const sessoesPaginadas = await listarSessoesPorProblema(sessaoData.problemaId);
-                if (!ativo) return;
-
-                setUsuario(meuPerfil);
-
-                const listaAlunos = (alunosData ?? []) as AlunoTurma[];
-                const idDoAvaliador = minhasData.autoavaliacao?.avaliadorId
-                    ?? minhasData.avaliacoesColegas[0]?.avaliadorId
-                    ?? meuPerfil?.id;
-
-                const alunoPorId = idDoAvaliador
-                    ? listaAlunos.find((aluno) => aluno.id === idDoAvaliador)
-                    : undefined;
-
-                const alunoPorNome = meuPerfil?.nome
-                    ? listaAlunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(meuPerfil.nome))
-                    : undefined;
-
-                const idAlunoAtual = alunoPorId?.id ?? alunoPorNome?.id ?? idDoAvaliador;
-
-                const idsColegas = new Set<string>([
-                    ...(minhasData.colegasPendentes ?? []),
-                    ...(minhasData.avaliacoesColegas ?? []).map((avaliacao) => avaliacao.avaliadoId),
-                ]);
-                const avaliacaoPorColega = new Map(
-                    (minhasData.avaliacoesColegas ?? []).map((avaliacao) => [avaliacao.avaliadoId, avaliacao]),
-                );
-                const colegasDaSessao = listaAlunos
-                    .filter((aluno) => aluno.id !== idAlunoAtual && idsColegas.has(aluno.id))
-                    .map((aluno) => {
-                        const avaliacao = avaliacaoPorColega.get(aluno.id);
-                        return {
-                            aluno,
-                            nota: notaDaAvaliacao(avaliacao),
-                            justificativa: justificativaDaAvaliacao(avaliacao),
-                        };
-                    });
-
-                setNomeTurma(turmaData.nome);
-                setSessao(sessaoData);
-                setSessoes(sessoesPaginadas.content ?? []);
-                setAlunos(listaAlunos);
-                setMinhasAvaliacoes(minhasData);
-                setFazAuto(Boolean(sessaoData.autoavaliacao));
-                setFazPares(Boolean(sessaoData.avaliacaoPares));
-                setAutoEditavel(Boolean(minhasData.autoavaliacaoEditavel));
-                setParesEditavel(Boolean(minhasData.paresEditavel));
-                setNotaAuto(notaDaAvaliacao(minhasData.autoavaliacao));
-                setJustificativaAuto(justificativaDaAvaliacao(minhasData.autoavaliacao));
-                setAvaliacoesColegas(colegasDaSessao);
-            } catch (error) {
-                console.error('Erro ao carregar autoavaliação e avaliação de pares:', error);
-
-                if (ativo) {
-                    setErro(
-                        error instanceof Error
-                            ? error.message
-                            : 'Não foi possível carregar os dados da sessão e da turma. Tente novamente.'
-                    );
-                }
-            } finally {
-                if (ativo) setLoading(false);
-            }
+            setAvaliacoesColegas(colegasDaSessao);
         }
+    }, [minhasAvaliacoes, alunos, usuario]);
 
-        void carregarDados();
-        return () => {
-            ativo = false;
-        };
-    }, [turmaId, sessaoId]);
+    const alunoAusente = Boolean(erroAvaliacoes && ehErroAlunoAusente(erroAvaliacoes));
+
+    const loading = loadingTurma || loadingSessao || loadingAlunos || loadingAvaliacoes || loadingUsuario;
+
+    const nomeTurma = turma?.nome ?? '';
+    const fazAuto = Boolean(sessao?.autoavaliacao);
+    const fazPares = Boolean(sessao?.avaliacaoPares);
+    const autoEditavel = Boolean(minhasAvaliacoes?.autoavaliacaoEditavel);
+    const paresEditavel = Boolean(minhasAvaliacoes?.paresEditavel);
 
     const idAvaliador = minhasAvaliacoes?.autoavaliacao?.avaliadorId
         ?? minhasAvaliacoes?.avaliacoesColegas[0]?.avaliadorId
         ?? usuario?.id;
 
-    // Se não encontrar estritamente na lista da turma, usa os dados vindos do próprio perfil para não travar a tela
     const alunoAtual = useMemo(() => {
         if (idAvaliador) {
             const encontradoPorId = alunos.find((aluno) => aluno.id === idAvaliador);
@@ -258,7 +186,6 @@ export default function AutoavaliacaoPage() {
             const encontradoPorNome = alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuario.nome));
             if (encontradoPorNome) return encontradoPorNome;
         }
-        // Fallback direto com o perfil do usuário logado
         return usuario ? { id: usuario.id, nome: usuario.nome, fotoPerfilUrl: usuario.fotoPerfilUrl } : null;
     }, [alunos, idAvaliador, usuario]);
 
@@ -313,35 +240,33 @@ export default function AutoavaliacaoPage() {
 
         setEnviando(true);
         try {
-            const sessaoAtualizada = await buscarSessao(sessaoId);
-            setSessao(sessaoAtualizada);
-            if (sessaoAtualizada.status !== 'EM_ANDAMENTO') {
-                setAutoEditavel(false);
-                setParesEditavel(false);
+            if (sessao?.status !== 'EM_ANDAMENTO') {
                 setErro('Esta sessão não está mais em andamento. A avaliação não foi enviada.');
                 return;
             }
 
             if (podeEnviarAuto && notaAuto !== null) {
-                const autoavaliacaoSalva = await autoavaliacaoService.enviarAutoavaliacao(sessaoId, {
-                    nota: notaAuto,
-                    justificativa: justificativaAuto.trim() || undefined,
+                const autoavaliacaoSalva = await enviarAutoavaliacao.mutateAsync({
+                    sessaoId,
+                    dados: {
+                        nota: notaAuto,
+                        justificativa: justificativaAuto.trim() || undefined,
+                    }
                 });
                 setNotaAuto(notaDaAvaliacao(autoavaliacaoSalva));
                 setJustificativaAuto(justificativaDaAvaliacao(autoavaliacaoSalva));
-                setMinhasAvaliacoes((atuais) => atuais ? {
-                    ...atuais,
-                    autoavaliacao: autoavaliacaoSalva,
-                } : atuais);
             }
 
             if (podeEnviarPares) {
-                const paresSalvos = await autoavaliacaoService.enviarAvaliacaoPares(sessaoId, {
-                    avaliacoes: avaliacoesColegas.map((item) => ({
-                        avaliadoId: item.aluno.id,
-                        nota: item.nota as number,
-                        justificativa: item.justificativa.trim() || undefined,
-                    })),
+                const paresSalvos = await enviarAvaliacaoPares.mutateAsync({
+                    sessaoId,
+                    dados: {
+                        avaliacoes: avaliacoesColegas.map((item) => ({
+                            avaliadoId: item.aluno.id,
+                            nota: item.nota as number,
+                            justificativa: item.justificativa.trim() || undefined,
+                        }))
+                    }
                 });
                 const porAluno = new Map(paresSalvos.map((avaliacao) => [avaliacao.avaliadoId, avaliacao]));
                 setAvaliacoesColegas((atuais) => atuais.map((item) => {
@@ -350,27 +275,12 @@ export default function AutoavaliacaoPage() {
                         ? { ...item, nota: notaDaAvaliacao(salva), justificativa: justificativaDaAvaliacao(salva) }
                         : item;
                 }));
-                setMinhasAvaliacoes((atuais) => atuais ? {
-                    ...atuais,
-                    avaliacoesColegas: paresSalvos,
-                } : atuais);
             }
             setSucesso('Avaliação enviada com sucesso.');
             rolarParaInicio();
         } catch (error) {
             console.error('Erro ao enviar avaliações:', error);
             if (ehErroAlunoAusente(error)) {
-                setMinhasAvaliacoes(null);
-                setNotaAuto(null);
-                setJustificativaAuto('');
-                setAvaliacoesColegas([]);
-                setFazAuto(false);
-                setFazPares(false);
-                setAutoEditavel(false);
-                setParesEditavel(false);
-                setAlunoAusente(true);
-                setErro(null);
-                setSucesso(null);
                 return;
             }
             setErro(error instanceof Error
@@ -403,6 +313,21 @@ export default function AutoavaliacaoPage() {
                     <Alert severity="error" sx={{ mt: 4 }}>
                         Você consta como ausente nesta sessão. Não concorda? Verifique a situação com seu tutor.
                     </Alert>
+                    <Stack sx={{ alignItems: 'center', mt: 2 }}>
+                        <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
+    }
+
+    if (erroSessao) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Alert severity="error" sx={{ mt: 4 }}>{erroSessao.message}</Alert>
                     <Stack sx={{ alignItems: 'center', mt: 2 }}>
                         <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
                             Voltar
@@ -473,7 +398,7 @@ export default function AutoavaliacaoPage() {
     return (
         <div className="sala">
             <div className="sala__conteudo">
-                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma}/>
+                <TurmaNavegacao turmaId={turmaId!}/>
 
                 <Stack direction="row" sx={{ width: '100%', mt: 4, px: 1, alignItems: 'center' }}>
                     <Button variant="text" startIcon={<ArrowBackIcon fontSize="large" />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
@@ -521,8 +446,6 @@ export default function AutoavaliacaoPage() {
                     </Alert>
                 )}
 
-
-
                 {fazAuto ? (
                     <Box sx={{ mt: 2 }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
@@ -541,11 +464,11 @@ export default function AutoavaliacaoPage() {
                             </Alert>
                         )}
                     </Box>
-                ) :
-                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary' }}>
+                ) : (
+                    <Alert severity="info" sx={{ mt: 2 }}>
                         Autoavaliação indisponível para esta sessão.
                     </Alert>
-                }
+                )}
 
                 {fazPares ? (
                     <Box sx={{ mt: 2 }}>
@@ -572,11 +495,11 @@ export default function AutoavaliacaoPage() {
                             )}
                         </Stack>
                     </Box>
-                ) :
-                    <Alert severity="info" sx={{ mt: 2, backgroundColor: 'primary' }}>
+                ) : (
+                    <Alert severity="info" sx={{ mt: 2 }}>
                         Avaliação por pares indisponível para esta sessão.
                     </Alert>
-                }
+                )}
 
                 <Box sx={{ width: '100%', mt: 2, mb: 3 }}>
                     <Button

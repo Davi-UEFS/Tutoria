@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Box, Typography, Button, Grid, Paper, CircularProgress, Alert } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { TurmaCardComponent } from '../components/TurmaCardComponent';
 import type { Turma } from '../components/TurmaCardComponent';
 import { CriarTurmaCard } from '../components/CriarTurmaCard';
 import { useNavigate } from 'react-router-dom';
-import { turmaService } from '../../../shared/services/turmaService';
+import { useMinhasTurmas } from '../../../shared/hooks/query/useMinhasTurmas';
 import type { TurmaResponseDTO } from '../../../shared/services/turmaService';
 
 // Imagem do mascote (jacaré) - substitua pelo caminho correto do seu projeto
@@ -16,13 +16,19 @@ export const HomeTutorPage: React.FC = () => {
   const navigate = useNavigate();
 
   // Estados de dados da API
-  const [turmas, setTurmas] = useState<Turma[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
+  
   const [paginaAtual, setPaginaAtual] = useState<number>(0);
   const [tamanhoPagina] = useState<number>(2);
-  const [totalPaginas, setTotalPaginas] = useState<number>(0);
+  const { data: turmasData, isLoading: loading, error } = useMinhasTurmas('meuPerfil', true, paginaAtual, tamanhoPagina);
+  const totalPaginas = turmasData?.totalPages ?? 0;
+
+  const turmas = turmasData?.content.map((dto: TurmaResponseDTO): Turma => ({
+    id: dto.id,
+    nome: dto.nome,
+    tutor: dto.professorNome,
+    disciplina: dto.nomeDisciplina || 'Geral',
+    status: dto.ativa ? 'Ativa' : 'Finalizado',
+  }));
 
   // Nome do professor vindo do usuário logado (pode adaptar para pegar de localStorage/Context)
   const extractName = () => {
@@ -33,38 +39,6 @@ export const HomeTutorPage: React.FC = () => {
     }
   }
 
-  // Buscar turmas na API ao montar o componente
-  useEffect(() => {
-    fetchTurmas();
-  }, [paginaAtual, tamanhoPagina]);
-
-  const fetchTurmas = async () => {
-    try {
-      setLoading(true);
-      setError('');
-
-      // Chamada GET para /api/turmas/minhas-turmas?incluirInativas=true
-      const response = await turmaService.listarMinhasTurmas(true);
-
-      // Converte o TurmaResponseDTO[] do backend para o tipo Turma esperado pelo Card
-      const turmasFormatadas: Turma[] = (response.content || []).map((dto: TurmaResponseDTO) => ({
-        id: dto.id,
-        nome: dto.nome,
-        tutor: dto.professorNome, // Ou pegue o nome dinâmico
-        disciplina: dto.nomeDisciplina || 'Geral', // Mapeamento fallback
-        status: dto.ativa ? 'Ativa' : 'Finalizado',
-      }));
-
-      setTurmas(turmasFormatadas);
-      setTotalPaginas(response.totalPages);
-    } catch (err: any) {
-      console.error('Erro ao buscar turmas:', err);
-      setError(err.message || 'Não foi possível carregar suas turmas.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleCriarTurma = () => {
     navigate('/turmas/criar');
   };
@@ -73,7 +47,7 @@ export const HomeTutorPage: React.FC = () => {
     navigate(`/turmas/${id}`);
   };
 
-  const turmasAtivasCount = turmas.filter((t) => t.status === 'Ativa').length;
+  const turmasAtivasCount = turmas?.filter((t) => t.status === 'Ativa').length;
 
 
   // Estado de Carregamento
@@ -105,11 +79,11 @@ export const HomeTutorPage: React.FC = () => {
       {/* Alerta em caso de erro no backend */}
       {error && (
         <Alert severity="error" sx={{ mb: 3, borderRadius: 2 }}>
-          {error}
+          {error.message || 'Ocorreu um erro ao carregar suas turmas. Por favor, tente novamente mais tarde.'}
         </Alert>
       )}
 
-      {turmas.length === 0 ? (
+      {turmas?.length === 0 ? (
         /* ================= ESTADO SEM TURMAS ================= */
         <Box
           sx={{
@@ -287,7 +261,7 @@ export const HomeTutorPage: React.FC = () => {
 
           {/* Grid de Turmas */}
           <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ minWidth: 0 }}>
-            {turmas.map((turma) => (
+            {turmas?.map((turma) => (
               <Grid size={{ xs: 12, sm: 6, md: 4 }} key={turma.id}>
                 <TurmaCardComponent turma={turma} onVerSala={handleVerSala} />
               </Grid>

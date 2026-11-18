@@ -14,10 +14,15 @@ import {
     CircularProgress,
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { FormulaNotasCard } from '../components/FormulaNotasCard';
 import type { CriterioOption, ModeloOption, PesoKey, Pesos } from '../components/FormulaNotasCard';
 import { textFieldSx } from '../components/textFieldSx';
-import { turmaService, TurmaApiError } from '../../../shared/services/turmaService';
+import { TurmaApiError } from '../../../shared/services/turmaService';
+import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
+import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
+import { useCriarTurma } from '../../../shared/hooks/create/useCriarTurma';
+import { useAtualizarTurma } from '../../../shared/hooks/update/useAtualizarTurma';
 import type { CriterioConfigurado } from '../../../shared/services/turmaService';
 import { modeloService } from '../../../shared/services/modeloService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
@@ -36,10 +41,18 @@ const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, ti
 export const CriarTurmaPage: React.FC = () => {
     const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
+    const queryClient = useQueryClient();
     const editando = Boolean(turmaId);
-    const [carregandoTurma, setCarregandoTurma] = useState(editando);
-    const [turmaCarregada, setTurmaCarregada] = useState(false);
-    // Estado para os modelos buscados da API
+
+    // Hooks do TanStack Query para busca de dados
+    const { data: turmaData, isLoading: carregandoTurma, error: erroTurma } = useBuscarTurmaPorId(turmaId!);
+    const { data: configuracoesData, isLoading: carregandoConfiguracoes } = useBuscarConfiguracaoAvaliacao(turmaId!);
+    
+    // Hooks de Mutação
+    const criarTurmaMutation = useCriarTurma();
+    const atualizarTurmaMutation = useAtualizarTurma();
+
+    // Modelos estruturais disponíveis
     const [modelosDisponiveis, setModelosDisponiveis] = useState<ModeloOption[]>([]);
 
     useEffect(() => {
@@ -48,19 +61,13 @@ export const CriarTurmaPage: React.FC = () => {
             .catch((err) => console.error('Erro ao carregar modelos estruturais:', err));
     }, []);
 
-    // 1. Estados: Dados da Turma
+    // Estados locais controlados do formulário
     const [nomeTurma, setNomeTurma] = useState('');
     const [nomeDisciplina, setNomeDisciplina] = useState('');
     const [cargaHoraria, setCargaHoraria] = useState('');
     const [dataInicio, setDataInicio] = useState('');
     const [dataFim, setDataFim] = useState('');
 
-    // Estados de Controle HTTP
-    const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState('');
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-
-    // 3. Estados: Fórmula de Notas / Pesos (DTO exige: pesoTutor, pesoAutovaliacao, pesoAvaliacaoPares)
     const [modeloBase, setModeloBase] = useState('');
     const [modeloOriginalId, setModeloOriginalId] = useState<string | null>(null);
     const [configuracaoOriginal, setConfiguracaoOriginal] = useState<{
@@ -68,123 +75,94 @@ export const CriarTurmaPage: React.FC = () => {
         pesos: Pesos;
         rubricasCustomizadas: Record<string, Rubrica>;
     } | null>(null);
+
     const [criteriosConfigurados, setCriteriosConfigurados] = useState<CriterioConfigurado[]>([]);
     const [criterioComRubricaAberta, setCriterioComRubricaAberta] = useState<CriterioOption | null>(null);
     const [indiceCriterioAberto, setIndiceCriterioAberto] = useState(0);
+    
     const [pesos, setPesos] = useState<Pesos>({
         assiduidade: 60,
         discussao: 20,
         contribuicao: 20,
         progresso: 0,
     });
+    
     const [pesosAvaliacao, setPesosAvaliacao] = useState({
         tutor: 60,
         autoavaliacao: 20,
         pares: 20,
     });
 
-    // Estrutura para armazenar rubricas customizadas mapeadas pelo ID do critério
     const [rubricasCustomizadas, setRubricasCustomizadas] = useState<Record<string, Rubrica>>({});
 
-    // 4. Estado: Autoavaliação e Avaliação por Pares
     const [autoavaliacao, setAutoavaliacao] = useState(true);
     const [avaliacaoPares, setAvaliacaoPares] = useState(true);
     const [turmaAtiva, setTurmaAtiva] = useState(true);
 
-    // Carrega os dados da turma e a configuração de avaliação ao editar
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+    // Sincroniza os dados da turma carregados via Query com o estado local do formulário
     useEffect(() => {
-        if (!turmaId) return;
+        if (!turmaData) return;
 
-        let cancelado = false;
-        setCarregandoTurma(true);
-        Promise.all([turmaService.buscarPorId(turmaId), turmaService.buscarConfiguracaoAvaliacao(turmaId)])
-            .then(([turma, configuracoes]) => {
-                if (cancelado) return;
-                setNomeTurma(turma.nome);
-                setNomeDisciplina(turma.nomeDisciplina);
-                setCargaHoraria(String(turma.cargaHoraria));
-                setDataInicio(turma.dataInicioPeriodo);
-                setDataFim(turma.dataFimPeriodo);
-                const modeloId = turma.modeloId ?? null;
-                setModeloOriginalId(modeloId);
-                setModeloBase(modeloId ?? '');
-                const pesosRecebidos = [
-                    turma.pesoTutor,
-                    turma.pesoAutovaliacao,
-                    turma.pesoAvaliacaoPares,
-                ];
-                const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
-                    && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
-                const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
-                const autoavaliacaoAtiva = turma.autoavaliacao;
-                const avaliacaoParesAtiva = turma.avaliacaoPares;
-                setPesosAvaliacao({
-                    tutor: converterPeso(turma.pesoTutor),
-                    autoavaliacao: autoavaliacaoAtiva ? converterPeso(turma.pesoAutovaliacao) : 0,
-                    pares: avaliacaoParesAtiva ? converterPeso(turma.pesoAvaliacaoPares) : 0,
-                });
-                if (configuracoes.length > 0) {
-                    const pesosConfigurados = Object.fromEntries(
-                        configuracoes.map((criterio) => [criterio.criterioModeloId, criterio.peso])
-                    );
-                    setCriteriosConfigurados(configuracoes);
-                    setPesos(pesosConfigurados);
-                    setConfiguracaoOriginal({
-                        criterios: configuracoes,
-                        pesos: pesosConfigurados,
-                        rubricasCustomizadas: {},
-                    });
-                } else {
-                    const pesosIniciais = {
-                        assiduidade: converterPeso(turma.pesoTutor),
-                        discussao: converterPeso(turma.pesoAutovaliacao),
-                        contribuicao: converterPeso(turma.pesoAvaliacaoPares),
-                        progresso: 0,
-                    };
-                    setPesos(pesosIniciais);
-                    setConfiguracaoOriginal({
-                        criterios: [],
-                        pesos: pesosIniciais,
-                        rubricasCustomizadas: {},
-                    });
-                }
-                setAutoavaliacao(autoavaliacaoAtiva);
-                setAvaliacaoPares(avaliacaoParesAtiva);
-                setTurmaAtiva(turma.ativa);
-                setTurmaCarregada(true);
-            })
-            .catch((err: unknown) => {
-                if (!cancelado) {
-                    setErrorMessage(err instanceof Error ? err.message : 'Não foi possível carregar a turma.');
-                }
-            })
-            .finally(() => {
-                if (!cancelado) setCarregandoTurma(false);
+        setNomeTurma(turmaData.nome || '');
+        setNomeDisciplina(turmaData.nomeDisciplina || '');
+        setCargaHoraria(turmaData.cargaHoraria ? String(turmaData.cargaHoraria) : '');
+        setDataInicio(turmaData.dataInicioPeriodo || '');
+        setDataFim(turmaData.dataFimPeriodo || '');
+
+        const modeloId = turmaData.modeloId ?? null;
+        setModeloOriginalId(modeloId);
+        setModeloBase(modeloId ?? '');
+
+        const pesosRecebidos = [
+            turmaData.pesoTutor,
+            turmaData.pesoAutovaliacao,
+            turmaData.pesoAvaliacaoPares,
+        ];
+        const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
+            && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
+        const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
+
+        const autoAtiva = turmaData.autoavaliacao;
+        const paresAtiva = turmaData.avaliacaoPares;
+
+        setAutoavaliacao(autoAtiva);
+        setAvaliacaoPares(paresAtiva);
+        setTurmaAtiva(turmaData.ativa);
+
+        setPesosAvaliacao({
+            tutor: converterPeso(turmaData.pesoTutor),
+            autoavaliacao: autoAtiva ? converterPeso(turmaData.pesoAutovaliacao) : 0,
+            pares: paresAtiva ? converterPeso(turmaData.pesoAvaliacaoPares) : 0,
+        });
+    }, [turmaData]);
+
+    // Sincroniza as configurações de avaliação carregadas via Query
+    useEffect(() => {
+        if (!configuracoesData) return;
+
+        if (configuracoesData.length > 0) {
+            const pesosConfigurados = Object.fromEntries(
+                configuracoesData.map((criterio) => [criterio.criterioModeloId, criterio.peso])
+            );
+            setCriteriosConfigurados(configuracoesData);
+            setPesos(pesosConfigurados);
+            setConfiguracaoOriginal({
+                criterios: configuracoesData,
+                pesos: pesosConfigurados,
+                rubricasCustomizadas: {},
             });
+        }
+    }, [configuracoesData]);
 
-        return () => {
-            cancelado = true;
-        };
-    }, [turmaId]);
+    const somaPesos = Object.values(pesos).reduce((soma, peso) => soma + Number(peso || 0), 0);
+    const somaPesosAvaliacao = Object.values(pesosAvaliacao).reduce((soma, peso) => soma + Number(peso || 0), 0);
 
-    // Soma de pesos
-    const somaPesos = Object.values(pesos).reduce(
-        (soma, peso) => soma + Number(peso || 0),
-        0
-    );
-    const somaPesosAvaliacao = Object.values(pesosAvaliacao).reduce(
-        (soma, peso) => soma + Number(peso || 0),
-        0
-    );
-
-    // A turma precisa ter uma fórmula definida: um modelo base escolhido ou
-    // critérios já configurados (turma existente carregada na edição).
     const temFormula = Boolean(modeloBase) || criteriosConfigurados.length > 0;
 
-    // Manipulação de Modelo Base e Pesos
     const handleModeloBaseChange = (modeloId: string, modeloSelecionado?: ModeloOption) => {
-        // Ao sair do template original, preserva a configuração que estava sendo editada
-        // para que o tutor possa recuperá-la caso decida voltar à seleção inicial.
         if (modeloOriginalId && modeloBase === modeloOriginalId && modeloId !== modeloOriginalId) {
             setConfiguracaoOriginal({
                 criterios: criteriosConfigurados,
@@ -195,8 +173,6 @@ export const CriarTurmaPage: React.FC = () => {
 
         setModeloBase(modeloId);
 
-        // Reutiliza a configuração original da turma em vez de substituí-la pelos
-        // pesos padrão do template quando o tutor volta a selecioná-lo.
         if (modeloOriginalId && modeloId === modeloOriginalId && configuracaoOriginal) {
             setCriteriosConfigurados(configuracaoOriginal.criterios);
             setPesos({ ...configuracaoOriginal.pesos });
@@ -205,7 +181,6 @@ export const CriarTurmaPage: React.FC = () => {
         }
 
         if (modeloSelecionado && modeloSelecionado.criterios) {
-            // Mapeia os pesos iniciais baseados nos critérios do modelo escolhido
             const novosPesos: Pesos = {};
             modeloSelecionado.criterios.forEach((c) => {
                 novosPesos[c.id] = c.pesoPadrao;
@@ -214,7 +189,6 @@ export const CriarTurmaPage: React.FC = () => {
             setCriteriosConfigurados([]);
             setRubricasCustomizadas({});
         } else {
-            // Sem modelo: volta ao estado inicial (o envio fica bloqueado até escolher um modelo)
             setPesos({ assiduidade: 60, discussao: 20, contribuicao: 20, progresso: 0 });
             setCriteriosConfigurados([]);
             setRubricasCustomizadas({});
@@ -237,10 +211,8 @@ export const CriarTurmaPage: React.FC = () => {
 
     const handleSalvarRubrica = (rubrica: Rubrica) => {
         if (!criterioComRubricaAberta) return;
-
         const criterioId = criterioComRubricaAberta.id;
 
-        // Guarda/atualiza no dicionário rápido por ID (útil tanto para criação quanto para edição)
         setRubricasCustomizadas((anteriores) => ({
             ...anteriores,
             [criterioId]: rubrica,
@@ -264,11 +236,9 @@ export const CriarTurmaPage: React.FC = () => {
         }
     };
 
-    // Submissão do Formulário para a API
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // Impede criar ou editar sem uma fórmula de notas definida
         if (!temFormula) {
             setErrorMessage('Selecione um modelo base antes de continuar.');
             return;
@@ -279,23 +249,19 @@ export const CriarTurmaPage: React.FC = () => {
             return;
         }
 
-        setLoading(true);
-        setErrorMessage('');
+        setErrorMessage(null);
         setFieldErrors({});
 
-        // Tratamento e Sanitização da Carga Horária (Ex: "60h" -> 60)
         const cargaHorariaNumerica = parseInt(cargaHoraria.replace(/\D/g, ''), 10) || 0;
 
         const payload = {
             nome: nomeTurma,
-            nomeDisciplina: nomeDisciplina || nomeTurma, // Caso não preenchido, replica nomeTurma
+            nomeDisciplina: nomeDisciplina || nomeTurma,
             dataInicioPeriodo: dataInicio,
             dataFimPeriodo: dataFim,
             cargaHoraria: cargaHorariaNumerica,
-            professorId: null, // Omitido para professores logados
-            modeloEstruturalId: modeloBase || null,
-            // Sempre envia os pesos dos critérios: da configuração carregada (edição)
-            // ou do modelo escolhido, com as rubricas customizadas quando houver.
+            professorId: null,
+            modeloId: modeloBase || null,
             criteriosConfigurados: criteriosConfigurados.length > 0
                 ? criteriosConfigurados.map((criterio) => ({
                     criterioModeloId: criterio.criterioModeloId,
@@ -316,7 +282,6 @@ export const CriarTurmaPage: React.FC = () => {
                         }),
                     };
                 }),
-            // Os pesos da avaliação são independentes dos pesos dos critérios do modelo.
             pesoTutor: Number(pesosAvaliacao.tutor),
             pesoAutovaliacao: Number(pesosAvaliacao.autoavaliacao),
             pesoAvaliacaoPares: Number(pesosAvaliacao.pares),
@@ -326,31 +291,25 @@ export const CriarTurmaPage: React.FC = () => {
 
         try {
             if (editando && turmaId) {
-                await turmaService.atualizarTurma(turmaId, {
-                    nome: payload.nome,
-                    nomeDisciplina: payload.nomeDisciplina,
-                    dataInicioPeriodo: payload.dataInicioPeriodo,
-                    dataFimPeriodo: payload.dataFimPeriodo,
-                    cargaHoraria: payload.cargaHoraria,
-                    pesoTutor: payload.pesoTutor,
-                    pesoAutovaliacao: payload.pesoAutovaliacao,
-                    pesoAvaliacaoPares: payload.pesoAvaliacaoPares,
-                    autoavaliacao: payload.autoavaliacao,
-                    avaliacaoPares: payload.avaliacaoPares,
-                    ativa: turmaAtiva,
-                    criteriosConfigurados: payload.criteriosConfigurados,
-                    modeloId: modeloBase || null,
+                await atualizarTurmaMutation.mutateAsync({
+                    id: turmaId,
+                    dados: {
+                        ...payload,
+                        ativa: turmaAtiva,
+                    },
                 });
+                await queryClient.invalidateQueries({ queryKey: ['turma', turmaId] });
                 navigate(`/turmas/${turmaId}`);
             } else {
-                await turmaService.criarTurma(payload);
+                await criarTurmaMutation.mutateAsync(payload);
+                await queryClient.invalidateQueries({ queryKey: ['turmas'] });
                 navigate('/home-tutor');
             }
         } catch (err: unknown) {
             setErrorMessage(err instanceof Error ? err.message : 'Ocorreu um erro ao cadastrar a turma.');
-            setFieldErrors(err instanceof TurmaApiError ? err.fieldErrors : {});
-        } finally {
-            setLoading(false);
+            if (err instanceof TurmaApiError) {
+                setFieldErrors(err.fieldErrors);
+            }
         }
     };
 
@@ -362,6 +321,9 @@ export const CriarTurmaPage: React.FC = () => {
             return novosErros;
         });
     };
+
+    const carregando = carregandoTurma || carregandoConfiguracoes;
+    const salvando = criarTurmaMutation.isPending || atualizarTurmaMutation.isPending;
 
     return (
         <Container
@@ -386,18 +348,18 @@ export const CriarTurmaPage: React.FC = () => {
 
                 <Divider sx={{ mb: 4, borderColor: '#E0E0E0' }} />
 
-                {carregandoTurma ? (
+                {carregando ? (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
                         <CircularProgress aria-label="Carregando turma" />
                     </Box>
-                ) : editando && !turmaCarregada ? (
+                ) : editando && erroTurma ? (
                     <Alert severity="error">
-                        {errorMessage || 'Não foi possível carregar os dados da turma.'}
+                        {erroTurma instanceof Error ? erroTurma.message : 'Não foi possível carregar os dados da turma.'}
                         <Button onClick={() => navigate(-1)} sx={{ ml: 1 }}>Voltar</Button>
                     </Alert>
                 ) : (
                     <form onSubmit={handleSubmit}>
-                        {/* ================= 01. DADOS DA TURMA ================= */}
+                        {/* 01. DADOS DA TURMA */}
                         <Box sx={{ mb: 4 }}>
                             <SectionHeader number="01" title="Dados da Turma" />
 
@@ -510,7 +472,7 @@ export const CriarTurmaPage: React.FC = () => {
                             </Grid>
                         </Box>
 
-                        {/* ================= 02. FÓRMULA DE NOTAS ================= */}
+                        {/* 02. FÓRMULA DE NOTAS */}
                         <Box sx={{ mb: 4 }}>
                             <SectionHeader number="02" title="Fórmula de notas" />
 
@@ -528,7 +490,7 @@ export const CriarTurmaPage: React.FC = () => {
                             />
                         </Box>
 
-                        {/* ================= 03. AUTOAVALIAÇÃO E AVALIAÇÃO POR PARES ================= */}
+                        {/* 03. AUTOAVALIAÇÃO E AVALIAÇÃO POR PARES */}
                         <Box sx={{ mb: 4 }}>
                             <SectionHeader number="03" title="Autoavaliação e Avaliação por Pares" />
 
@@ -606,12 +568,12 @@ export const CriarTurmaPage: React.FC = () => {
                             </Box>
                         </Box>
 
-                        {/* ================= BOTÕES DE AÇÃO ================= */}
+                        {/* BOTÕES DE AÇÃO */}
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, mt: 5 }}>
                             <Button
                                 variant="outlined"
                                 onClick={() => navigate(-1)}
-                                disabled={loading}
+                                disabled={salvando}
                                 sx={{
                                     borderRadius: 2,
                                     px: 4,
@@ -627,8 +589,7 @@ export const CriarTurmaPage: React.FC = () => {
                             <Button
                                 type="submit"
                                 variant="contained"
-                                // Bloqueado sem fórmula definida (modelo base ou critérios já configurados)
-                                disabled={!temFormula || somaPesosAvaliacao !== 100 || (somaPesos !== 0 && somaPesos !== 100) || loading}
+                                disabled={!temFormula || somaPesosAvaliacao !== 100 || (somaPesos !== 0 && somaPesos !== 100) || salvando}
                                 sx={{
                                     borderRadius: 2,
                                     px: 4,
@@ -638,7 +599,7 @@ export const CriarTurmaPage: React.FC = () => {
                                     backgroundColor: '#0066B3',
                                 }}
                             >
-                                {loading ? <CircularProgress size={24} color="inherit" /> : (editando ? 'Salvar alterações' : 'Criar')}
+                                {salvando ? <CircularProgress size={24} color="inherit" /> : (editando ? 'Salvar alterações' : 'Criar')}
                             </Button>
                         </Box>
                     </form>
@@ -658,13 +619,12 @@ export const CriarTurmaPage: React.FC = () => {
                 onClose={() => setCriterioComRubricaAberta(null)}
             />
 
-            {/* Feedback de Erro */}
             <Snackbar
                 open={Boolean(errorMessage)}
                 autoHideDuration={6000}
-                onClose={() => setErrorMessage('')}
+                onClose={() => setErrorMessage(null)}
             >
-                <Alert severity="error" onClose={() => setErrorMessage('')}>
+                <Alert severity="error" onClose={() => setErrorMessage(null)}>
                     {errorMessage}
                 </Alert>
             </Snackbar>

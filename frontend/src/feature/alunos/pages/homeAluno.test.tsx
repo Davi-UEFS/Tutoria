@@ -1,12 +1,17 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { http, HttpResponse } from 'msw';
+import { server } from '../../../mocks/server';
+import { API_BASE_URL } from '../../../shared/services/api';
+import type { InscricaoResponse } from '../../../shared/services/inscricaoService';
 import HomeAlunoPage from './homeAluno';
 
 function renderHome() {
-  return render(
-    <MemoryRouter initialEntries={['/home']}>
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={['/aluno/turmas']}>
       <HomeAlunoPage />
     </MemoryRouter>
   );
@@ -14,6 +19,11 @@ function renderHome() {
 
 describe('HomeAlunoPage (integração)', () => {
   beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('@token', 'token-aluno-teste');
+  });
+
+  afterEach(() => {
     localStorage.clear();
   });
 
@@ -27,20 +37,14 @@ describe('HomeAlunoPage (integração)', () => {
     // Seção Minhas turmas
     expect(screen.getByText('Minhas turmas')).toBeInTheDocument();
 
-    // Cards iniciais de turmas
-    await waitFor(() => {
-      expect(screen.getByText('ENGENHARIA DE SOFTWARE')).toBeInTheDocument();
-      expect(screen.getByText('Bianca Santana')).toBeInTheDocument();
-      expect(screen.getByText('Problema 1')).toBeInTheDocument();
-      expect(screen.getByText('Ativo')).toBeInTheDocument();
-
-      expect(screen.getByText('MI - ESTRUTURA DE DADOS')).toBeInTheDocument();
-      expect(screen.getByText('Paulo Freire')).toBeInTheDocument();
-      expect(screen.getByText('Problema 3')).toBeInTheDocument();
-      expect(screen.getByText('Finalizado')).toBeInTheDocument();
-    });
-
-    // Botão FAB de adicionar turma
+    expect(await screen.findByText('ENGENHARIA DE SOFTWARE')).toBeInTheDocument();
+    expect(screen.getByText('Bianca Santana')).toBeInTheDocument();
+    expect(screen.getByText('Problema 1')).toBeInTheDocument();
+    expect(screen.getByText('Ativo')).toBeInTheDocument();
+    expect(screen.getByText('MI - ESTRUTURA DE DADOS')).toBeInTheDocument();
+    expect(screen.getByText('Paulo Freire')).toBeInTheDocument();
+    expect(screen.getByText('Problema 3')).toBeInTheDocument();
+    expect(screen.getByText('Finalizado')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /adicionar turma/i })).toBeInTheDocument();
   });
 
@@ -48,6 +52,7 @@ describe('HomeAlunoPage (integração)', () => {
     localStorage.setItem(
       '@user',
       JSON.stringify({
+        id: 'user-123',
         nome: 'Maria Fernandes',
         tipo: 'ALUNO',
       })
@@ -69,7 +74,6 @@ describe('HomeAlunoPage (integração)', () => {
     expect(screen.getByText('Entrar em sala')).toBeInTheDocument();
     expect(screen.getByText('Encontre sua sala com um código ou link')).toBeInTheDocument();
     expect(screen.getByText('CÓDIGO:')).toBeInTheDocument();
-    // Link nao existe mais
 
     // Cancelar
     const cancelarBtn = screen.getByRole('button', { name: /cancelar/i });
@@ -80,51 +84,55 @@ describe('HomeAlunoPage (integração)', () => {
     });
   });
 
-  it('adiciona uma nova turma ao submeter um código no modal', async () => {
+  it('atualiza a listagem e o cache ao entrar em uma turma pelo código', async () => {
+    const novaInscricao: InscricaoResponse = {
+      aluno_id: 'aluno-1',
+      turma_id: 'turma-3',
+      tutorNome: 'Tutor Responsável',
+      nomeTurma: 'Turma Adicionada',
+      nomeDisciplina: 'NOVA TURMA (ABC123)',
+      dataIngresso: '2026-10-13',
+      ativa: true,
+      problemaAtual: 'Problema 1',
+    };
+    const inscricoes: InscricaoResponse[] = [];
+    let consultasTurmas = 0;
+    let codigoEnviado: string | undefined;
+
+    server.use(
+      http.get(`${API_BASE_URL}/api/me/turmas`, ({ request }) => {
+        consultasTurmas += 1;
+        const ativa = new URL(request.url).searchParams.get('ativa') === 'true';
+        const content = inscricoes.filter(inscricao => inscricao.ativa === ativa);
+        return HttpResponse.json({
+          content,
+          totalPages: 1,
+          totalElements: content.length,
+          number: 0,
+          size: 100,
+        });
+      }),
+      http.post(`${API_BASE_URL}/api/turmas/inscricao`, async ({ request }) => {
+        const dados = await request.json() as { codigoConvite: string };
+        codigoEnviado = dados.codigoConvite;
+        inscricoes.push(novaInscricao);
+        return HttpResponse.json(novaInscricao, { status: 201 });
+      }),
+    );
+
     const user = userEvent.setup();
-    renderHome();
+    const { queryClient } = renderHome();
+    expect(await screen.findByText(/Insira o código fornecido pelo seu tutor/i)).toBeInTheDocument();
+    expect(consultasTurmas).toBe(2);
 
-    const fabButton = screen.getByRole('button', { name: /adicionar turma/i });
-    await user.click(fabButton);
+    await user.click(screen.getByRole('button', { name: /adicionar turma/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByPlaceholderText('Ex: AFF36B'), 'ABC123');
+    await user.click(within(dialog).getByRole('button', { name: /^entrar$/i }));
 
-    const inputCodigo = screen.getByPlaceholderText('Ex: AFF36B');
-    await user.type(inputCodigo, 'ABC123');
-
-    // Botão Entrar do campo de código
-    const botoesEntrar = screen.getAllByRole('button', { name: /entrar/i });
-    await user.click(botoesEntrar[0]);
-
-    // Nova turma adicionada na listagem
-    await waitFor(() => {
-      expect(screen.getByText(/NOVA TURMA \(ABC123\)/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByRole('heading', { name: 'NOVA TURMA (ABC123)' })).toBeInTheDocument();
+    expect(codigoEnviado).toBe('ABC123');
+    expect(consultasTurmas).toBe(4);
+    expect(queryClient.getQueryData(['turmas', 'listas', 'aluno'])).toEqual([novaInscricao]);
   });
-
-  /* DEPRECIADO
-  it('abre a sidebar pelo menu do cabeçalho e permite alternar para Notificações', async () => {
-    const user = userEvent.setup();
-    renderHome();
-
-    const menuButton = screen.getByRole('button', { name: /Notificações/i });
-    await user.click(menuButton);
-
-    // Sidebar aberta com perfil e itens de navegação
-    expect(screen.getByText('Estudante')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /notificações/i })).toBeInTheDocument();
-
-    // Clicar em Notificações
-    const notificacoesNav = screen.getByRole('button', { name: /notificações/i });
-    await user.click(notificacoesNav);
-
-    // Visualização de notificações é exibida
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { level: 1, name: 'Notificações' })).toBeInTheDocument();
-      expect(screen.getByText('Autoavaliação Disponível · Sessão 03')).toBeInTheDocument();
-      expect(screen.getByText('Nota do Problema 1 Publicada')).toBeInTheDocument();
-      expect(screen.getByText('PENDENTE')).toBeInTheDocument();
-      expect(screen.getByText('NOTA LANÇADA')).toBeInTheDocument();
-    });
-  });
-  */
-
 });

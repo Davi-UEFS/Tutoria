@@ -44,14 +44,14 @@ export const alunoService = {
   },
 
   // Atualiza o usuário logado (sem enviar id)
-  atualizarMeuPerfil: async (dados: AlunoAtualizacaoRequest) => {
+  atualizarMeuPerfil: async (dados: AlunoAtualizacaoRequest): Promise<PerfilUsuario> => {
     const formData = new FormData();
     formData.append('nome', dados.nome);
     formData.append('matricula', dados.matricula);
     formData.append('email', dados.email);
     if (dados.fotoPerfil) formData.append('foto', dados.fotoPerfil);
 
-    const response = await api.put('/api/usuarios/me', formData);
+    const response = await api.put<PerfilUsuario>('/api/usuarios/me', formData);
     return response.data;
   },
 };

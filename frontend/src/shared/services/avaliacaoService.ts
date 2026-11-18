@@ -1,6 +1,5 @@
 import { api } from './api';
 import axios from 'axios';
-import type { CriterioConfigurado } from './turmaService';
 
 export interface ItemAvaliacaoPayload {
   criterioModeloId: string;
@@ -9,10 +8,6 @@ export interface ItemAvaliacaoPayload {
 
 export interface AvaliarAlunoPayload {
   itens: ItemAvaliacaoPayload[];
-}
-
-export interface FeedbackIndividualPayload {
-  feedbackIndividual: string;
 }
 
 export interface ItemAvaliacaoResponse {
@@ -47,17 +42,6 @@ function mensagemErro(error: unknown): string {
 }
 
 export const avaliacaoService = {
-  async buscarCriteriosDaTurma(turmaId: string): Promise<CriterioConfigurado[]> {
-    try {
-      const response = await api.get<CriterioConfigurado[]>(
-        `/api/turmas/${turmaId}/configuracao-avaliacao`
-      );
-      return response.data;
-    } catch (error) {
-      throw new Error(mensagemErro(error));
-    }
-  },
-
   async avaliarAluno(
     sessaoId: string,
     alunoId: string,
@@ -88,15 +72,4 @@ export const avaliacaoService = {
     }
   },
 
-  async salvarFeedback(
-    sessaoId: string,
-    alunoId: string,
-    payload: FeedbackIndividualPayload
-  ): Promise<void> {
-    try {
-      await api.put(`/api/sessoes/${sessaoId}/feedback/${alunoId}`, payload);
-    } catch (error) {
-      throw new Error(mensagemErro(error));
-    }
-  },
 };

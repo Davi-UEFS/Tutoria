@@ -34,7 +34,7 @@ describe('SessaoCard Component', () => {
         expect(screen.getByText('Em andamento')).toBeInTheDocument();
         // Verifica o dia extraído da data (no formato UTC)
         expect(screen.getByText('16')).toBeInTheDocument(); 
-        expect(screen.getByTestId('options-menu-mock')).toBeInTheDocument();
+        expect(screen.queryByTestId('options-menu-mock')).not.toBeInTheDocument();
     });
 
     it('deve exibir a sessão concluída com o rótulo traduzido', () => {
@@ -48,5 +48,6 @@ describe('SessaoCard Component', () => {
         );
 
         expect(screen.getByText('Concluída')).toBeInTheDocument();
+        expect(screen.getByTestId('options-menu-mock')).toBeInTheDocument();
     });
 });

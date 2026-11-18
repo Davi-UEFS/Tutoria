@@ -4,43 +4,38 @@ import { Box, Button, Typography, Stack, CircularProgress } from "@mui/material"
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
-import { type Problema, buscarProblemaPorId } from "../../../shared/services/problemasService";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
-import { type Sessao, listarSessoesPorProblema } from "../../../shared/services/sessaoService";
+import { useBuscarProblemaPorId } from "../../../shared/hooks/query/useBuscarProblemaPorId";
+import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
 import { feedbackColetivoService, type FeedbackColetivo } from "../../../shared/services/feedbackColetivoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno";
 
 
-
 export const SalaVerProblemaAluno: React.FC = () => {
-    // Recebendo turmaId da URL
     const { turmaId, id } = useParams<{ turmaId: string, id: string }>();
     const navigate = useNavigate();
     const base = `/aluno/turmas/${turmaId}`;
 
-    const [problema, setProblema] = useState<Problema | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [sessoes, setSessoes] = useState<Sessao[]>([]);
+    const { data: problema, isLoading: carregandoProblema, error: erroProblema } = useBuscarProblemaPorId(id || '');
+    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarSessoesDoProblema(id || '', 0, 8);
+    const erro = erroProblema || erroSessoes;
+    const [loadingFeedback, setLoadingFeedback] = useState(true);
+    const loading = carregandoProblema || carregandoSessoes || loadingFeedback;
     const [feedback, setFeedback] = useState<FeedbackColetivo | null>(null);
 
     useEffect(() => {
         if (id && turmaId) {
             const carregarDados = async () => {
                 try {
-                    const [problemaData, listaSessoes, feedbackData] = await Promise.all([
-                        buscarProblemaPorId(id),
-                        listarSessoesPorProblema(id),
+                    const [feedbackData] = await Promise.all([
                         feedbackColetivoService.consultar(id),
                     ]);
-
-                    setProblema(problemaData);
-                    setSessoes(listaSessoes.content);
                     setFeedback(feedbackData);
                 } catch (error) {
-                    console.error("Erro ao buscar detalhes", error);
+                    console.error("Erro ao buscar feedback coletivo: ", error);
                 } finally {
-                    setLoading(false);
+                    setLoadingFeedback(false);
                 }
             };
 
@@ -58,6 +53,28 @@ export const SalaVerProblemaAluno: React.FC = () => {
                         </Typography>
                         <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                     </Box>
+                </div>
+            </div>
+        );
+    }
+
+    if (erro) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                        Erro ao carregar os dados do problema: {erro.message || erro.toString()}
+                    </Typography>
+                    <Stack sx={{ alignItems: "center" }}>
+                        <Button
+                            variant="outlined"
+                            startIcon={<ArrowBackIcon />}
+                            onClick={() => navigate(-1)}
+                            sx={{ textTransform: "none", color: "text.secondary", borderColor: "text.secondary" }}
+                        >
+                            Voltar
+                        </Button>
+                    </Stack>
                 </div>
             </div>
         );
@@ -171,7 +188,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
 
                     <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "stretch" }}>
 
-                        {sessoes.map((sessao, index) => {
+                        {sessoes?.content.map((sessao, index) => {
                             const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
                             return (
                                 <SessaoCard

@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 // O Header antigo foi removido
 import { Box, Typography, Stack, CircularProgress } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../../problemas/components/ProblemaCard.tsx";
-import { type Problema, buscarProblemasPorTurma } from "../../../shared/services/problemasService";
-import { listarSessoesPorProblema, type Sessao } from "../../../shared/services/sessaoService";
+import { useBuscarTodasSessoesDaTurma } from "../../../shared/hooks/query/useBuscarTodasSessoesDaTurma.ts";
+import { useBuscarProblemasDaTurma } from "../../../shared/hooks/query/useBuscarProblemasDaTurma";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno.tsx";
 
@@ -15,50 +15,32 @@ export default function ProblemasPage() {
     const currentTurmaId = turmaId;
     const base = `/aluno/turmas/${turmaId}`;
 
-    const [problemas, setProblemas] = useState<Problema[]>([]);
-    const [carregando, setCarregando] = useState<boolean>(true);
+    const { data: problemas, isLoading: carregandoProblemas, error: erroProblemas } = useBuscarProblemasDaTurma(currentTurmaId || '');
+    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(currentTurmaId || '');
+    const carregando = carregandoProblemas || carregandoSessoes;
+    const erro = erroProblemas || erroSessoes;
 
-    const [contagemSessoes, setContagemSessoes] = useState<Record<string, { concluidas: number, totais: number }>>({});
+    const contagemSessoes = useMemo(() => {
+        const mapa: Record<string, { concluidas: number, totais: number }> = {};
+        if (sessoes) {
+            sessoes.forEach(s => {
+                const problemaId = s.problemaId;
+                if (!mapa[problemaId]) {
+                    mapa[problemaId] = { concluidas: 0, totais: 0 };
+                }
+                mapa[problemaId].totais++;
+                if (s.status === 'CONCLUIDA') {
+                    mapa[problemaId].concluidas++;
+                }
+            });
+        }
+
+        return mapa;
+    }, [sessoes]);
 
     const handleViewDetails = (id: string) => {
-        // Agora navegando com o turmaId na URL
         navigate(`${base}/problemas/${id}`);
     }
-
-    useEffect(() => {
-        const carregarDados = async () => {
-            if (!currentTurmaId) {
-                setCarregando(false);
-                return;
-            }
-            try {
-                const dadosProblemas = await buscarProblemasPorTurma(currentTurmaId);
-
-                setProblemas(dadosProblemas);
-
-                const sessoesPromises = dadosProblemas.map(async (p) => {
-                    const sessoes = await listarSessoesPorProblema(p.id);
-                    const arraySessoes = Array.isArray(sessoes) ? sessoes : (sessoes as any).content || [];
-                    const concluidas = arraySessoes.filter((s: Sessao) => s.status === 'CONCLUIDA').length;
-                    return { problemaId: p.id, totais: arraySessoes.length, concluidas };
-                });
-
-                const resultadosSessoes = await Promise.all(sessoesPromises);
-
-                const mapaContagem: Record<string, { concluidas: number, totais: number }> = {};
-                resultadosSessoes.forEach(res => {
-                    mapaContagem[res.problemaId] = { concluidas: res.concluidas, totais: res.totais };
-                });
-                setContagemSessoes(mapaContagem);
-
-            } catch (error) {
-                console.error("Erro ao carregar os dados", error);
-            } finally {
-                setCarregando(false);
-            }
-        };
-        carregarDados();
-    }, [currentTurmaId]);
 
     return (
         <div className="sala">
@@ -82,7 +64,11 @@ export default function ProblemasPage() {
                             <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
                                 <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                             </Box>
-                        ) : problemas.length === 0 ? (
+                        ) : erro ? (
+                            <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
+                                Ocorreu um erro ao carregar os problemas: {erro.message}
+                            </Typography>
+                        ) : problemas?.length === 0 ? (
                             <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
                                 Nenhum problema encontrado.
                             </Typography>
@@ -95,7 +81,7 @@ export default function ProblemasPage() {
                                 justifyItems: "center",
                                 justifyContent: "stretch"
                             }}>
-                                {problemas.map((problema) => {
+                                {problemas?.map((problema) => {
                                     const contagem = contagemSessoes[problema.id] || {concluidas: 0, totais: 0};
                                     return (
                                         <ProblemaCard

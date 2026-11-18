@@ -33,7 +33,7 @@ export default function SalaGeralAluno() {
                         {/* //////////////////////////////
                         //////////// HEADER //////////////
                         //////////////////////////////////*/}
-                        <TurmaNavegacao turmaId={turmaId} nomeTurma={data.turma.nome} />
+                        <TurmaNavegacao turmaId={turmaId} />
 
                         {/* ////////////////////////////////////////
                         /////////////SUMARIO/ INFORMACOES DA SALA///

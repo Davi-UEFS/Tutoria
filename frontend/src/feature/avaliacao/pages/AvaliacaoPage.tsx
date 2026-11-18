@@ -23,148 +23,155 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import { useNavigate, useParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
-import { chamadaService } from '../../../shared/services/chamadaService';
-import {
-  avaliacaoService,
-  type AvaliacaoAlunoResponse,
-} from '../../../shared/services/avaliacaoService';
-import type { CriterioConfigurado } from '../../../shared/services/turmaService';
-import { buscarSessao } from '../../../shared/services/sessaoService';
+
+// Hooks do TanStack Query
+import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
+import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
+import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
+import { useBuscarAvaliacaoAluno } from '../../../shared/hooks/query/useBuscarAvaliacaoAluno';
+import { useAvaliarAluno } from '../../../shared/hooks/update/useAvaliarAluno';
+import { useSalvarFeedbackIndividual } from '../../../shared/hooks/update/useSalvarFeedbackIndividual';
+
+import { type AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
 
 export default function AvaliacaoPage() {
   const navigate = useNavigate();
   const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
-  const [alunos, setAlunos] = useState<
-    Array<{
-      id: string;
-      nome: string;
-      fotoUrl?: string | null;
-      presente: boolean;
-      cargo: string;
-      tags: string[];
-    }>
-  >([]);
-  const [criterios, setCriterios] = useState<CriterioConfigurado[]>([]);
-  const [nomeTurma, setNomeTurma] = useState('');
-  const [dataPlanejada, setDataPlanejada] = useState('');
-  const [horarioChamada, setHorarioChamada] = useState<string | null>(null);
-  const [carregandoCriterios, setCarregandoCriterios] = useState(true);
-  const [erroCarregamento, setErroCarregamento] = useState('');
+
   const [indiceAluno, setIndiceAluno] = useState(0);
   const [avaliacoes, setAvaliacoes] = useState<Record<string, Record<string, number>>>({});
   const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
   const [resultados, setResultados] = useState<Record<string, AvaliacaoAlunoResponse>>({});
-  const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState('');
   const [erroAvaliacao, setErroAvaliacao] = useState('');
 
-    useEffect(() => {
-        setIndiceAluno(0);
-    }, [sessaoId, turmaId]);
+  // Queries TanStack Query
+  const {
+    data: criterios = [],
+    isLoading: carregandoCriterios,
+    error: erroConfiguracao,
+  } = useBuscarConfiguracaoAvaliacao(turmaId || '');
+
+  const {
+    data: chamada,
+    isLoading: carregandoChamada,
+    error: erroChamada,
+  } = useBuscarChamada(sessaoId || '', Boolean(sessaoId));
+
+  const {
+    data: sessao,
+    isLoading: carregandoSessao,
+    error: erroSessao,
+  } = useBuscarSessaoPorId(sessaoId || '');
+
+  // Mutações TanStack Query
+  const avaliarAlunoMutation = useAvaliarAluno();
+  const salvarFeedbackMutation = useSalvarFeedbackIndividual();
 
   useEffect(() => {
-    if (!turmaId || !sessaoId) {
-      setErroCarregamento('Não foi possível identificar a turma e a sessão para carregar a avaliação.');
-      setCarregandoCriterios(false);
-      return;
-    }
-
-    let ativo = true;
-    setCarregandoCriterios(true);
-    setErroCarregamento('');
-
-    Promise.all([
-      avaliacaoService.buscarCriteriosDaTurma(turmaId),
-      chamadaService.obterChamada(sessaoId),
-      buscarSessao(sessaoId),
-    ])
-      .then(async ([configuracao, chamada, sessao]) => {
-        if (!ativo) return;
-        if (chamada.turmaId !== turmaId) {
-          throw new Error('A sessão informada não pertence à turma desta rota.');
-        }
-        setCriterios(configuracao);
-        setNomeTurma(sessao.nomeTurma || chamada.nomeTurma);
-        setDataPlanejada(sessao.dataPlanejada || chamada.dataPlanejada);
-        setHorarioChamada(chamada.horarioChamadaRealizada ?? null);
-        const alunosDaChamada = chamada.participacoes.map((participacao) => ({
-            id: participacao.alunoId,
-            nome: participacao.nome,
-            fotoUrl: participacao.fotoPerfilUrl,
-            presente: participacao.presente,
-            cargo: participacao.papelNome ?? '',
-            tags: participacao.observacaoIndividual
-              ? participacao.observacaoIndividual.split(',').map((tag) => tag.trim()).filter(Boolean)
-              : [],
-        }));
-        setAlunos(alunosDaChamada);
-        setFeedbacks(
-          Object.fromEntries(
-            chamada.participacoes.map((participacao) => [
-              participacao.alunoId,
-              participacao.feedbackIndividual ?? '',
-            ])
-          )
-        );
-
-        const avaliacoesSalvas = await Promise.all(
-          alunosDaChamada
-            .filter((aluno) => aluno.presente)
-            .map(async (aluno) => ({
-              alunoId: aluno.id,
-              avaliacao: await avaliacaoService.obterAvaliacao(sessaoId, aluno.id),
-            }))
-        );
-        if (!ativo) return;
-        setResultados(Object.fromEntries(
-          avaliacoesSalvas.map(({ alunoId, avaliacao }) => [alunoId, avaliacao])
-        ));
-        setAvaliacoes(
-          Object.fromEntries(
-            avaliacoesSalvas.map(({ alunoId, avaliacao }) => [
-              alunoId,
-              Object.fromEntries(
-                avaliacao.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
-              ),
-            ])
-          )
-        );
-      })
-      .catch((error: unknown) => {
-        if (!ativo) return;
-        setErroCarregamento(
-          error instanceof Error ? error.message : 'Não foi possível carregar as rubricas da turma.'
-        );
-      })
-      .finally(() => {
-        if (ativo) setCarregandoCriterios(false);
-      });
-
-    return () => {
-      ativo = false;
-    };
+    setIndiceAluno(0);
   }, [sessaoId, turmaId]);
 
-    const alunosPresentes = alunos.filter((aluno) => aluno.presente);
-    const alunoAtual = alunosPresentes[indiceAluno];
+  // Mapeamento dos alunos vindos da chamada
+  const alunos = chamada?.participacoes.map((participacao) => ({
+    id: participacao.alunoId,
+    nome: participacao.nome,
+    fotoUrl: participacao.fotoPerfilUrl,
+    presente: participacao.presente,
+    cargo: participacao.papelNome ?? '',
+    tags: participacao.observacaoIndividual
+      ? participacao.observacaoIndividual.split(',').map((tag) => tag.trim()).filter(Boolean)
+      : [],
+  })) ?? [];
+
+  // Inicializa feedbacks vindos da chamada uma única vez quando a chamada é carregada
+  useEffect(() => {
+    if (chamada?.participacoes) {
+      setFeedbacks(
+        Object.fromEntries(
+          chamada.participacoes.map((participacao) => [
+            participacao.alunoId,
+            participacao.feedbackIndividual ?? '',
+          ])
+        )
+      );
+    }
+  }, [chamada]);
+
+  const alunoAtual = alunos.filter((a) => a.presente)[indiceAluno];
+
+  // Busca avaliação individual do aluno atual de forma reativa
+  const { data: avaliacaoAlunoSalva } = useBuscarAvaliacaoAluno(
+    sessaoId || '',
+    alunoAtual?.id || '',
+    Boolean(sessaoId && alunoAtual?.id && alunoAtual.presente)
+  );
+
+  useEffect(() => {
+    if (!avaliacaoAlunoSalva || !alunoAtual) return;
+
+    setResultados((atuais) => ({
+      ...atuais,
+      [alunoAtual.id]: avaliacaoAlunoSalva,
+    }));
+
+    setAvaliacoes((atuais) => {
+      // Não sobrescreve alterações locais já realizadas.
+      if (atuais[alunoAtual.id]) {
+        return atuais;
+      }
+
+      return {
+        ...atuais,
+        [alunoAtual.id]: Object.fromEntries(
+          avaliacaoAlunoSalva.itens.map((item) => [
+            item.criterioModeloId,
+            item.nivelOrdem,
+          ])
+        ),
+      };
+    });
+  }, [avaliacaoAlunoSalva, alunoAtual?.id]);
+
+  const erroCarregamento = (() => {
+    if (!turmaId || !sessaoId) {
+      return 'Não foi possível identificar a turma e a sessão para carregar a avaliação.';
+    }
+    if (chamada && chamada.turmaId !== turmaId) {
+      return 'A sessão informada não pertence à turma desta rota.';
+    }
+    const err = erroConfiguracao || erroChamada || erroSessao;
+    if (err) {
+      return err instanceof Error ? err.message : 'Não foi possível carregar os dados da avaliação.';
+    }
+    return '';
+  })();
+
+  const alunosPresentes = alunos.filter((aluno) => aluno.presente);
   const selecoesAluno = alunoAtual ? avaliacoes[alunoAtual.id] ?? {} : {};
   const criteriosAvaliaveis = criterios;
   const criteriosAvaliados = criteriosAvaliaveis.filter(
     (criterio) => selecoesAluno[criterio.criterioModeloId] !== undefined
   ).length;
+
   const resultadoAtual = alunoAtual ? resultados[alunoAtual.id] : undefined;
   const avaliacaoAtualSalva = Boolean(resultadoAtual?.itens.length);
   const totalAvaliacoesSalvas = Object.values(resultados).filter(
     (resultado) => resultado.itens.length > 0
   ).length;
+
+  const dataPlanejada = sessao?.dataPlanejada || chamada?.dataPlanejada;
+  const nomeTurma = sessao?.nomeTurma || chamada?.nomeTurma || '';
+  const horarioChamada = chamada?.horarioChamadaRealizada ?? null;
+
   const dataSessao = dataPlanejada
     ? new Date(`${dataPlanejada}T00:00:00`).toLocaleDateString('pt-BR')
     : null;
   const horarioChamadaFormatado = horarioChamada
     ? new Date(horarioChamada).toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+      hour: '2-digit',
+      minute: '2-digit',
+    })
     : null;
 
   const alterarSelecao = (criterioId: string, nivelOrdem: number) => {
@@ -189,11 +196,11 @@ export default function AvaliacaoPage() {
     setFeedbacks((atuais) => ({ ...atuais, [alunoAtual.id]: feedback }));
   };
 
-    const navegarAluno = (direcao: -1 | 1) => {
-        setIndiceAluno((atual) =>
-            (atual + direcao + alunosPresentes.length) % alunosPresentes.length
-        );
-    };
+  const navegarAluno = (direcao: -1 | 1) => {
+    setIndiceAluno((atual) =>
+      (atual + direcao + alunosPresentes.length) % alunosPresentes.length
+    );
+  };
 
   const salvarAvaliacao = async () => {
     if (!sessaoId || !alunoAtual) {
@@ -201,15 +208,19 @@ export default function AvaliacaoPage() {
       return;
     }
 
-    setSalvando(true);
     setErroAvaliacao('');
     try {
-      const resultado = await avaliacaoService.avaliarAluno(sessaoId, alunoAtual.id, {
-        itens: criteriosAvaliaveis.map((criterio) => ({
-          criterioModeloId: criterio.criterioModeloId,
-          nivelOrdem: selecoesAluno[criterio.criterioModeloId],
-        })),
+      const resultado = await avaliarAlunoMutation.mutateAsync({
+        sessaoId,
+        alunoId: alunoAtual.id,
+        dados: {
+          itens: criteriosAvaliaveis.map((criterio) => ({
+            criterioModeloId: criterio.criterioModeloId,
+            nivelOrdem: selecoesAluno[criterio.criterioModeloId],
+          })),
+        },
       });
+
       setResultados((atuais) => ({ ...atuais, [alunoAtual.id]: resultado }));
       setAvaliacoes((atuais) => ({
         ...atuais,
@@ -217,25 +228,31 @@ export default function AvaliacaoPage() {
           resultado.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
         ),
       }));
+
       const feedbackIndividual = (feedbacks[alunoAtual.id] ?? '').trim();
       if (feedbackIndividual) {
-        await avaliacaoService.salvarFeedback(sessaoId, alunoAtual.id, { feedbackIndividual });
+        await salvarFeedbackMutation.mutateAsync({
+          sessaoId,
+          alunoId: alunoAtual.id,
+          dados: { feedbackIndividual },
+        });
       }
+
       setMensagem(`Alterações de ${alunoAtual.nome} salvas com sucesso.`);
     } catch (error) {
       setErroAvaliacao(
         error instanceof Error ? error.message : 'Não foi possível salvar a avaliação deste aluno.'
       );
-    } finally {
-      setSalvando(false);
     }
   };
 
+  const carregandoGeral = carregandoCriterios || carregandoChamada || carregandoSessao;
   const semDadosDaChamada = alunos.length === 0;
   const sessaoIndisponivel = !sessaoId;
   const semRubricas =
     criteriosAvaliaveis.length === 0 ||
     criteriosAvaliaveis.some((criterio) => criterio.rubricas.length === 0);
+  const salvando = avaliarAlunoMutation.isPending || salvarFeedbackMutation.isPending;
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
@@ -291,7 +308,7 @@ export default function AvaliacaoPage() {
         <Alert severity="error" sx={{ borderRadius: 3 }}>
           {erroCarregamento}
         </Alert>
-      ) : carregandoCriterios ? (
+      ) : carregandoGeral ? (
         <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} py={8}>
           <CircularProgress />
           <Typography color="text.secondary">Carregando dados da avaliação...</Typography>
@@ -302,10 +319,10 @@ export default function AvaliacaoPage() {
           Não há alunos cadastrados para esta sessão.
         </Alert>
       ) : alunosPresentes.length === 0 ? (
-          <Alert severity="info" sx={{ borderRadius: 3 }}>
-              <AlertTitle>Nenhum aluno presente</AlertTitle>
-              Não há alunos presentes na chamada para realizar a avaliação.
-          </Alert>
+        <Alert severity="info" sx={{ borderRadius: 3 }}>
+          <AlertTitle>Nenhum aluno presente</AlertTitle>
+          Não há alunos presentes na chamada para realizar a avaliação.
+        </Alert>
       ) : (
         <>
           {erroAvaliacao && (
@@ -438,7 +455,7 @@ export default function AvaliacaoPage() {
               />
             ))}
             <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                {indiceAluno + 1} de {alunosPresentes.length} alunos
+              {indiceAluno + 1} de {alunosPresentes.length} alunos
             </Typography>
           </Stack>
 
@@ -549,7 +566,7 @@ export default function AvaliacaoPage() {
               Este aluno está ausente na chamada e não é possível avaliá-lo.
             </Alert>
           )}
-          {carregandoCriterios && (
+          {carregandoGeral && (
             <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} mb={2}>
               <CircularProgress size={20} />
               <Typography variant="body2" color="text.secondary">
@@ -568,7 +585,7 @@ export default function AvaliacaoPage() {
             variant="contained"
             size="large"
             disabled={
-              carregandoCriterios ||
+              carregandoGeral ||
               Boolean(erroCarregamento) ||
               semRubricas ||
               criteriosAvaliados !== criteriosAvaliaveis.length ||

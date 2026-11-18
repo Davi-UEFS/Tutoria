@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 
 import {
@@ -24,7 +24,8 @@ import NotificacaoCard from '../components/NotificacaoCard';
 import PrimeiroAcessoView from '../components/PrimeiroAcessoView';
 
 import type { Turma, Notificacao } from '../types';
-import { inscricaoService } from '../../../shared/services/inscricaoService';
+import { useEntrarEmTurma } from '../../../shared/hooks/create/useEntrarEmTurma';
+import { useMinhasTurmasAluno } from '../../../shared/hooks/query/useMinhasTurmasAluno';
 import { mapearInscricaoParaTurma } from '../../../shared/services/mapearInscricaoParaTurma';
 
 
@@ -81,17 +82,14 @@ export default function HomeAlunoPage() {
 
     const [modalEntrarOpen, setModalEntrarOpen] = useState(false);
 
+    const entrarEmTurma = useEntrarEmTurma();
+
     const activeTab: SidebarTab =
         location.pathname === '/aluno/desempenho'
             ? 'desempenho'
             : location.pathname === '/aluno/notificacoes'
                 ? 'notificacoes'
                 : 'turmas';
-
-    // Turmas carregadas do backend
-    const [turmas, setTurmas] = useState<Turma[]>([]);
-    const [carregando, setCarregando] = useState(true);
-    const [erroCarregamento, setErroCarregamento] = useState<string | null>(null);
 
     // Notificações temporárias, ainda sem integração com o backend
     const [notificacoes] = useState<Notificacao[]>([]);
@@ -115,6 +113,7 @@ export default function HomeAlunoPage() {
                 const parsed = JSON.parse(rawUser);
 
                 return {
+                    id: parsed.id || '',
                     nome: parsed.nome || 'João Silva',
                     role:
                         parsed.tipo === 'TUTOR'
@@ -129,11 +128,28 @@ export default function HomeAlunoPage() {
         }
 
         return {
+            id: '',
             nome: 'João Silva',
             role: 'Estudante',
             fotoPerfilUrl: undefined,
         };
     }, []);
+
+    const {
+        data: inscricoes,
+        isLoading,
+        isFetching,
+        error: erroTurmas,
+    } = useMinhasTurmasAluno();
+
+    const carregando = isLoading || (isFetching && !inscricoes);
+
+    const turmas = useMemo(() => {
+        if (!inscricoes) return [];
+        return inscricoes.map(mapearInscricaoParaTurma);
+    }, [inscricoes]);
+
+    const erroCarregamento = erroTurmas ? obterMensagemErro(erroTurmas) : null;
 
     const primeiroNome =
         usuarioLogado.nome.trim().split(' ')[0] || 'João';
@@ -148,28 +164,6 @@ export default function HomeAlunoPage() {
             severity,
         });
     };
-
-    // Busca as turmas reais do aluno na API
-    const carregarTurmas = useCallback(async () => {
-        setCarregando(true);
-        setErroCarregamento(null);
-
-        try {
-            const inscricoes =
-                await inscricaoService.listarMinhasTurmas();
-
-            const turmasMapeadas =
-                inscricoes.map(mapearInscricaoParaTurma);
-
-            setTurmas(turmasMapeadas);
-        } catch (erro) {
-            const mensagem = obterMensagemErro(erro);
-            setErroCarregamento(mensagem);
-            mostrarSnackbar(mensagem, 'error');
-        } finally {
-            setCarregando(false);
-        }
-    }, []);
 
     useEffect(() => {
         const params = new URLSearchParams(location.search);
@@ -189,10 +183,6 @@ export default function HomeAlunoPage() {
             );
         }
     }, [location.pathname, location.search, navigate]);
-
-    useEffect(() => {
-        void carregarTurmas();
-    }, [carregarTurmas]);
 
     useEffect(() => {
         if (codigo) {
@@ -216,47 +206,18 @@ export default function HomeAlunoPage() {
         }
 
         try {
-            const inscricao =
-                await inscricaoService.entrarEmTurma(codigoLimpo);
-
-            const novaTurma = mapearInscricaoParaTurma(inscricao);
-
-            // Atualiza a interface com a inscrição retornada pela API.
-            setTurmas((atuais) => {
-                const semDuplicatas = atuais.filter(
-                    (turma) => turma.id !== novaTurma.id,
-                );
-
-                return [novaTurma, ...semDuplicatas];
-            });
+            const inscricao = await entrarEmTurma.mutateAsync(codigoLimpo);
 
             setModalEntrarOpen(false);
 
             mostrarSnackbar(
-                `Você entrou na turma ${novaTurma.nome}!`,
+                `Você entrou na turma ${inscricao.nomeDisciplina ?? inscricao.nomeTurma}!`,
                 'success',
             );
 
             // Remove /entrar/CODIGO da URL sem desmontar a página
             if (codigo) {
                 navigate('/aluno/turmas', { replace: true });
-            }
-
-            // Sincroniza a listagem com os dados mais recentes do backend.
-            try {
-                const inscricoes =
-                    await inscricaoService.listarMinhasTurmas();
-
-                setTurmas(
-                    inscricoes.map(mapearInscricaoParaTurma),
-                );
-            } catch (erroAtualizacao) {
-                // O ingresso já foi confirmado. Não informe que ele falhou
-                // apenas porque a atualização posterior da lista falhou.
-                console.error(
-                    'Não foi possível atualizar a lista de turmas:',
-                    erroAtualizacao,
-                );
             }
         } catch (erro) {
             mostrarSnackbar(obterMensagemErro(erro), 'error');
@@ -362,7 +323,7 @@ export default function HomeAlunoPage() {
                                     </Typography>
                                 </Stack>
                             </Stack>
-                        ) : erroCarregamento && turmas.length === 0 ? (
+                        ) : erroCarregamento && turmas?.length === 0 ? (
                             <Stack spacing={3}>
                                 <SaudacaoUsuario
                                     nome={primeiroNome}
@@ -397,7 +358,7 @@ export default function HomeAlunoPage() {
                                     {erroCarregamento}
                                 </Alert>
                             </Stack>
-                        ) : turmas.length === 0 ? (
+                        ) : turmas?.length === 0 ? (
                             <PrimeiroAcessoView
                                 nomeAluno={primeiroNome}
                                 onEntrarCodigo={handleEntrarComCodigo}
@@ -437,7 +398,7 @@ export default function HomeAlunoPage() {
 
                                 {/* Cards das turmas */}
                                 <Grid container spacing={2.5}>
-                                    {turmas.map((turma) => (
+                                    {turmas?.map((turma) => (
                                         <Grid
                                             size={{ xs: 12, sm: 6 }}
                                             key={turma.id}

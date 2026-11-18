@@ -1,5 +1,5 @@
 import Footer from './Footer';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
     AppBar,
     Toolbar,
@@ -17,6 +17,9 @@ import { funcionalidadesNavegacao } from '../config/navegacao';
 
 import logoSvg from '../../assets/vertical_logo.svg';
 
+// Ajuste o caminho conforme a localização real do seu hook.
+import { useBuscarMeuPerfil } from '../hooks/query/useBuscarMeuPerfil';
+
 export interface UserProfile {
     nome: string;
     cargo: string;
@@ -27,66 +30,93 @@ export interface UserProfile {
 export default function LayoutComponentLogado() {
     const navigate = useNavigate();
     const location = useLocation();
-    const isPasswordResetPage = location.pathname === '/redefinir-senha';
 
-    const usuario = useMemo<UserProfile>(() => {
-        try {
-            const rawUser = localStorage.getItem('@user');
-            if (rawUser) {
-                const parsed = JSON.parse(rawUser);
-
-                // Verifica se é Tutor/Professor (ajuste 'TUTOR' ou 'PROFESSOR' conforme o retorno exato do seu backend)
-                const isTutorRole =
-                    parsed.tipo === 'TUTOR' ||
-                    parsed.papel === 'tutor' ||
-                    parsed.tipo === 'PROFESSOR' ||
-                    parsed.role === 'tutor';
-
-                return {
-                    nome: parsed.nome || 'Usuário',
-                    cargo: isTutorRole ? 'Professor' : 'Estudante',
-                    fotoUrl: parsed.fotoUrl || parsed.fotoPerfilUrl || undefined,
-                    papel: isTutorRole ? 'tutor' : 'aluno',
-                };
-            }
-        } catch (e) {
-            console.error('Erro ao ler usuário do localStorage', e);
-        }
-
-        return {
-            nome: 'Usuário',
-            cargo: 'Estudante',
-            papel: 'aluno',
-        };
-    }, []);
+    const isPasswordResetPage =
+        location.pathname === '/redefinir-senha';
 
     const [drawerOpen, setDrawerOpen] = useState(false);
 
-    const toggleDrawer = (open: boolean) => () => {
-        setDrawerOpen(open);
+    // Busca o perfil utilizando o cache do TanStack Query.
+    // O mesmo cache é compartilhado com a PerfilPage.
+    const {
+        data: perfil,
+    } = useBuscarMeuPerfil();
+
+    // O papel continua vindo do localStorage,
+    // pois o endpoint de perfil não retorna essa informação.
+    const rawUser = localStorage.getItem('@user');
+
+    let usuarioLocal: any = null;
+
+    try {
+        usuarioLocal = rawUser
+            ? JSON.parse(rawUser)
+            : null;
+    } catch (error) {
+        console.error('Erro ao ler usuário do localStorage', error);
+    }
+
+    const isTutorRole =
+        usuarioLocal?.tipo === 'TUTOR' ||
+        usuarioLocal?.tipo === 'PROFESSOR' ||
+        usuarioLocal?.papel === 'tutor' ||
+        usuarioLocal?.role === 'tutor';
+
+    // Dados do React Query têm prioridade.
+    // O localStorage funciona como fallback.
+    const usuario: UserProfile = {
+        nome:
+            perfil?.nome ??
+            usuarioLocal?.nome ??
+            'Usuário',
+
+        cargo: isTutorRole
+            ? 'Professor'
+            : 'Estudante',
+
+        fotoUrl:
+            perfil?.fotoPerfilUrl ??
+            usuarioLocal?.fotoUrl ??
+            usuarioLocal?.fotoPerfilUrl ??
+            undefined,
+
+        papel: isTutorRole
+            ? 'tutor'
+            : 'aluno',
     };
 
     const isTutor = usuario.papel === 'tutor';
-    const homePath = isTutor ? '/professor/turmas' : '/aluno/turmas';
+
+    const homePath = isTutor
+        ? '/professor/turmas'
+        : '/aluno/turmas';
 
     const caminhos: Record<SidebarTab, string> = {
-        turmas: isTutor ? '/professor/turmas' : '/aluno/turmas',
+        turmas: isTutor
+            ? '/professor/turmas'
+            : '/aluno/turmas',
+
         desempenho: isTutor
             ? '/professor/desempenho'
             : '/aluno/desempenho',
+
         notificacoes: isTutor
             ? '/professor/notificacoes'
             : '/aluno/notificacoes',
+
         perfil: '/perfil',
+
         modelos: '/modelos',
     };
 
     const activeTab: SidebarTab | undefined =
-        location.pathname === '/perfil' || location.pathname === '/editar'
+        location.pathname === '/perfil' ||
+        location.pathname === '/editar'
             ? 'perfil'
             : isTutor && location.pathname === caminhos.modelos
                 ? 'modelos'
-                : !isTutor && location.pathname === caminhos.desempenho
+                : !isTutor &&
+                    location.pathname === caminhos.desempenho
                     ? 'desempenho'
                     : location.pathname === caminhos.notificacoes
                         ? 'notificacoes'
@@ -94,14 +124,32 @@ export default function LayoutComponentLogado() {
 
     const menuItemsBase = isTutor
         ? [
-            { label: 'Minhas turmas', path: caminhos.turmas },
-            { label: 'Modelos', path: caminhos.modelos },
-            { label: 'Notificações', path: caminhos.notificacoes },
+            {
+                label: 'Minhas turmas',
+                path: caminhos.turmas,
+            },
+            {
+                label: 'Modelos',
+                path: caminhos.modelos,
+            },
+            {
+                label: 'Notificações',
+                path: caminhos.notificacoes,
+            },
         ]
         : [
-            { label: 'Minhas turmas', path: caminhos.turmas },
-            { label: 'Desempenho', path: caminhos.desempenho },
-            { label: 'Notificações', path: caminhos.notificacoes },
+            {
+                label: 'Minhas turmas',
+                path: caminhos.turmas,
+            },
+            {
+                label: 'Desempenho',
+                path: caminhos.desempenho,
+            },
+            {
+                label: 'Notificações',
+                path: caminhos.notificacoes,
+            },
         ];
     const menuItems = menuItemsBase.filter((item) => {
         if (item.path === caminhos.modelos) {
@@ -124,7 +172,9 @@ export default function LayoutComponentLogado() {
                 display: 'flex',
                 flexDirection: 'column',
                 minHeight: '100vh',
-                bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
+                bgcolor: isPasswordResetPage
+                    ? '#FFFFFF'
+                    : '#F8FAFC',
             }}
         >
             {/* HEADER / TOOLBAR */}
@@ -141,10 +191,19 @@ export default function LayoutComponentLogado() {
                 <Container maxWidth="xl">
                     <Toolbar
                         disableGutters
-                        sx={{ justifyContent: 'space-between', minHeight: '64px' }}
+                        sx={{
+                            justifyContent: 'space-between',
+                            minHeight: '64px',
+                        }}
                     >
-                        {/* ESQUERDA: Logo + Badge "PROFESSOR" (Apenas Tutor) */}
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        {/* ESQUERDA: Logo + Badge */}
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 1.5,
+                            }}
+                        >
                             <Box
                                 component="img"
                                 src={logoSvg}
@@ -179,10 +238,13 @@ export default function LayoutComponentLogado() {
                             </Box>
                         </Box>
 
-                        {/* CENTRO: Links de Navegação (Desktop) */}
+                        {/* CENTRO: Links de navegação */}
                         <Box
                             sx={{
-                                display: { xs: 'none', md: 'flex' },
+                                display: {
+                                    xs: 'none',
+                                    md: 'flex',
+                                },
                                 gap: 4,
                                 alignItems: 'center',
                             }}
@@ -194,7 +256,9 @@ export default function LayoutComponentLogado() {
                                 return (
                                     <Button
                                         key={item.label}
-                                        onClick={() => navigate(item.path)}
+                                        onClick={() =>
+                                            navigate(item.path)
+                                        }
                                         disableRipple
                                         startIcon={<HomeRoundedIcon />}
                                         sx={{
@@ -222,9 +286,9 @@ export default function LayoutComponentLogado() {
                             })}
                         </Box>
 
-                        {/* DIREITA: Perfil do Usuário (Abre o Drawer ao clicar) */}
+                        {/* DIREITA: Perfil do usuário */}
                         <Box
-                            onClick={toggleDrawer(true)}
+                            onClick={() => setDrawerOpen(true)}
                             sx={{
                                 display: 'flex',
                                 alignItems: 'center',
@@ -235,9 +299,15 @@ export default function LayoutComponentLogado() {
                             <Box
                                 sx={{
                                     textAlign: 'right',
-                                    display: { xs: 'none', sm: 'block' },
+                                    display: {
+                                        xs: 'none',
+                                        sm: 'block',
+                                    },
                                     minWidth: 0,
-                                    maxWidth: { sm: 140, lg: 220 },
+                                    maxWidth: {
+                                        sm: 140,
+                                        lg: 220,
+                                    },
                                 }}
                             >
                                 <Typography
@@ -278,21 +348,27 @@ export default function LayoutComponentLogado() {
                 </Container>
             </AppBar>
 
-            {/* MENU LATERAL (AppSidebar) */}
+            {/* MENU LATERAL */}
             <AppSidebar
                 open={drawerOpen}
                 onClose={() => setDrawerOpen(false)}
                 activeTab={
                     activeTab ??
-                    (location.pathname.startsWith('/turmas') ||
-                    location.pathname === caminhos.turmas
+                    (
+                        location.pathname.startsWith('/turmas') ||
+                        location.pathname === caminhos.turmas
+                    )
                         ? 'turmas'
-                        : undefined)
+                        : undefined
                 }
-                onSelectTab={(tab) => handleNavigate(caminhos[tab])}
+                onSelectTab={(tab) =>
+                    handleNavigate(caminhos[tab])
+                }
                 onAddTurma={() =>
                     handleNavigate(
-                        isTutor ? '/turmas/criar' : '/aluno/turmas?adicionar=1',
+                        isTutor
+                            ? '/turmas/criar'
+                            : '/aluno/turmas?adicionar=1',
                     )
                 }
                 userName={usuario.nome}
@@ -306,19 +382,37 @@ export default function LayoutComponentLogado() {
                 sx={{
                     flexGrow: 1,
                     minHeight: 'calc(100vh - 73px)',
-                    py: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
-                    bgcolor: isPasswordResetPage ? '#FFFFFF' : '#F8FAFC',
-                    width: isPasswordResetPage ? '100vw' : 'auto',
+                    py: isPasswordResetPage
+                        ? 0
+                        : { xs: 0, sm: 3 },
+                    bgcolor: isPasswordResetPage
+                        ? '#FFFFFF'
+                        : '#F8FAFC',
+                    width: isPasswordResetPage
+                        ? '100vw'
+                        : 'auto',
                 }}
             >
                 <Container
-                    maxWidth={isPasswordResetPage ? false : 'lg'}
+                    maxWidth={
+                        isPasswordResetPage
+                            ? false
+                            : 'lg'
+                    }
                     disableGutters={isPasswordResetPage}
                     sx={{
-                        px: isPasswordResetPage ? 0 : { xs: 0, sm: 3 },
-                        width: isPasswordResetPage ? '100%' : undefined,
-                        maxWidth: isPasswordResetPage ? 'none' : undefined,
-                        margin: isPasswordResetPage ? 0 : undefined,
+                        px: isPasswordResetPage
+                            ? 0
+                            : { xs: 0, sm: 3 },
+                        width: isPasswordResetPage
+                            ? '100%'
+                            : undefined,
+                        maxWidth: isPasswordResetPage
+                            ? 'none'
+                            : undefined,
+                        margin: isPasswordResetPage
+                            ? 0
+                            : undefined,
                     }}
                 >
                     <Outlet />

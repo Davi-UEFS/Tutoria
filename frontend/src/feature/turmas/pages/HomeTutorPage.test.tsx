@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -9,7 +10,7 @@ import { HomeTutorPage } from './HomeTutorPage';
 const API_BASE = 'http://localhost:8080';
 
 function renderPagina() {
-  return render(
+  return renderWithQueryClient(
     <MemoryRouter initialEntries={['/home-tutor']}>
       <Routes>
         <Route path="/home-tutor" element={<HomeTutorPage />} />

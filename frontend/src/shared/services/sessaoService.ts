@@ -142,6 +142,34 @@ export async function listarSessoesPorProblema(
     }
 }
 
+export async function listarTodasSessoesPorProblema(
+    problemaId: string,
+): Promise<Sessao[]> {
+    const primeiraPagina = await listarSessoesPorProblema(problemaId, 0, 100);
+    const sessoes = [...primeiraPagina.content];
+
+    for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina += 1) {
+        const resultado = await listarSessoesPorProblema(problemaId, pagina, 100);
+        sessoes.push(...resultado.content);
+    }
+
+    return sessoes;
+}
+
+export async function listarTodasSessoesPorTurma(
+    turmaId: string,
+): Promise<Sessao[]> {
+    const primeiraPagina = await listarSessoesPorTurma(turmaId, 0, 100);
+    const sessoes = [...primeiraPagina.content];
+
+    for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina++) {
+        const resultado = await listarSessoesPorTurma(turmaId, pagina, 100);
+        sessoes.push(...resultado.content);
+    }
+
+    return sessoes;
+}
+
 export async function listarHistoricoSessoesPorTurma(
     turmaId: string,
     dataAntesDe: string,

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import type { SubmitEvent } from "react";
 import { Box, Typography, CircularProgress } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from '@tanstack/react-query';
 
 import VerticalLogo from "../../../shared/components/VerticalLogo";
 import CustomInput from "../../../shared/components/CustomInput";
@@ -14,6 +15,7 @@ import { isTokenValid, clearAuthSession } from "../../../shared/utils/authUtils"
 export default function LoginPage() {
 
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
 
     const getHomePathForUser = (userData: any) => {
@@ -82,9 +84,11 @@ export default function LoginPage() {
             setLoading(true);
             const data = await authService.login(formData);
 
-            // Armazena o token e dados básicos da sessão
-            localStorage.setItem("@token", data.token);
-            localStorage.setItem("@user", JSON.stringify(data));
+            localStorage.setItem('@token', data.token);
+            localStorage.setItem('@user', JSON.stringify(data));
+
+            // Remove dados de uma possível sessão anterior.
+            queryClient.removeQueries();
 
             const targetPath = getHomePathForUser(data);
             navigate(targetPath, { replace: true });
@@ -93,7 +97,7 @@ export default function LoginPage() {
 
             if (!err.response) {
                 // Backend desligado, falha de conexão ou timeout                
-                message = "Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.";                                   
+                message = "Não foi possível conectar ao servidor. Verifique sua conexão ou tente novamente mais tarde.";
             } else if (err.response.status === 401) {
                 // Credenciais realmente inválidas
                 message = err.response.data?.erro || err.response.data?.message ||

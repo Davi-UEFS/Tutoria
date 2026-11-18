@@ -1,15 +1,18 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import VerSessaoPage from './sessaoAtualPage';
 import { listarSessoesPorTurma, listarSessoesPorProblema } from '../../../shared/services/sessaoService';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { turmaService } from '../../../shared/services/turmaService';
+import { inscricaoService } from '../../../shared/services/inscricaoService';
 
 // Mocks
 vi.mock('../../../shared/services/sessaoService');
 vi.mock('../../../shared/services/problemasService');
 vi.mock('../../../shared/services/turmaService');
+vi.mock('../../../shared/services/inscricaoService');
 
 describe('VerSessaoPage', () => {
     beforeEach(() => {
@@ -20,12 +23,14 @@ describe('VerSessaoPage', () => {
         ]);
         (listarSessoesPorProblema as any).mockResolvedValue({ content: [] });
         (listarSessoesPorTurma as any).mockResolvedValue({ content: [] });
-        (turmaService.listarAlunosDaTurma as any).mockResolvedValue([{ id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: '' }]);
+        vi.mocked(inscricaoService.listarTodosAlunosDaTurma).mockResolvedValue([
+            { id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: null, matricula: null },
+        ]);
         (turmaService.buscarPorId as any).mockResolvedValue({ nome: 'Matemática' });
     });
 
     it('deve exibir a mensagem de que não há sessão planeada quando nenhuma estiver ativa', async () => {
-        render(
+        renderWithQueryClient(
             <MemoryRouter initialEntries={['/turmas/123/sessao-atual']}>
                 <Routes>
                     <Route path="/turmas/:turmaId/sessao-atual" element={<VerSessaoPage />} />
@@ -53,7 +58,7 @@ describe('VerSessaoPage', () => {
         (listarSessoesPorProblema as any).mockResolvedValue({ content: [sessao] });
         (listarSessoesPorTurma as any).mockResolvedValue({ content: [sessao] });
 
-        render(
+        renderWithQueryClient(
             <MemoryRouter initialEntries={['/turmas/123/sessao-atual']}>
                 <Routes>
                     <Route path="/turmas/:turmaId/sessao-atual" element={<VerSessaoPage />} />

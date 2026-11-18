@@ -1,6 +1,8 @@
-import { render, screen, waitFor} from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { http, HttpResponse } from 'msw';
 import {
     MemoryRouter,
     Route,
@@ -11,9 +13,10 @@ import {EditarAluno} from './editarAluno';
 import { server } from '../../../mocks/server';
 import { erroAtualizacaoAluno, carregaDadosAluno } from '../../../mocks/handlers';
 import type {PerfilUsuario} from '../../../shared/services/alunoService.ts'
+import { API_BASE_URL } from '../../../shared/services/api';
 
-function renderPagina() {
-    return render(
+async function renderPagina() {
+    const resultado = renderWithQueryClient(
         <MemoryRouter initialEntries={[`/editar`]}>
             <Routes>
                 <Route
@@ -32,6 +35,8 @@ function renderPagina() {
             </Routes>
         </MemoryRouter>,
     );
+    await screen.findByPlaceholderText('Ex: Rafael Silva Santos');
+    return resultado;
 }
 
 export const alunoExistente:PerfilUsuario = {
@@ -39,22 +44,49 @@ export const alunoExistente:PerfilUsuario = {
     nome: "João Silva",
     email: "joaosilva@example.com",
     matricula: "24111999",
-    fotoPerfilUrl: null,
+    fotoPerfilUrl: 'https://r2.exemplo.com/foto-atual.png',
     ativo: true,
 }
 
 describe('EditarAluno (integração)', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        localStorage.setItem('@user', JSON.stringify({ ...alunoExistente, tipo: 'ALUNO' }));
+        server.use(
+            carregaDadosAluno(alunoExistente),
+            http.put(`${API_BASE_URL}/api/usuarios/me`, async ({ request }) => {
+                const dados = await request.formData();
+                return HttpResponse.json({
+                    ...alunoExistente,
+                    nome: dados.get('nome'),
+                    matricula: dados.get('matricula'),
+                    email: dados.get('email'),
+                    fotoPerfilUrl: dados.has('foto')
+                        ? 'https://r2.exemplo.com/nova-foto.png'
+                        : alunoExistente.fotoPerfilUrl,
+                });
+            }),
+        );
+    });
+
+    afterEach(() => {
+        localStorage.clear();
+    });
+
     it('atualiza os dados do aluno com sucesso', async () => {
         const user = userEvent.setup();
 
-        renderPagina();
+        const { queryClient } = await renderPagina();
 
         const nome = screen.getByPlaceholderText('Ex: Rafael Silva Santos');
         const matricula = screen.getByPlaceholderText('24159805');
         const email = screen.getByPlaceholderText('nome@uefs.br');
 
+        await user.clear(nome);
         await user.type(nome, 'Maria Silva Santos');
+        await user.clear(matricula);
         await user.type(matricula, '24159805');
+        await user.clear(email);
         await user.type(email, 'maria@uefs.br');
 
         await user.click(
@@ -62,23 +94,33 @@ describe('EditarAluno (integração)', () => {
         );
 
         expect(await screen.findByTestId('pagina-perfil')).toBeInTheDocument();
+        expect(queryClient.getQueryData(['usuarios', 'detalhes', 'me'])).toEqual({
+            ...alunoExistente,
+            nome: 'Maria Silva Santos',
+            matricula: '24159805',
+            email: 'maria@uefs.br',
+        });
     });
 
     it('atualiza os dados mantendo a foto atual quando nenhuma foto nova é escolhida', async () => {
         const user = userEvent.setup();
 
-        renderPagina();
+        const { queryClient } = await renderPagina();
 
+        expect(screen.getByRole('img')).toHaveAttribute('src', alunoExistente.fotoPerfilUrl);
+        await user.clear(screen.getByPlaceholderText('Ex: Rafael Silva Santos'));
         await user.type(
             screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
             'Carlos Souza',
         );
 
+        await user.clear(screen.getByPlaceholderText('24159805'));
         await user.type(
             screen.getByPlaceholderText('24159805'),
             '24123456',
         );
 
+        await user.clear(screen.getByPlaceholderText('nome@uefs.br'));
         await user.type(
             screen.getByPlaceholderText('nome@uefs.br'),
             'carlos@uefs.br',
@@ -89,14 +131,13 @@ describe('EditarAluno (integração)', () => {
         );
 
         expect(await screen.findByTestId('pagina-perfil')).toBeInTheDocument();
+        expect(queryClient.getQueryData<PerfilUsuario>(['usuarios', 'detalhes', 'me'])?.fotoPerfilUrl)
+            .toBe(alunoExistente.fotoPerfilUrl);
     });
 
     it('carrega dados do aluno existente', async () => {
 
-        server.use(
-            carregaDadosAluno(alunoExistente),
-        )
-        renderPagina();
+        await renderPagina();
 
         await waitFor(() => {
             expect(
@@ -117,7 +158,7 @@ describe('EditarAluno (integração)', () => {
     it('envia uma nova foto quando o usuário seleciona um arquivo válido', async () => {
         const user = userEvent.setup();
 
-        renderPagina();
+        const { queryClient } = await renderPagina();
 
         const input = document.querySelector(
             '#upload-foto',
@@ -141,16 +182,19 @@ describe('EditarAluno (integração)', () => {
             ),
         ).toBe(true);
 
+        await user.clear(screen.getByPlaceholderText('Ex: Rafael Silva Santos'));
         await user.type(
             screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
             'Ana Oliveira',
         );
 
+        await user.clear(screen.getByPlaceholderText('24159805'));
         await user.type(
             screen.getByPlaceholderText('24159805'),
             '24111111',
         );
 
+        await user.clear(screen.getByPlaceholderText('nome@uefs.br'));
         await user.type(
             screen.getByPlaceholderText('nome@uefs.br'),
             'ana@uefs.br',
@@ -161,13 +205,15 @@ describe('EditarAluno (integração)', () => {
         );
 
         expect(await screen.findByTestId('pagina-perfil')).toBeInTheDocument();
+        expect(queryClient.getQueryData<PerfilUsuario>(['usuarios', 'detalhes', 'me'])?.fotoPerfilUrl)
+            .toBe('https://r2.exemplo.com/nova-foto.png');
     });
 
 
     it('rejeita uma foto maior que 1 MB', async () => {
         const user = userEvent.setup();
 
-        renderPagina();
+        await renderPagina();
 
         const arquivoGrande = new File(
             [new Uint8Array(2 * 1024 * 1024)],
@@ -198,18 +244,21 @@ describe('EditarAluno (integração)', () => {
 
         const user = userEvent.setup();
 
-        renderPagina();
+        await renderPagina();
 
+        await user.clear(screen.getByPlaceholderText('Ex: Rafael Silva Santos'));
         await user.type(
             screen.getByPlaceholderText('Ex: Rafael Silva Santos'),
             'João Atualizado',
         );
 
+        await user.clear(screen.getByPlaceholderText('24159805'));
         await user.type(
             screen.getByPlaceholderText('24159805'),
             '24111122',
         );
 
+        await user.clear(screen.getByPlaceholderText('nome@uefs.br'));
         await user.type(
             screen.getByPlaceholderText('nome@uefs.br'),
             'joao@uefs.br',

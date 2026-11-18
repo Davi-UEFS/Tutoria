@@ -95,6 +95,18 @@ export const inscricaoService = {
         return response.data;
     },
 
+    async listarTodosAlunosDaTurma(turmaId: string): Promise<AlunoTurmaResponse[]> {
+        const primeiraPagina = await inscricaoService.listarAlunosDaTurma(turmaId, 0, 100);
+        const alunos = [...primeiraPagina.content];
+
+        for (let pagina = 1; pagina < primeiraPagina.totalPages; pagina += 1) {
+            const resultado = await inscricaoService.listarAlunosDaTurma(turmaId, pagina, 100);
+            alunos.push(...resultado.content);
+        }
+
+        return alunos;
+    },
+
     async sairDaTurma(turmaId: string): Promise<void> {
         await api.delete(`/api/turmas/${turmaId}/inscricao`);
     },

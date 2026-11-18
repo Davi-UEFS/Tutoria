@@ -1,15 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState,  useMemo } from "react";
 // O Header antigo foi removido
 import { Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate, useParams } from "react-router-dom";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { ProblemaCard } from "../components/ProblemaCard";
-import { type Problema, excluirProblema, buscarProblemasPorTurma, criarProblema, atualizarProblema } from "../../../shared/services/problemasService";
-import { turmaService } from "../../../shared/services/turmaService";
+import { type Problema } from "../../../shared/services/problemasService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
-import { listarSessoesPorProblema, type Sessao } from "../../../shared/services/sessaoService";
+import { useBuscarTodasSessoesDaTurma } from "../../../shared/hooks/query/useBuscarTodasSessoesDaTurma";
+import { useExcluirProblema } from "../../../shared/hooks/delete/useExcluirProblema";
+import { useCriarProblema } from "../../../shared/hooks/create/useCriarProblema";
+import { useAtualizarProblema } from "../../../shared/hooks/update/useAtualizarProblema";
+import { useBuscarProblemasDaTurma } from "../../../shared/hooks/query/useBuscarProblemasDaTurma";
 import '../../turmas/pages/SalaGeralPage.css'; // Importando estilos das abas
 import { TurmaNavegacao } from "../../turmas/components/TurmaNavegacao";
 import { FeedbackSnackbar } from "../../../shared/components/FeedbackSnackbar";
@@ -19,8 +23,35 @@ export default function ProblemasPage() {
     const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
     const currentTurmaId = turmaId;
-    const [problemas, setProblemas] = useState<Problema[]>([]);
-    const [carregando, setCarregando] = useState<boolean>(true);
+
+    const { data: sessoesData, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(currentTurmaId || '');
+    const { data: problemas, isLoading: carregandoProblemas, error: erroProblemas } = useBuscarProblemasDaTurma(currentTurmaId || '');
+    const erro = erroProblemas || erroSessoes;
+    const carregando = carregandoProblemas || carregandoSessoes;
+
+    const contagemSessoes = useMemo(() => {
+        const mapa = new Map<string, { concluidas: number; totais: number }>();
+        if (sessoesData) {
+            sessoesData.forEach(s => {
+                const problemaId = s.problemaId;
+                if (!mapa.has(problemaId)) {
+                    mapa.set(problemaId, { concluidas: 0, totais: 0 });
+                }
+                const contagem = mapa.get(problemaId);
+                if (contagem) {
+                    contagem.totais += 1;
+                    if (s.status === 'CONCLUIDA') {
+                        contagem.concluidas += 1;
+                    }
+                }
+            });
+        }
+        return mapa;
+    }, [sessoesData]);
+
+    const excluirProblema = useExcluirProblema();
+    const criarProblema = useCriarProblema();
+    const atualizarProblema = useAtualizarProblema();
 
     const [problemaExclusao, setProblemaExclusao] = useState<Problema | null>(null);
     const [excluindo, setExcluindo] = useState<boolean>(false);
@@ -38,9 +69,6 @@ export default function ProblemasPage() {
     const [editando, setEditando] = useState<boolean>(false);
     const [erroEdicao, setErroEdicao] = useState<string | null>(null);
 
-    const [nomeTurma, setNomeTurma] = useState<string>('');
-
-    const [contagemSessoes, setContagemSessoes] = useState<Record<string, { concluidas: number, totais: number }>>({});
     const [feedback, setFeedback] = useState<string | null>(null);
 
 
@@ -62,8 +90,7 @@ export default function ProblemasPage() {
             try {
                 setExcluindo(true);
                 setErroExclusao(null);
-                await excluirProblema(problemaExclusao.id);
-                setProblemas(problemas.filter(p => p.id !== problemaExclusao.id));
+                await excluirProblema.mutateAsync(problemaExclusao.id);
                 setExcluidoSucesso(true);
                 rolarParaInicio();
             } catch (err: any) {
@@ -77,13 +104,13 @@ export default function ProblemasPage() {
     }
 
     const handleDeleteProblem = (id: string) => {
-        const problema = problemas.find(p => p.id === id);
+        const problema = problemas?.find(p => p.id === id);
         if (problema) setProblemaExclusao(problema);
     }
 
     // Abre o modal de edição e preenche os dados
     const handleOpenEdit = (id: string) => {
-        const problema = problemas.find(p => p.id === id);
+        const problema = problemas?.find(p => p.id === id);
         if (problema) {
             setProblemaEdicao(problema);
             setTitulo(problema.titulo);
@@ -114,13 +141,14 @@ export default function ProblemasPage() {
             const formatacaoSeguraInicio = dataInicio.substring(0, 10);
             const formatacaoSeguraFim = dataFim.substring(0, 10);
 
-            const problemaAtualizado = await atualizarProblema(problemaEdicao.id, {
-                titulo,
-                dataInicio: formatacaoSeguraInicio,
-                dataFim: formatacaoSeguraFim
+            await atualizarProblema.mutateAsync({
+                id: problemaEdicao.id,
+                dados: {
+                    titulo,
+                    dataInicio: formatacaoSeguraInicio,
+                    dataFim: formatacaoSeguraFim
+                }
             });
-
-            setProblemas(problemas.map(p => p.id === problemaEdicao.id ? problemaAtualizado : p));
             setEditando(false);
             handleCloseDialog();
             rolarParaInicio();
@@ -155,12 +183,14 @@ export default function ProblemasPage() {
             const formatacaoSeguraInicio = dataInicio.substring(0, 10);
             const formatacaoSeguraFim = dataFim.substring(0, 10);
 
-            const novoProblema = await criarProblema(currentTurmaId, {
-                titulo,
-                dataInicio: formatacaoSeguraInicio,
-                dataFim: formatacaoSeguraFim
+            await criarProblema.mutateAsync({
+                turmaId: currentTurmaId,
+                dados: {
+                    titulo,
+                    dataInicio: formatacaoSeguraInicio,
+                    dataFim: formatacaoSeguraFim
+                }
             });
-            setProblemas([...problemas, novoProblema]);
             setProblemaCriacao(false);
             setDataInicio('');
             setDataFim('');
@@ -179,52 +209,42 @@ export default function ProblemasPage() {
         navigate(`/turmas/${currentTurmaId}/problemas/${id}`);
     }
 
-    useEffect(() => {
-        const carregarDados = async () => {
-            if (!currentTurmaId) {
-                setCarregando(false);
-                return;
-            }
-            try {
-                const [dadosProblemas, dadosTurma] = await Promise.all([
-                    buscarProblemasPorTurma(currentTurmaId),
-                    turmaService.buscarPorId(currentTurmaId)
-                ]);
+    if (carregando) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: '#7c8a9c' }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
+                            Carregando dados da turma...
+                        </Typography>
+                        <CircularProgress size={30} sx={{ color: '#7c8a9c' }} />
+                    </Box>
+                </div>
+            </div>
+        );
+    }
 
-                setProblemas(dadosProblemas);
-                setNomeTurma(dadosTurma.nome);
-
-                const sessoesPromises = dadosProblemas.map(async (p) => {
-                    const sessoes = await listarSessoesPorProblema(p.id);
-                    const arraySessoes = Array.isArray(sessoes) ? sessoes : (sessoes as any).content || [];
-                    const concluidas = arraySessoes.filter((s: Sessao) => s.status === 'CONCLUIDA').length;
-                    return { problemaId: p.id, totais: arraySessoes.length, concluidas };
-                });
-
-                const resultadosSessoes = await Promise.all(sessoesPromises);
-
-                const mapaContagem: Record<string, { concluidas: number, totais: number }> = {};
-                resultadosSessoes.forEach(res => {
-                    mapaContagem[res.problemaId] = { concluidas: res.concluidas, totais: res.totais };
-                });
-                setContagemSessoes(mapaContagem);
-
-            } catch (error) {
-                console.error("Erro ao carregar os dados", error);
-                setFeedback(error instanceof Error ? error.message : "Não foi possível carregar os problemas.");
-            } finally {
-                setCarregando(false);
-            }
-        };
-        carregarDados();
-    }, [currentTurmaId]);
+    if (erro) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Alert severity="error" sx={{ mt: 4 }}>{erro.message}</Alert>
+                    <Stack sx={{ alignItems: 'center', mt: 2 }}>
+                        <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="sala">
             <div className="sala__conteudo">
 
                 {/* Header EXATAMENTE igual ao de SalaGeralPage */}
-                <TurmaNavegacao turmaId={turmaId} nomeTurma={nomeTurma} />
+                <TurmaNavegacao turmaId={turmaId} />
 
                 {/* Container centralizado para a lista de problemas */}
                 <Stack
@@ -359,21 +379,21 @@ export default function ProblemasPage() {
                             <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
                                 <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                             </Box>
-                        ) : problemas.length === 0 ? (
+                        ) : problemas?.length === 0 ? (
                             <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
                                 Nenhum problema encontrado.
                             </Typography>
                         ) : (
                             <Box sx={{
                                 display: 'grid',
-                                gridTemplateColumns: {xs: '1fr', md: 'repeat(2, 1fr)'},
+                                gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
                                 gap: 2,
                                 width: "100%",
                                 justifyItems: "center",
                                 justifyContent: "stretch"
                             }}>
-                            {problemas.map((problema) => {
-                                    const contagem = contagemSessoes[problema.id] || {concluidas: 0, totais: 0};
+                                {problemas?.map((problema) => {
+                                    const contagem = contagemSessoes.get(problema.id) || { concluidas: 0, totais: 0 };
                                     return (
                                         <ProblemaCard
                                             key={problema.id}
@@ -385,7 +405,7 @@ export default function ProblemasPage() {
                                             onEdit={handleOpenEdit}
                                         />
                                     );
-                            })}
+                                })}
                             </Box>
                         )}
                     </Stack>
