@@ -6,8 +6,7 @@ Projeto de Engenharia de Software do curso de Eng. de Computação da UEFS. Tuto
 
 - [`backend/`](backend/README.md) - API do Tutoria (Java 21, Spring Boot, Maven).
 - [`frontend/`](frontend/README.md) - interface do Tutoria (React + Vite, Node).
-- [`e2e/`](e2e/) - Testes fim-a-fim do projeto
--  [`postman/tests`](postman-tests/README.md) - Testes de API do backend com Postman/Newman.
+- [`postman/tests`](postman-tests/README.md) - Testes de API do backend com Postman/Newman.
 
 Cada pasta tem seu próprio README com instruções de como rodar localmente, buildar e rodar os testes.
 
@@ -17,9 +16,7 @@ Convenções de branch, commit, Pull Request, Drafts, testes e como funciona o C
 
 ## Deploys
 
-- Frontend: https://wonderwalltutoria.vercel.app/
+- Frontend: https://wonderwalltutoriav2.vercel.app/
 - API: https://tutoria-xmp2.onrender.com
 - Swagger: https://tutoria-xmp2.onrender.com/swagger-ui/index.html
 
->[!NOTE]
->O primeiro acesso pode demorar um pouco, pois o serviço precisa "acordar".
