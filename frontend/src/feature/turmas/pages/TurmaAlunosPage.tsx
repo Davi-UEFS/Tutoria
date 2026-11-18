@@ -40,12 +40,6 @@ import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import AlunoCard from '../../../shared/components/AlunoCard';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 
-interface ResumoAluno {
-    presencas: number;
-    sessoesConsideradas: number;
-    papeis: Record<string, number>;
-}
-
 interface DesempenhoSessaoAluno {
     sessao: Sessao;
     problemaNome: string;

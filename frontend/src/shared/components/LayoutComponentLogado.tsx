@@ -1,5 +1,5 @@
 import Footer from './Footer';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
     AppBar,
     Toolbar,
@@ -288,7 +288,7 @@ export default function LayoutComponentLogado() {
 
                         {/* DIREITA: Perfil do usuário */}
                         <Box
-                            onClick={toggleDrawer(true)}
+                            onClick={() => setDrawerOpen(true)}
                             sx={{
                                 display: 'flex',
                                 alignItems: 'center',

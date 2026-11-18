@@ -8,7 +8,7 @@ export function useEntrarEmTurma() {
         mutationFn: (codigoConvite: string) => inscricaoService.entrarEmTurma(codigoConvite),
         onSuccess: async (inscricao) => {
             await Promise.all([
-                queryClient.invalidateQueries({ queryKey: ['turmas', 'listas', 'aluno', inscricao.aluno_id] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'listas', 'aluno'] }),
                 queryClient.invalidateQueries({ queryKey: ['alunos', 'listas', 'turma', inscricao.turma_id] }),
                 queryClient.invalidateQueries({ queryKey: ['chamadas'] }),
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes'] }),

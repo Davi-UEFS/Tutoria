@@ -54,7 +54,9 @@ export default function ProblemaDetalhes() {
   const concluido = sessoes.length > 0 && concluidas === sessoes.length;
   const status = sessoes.length === 0 ? 'Sem sessões' : concluido ? 'Concluída' : sessoes.some(sessao => sessao.status === 'EM_ANDAMENTO') || concluidas > 0 ? 'Em andamento' : 'Planejada';
 
-  const erro = erroProblema || erroSessoes || erroTurma || erroFeedbackQuery;
+  const erro = erroProblema || (!carregandoProblema && !problema)
+    ? 'Problema não encontrado ou ocorreu um erro na requisição.'
+    : erroSessoes || erroTurma || erroFeedbackQuery;
   const carregando = carregandoProblema || carregandoSessoes || carregandoTurma;
 
   function abrirSessao(sessaoId: string) {
@@ -122,7 +124,7 @@ export default function ProblemaDetalhes() {
             </Stack>
           ) : erro ? (
             <Alert severity="error">
-              {erro instanceof Error ? erro.message : 'Ocorreu um erro ao carregar os dados.'}
+              {erro instanceof Error ? erro.message : erro}
             </Alert>
           ) : problema && (
             <>

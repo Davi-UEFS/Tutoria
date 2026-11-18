@@ -1,35 +1,33 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { http, HttpResponse } from 'msw';
+import { server } from '../../../mocks/server';
+import { API_BASE_URL } from '../../../shared/services/api';
+import type { InscricaoResponse } from '../../../shared/services/inscricaoService';
 import HomeAlunoPage from './homeAluno';
 
-// Cria uma instância limpa do QueryClient para cada teste
 function renderHome() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false, // Desativa retentativas automáticas nos testes para falhar mais rápido se houver erro
-      },
-    },
-  });
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/aluno/turmas']}>
-        <HomeAlunoPage />
-      </MemoryRouter>
-    </QueryClientProvider>
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={['/aluno/turmas']}>
+      <HomeAlunoPage />
+    </MemoryRouter>
   );
 }
 
 describe('HomeAlunoPage (integração)', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem('@token', 'token-aluno-teste');
   });
 
-  it('renderiza o cabeçalho, saudação ao aluno e estado inicial/carregamento', async () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('renderiza o cabeçalho, saudação ao aluno e cards de turmas', async () => {
     renderHome();
 
     // Saudação padrão
@@ -39,11 +37,15 @@ describe('HomeAlunoPage (integração)', () => {
     // Seção Minhas turmas
     expect(screen.getByText('Minhas turmas')).toBeInTheDocument();
 
-    // Como o hook busca da API real/mockada, validamos o estado de loading ou ausência inicial
-    // (ou aguardamos o carregamento assíncrono do TanStack Query)
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /adicionar turma/i })).toBeInTheDocument();
-    });
+    expect(await screen.findByText('ENGENHARIA DE SOFTWARE')).toBeInTheDocument();
+    expect(screen.getByText('Bianca Santana')).toBeInTheDocument();
+    expect(screen.getByText('Problema 1')).toBeInTheDocument();
+    expect(screen.getByText('Ativo')).toBeInTheDocument();
+    expect(screen.getByText('MI - ESTRUTURA DE DADOS')).toBeInTheDocument();
+    expect(screen.getByText('Paulo Freire')).toBeInTheDocument();
+    expect(screen.getByText('Problema 3')).toBeInTheDocument();
+    expect(screen.getByText('Finalizado')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /adicionar turma/i })).toBeInTheDocument();
   });
 
   it('exibe o nome do usuário a partir do localStorage', () => {
@@ -80,5 +82,57 @@ describe('HomeAlunoPage (integração)', () => {
     await waitFor(() => {
       expect(screen.queryByText('Encontre sua sala com um código ou link')).not.toBeInTheDocument();
     });
+  });
+
+  it('atualiza a listagem e o cache ao entrar em uma turma pelo código', async () => {
+    const novaInscricao: InscricaoResponse = {
+      aluno_id: 'aluno-1',
+      turma_id: 'turma-3',
+      tutorNome: 'Tutor Responsável',
+      nomeTurma: 'Turma Adicionada',
+      nomeDisciplina: 'NOVA TURMA (ABC123)',
+      dataIngresso: '2026-10-13',
+      ativa: true,
+      problemaAtual: 'Problema 1',
+    };
+    const inscricoes: InscricaoResponse[] = [];
+    let consultasTurmas = 0;
+    let codigoEnviado: string | undefined;
+
+    server.use(
+      http.get(`${API_BASE_URL}/api/me/turmas`, ({ request }) => {
+        consultasTurmas += 1;
+        const ativa = new URL(request.url).searchParams.get('ativa') === 'true';
+        const content = inscricoes.filter(inscricao => inscricao.ativa === ativa);
+        return HttpResponse.json({
+          content,
+          totalPages: 1,
+          totalElements: content.length,
+          number: 0,
+          size: 100,
+        });
+      }),
+      http.post(`${API_BASE_URL}/api/turmas/inscricao`, async ({ request }) => {
+        const dados = await request.json() as { codigoConvite: string };
+        codigoEnviado = dados.codigoConvite;
+        inscricoes.push(novaInscricao);
+        return HttpResponse.json(novaInscricao, { status: 201 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    const { queryClient } = renderHome();
+    expect(await screen.findByText(/Insira o código fornecido pelo seu tutor/i)).toBeInTheDocument();
+    expect(consultasTurmas).toBe(2);
+
+    await user.click(screen.getByRole('button', { name: /adicionar turma/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByPlaceholderText('Ex: AFF36B'), 'ABC123');
+    await user.click(within(dialog).getByRole('button', { name: /^entrar$/i }));
+
+    expect(await screen.findByRole('heading', { name: 'NOVA TURMA (ABC123)' })).toBeInTheDocument();
+    expect(codigoEnviado).toBe('ABC123');
+    expect(consultasTurmas).toBe(4);
+    expect(queryClient.getQueryData(['turmas', 'listas', 'aluno'])).toEqual([novaInscricao]);
   });
 });

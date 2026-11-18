@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { server } from '../../../mocks/server';
 import LoginPage from './loginPage';
 
 function renderPagina() {
-    return render(
+    return renderWithQueryClient(
         <MemoryRouter initialEntries={['/login']}>
             <Routes>
                 <Route path="/login" element={<LoginPage />} />
@@ -50,7 +51,8 @@ describe('LoginPage (integração)', () => {
         );
 
         const user = userEvent.setup();
-        renderPagina();
+        const { queryClient } = renderPagina();
+        queryClient.setQueryData(['usuarios', 'detalhes', 'me'], { nome: 'Usuário anterior' });
 
         await user.type(
             screen.getByPlaceholderText(/nome@exemplo.com/i),
@@ -68,6 +70,7 @@ describe('LoginPage (integração)', () => {
         });
 
         expect(localStorage.getItem('@token')).toBe('token-jwt-teste');
+        expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
         expect(JSON.parse(localStorage.getItem('@user')!)).toEqual({
             token: 'token-jwt-teste',
             nome: 'Davi Medeiros Rocha',
