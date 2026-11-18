@@ -47,7 +47,7 @@ public class EmailService {
                         Map.of("email", destinatario)
                 ),
                 "subject", assunto,
-                "textContent", texto
+                "htmlContent", texto
         );
 
         restClient.post()
@@ -62,34 +62,272 @@ public class EmailService {
     /*
     Lógica responsável por enviar o código no email direcionado.
      */
+
     public void enviarCodigo(String email, String codigo) {
+
+        String mensagem = """
+        <div style="
+            font-family:Arial,sans-serif;
+            max-width:520px;
+            margin:auto;
+            padding:32px;
+            background:#ffffff;
+            color:#334155;
+        ">
+
+            <div style="text-align:center; margin-bottom:28px;">
+                 <img
+                     src="https://wonderwalltutoriav2.vercel.app/assets/vertical_logo.png"
+                     alt="Tutoria"
+                     width="200"
+                     style="
+                         display:block;
+                         margin:0 auto;
+                        max-width:100%%;
+                         height:auto;
+                     "
+                 >
+             </div>
+
+            <h2 style="color:#0868B5;">
+                Redefinição de senha
+            </h2>
+
+            <p>Olá!</p>
+
+            <p style="line-height:1.6;">
+                Recebemos uma solicitação para redefinir
+                sua senha na plataforma <b>Tutoria</b>.
+            </p>
+
+            <p>Utilize o código abaixo:</p>
+
+            <div style="
+                background:#F0F7FF;
+                border:1px solid #D7E9FF;
+                border-radius:12px;
+                text-align:center;
+                padding:24px;
+                margin:24px 0;
+            ">
+
+                <span style="
+                    font-size:34px;
+                    font-weight:bold;
+                    letter-spacing:6px;
+                    color:#FF5025;
+                ">
+                    %s
+                </span>
+
+                <p style="
+                    font-size:13px;
+                    color:#64748b;
+                    margin-bottom:0;
+                ">
+                    Válido por 5 minutos
+                </p>
+
+            </div>
+
+            <p style="
+                font-size:14px;
+                line-height:1.6;
+            ">
+                Por segurança, não compartilhe
+                este código com ninguém.
+            </p>
+
+            <p style="
+                font-size:13px;
+                color:#64748b;
+                margin-top:28px;
+            ">
+                Não solicitou a redefinição?
+                Ignore este e-mail.
+            </p>
+
+            <hr style="
+                border:0;
+                border-top:1px solid #e2e8f0;
+                margin:28px 0;
+            ">
+
+            <p style="
+                font-size:12px;
+                color:#94a3b8;
+                text-align:center;
+            ">
+                Equipe Tutoria<br>
+                Este é um e-mail automático.
+            </p>
+
+        </div>
+        """.formatted(codigo);
+
         enviarEmail(
                 email,
-                "Código para recuperação de senha: Tutoria",
-                "Seu código de recuperação de senha é: " + codigo
+                "Tutoria | Recuperação de senha",
+                mensagem
         );
     }
+
+
 
     public void enviarCredenciaisTutor(
             String email,
             String senhaTemporaria
     ) {
 
+        String mensagem = """
+        <div style="
+            font-family:Arial,sans-serif;
+            max-width:520px;
+            margin:auto;
+            padding:32px;
+            background:#ffffff;
+            color:#334155;
+        ">
 
-        String message =
-                "Olá!\n\n" +
-                        "Sua conta de tutor foi cadastrada no sistema Tutoria.\n\n" +
-                        "Utilize as credenciais abaixo para acessar o sistema:\n\n" +
-                        "E-mail de login: " + email + "\n" +
-                        "Senha temporária: " + senhaTemporaria + "\n\n" +
-                        "Por segurança, altere sua senha após o primeiro acesso.\n\n" +
-                        "Atenciosamente,\n" +
-                        "Equipe Tutoria";
+           <div style="text-align:center; margin-bottom:28px;">
+               <img
+                   src="https://wonderwalltutoriav2.vercel.app/assets/vertical_logo.png"
+                   alt="Tutoria"
+                   width="200"
+                   style="
+                       display:block;
+                       margin:0 auto;
+                       max-width:100%%;
+                       height:auto;
+                   "
+               >
+           </div>
+
+            <h2 style="color:#0868B5;">
+                Bem-vindo(a) à Tutoria!
+            </h2>
+
+            <p>Olá, tutor(a)!</p>
+
+            <p style="line-height:1.6;">
+                Sua conta foi cadastrada com sucesso
+                na plataforma <b>Tutoria</b>.
+            </p>
+
+            <p>
+                Utilize as credenciais abaixo
+                para realizar seu primeiro acesso:
+            </p>
+
+            <div style="
+                background:#F0F7FF;
+                border:1px solid #D7E9FF;
+                border-radius:12px;
+                padding:24px;
+                margin:24px 0;
+            ">
+
+                <p style="
+                    font-size:12px;
+                    color:#64748b;
+                ">
+                    E-MAIL DE ACESSO
+                </p>
+
+                <p style="
+                    font-size:16px;
+                    font-weight:bold;
+                    color:#0868B5;
+                    overflow-wrap:anywhere;
+                ">
+                    %s
+                </p>
+
+                <p style="
+                    font-size:12px;
+                    color:#64748b;
+                    margin-top:24px;
+                ">
+                    SENHA TEMPORÁRIA
+                </p>
+
+                <p style="
+                    font-size:24px;
+                    font-weight:bold;
+                    color:#FF5025;
+                    letter-spacing:2px;
+                    overflow-wrap:anywhere;
+                ">
+                    %s
+                </p>
+
+            </div>
+
+            <p style="
+                background:#FFF4EF;
+                border-left:4px solid #FF5025;
+                padding:14px;
+                border-radius:4px;
+                font-size:14px;
+                line-height:1.6;
+            ">
+                <b>Importante:</b>
+                Por segurança, altere sua senha
+                após o primeiro acesso.
+            </p>
+
+            <div style="
+                text-align:center;
+                margin:30px 0;
+            ">
+                <a href="https://wonderwalltutoriav2.vercel.app"
+                   style="
+                       background:#FF5025;
+                       color:#ffffff;
+                       padding:14px 28px;
+                       text-decoration:none;
+                       border-radius:8px;
+                       font-weight:bold;
+                       display:inline-block;
+                   ">
+                    Acessar Tutoria
+                </a>
+            </div>
+
+            <hr style="
+                border:0;
+                border-top:1px solid #e2e8f0;
+                margin:28px 0;
+            ">
+
+            <p style="
+                font-size:12px;
+                color:#94a3b8;
+                text-align:center;
+            ">
+                Equipe Tutoria<br>
+                Este é um e-mail automático.
+            </p>
+
+        </div>
+        """.formatted(
+                escaparHtml(email),
+                escaparHtml(senhaTemporaria)
+        );
 
         enviarEmail(
                 email,
-                "Acesso ao sistema Tutoria",
-                message
+                "Tutoria | Suas credenciais de acesso",
+                mensagem
         );
+    }
+
+    private String escaparHtml(String valor) {
+        return valor
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 }
