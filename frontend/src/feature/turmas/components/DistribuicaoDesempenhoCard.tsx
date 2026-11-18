@@ -1,8 +1,12 @@
-import type { MetricasSala } from '../types/salaGeral';
 import { IconBarChart } from './icons';
 
 interface Props {
-  distribuicao: MetricasSala['distribuicao'];
+  distribuicao: {
+    totalAlunos: number;
+    altaQtd: number;
+    mediaQtd: number;
+    baixaQtd: number;
+  };
 }
 
 export default function DistribuicaoDesempenhoCard({ distribuicao }: Props) {
