@@ -170,11 +170,17 @@ export default function RevisaoNotasSessaoPage() {
         }));
     };
 
-    // Identificação dos avisos:
-    // 1) Alunos presentes sem nenhuma avaliação de rubrica lançada pelo professor
-    const alunosSemNotaLancada = alunosPresentes.filter(
-        (aluno) => !avaliacoesTutor[aluno.id]?.itens?.length && notasBackendRevisao[aluno.id]?.notaTutor === null
-    );
+    // 1) Alunos presentes sem nota de rubrica e sem Nota Final informada manualmente
+    const alunosSemNotaLancada = alunosPresentes.filter((aluno) => {
+        const temRubrica =
+            Boolean(avaliacoesTutor[aluno.id]?.itens?.length) ||
+            notasBackendRevisao[aluno.id]?.notaTutor !== null;
+        const notaFinalDigitada = edicoesRevisao[aluno.id]?.notaFinal?.trim() ?? '';
+        const temNotaFinalManual =
+            notaFinalDigitada !== '' && !Number.isNaN(Number(notaFinalDigitada));
+
+        return !temRubrica && !temNotaFinalManual;
+    });
 
     // 2) Alunos avaliados, mas cuja nota do tutor ou nota final está zerada (0)
     const alunosComNotaZerada = alunosPresentes.filter((aluno) => {
@@ -189,11 +195,8 @@ export default function RevisaoNotasSessaoPage() {
         return dadosBack?.notaTutor === 0 || notaFinalConsiderada === 0;
     });
 
-    const possuiAvisosCriticos =
-        alunosSemNotaLancada.length > 0 || alunosComNotaZerada.length > 0;
-
     const executarConclusaoDefinitiva = async () => {
-        if (!sessaoId || !sessao) return;
+        if (!sessaoId || !sessao || alunosSemNotaLancada.length > 0) return;
 
         setSalvandoRevisao(true);
         try {
@@ -209,15 +212,17 @@ export default function RevisaoNotasSessaoPage() {
                     const edicao = edicoesRevisao[aluno.id];
                     return {
                         alunoId: aluno.id,
-                        pesoNotaTutor: edicao && possuiAlgumPesoExtra ? converterOuNulo(edicao.pesoTutor) : null,
-                        pesoAutoavaliacao: edicao && habilitaAuto ? converterOuNulo(edicao.pesoAuto) : null,
-                        pesoAvaliacaoPares: edicao && habilitaPares ? converterOuNulo(edicao.pesoPares) : null,
+                        pesoNotaTutor:
+                            edicao && possuiAlgumPesoExtra ? converterOuNulo(edicao.pesoTutor) : null,
+                        pesoAutoavaliacao:
+                            edicao && habilitaAuto ? converterOuNulo(edicao.pesoAuto) : null,
+                        pesoAvaliacaoPares:
+                            edicao && habilitaPares ? converterOuNulo(edicao.pesoPares) : null,
                         notaSessaoFinal: edicao ? converterOuNulo(edicao.notaFinal) : null,
                     };
                 }),
             });
 
-            // Só envia mudança para CONCLUIDA se ela ainda não estiver concluída no banco
             if (sessao.status !== 'CONCLUIDA') {
                 await atualizarSessaoMutation.mutateAsync({
                     sessao: sessaoId,
@@ -241,7 +246,8 @@ export default function RevisaoNotasSessaoPage() {
     };
 
     const handleClicarConfirmar = () => {
-        if (possuiAvisosCriticos) {
+        if (alunosSemNotaLancada.length > 0) return;
+        if (alunosComNotaZerada.length > 0) {
             setConfirmacaoPendenciasAberta(true);
             return;
         }
@@ -301,7 +307,7 @@ export default function RevisaoNotasSessaoPage() {
                                 Há {alunosSemNotaLancada.length} aluno(s) presente(s) sem nota de rubrica!
                             </AlertTitle>
                             <Typography variant="body2" sx={{ mb: 1 }}>
-                                Toque no nome de um aluno abaixo para voltar direto à rubrica dele e avaliá-lo:
+                                Para concluir a sessão, todos os alunos presentes precisam ter rubrica avaliada. Toque no nome abaixo para avaliar:
                             </Typography>
                             <Stack direction="row" flexWrap="wrap" gap={0.75}>
                                 {alunosSemNotaLancada.map((aluno) => (
@@ -365,7 +371,7 @@ export default function RevisaoNotasSessaoPage() {
                             const notaFinalExibida =
                                 edicao.notaFinal.trim() !== '' && !Number.isNaN(Number(edicao.notaFinal))
                                     ? Number(edicao.notaFinal)
-                                    : dadosBack?.notaSessaoFinal ?? null;
+                                    : (dadosBack?.notaSessaoFinal ?? (!possuiAlgumPesoExtra ? dadosBack?.notaTutor : null));
 
                             return (
                                 <Paper
@@ -571,15 +577,19 @@ export default function RevisaoNotasSessaoPage() {
                             variant="contained"
                             color="success"
                             size="large"
-                            disabled={salvandoRevisao}
+                            disabled={salvandoRevisao || alunosSemNotaLancada.length > 0}
                             onClick={handleClicarConfirmar}
                             sx={{ py: 1.3, borderRadius: 3, fontWeight: 700, textTransform: 'none' }}
                         >
-                            {salvandoRevisao ? 'Concluindo sessão...' : 'Confirmar notas e Concluir Sessão'}
+                            {alunosSemNotaLancada.length > 0
+                                ? `Falta avaliar ${alunosSemNotaLancada.length} aluno(s)`
+                                : salvandoRevisao
+                                    ? 'Concluindo sessão...'
+                                    : 'Confirmar notas e Concluir Sessão'}
                         </Button>
                     </Stack>
 
-                    {/* CONFIRMAÇÃO DUPLA SE TENTAR CONCLUIR COM ALUNO SEM NOTA OU NOTA ZERADA */}
+                    {/* CONFIRMAÇÃO APENAS PARA NOTA ZERADA (NUNCA DEIXA CONCLUIR SEM RUBRICA) */}
                     <Dialog
                         open={confirmacaoPendenciasAberta}
                         onClose={() => !salvandoRevisao && setConfirmacaoPendenciasAberta(false)}
@@ -588,21 +598,13 @@ export default function RevisaoNotasSessaoPage() {
                     >
                         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 800 }}>
                             <WarningAmberRoundedIcon color="warning" />
-                            Confirmar encerramento com avisos?
+                            Confirmar nota zerada?
                         </DialogTitle>
                         <DialogContent>
-                            {alunosSemNotaLancada.length > 0 && (
-                                <Typography variant="body2" sx={{ mb: 1 }}>
-                                    • <strong>{alunosSemNotaLancada.length} aluno(s)</strong> ainda estão{' '}
-                                    <strong>sem nenhuma nota de rubrica</strong> lançada.
-                                </Typography>
-                            )}
-                            {alunosComNotaZerada.length > 0 && (
-                                <Typography variant="body2" sx={{ mb: 1 }}>
-                                    • <strong>{alunosComNotaZerada.length} aluno(s)</strong> estão com{' '}
-                                    <strong>nota zerada (0,00)</strong>.
-                                </Typography>
-                            )}
+                            <Typography variant="body2" sx={{ mb: 1 }}>
+                                • <strong>{alunosComNotaZerada.length} aluno(s)</strong> estão com{' '}
+                                <strong>nota zerada (0,00)</strong>.
+                            </Typography>
                             <Typography variant="caption" color="text.secondary">
                                 Tem certeza de que deseja concluir e fechar a sessão mesmo assim?
                             </Typography>
@@ -615,14 +617,16 @@ export default function RevisaoNotasSessaoPage() {
                             >
                                 Revisar novamente
                             </Button>
-                            <Button
-                                onClick={() => void executarConclusaoDefinitiva()}
-                                variant="contained"
-                                color="error"
-                                disabled={salvandoRevisao}
-                            >
-                                {salvandoRevisao ? 'Concluindo...' : 'Concluir mesmo assim'}
-                            </Button>
+                            {alunosSemNotaLancada.length === 0 && (
+                                <Button
+                                    onClick={() => void executarConclusaoDefinitiva()}
+                                    variant="contained"
+                                    color="error"
+                                    disabled={salvandoRevisao}
+                                >
+                                    {salvandoRevisao ? 'Concluindo...' : 'Concluir mesmo assim'}
+                                </Button>
+                            )}
                         </DialogActions>
                     </Dialog>
                 </>

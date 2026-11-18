@@ -420,6 +420,19 @@ export const ChamadaPage: React.FC = () => {
     }
   };
 
+  const handleIrParaRevisao = async () => {
+    const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
+    if (!idSessaoAtiva) return;
+
+    const salvou = await handleSalvarChamada();
+    if (salvou) {
+      const idTurma = turmaIdSessao || currentTurmaId;
+      if (idTurma) {
+        navigate(`/turmas/${idTurma}/sessoes/${idSessaoAtiva}/revisao`);
+      }
+    }
+  };
+
   const handleReabrirSessao = async (sessaoIdSelecionada: string) => {
     if (!currentTurmaId || reabrindoId) return;
     setReabrindoId(sessaoIdSelecionada);
@@ -552,7 +565,7 @@ export const ChamadaPage: React.FC = () => {
                 <Button
                   fullWidth
                   variant="contained"
-                  onClick={() => setConfirmarFinalizacao(true)}
+                  onClick={handleIrParaRevisao}
                   disabled={salvarChamadaMutation.isPending || atualizarSessaoMutation.isPending}
                   sx={{
                     mt: 3,
@@ -564,7 +577,7 @@ export const ChamadaPage: React.FC = () => {
                     '&:hover': { backgroundColor: '#B71C1C' },
                   }}
                 >
-                  Finalizar sessão
+                  Encerrar avaliação e revisar notas
                 </Button>
               )}
             </>

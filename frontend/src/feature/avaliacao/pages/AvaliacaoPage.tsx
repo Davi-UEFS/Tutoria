@@ -28,10 +28,13 @@ import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useB
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
 import { useBuscarAvaliacaoAluno } from '../../../shared/hooks/query/useBuscarAvaliacaoAluno';
+import { useBuscarTagsDaParticipacao } from '../../../shared/hooks/query/useBuscarTagsDaParticipacao';
 import { useAvaliarAluno } from '../../../shared/hooks/update/useAvaliarAluno';
 import { useSalvarFeedbackIndividual } from '../../../shared/hooks/update/useSalvarFeedbackIndividual';
-
-import { type AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
+import {
+  avaliacaoService,
+  type AvaliacaoAlunoResponse,
+} from '../../../shared/services/avaliacaoService';
 
 const formatarNota = (valor: number | null | undefined, casas = 2): string => {
   if (valor === null || valor === undefined) return '—';
@@ -88,6 +91,7 @@ export default function AvaliacaoPage() {
   const alunos =
     chamada?.participacoes.map((participacao) => ({
       id: participacao.alunoId,
+      participacaoId: participacao.participacaoId ?? '',
       nome: participacao.nome,
       fotoUrl: participacao.fotoPerfilUrl,
       presente: participacao.presente,
@@ -125,15 +129,24 @@ export default function AvaliacaoPage() {
   }, [chamada]);
 
   const alunoAtual = alunosPresentes[indiceAluno];
+  const alunoAtualId = alunoAtual?.id;
+  const alunoAtualPresente = alunoAtual?.presente ?? false;
+
+  const { data: tagsDaParticipacao = [] } = useBuscarTagsDaParticipacao(
+    alunoAtual?.participacaoId || '',
+    Boolean(alunoAtual?.participacaoId)
+  );
+
+  const tagsAlunoAtual =
+    tagsDaParticipacao.length > 0
+      ? tagsDaParticipacao.map((tag) => tag.nome)
+      : (alunoAtual?.tags ?? []);
 
   const { data: avaliacaoAlunoSalva } = useBuscarAvaliacaoAluno(
     sessaoId || '',
-    alunoAtual?.id || '',
-    Boolean(sessaoId && alunoAtual?.id && alunoAtual.presente)
+    alunoAtualId || '',
+    Boolean(sessaoId && alunoAtualId && alunoAtualPresente)
   );
-
-  const alunoAtualId = alunoAtual?.id;
-  const alunoAtualPresente = alunoAtual?.presente ?? false;
 
   useEffect(() => {
     if (!avaliacaoAlunoSalva || !alunoAtualId) return;
@@ -156,6 +169,42 @@ export default function AvaliacaoPage() {
       };
     });
   }, [avaliacaoAlunoSalva, alunoAtualId]);
+
+  // Pré-carrega as avaliações já salvas no backend para TODOS os alunos presentes (ao dar F5)
+  const idsPresentesChave = alunosPresentes.map((a) => a.id).join(',');
+
+  useEffect(() => {
+    if (!sessaoId || !idsPresentesChave) return;
+
+    let ativo = true;
+    const ids = idsPresentesChave.split(',');
+
+    void Promise.allSettled(
+      ids.map((id) => avaliacaoService.obterAvaliacao(sessaoId, id))
+    ).then((respostas) => {
+      if (!ativo) return;
+
+      const carregados: Record<string, AvaliacaoAlunoResponse> = {};
+      const selecoesCarregadas: Record<string, Record<string, number>> = {};
+
+      respostas.forEach((resp, idx) => {
+        if (resp.status === 'fulfilled' && resp.value.itens.length > 0) {
+          const id = ids[idx];
+          carregados[id] = resp.value;
+          selecoesCarregadas[id] = Object.fromEntries(
+            resp.value.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
+          );
+        }
+      });
+
+      setResultados((atuais) => ({ ...carregados, ...atuais }));
+      setAvaliacoes((atuais) => ({ ...selecoesCarregadas, ...atuais }));
+    });
+
+    return () => {
+      ativo = false;
+    };
+  }, [sessaoId, idsPresentesChave]);
 
   const erroCarregamento = (() => {
     if (!turmaId || !sessaoId) {
@@ -201,7 +250,7 @@ export default function AvaliacaoPage() {
     if (!alunoAtual || !sessaoId) return;
 
     const novasSelecoesAluno = {
-      ...(avaliacoes[alunoAtual.id] ?? {}),
+      ...avaliacoes[alunoAtual.id],
       [criterioId]: nivelOrdem,
     };
 
@@ -322,7 +371,7 @@ export default function AvaliacaoPage() {
               icon={<CheckCircleOutlineRoundedIcon />}
               label={`${totalAvaliacoesSalvas} de ${alunosPresentes.length} avaliações salvas`}
               variant="outlined"
-              color="primary"
+              color={totalAvaliacoesSalvas === alunosPresentes.length ? 'success' : 'warning'}
               sx={{ fontWeight: 600 }}
             />
           )}
@@ -451,14 +500,14 @@ export default function AvaliacaoPage() {
                 </Box>
               </Stack>
 
-              {alunoAtual.tags.length > 0 && (
+              {tagsAlunoAtual.length > 0 && (
                 <Stack
                   direction="row"
                   flexWrap="wrap"
                   gap={1}
                   sx={{ mt: 1.5, pl: { xs: 4, sm: 5 } }}
                 >
-                  {alunoAtual.tags.map((tag) => (
+                  {tagsAlunoAtual.map((tag) => (
                     <Chip key={tag} label={tag} size="small" color="primary" variant="outlined" />
                   ))}
                 </Stack>
@@ -483,22 +532,37 @@ export default function AvaliacaoPage() {
             </Paper>
 
             <Stack direction="row" justifyContent="center" alignItems="center" spacing={1}>
-              {alunosPresentes.map((aluno, indice) => (
-                <Button
-                  key={aluno.id}
-                  aria-label={`Selecionar ${aluno.nome}`}
-                  onClick={() => setIndiceAluno(indice)}
-                  sx={{
-                    minWidth: 10,
-                    width: indice === indiceAluno ? 20 : 10,
-                    height: 10,
-                    p: 0,
-                    borderRadius: 5,
-                    bgcolor: indice === indiceAluno ? 'primary.main' : 'grey.300',
-                    '&:hover': { bgcolor: indice === indiceAluno ? 'primary.dark' : 'grey.400' },
-                  }}
-                />
-              ))}
+              {alunosPresentes.map((aluno, indice) => {
+                const jaSalvo = Boolean(resultados[aluno.id]?.itens.length);
+                return (
+                  <Button
+                    key={aluno.id}
+                    aria-label={`Selecionar ${aluno.nome}`}
+                    onClick={() => setIndiceAluno(indice)}
+                    sx={{
+                      minWidth: 10,
+                      width: indice === indiceAluno ? 20 : 10,
+                      height: 10,
+                      p: 0,
+                      borderRadius: 5,
+                      bgcolor:
+                        indice === indiceAluno
+                          ? 'primary.main'
+                          : jaSalvo
+                            ? 'success.light'
+                            : 'grey.300',
+                      '&:hover': {
+                        bgcolor:
+                          indice === indiceAluno
+                            ? 'primary.dark'
+                            : jaSalvo
+                              ? 'success.main'
+                              : 'grey.400',
+                      },
+                    }}
+                  />
+                );
+              })}
               <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
                 {indiceAluno + 1} de {alunosPresentes.length} alunos
               </Typography>

@@ -190,6 +190,7 @@ export async function listarHistoricoSessoesPorTurma(
                     dataAntesDe,
                     page,
                     size,
+                    sort: "dataPlanejada,desc",
                 },
             }
         );
