@@ -32,8 +32,13 @@ function formatarResumoFaltas(faltasNaoJustificadas: number, faltasJustificadas:
   return `${faltasNaoJustificadas} falta${faltasNaoJustificadas === 1 ? '' : 's'} sem justificativa e ${faltasJustificadas} justificad${faltasJustificadas === 1 ? 'a' : 'as'}`;
 }
 
+function formatarSessoesComNota(quantidade: number): string {
+  return `${quantidade} ${quantidade === 1 ? 'sessão' : 'sessões'} com nota`;
+}
+
 function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
-  const pontos = metricas.evolucao.pontos;
+  const pontos = metricas.evolucao;
+  const alunosAvaliados = metricas.mediasPorAluno.length;
   const largura = 640;
   const topo = 18;
   const base = 148;
@@ -61,7 +66,7 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
             </Typography>
           </div>
           <span className="indicador-selo">
-            {metricas.alunosAvaliados} {metricas.alunosAvaliados === 1 ? 'aluno avaliado' : 'alunos avaliados'}
+            {alunosAvaliados} {alunosAvaliados === 1 ? 'aluno avaliado' : 'alunos avaliados'}
           </span>
         </div>
 
@@ -97,7 +102,7 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                 {coordenadas.map((ponto, indice) => (
                   <g key={ponto.problemaId}>
                     <circle cx={ponto.x} cy={ponto.y} r="5" className="indicador-grafico__ponto">
-                      <title>{`${ponto.rotulo}: nota média ${formatarNota(ponto.nota)} em ${ponto.avaliacoes} avaliações`}</title>
+                      <title>{`${ponto.rotulo}: nota média ${formatarNota(ponto.nota)} em ${formatarSessoesComNota(ponto.sessoesComNota)}`}</title>
                     </circle>
                     <text
                       x={ponto.x}
@@ -119,7 +124,7 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                 <li key={ponto.problemaId}>
                   <span>P{indice + 1}</span>
                   <strong title={ponto.rotulo}>{ponto.rotulo}</strong>
-                  <small>{ponto.avaliacoes} {ponto.avaliacoes === 1 ? 'avaliação' : 'avaliações'}</small>
+                  <small>{formatarSessoesComNota(ponto.sessoesComNota)}</small>
                 </li>
               ))}
             </ol>
@@ -131,8 +136,10 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
 }
 
 function DistribuicaoDesempenho({ metricas }: SalaGeralIndicadoresProps) {
-  const { altaQtd, mediaQtd, baixaQtd, totalAvaliados } = metricas.distribuicao;
-  const total = totalAvaliados || 1;
+  const totalAvaliados = metricas.mediasPorAluno.length;
+  const altaQtd = metricas.mediasPorAluno.filter(media => media >= 8.5).length;
+  const baixaQtd = metricas.mediasPorAluno.filter(media => media < 7).length;
+  const mediaQtd = totalAvaliados - altaQtd - baixaQtd;
 
   return (
     <Card className="indicador-card" variant="outlined">
@@ -153,13 +160,13 @@ function DistribuicaoDesempenho({ metricas }: SalaGeralIndicadoresProps) {
         ) : (
           <>
             <div className="indicador-barra" aria-label="Distribuição das médias dos alunos">
-              <span className="indicador-barra__alta" style={{ flexGrow: altaQtd / total }} />
-              <span className="indicador-barra__media" style={{ flexGrow: mediaQtd / total }} />
-              <span className="indicador-barra__baixa" style={{ flexGrow: baixaQtd / total }} />
+              <span className="indicador-barra__alta" style={{ flexGrow: altaQtd / totalAvaliados }} />
+              <span className="indicador-barra__media" style={{ flexGrow: mediaQtd / totalAvaliados }} />
+              <span className="indicador-barra__baixa" style={{ flexGrow: baixaQtd / totalAvaliados }} />
             </div>
             <ul className="indicador-legenda">
               <li><span className="indicador-legenda__ponto indicador-legenda__ponto--alta" /><span>≥ 8,5</span><strong>{altaQtd}</strong></li>
-              <li><span className="indicador-legenda__ponto indicador-legenda__ponto--media" /><span>7,0–8,4</span><strong>{mediaQtd}</strong></li>
+              <li><span className="indicador-legenda__ponto indicador-legenda__ponto--media" /><span>7,0 a &lt; 8,5</span><strong>{mediaQtd}</strong></li>
               <li><span className="indicador-legenda__ponto indicador-legenda__ponto--baixa" /><span>&lt; 7,0</span><strong>{baixaQtd}</strong></li>
             </ul>
             <Typography className="indicador-card__nota">
@@ -216,8 +223,10 @@ function CriteriosAtencao({ metricas }: SalaGeralIndicadoresProps) {
 }
 
 export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresProps) {
-  const temDadosDePresenca = metricas.sessoesConcluidas > 0;
   const sessoesInfo = `${metricas.sessoesConcluidas} concluídas · ${metricas.sessoesPlanejadas} planejadas`;
+  const coberturaInfo = metricas.coberturaAvaliacao === null
+    ? 'Ainda não há presenças registradas.'
+    : `Avaliações registradas em ${formatarNumero(metricas.coberturaAvaliacao, 0)}% das presenças.`;
 
   return (
     <section className="painel-geral" aria-label="Análise geral da turma">
@@ -225,14 +234,14 @@ export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresP
         <Card className="indicador-resumo" variant="outlined">
           <InsightsRoundedIcon />
           <div>
-            <strong>{metricas.alunosAvaliados ? formatarNota(metricas.mediaTurma) : '—'}</strong>
+            <strong>{metricas.mediaTurma === null ? '—' : formatarNota(metricas.mediaTurma)}</strong>
             <span>Média da turma</span>
           </div>
         </Card>
         <Card className="indicador-resumo" variant="outlined">
           <EventAvailableRoundedIcon />
           <div>
-            <strong>{temDadosDePresenca ? `${formatarNumero(metricas.presenca, 0)}%` : '—'}</strong>
+            <strong>{metricas.presenca === null ? '—' : `${formatarNumero(metricas.presenca, 0)}%`}</strong>
             <span>Presença média</span>
           </div>
         </Card>
@@ -260,7 +269,7 @@ export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresP
 
       {metricas.sessoesConcluidas > 0 ? (
         <Alert severity="info" className="indicador-observacao">
-          {sessoesInfo}. Avaliações registradas em {formatarNumero(metricas.coberturaAvaliacao, 0)}% das presenças;
+          {sessoesInfo}. {coberturaInfo}
           {' '}{formatarResumoFaltas(metricas.faltasNaoJustificadas, metricas.faltasJustificadas)}.
         </Alert>
       ) : (

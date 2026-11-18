@@ -1,8 +1,3 @@
-
-import type { Sessao } from '../../../shared/services/sessaoService';
-import type { ChamadaResponse } from '../../../shared/services/chamadaService';
-import type { AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
-
 // Dados reais da tela "Sala Geral" do professor, carregados de TurmaResponseDTO.
 
 export interface TurmaSala {
@@ -18,43 +13,28 @@ export interface TurmaSala {
 export interface PontoEvolucao {
   rotulo: string;
   problemaId: string;
-  avaliacoes: number;
+  sessoesComNota: number;
   nota: number;
 }
 
 export interface MetricasSala {
-  mediaTurma: number;
-  presenca: number;
-  coberturaAvaliacao: number;
+  mediaTurma: number | null;
+  presenca: number | null;
+  coberturaAvaliacao: number | null;
   faltasJustificadas: number;
   faltasNaoJustificadas: number;
   sessoesConcluidas: number;
   sessoesPlanejadas: number;
   sessoesTotais: number;
   alunos: number;
-  alunosAvaliados: number;
-  evolucao: {
-    pontos: PontoEvolucao[];
-  };
-  distribuicao: {
-    totalAlunos: number;
-    totalAvaliados: number;
-    altaQtd: number;
-    mediaQtd: number;
-    baixaQtd: number;
-  };
+  evolucao: PontoEvolucao[];
+  mediasPorAluno: number[];
   criterios: {
     criterioModeloId: string;
     nome: string;
     mediaPercentual: number;
     avaliacoes: number;
   }[];
-}
-
-export interface ResultadoSessao {
-  sessao: Sessao;
-  chamada: ChamadaResponse;
-  avaliacoes: AvaliacaoAlunoResponse[];
 }
 
 export interface SalaGeralData {

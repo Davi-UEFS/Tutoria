@@ -40,7 +40,7 @@ public interface ParticipacaoSessaoRepository extends JpaRepository<Participacao
             StatusSessao status
     );
 
-    @EntityGraph(attributePaths = {"sessao", "sessao.problema", "aluno"})
+    @EntityGraph(attributePaths = {"sessao", "sessao.problema", "aluno", "papel"})
     List<ParticipacaoSessao>
     findBySessao_Problema_Turma_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
             UUID turmaId, StatusSessao status);

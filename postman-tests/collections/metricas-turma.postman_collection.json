@@ -1,0 +1,1340 @@
+{
+  "info": {
+    "_postman_id": "ac0b920d-e263-47cf-a48a-414121f3688b",
+    "name": "Tutoria - Métricas da Sala Geral",
+    "description": "Valida as métricas da turma, o acesso do tutor responsável e a frequência baseada nas chamadas registradas. Execute com o perfil e2e.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tokenTutor}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Preparar turma e consultar sem avaliações",
+      "item": [
+        {
+          "name": "Criar tutor responsável",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/tutor",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const usuario = pm.response.json();",
+                  "pm.test(\"Usuário criado com token\", () => pm.expect(usuario.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenTutor\", usuario.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar turma com dois problemas e quatro sessões",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/turma2problemas2sessoes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const cenario = pm.response.json();",
+                  "pm.test(\"Turma com dois problemas e quatro sessões\", () => {",
+                  "  pm.expect(cenario.problemaIds).to.have.lengthOf(2);",
+                  "  pm.expect(cenario.sessaoIds).to.have.lengthOf(4);",
+                  "});",
+                  "pm.collectionVariables.set(\"cenarioTurmaId\", cenario.turmaId);",
+                  "pm.collectionVariables.set(\"cenarioCodigoConvite\", cenario.codigoConvite);",
+                  "pm.collectionVariables.set(\"cenarioSessaoIds\", JSON.stringify(cenario.sessaoIds));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matricular dez alunos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/popular-turma",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{cenarioCodigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dez alunos matriculados\", () => pm.expect(pm.response.json()).to.have.lengthOf(10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar antes de concluir sessões",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{cenarioTurmaId}}/metricas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json();",
+                  "pm.test(\"Quatro sessões planejadas e dez alunos\", () => {",
+                  "  pm.expect(m).to.include({ alunos: 10, sessoesConcluidas: 0, sessoesPlanejadas: 4, sessoesTotais: 4 });",
+                  "});",
+                  "pm.test(\"Indicadores sem dados\", () => {",
+                  "  pm.expect(m).to.include({ mediaTurma: null, presenca: null, coberturaAvaliacao: null,",
+                  "    faltasJustificadas: 0, faltasNaoJustificadas: 0 });",
+                  "  for (const campo of [\"evolucao\", \"mediasPorAluno\", \"criterios\"]) {",
+                  "    pm.expect(m[campo]).to.deep.equal([]);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Acompanhar a evolução da turma",
+      "item": [
+        {
+          "name": "Concluir sessão 1",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turmaId\": \"{{cenarioTurmaId}}\",\n  \"sessaoId\": \"{{sessaoAtualId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sessoes = JSON.parse(pm.collectionVariables.get(\"cenarioSessaoIds\"));",
+                  "pm.collectionVariables.set(\"sessaoAtualId\", sessoes[0]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar com apenas uma sessão concluída",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{cenarioTurmaId}}/metricas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json();",
+                  "pm.test(\"Uma sessão com nota, presença e cobertura completas\", () => {",
+                  "  pm.expect(m).to.include({ alunos: 10, sessoesConcluidas: 1, sessoesPlanejadas: 3,",
+                  "    sessoesTotais: 4, presenca: 100, coberturaAvaliacao: 100, faltasJustificadas: 0, faltasNaoJustificadas: 0 });",
+                  "  pm.expect(m.evolucao).to.have.lengthOf(1);",
+                  "  pm.expect(m.evolucao[0].sessoesComNota).to.equal(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Concluir sessão 2",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turmaId\": \"{{cenarioTurmaId}}\",\n  \"sessaoId\": \"{{sessaoAtualId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sessoes = JSON.parse(pm.collectionVariables.get(\"cenarioSessaoIds\"));",
+                  "pm.collectionVariables.set(\"sessaoAtualId\", sessoes[1]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Concluir sessão 3",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turmaId\": \"{{cenarioTurmaId}}\",\n  \"sessaoId\": \"{{sessaoAtualId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sessoes = JSON.parse(pm.collectionVariables.get(\"cenarioSessaoIds\"));",
+                  "pm.collectionVariables.set(\"sessaoAtualId\", sessoes[2]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Concluir sessão 4",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/avaliar-sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turmaId\": \"{{cenarioTurmaId}}\",\n  \"sessaoId\": \"{{sessaoAtualId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sessoes = JSON.parse(pm.collectionVariables.get(\"cenarioSessaoIds\"));",
+                  "pm.collectionVariables.set(\"sessaoAtualId\", sessoes[3]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar histórico para conferir as médias",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{cenarioTurmaId}}/historico-desempenho"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const historico = pm.response.json();",
+                  "pm.test(\"Histórico com dez alunos\", () => pm.expect(historico.alunos).to.have.lengthOf(10));",
+                  "pm.collectionVariables.set(\"historico\", JSON.stringify(historico));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conferir métricas da turma concluída",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{cenarioTurmaId}}/metricas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json();",
+                  "const historico = JSON.parse(pm.collectionVariables.get(\"historico\"));",
+                  "const porProblema = new Map();",
+                  "",
+                  "for (const aluno of historico.alunos) {",
+                  "  for (const { problemaId, sessaoId, notaFinal } of aluno.notasDaTurma.historico) {",
+                  "    if (notaFinal === null) continue;",
+                  "    if (!porProblema.has(problemaId)) porProblema.set(problemaId, new Map());",
+                  "    const sessoes = porProblema.get(problemaId);",
+                  "    if (!sessoes.has(sessaoId)) sessoes.set(sessaoId, []);",
+                  "    sessoes.get(sessaoId).push(Math.round(notaFinal * 100));",
+                  "  }",
+                  "}",
+                  "",
+                  "const mediaEmCentavos = valores => Math.round(valores.reduce((soma, valor) => soma + valor, 0) / valores.length);",
+                  "const mediasDosProblemas = new Map(Array.from(porProblema, ([problemaId, sessoes]) => [",
+                  "  problemaId, mediaEmCentavos(Array.from(sessoes.values(), mediaEmCentavos))",
+                  "]));",
+                  "",
+                  "pm.test(\"Quatro sessões concluídas e dez alunos ativos\", () => {",
+                  "  pm.expect(m).to.include({ alunos: 10, sessoesConcluidas: 4, sessoesPlanejadas: 0, sessoesTotais: 4 });",
+                  "});",
+                  "pm.test(\"Média geral igual ao histórico e à média dos problemas\", () => {",
+                  "  pm.expect(m.mediaTurma).to.equal(historico.mediaFinalTurma);",
+                  "  pm.expect(m.mediaTurma).to.equal(mediaEmCentavos(Array.from(mediasDosProblemas.values())) / 100);",
+                  "});",
+                  "pm.test(\"Cada ponto usa a média das sessões do problema\", () => {",
+                  "  pm.expect(m.evolucao.map(ponto => ponto.problemaId)).to.have.members(Array.from(porProblema.keys()));",
+                  "  for (const ponto of m.evolucao) {",
+                  "    pm.expect(ponto.nota).to.equal(mediasDosProblemas.get(ponto.problemaId) / 100);",
+                  "    pm.expect(ponto.sessoesComNota).to.equal(2);",
+                  "  }",
+                  "});",
+                  "pm.test(\"Distribuição recebe as médias finais individuais\", () => {",
+                  "  const esperadas = historico.alunos.map(aluno => aluno.notasDaTurma.resumo.mediaFinal)",
+                  "    .filter(nota => nota !== null).sort((a, b) => a - b);",
+                  "  pm.expect(m.mediasPorAluno).to.have.lengthOf(10);",
+                  "  pm.expect([...m.mediasPorAluno].sort((a, b) => a - b)).to.deep.equal(esperadas);",
+                  "});",
+                  "pm.test(\"Critérios ordenados pela média e com a amostra completa\", () => {",
+                  "  pm.expect(m.criterios).not.to.be.empty;",
+                  "  const medias = m.criterios.map(criterio => criterio.mediaPercentual);",
+                  "  pm.expect(medias).to.deep.equal([...medias].sort((a, b) => a - b));",
+                  "  for (const criterio of m.criterios) {",
+                  "    pm.expect(criterio.mediaPercentual).to.be.within(0, 100);",
+                  "    pm.expect(criterio.avaliacoes).to.equal(40);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Acesso e turma inexistente",
+      "item": [
+        {
+          "name": "Consulta sem token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{cenarioTurmaId}}/metricas",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar outro tutor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/tutor",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const usuario = pm.response.json();",
+                  "pm.test(\"Usuário criado com token\", () => pm.expect(usuario.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenOutroTutor\", usuario.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tutor de outra turma",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{cenarioTurmaId}}/metricas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOutroTutor}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar aluno para testar acesso",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/aluno",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const usuario = pm.response.json();",
+                  "pm.test(\"Usuário criado com token\", () => pm.expect(usuario.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenAlunoA\", usuario.token);",
+                  "pm.collectionVariables.set(\"alunoAId\", usuario.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matricular aluno para testar acesso",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turmas/inscricao",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{cenarioCodigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aluno matriculado não acessa as métricas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{cenarioTurmaId}}/metricas",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turma inexistente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/00000000-0000-0000-0000-000000000000/metricas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Chamada mista e matrícula posterior",
+      "item": [
+        {
+          "name": "Criar turma para chamada mista",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/turma2problemas2sessoes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const cenario = pm.response.json();",
+                  "pm.test(\"Turma com dois problemas e quatro sessões\", () => {",
+                  "  pm.expect(cenario.problemaIds).to.have.lengthOf(2);",
+                  "  pm.expect(cenario.sessaoIds).to.have.lengthOf(4);",
+                  "});",
+                  "pm.collectionVariables.set(\"mistaTurmaId\", cenario.turmaId);",
+                  "pm.collectionVariables.set(\"mistaCodigoConvite\", cenario.codigoConvite);",
+                  "pm.collectionVariables.set(\"mistaSessaoIds\", JSON.stringify(cenario.sessaoIds));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matricular aluno A na segunda turma",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turmas/inscricao",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoA}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{mistaCodigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar aluno B",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/aluno",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const usuario = pm.response.json();",
+                  "pm.test(\"Usuário criado com token\", () => pm.expect(usuario.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenAlunoB\", usuario.token);",
+                  "pm.collectionVariables.set(\"alunoBId\", usuario.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matricular aluno B",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turmas/inscricao",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{mistaCodigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar aluno C",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/aluno",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const usuario = pm.response.json();",
+                  "pm.test(\"Usuário criado com token\", () => pm.expect(usuario.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenAlunoC\", usuario.token);",
+                  "pm.collectionVariables.set(\"alunoCId\", usuario.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matricular aluno C",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turmas/inscricao",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoC}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{mistaCodigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar aluno D",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/aluno",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const usuario = pm.response.json();",
+                  "pm.test(\"Usuário criado com token\", () => pm.expect(usuario.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenAlunoD\", usuario.token);",
+                  "pm.collectionVariables.set(\"alunoDId\", usuario.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matricular aluno D",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turmas/inscricao",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoD}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{mistaCodigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar dados da primeira sessão",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/sessoes/{{mistaSessaoId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sessoes = JSON.parse(pm.collectionVariables.get(\"mistaSessaoIds\"));",
+                  "pm.collectionVariables.set(\"mistaSessaoId\", sessoes[0]);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const sessao = pm.response.json();",
+                  "pm.collectionVariables.set(\"mistaProblemaId\", sessao.problemaId);",
+                  "pm.collectionVariables.set(\"mistaDataPlanejada\", sessao.dataPlanejada);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar rubricas para a avaliação do aluno A",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{mistaTurmaId}}/configuracao-avaliacao"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const criterios = pm.response.json();",
+                  "pm.test(\"Turma tem critérios configurados\", () => pm.expect(criterios).not.to.be.empty);",
+                  "const selecionadas = criterios.map(criterio => {",
+                  "  const rubrica = criterio.rubricas.reduce((maior, atual) => atual.percentual > maior.percentual ? atual : maior);",
+                  "  return { criterioModeloId: criterio.criterioModeloId, nivelOrdem: rubrica.nivelOrdem, percentual: rubrica.percentual };",
+                  "});",
+                  "pm.collectionVariables.set(\"rubricasSelecionadas\", JSON.stringify(selecionadas));",
+                  "pm.collectionVariables.set(\"itensAvaliacao\", JSON.stringify(selecionadas.map(({ criterioModeloId, nivelOrdem }) =>",
+                  "  ({ criterioModeloId, nivelOrdem }))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alterar sessão para EM_ANDAMENTO",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/sessoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{mistaSessaoId}}\",\n  \"problema\": \"{{mistaProblemaId}}\",\n  \"dataPlanejada\": \"{{mistaDataPlanejada}}\",\n  \"status\": \"EM_ANDAMENTO\",\n  \"autoavaliacao\": false,\n  \"avaliacaoPares\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar dois presentes e duas faltas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/chamada",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessaoId\": \"{{mistaSessaoId}}\",\n  \"participacoes\": [\n    {\n      \"alunoId\": \"{{alunoAId}}\",\n      \"presente\": true,\n      \"faltaJustificada\": false\n    },\n    {\n      \"alunoId\": \"{{alunoBId}}\",\n      \"presente\": true,\n      \"faltaJustificada\": false\n    },\n    {\n      \"alunoId\": \"{{alunoCId}}\",\n      \"presente\": false,\n      \"faltaJustificada\": true\n    },\n    {\n      \"alunoId\": \"{{alunoDId}}\",\n      \"presente\": false,\n      \"faltaJustificada\": false\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201, 204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Avaliar somente o aluno A",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/sessoes/{{mistaSessaoId}}/avaliacoes/{{alunoAId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"itens\": {{itensAvaliacao}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alterar sessão para CONCLUIDA",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/sessoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessao\": \"{{mistaSessaoId}}\",\n  \"problema\": \"{{mistaProblemaId}}\",\n  \"dataPlanejada\": \"{{mistaDataPlanejada}}\",\n  \"status\": \"CONCLUIDA\",\n  \"autoavaliacao\": false,\n  \"avaliacaoPares\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conferir frequência, cobertura e média por critério",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{mistaTurmaId}}/metricas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json();",
+                  "pm.test(\"Dois presentes, um avaliado e duas faltas nas chamadas registradas\", () => {",
+                  "  pm.expect(m).to.include({ alunos: 4, presenca: 50, coberturaAvaliacao: 50,",
+                  "    faltasJustificadas: 1, faltasNaoJustificadas: 1, sessoesConcluidas: 1, sessoesPlanejadas: 3 });",
+                  "});",
+                  "",
+                  "pm.test(\"Cada critério tem o percentual da rubrica aplicada uma vez\", () => {",
+                  "  const selecionadas = JSON.parse(pm.collectionVariables.get(\"rubricasSelecionadas\"));",
+                  "  pm.expect(m.criterios.map(c => c.criterioModeloId)).to.have.members(selecionadas.map(c => c.criterioModeloId));",
+                  "  for (const criterio of m.criterios) {",
+                  "    const rubrica = selecionadas.find(item => item.criterioModeloId === criterio.criterioModeloId);",
+                  "    pm.expect(criterio.mediaPercentual).to.equal(rubrica.percentual);",
+                  "    pm.expect(criterio.avaliacoes).to.equal(1);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar aluno para matrícula posterior à chamada",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-support/aluno",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const usuario = pm.response.json();",
+                  "pm.test(\"Usuário criado com token\", () => pm.expect(usuario.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"tokenAlunoNovo\", usuario.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matricular o novo aluno após concluir a sessão",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turmas/inscricao",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAlunoNovo}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigoConvite\": \"{{mistaCodigoConvite}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conferir que a nova matrícula não altera a chamada anterior",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turmas/{{mistaTurmaId}}/metricas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
+                  "const m = pm.response.json();",
+                  "pm.test(\"Dois presentes, um avaliado e duas faltas nas chamadas registradas\", () => {",
+                  "  pm.expect(m).to.include({ alunos: 5, presenca: 50, coberturaAvaliacao: 50,",
+                  "    faltasJustificadas: 1, faltasNaoJustificadas: 1, sessoesConcluidas: 1, sessoesPlanejadas: 3 });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "tokenTutor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cenarioTurmaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cenarioCodigoConvite",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cenarioSessaoIds",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sessaoAtualId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenOutroTutor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAlunoA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "historico",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mistaSessaoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mistaProblemaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mistaDataPlanejada",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "itensAvaliacao",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "rubricasSelecionadas",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mistaTurmaId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mistaCodigoConvite",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mistaSessaoIds",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAlunoB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAlunoC",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAlunoD",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoDId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAlunoNovo",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

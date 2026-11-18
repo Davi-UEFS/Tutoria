@@ -77,6 +77,22 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
 
     List<Sessao> findByProblema_Id(UUID problemaId);
 
+    @Query("""
+            select s.status as status, count(s) as quantidade
+            from Sessao s
+            where s.problema.turma.id = :turmaId and s.status <> :statusExcluido
+            group by s.status
+            """)
+    List<ContagemPorStatus> contarPorStatusNaTurma(
+            @Param("turmaId") UUID turmaId,
+            @Param("statusExcluido") StatusSessao statusExcluido
+    );
+
+    interface ContagemPorStatus {
+        StatusSessao getStatus();
+        long getQuantidade();
+    }
+
     @EntityGraph(attributePaths = "problema")
     Page<Sessao> findByProblema_Turma_IdAndStatus(UUID problemaTurmaId, StatusSessao status,
                                                   Pageable pageable);
