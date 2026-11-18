@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -72,7 +72,8 @@ export const ChamadaPage: React.FC = () => {
   const [chamadaRealizada, setChamadaRealizada] = useState<boolean>(false);
   const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
   const [turmaIdSessao, setTurmaIdSessao] = useState<string>(currentTurmaId);
-
+  const temAlteracaoPendenteRef = useRef(false);
+  const [salvandoAuto, setSalvandoAuto] = useState(false);
   // Estados de Dialogs e Formulários
   const [confirmarFinalizacao, setConfirmarFinalizacao] = useState<boolean>(false);
   const [sessaoCriacao, setSessaoCriacao] = useState<boolean>(false);
@@ -125,7 +126,8 @@ export const ChamadaPage: React.FC = () => {
 
   // Sincroniza dados da chamada quando `dadosChamada` muda
   useEffect(() => {
-    if (!dadosChamada) return;
+    // Não sobrescreve a tela enquanto o professor ainda tem cliques pendentes de envio
+    if (!dadosChamada || temAlteracaoPendenteRef.current) return;
 
     setChamadaRealizada(Boolean(dadosChamada.horarioChamadaRealizada));
     setTurmaIdSessao(dadosChamada.turmaId || currentTurmaId);
@@ -194,8 +196,44 @@ export const ChamadaPage: React.FC = () => {
   ], [papeis]);
 
   const handleUpdateAluno = (alunoAtualizado: AlunoChamada) => {
+    temAlteracaoPendenteRef.current = true;
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
   };
+
+  useEffect(() => {
+    const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
+    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada) {
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        setSalvandoAuto(true);
+        temAlteracaoPendenteRef.current = false;
+
+        await salvarChamadaMutation.mutateAsync({
+          sessaoId: idSessaoAtiva,
+          participacoes: alunos.map((aluno) => ({
+            alunoId: aluno.id,
+            presente: aluno.presente,
+            faltaJustificada: !aluno.presente && aluno.faltaJustificada,
+            papelId: aluno.papelId,
+            observacaoIndividual: aluno.tags.length > 0 ? aluno.tags.join(', ') : null,
+          })),
+        });
+      } catch (error: unknown) {
+        setSnackbar({
+          open: true,
+          message: extrairMensagemErro(error, 'Erro ao atualizar chamada automaticamente.'),
+          severity: 'error',
+        });
+      } finally {
+        setSalvandoAuto(false);
+      }
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [alunos, sessaoId, sessaoEmAndamento, chamadaRealizada, salvarChamadaMutation]);
 
   const handleSalvarChamada = async (): Promise<boolean> => {
     const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
@@ -330,7 +368,7 @@ export const ChamadaPage: React.FC = () => {
 
   const handleFinalizarSessao = async () => {
     const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
-    
+
     // Obtemos o objeto da sessão diretamente da listagem geral de sessões da turma (`sessoesTurma`), onde o problemaId está presente
     const sessaoObj = sessoesTurma.find((s) => s.id === idSessaoAtiva) || sessaoEmAndamento;
 
