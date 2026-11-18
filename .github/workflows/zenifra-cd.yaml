@@ -1,0 +1,38 @@
+name: SpringBoot/Java CD
+
+on:
+  workflow_run:
+    workflows:
+      - SpringBoot/Java CI
+    types:
+      - completed
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Disparar build do commit aprovado na Zenifra
+        env:
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          ZENIFRA_PROJECT_ID: ${{ vars.ZENIFRA_PROJECT_ID }}
+          ZENIFRA_ORGANIZATION_ID: ${{ vars.ZENIFRA_ORGANIZATION_ID }}
+          ZENIFRA_API_KEY: ${{ secrets.ZENIFRA_API_KEY }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "x-api-key: $ZENIFRA_API_KEY" \
+            --header "x-organization-id: $ZENIFRA_ORGANIZATION_ID" \
+            --header "Content-Type: application/json" \
+            --data "$(jq -n --arg sha "$COMMIT_SHA" \
+              '{branch: "main", commit_sha: $sha}')" \
+            "https://api.zenifra.com/v1/project/${ZENIFRA_PROJECT_ID}/github/deploy"
