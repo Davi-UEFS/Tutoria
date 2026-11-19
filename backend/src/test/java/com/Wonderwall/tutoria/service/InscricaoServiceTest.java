@@ -315,7 +315,7 @@ class InscricaoServiceTest {
     }
 
     @Test
-    void deveIncluirProblemaAtivoNaRespostaDasTurmasDoAluno() {
+    void deveIncluirProblemaEmAndamentoNaRespostaDasTurmasDoAluno() {
         Inscricao inscricao = criaInscricao(aluno, turma, true);
         Problema problema = new Problema();
         problema.setTitulo("Problema Atual");
@@ -324,7 +324,9 @@ class InscricaoServiceTest {
         when(userRepository.findById(alunoId)).thenReturn(Optional.of(aluno));
         when(inscricaoRepository.findByAluno_IdAndAtiva(
                 eq(alunoId), eq(true), any(Pageable.class))).thenReturn(pagina);
-        when(problemaRepository.findFirstByTurmaIdAndAtivoTrueOrderByDataInicioDesc(turmaId))
+        LocalDate hoje = LocalDate.now();
+        when(problemaRepository.findFirstByTurmaIdAndAtivoTrueAndDataInicioLessThanEqualAndDataFimGreaterThanEqualOrderByDataInicioDesc(
+                turmaId, hoje, hoje))
                 .thenReturn(Optional.of(problema));
 
         Page<InscricaoResponseDTO> response = inscricaoService
