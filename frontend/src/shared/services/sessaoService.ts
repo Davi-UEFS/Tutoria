@@ -133,7 +133,13 @@ export async function listarSessoesPorProblema(
     try {
         const response = await api.get<Pagina<Sessao>>(
             `/api/problemas/${problemaId}/sessoes`,
-            page === undefined && size === undefined ? undefined : { params: { page, size } }
+            {
+                params: {
+                    ...(page !== undefined && { page }),
+                    ...(size !== undefined && { size }),
+                    sort: "dataPlanejada,desc",
+                },
+            }
         );
 
         return response.data;
@@ -184,6 +190,7 @@ export async function listarHistoricoSessoesPorTurma(
                     dataAntesDe,
                     page,
                     size,
+                    sort: "dataPlanejada,desc",
                 },
             }
         );
@@ -264,7 +271,12 @@ export async function listarSessoesPorTurma(
 ): Promise<Pagina<Sessao>> {
     try {
         const response = await api.get<Pagina<Sessao>>(`/api/turmas/${turmaId}/sessoes`, {
-            params: { page, size, ... (status && { status }) }
+            params: {
+                page,
+                size,
+                sort: "dataPlanejada,desc",
+                ...(status && { status }),
+            }
         });
         return response.data;
     } catch (error) {

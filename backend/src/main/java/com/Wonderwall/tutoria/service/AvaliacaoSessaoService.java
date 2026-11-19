@@ -2,6 +2,8 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.avaliacao.AvaliarAlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacao.ItemAvaliacaoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacao.DecisaoNotasRequestDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacao.DecisaoNotasResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.AvaliacaoAlunoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.ItemAvaliacaoResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
@@ -27,6 +29,48 @@ public class AvaliacaoSessaoService {
     private final SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
     private final NotaCriterioSessaoRepository notaCriterioSessaoRepository;
     private final CalculoNotaService calculoNotaService;
+
+    @Transactional(readOnly = true)
+    public DecisaoNotasResponseDTO obterDecisaoNotas(UUID sessaoId, UUID alunoId, UUID tutorId) {
+        return respostaDecisao(buscarParticipacaoAutorizada(sessaoId, alunoId, tutorId));
+    }
+
+    @Transactional
+    public DecisaoNotasResponseDTO atualizarDecisaoNotas(UUID sessaoId, UUID alunoId, UUID tutorId,
+                                                         DecisaoNotasRequestDTO dto) {
+        ParticipacaoSessao p = buscarParticipacaoAutorizada(sessaoId, alunoId, tutorId);
+        Sessao sessao = p.getSessao();
+        Turma turma = sessao.getProblema().getTurma();
+        if (!Boolean.TRUE.equals(turma.getAtiva()) ||
+                (sessao.getStatus() != StatusSessao.EM_ANDAMENTO && sessao.getStatus() != StatusSessao.CONCLUIDA)) {
+            throw new RegraDeNegocioException("A turma deve estar ativa e a sessão em andamento ou concluída");
+        }
+        if (!p.isPresente()) throw new RegraDeNegocioException("O aluno não estava presente nesta sessão");
+        if ((dto.excluirAutoavaliacao() && !sessao.isHabilitaAutoavaliacao()) ||
+                (dto.excluirAvaliacaoPares() && !sessao.isHabilitaAvaliacaoPares())) {
+            throw new RegraDeNegocioException("Não é possível excluir uma avaliação desabilitada");
+        }
+        p.setExcluirAutoavaliacao(dto.excluirAutoavaliacao());
+        p.setExcluirAvaliacaoPares(dto.excluirAvaliacaoPares());
+        calculoNotaService.recalcularNotaSessao(p);
+        calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), alunoId);
+        return respostaDecisao(p);
+    }
+
+    private ParticipacaoSessao buscarParticipacaoAutorizada(UUID sessaoId, UUID alunoId, UUID tutorId) {
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
+        if (!sessao.getProblema().getTurma().getProfessor().getId().equals(tutorId))
+            throw new AutorizacaoInvalidaException("Tutor não tem permissão nesta turma");
+        return participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Participação do aluno não encontrada nesta sessão"));
+    }
+
+    private DecisaoNotasResponseDTO respostaDecisao(ParticipacaoSessao p) {
+        return new DecisaoNotasResponseDTO(p.getAluno().getId(), Boolean.TRUE.equals(p.getExcluirAutoavaliacao()),
+                Boolean.TRUE.equals(p.getExcluirAvaliacaoPares()), calculoNotaService.calcularNotaTutorComPapel(p),
+                p.getNotaAutoavaliacao(), p.getNotaAvaliacaoPares(), p.getNotaSessaoFinal());
+    }
 
     @Transactional
     public AvaliacaoAlunoResponseDTO avaliarAluno(UUID sessaoId, UUID alunoId, UUID tutorId,

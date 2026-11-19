@@ -29,6 +29,7 @@ import { ProtectedRoute } from "../shared/components/ProtectedRoute.tsx";
 import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
 import { ChamadaPage } from "../feature/chamada/pages/ChamadaPage.tsx";
 import AvaliacaoPage from "../feature/avaliacao/pages/AvaliacaoPage.tsx";
+import RevisaoNotasSessaoPage from "../feature/avaliacao/pages/RevisaoNotasSessaoPage.tsx";
 
 import SalaGeralAluno from "../feature/alunos/pages/salaGeralAluno.tsx"
 import SalaProblemasAluno from "../feature/alunos/pages/problemasPageAluno.tsx"
@@ -110,6 +111,7 @@ export default function App() {
                     <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
                     <Route path="/turmas/:turmaId/sessoes/:sessaoId/chamada" element={<ChamadaPage />} />
                     <Route path="/turmas/:turmaId/sessoes/:sessaoId/avaliacao" element={<AvaliacaoPage />} />
+                    <Route path="/turmas/:turmaId/sessoes/:sessaoId/revisao" element={<RevisaoNotasSessaoPage />} />
                     <Route path="/turmas/:turmaId/turma/alunos/:alunoId" element={<TurmaAlunosPage />} />
                     <Route path="/turmas/:turmaId/turma" element={<TurmaAlunosPage />} />
                     <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />

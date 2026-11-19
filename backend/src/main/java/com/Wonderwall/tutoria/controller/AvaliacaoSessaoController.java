@@ -1,6 +1,8 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.avaliacao.AvaliarAlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacao.DecisaoNotasRequestDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacao.DecisaoNotasResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.AvaliacaoAlunoResponseDTO;
 import com.Wonderwall.tutoria.service.AvaliacaoSessaoService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
@@ -17,6 +19,19 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AvaliacaoSessaoController {
     private final AvaliacaoSessaoService avaliacaoSessaoService;
+
+    @GetMapping("/{sessaoId}/avaliacoes/{alunoId}/decisao-notas")
+    @PreAuthorize("hasRole('TUTOR')")
+    public DecisaoNotasResponseDTO obterDecisao(@PathVariable UUID sessaoId, @PathVariable UUID alunoId) {
+        return avaliacaoSessaoService.obterDecisaoNotas(sessaoId, alunoId, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
+    @PutMapping("/{sessaoId}/avaliacoes/{alunoId}/decisao-notas")
+    @PreAuthorize("hasRole('TUTOR')")
+    public DecisaoNotasResponseDTO atualizarDecisao(@PathVariable UUID sessaoId, @PathVariable UUID alunoId,
+                                                     @RequestBody @Valid DecisaoNotasRequestDTO dto) {
+        return avaliacaoSessaoService.atualizarDecisaoNotas(sessaoId, alunoId, SecurityUtil.getIdUsuarioAutenticado(), dto);
+    }
 
     @PutMapping("/{sessaoId}/avaliacoes/{alunoId}")
     @PreAuthorize("hasRole('TUTOR')") // Apenas tutores

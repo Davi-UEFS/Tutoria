@@ -5,7 +5,8 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import { turmaService, type TurmaResponseDTO } from '../../../shared/services/turmaService';
 import { chamadaService } from '../../../shared/services/chamadaService';
-import { atualizarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { atualizarSessao, buscarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
+import RevisaoNotasSessaoPage from '../../avaliacao/pages/RevisaoNotasSessaoPage';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { buscarMetricasDaTurma } from '../services/metricasTurmaService';
 import type { MetricasSala } from '../types/salaGeral';
@@ -80,6 +81,7 @@ describe('SalaGeralPage (navegação)', () => {
     });
     vi.mocked(chamadaService.salvarChamada).mockResolvedValue(undefined);
     vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([sessaoAnterior, sessao]);
+    vi.mocked(buscarSessao).mockResolvedValue(sessao);
     vi.mocked(buscarProblemasPorTurma).mockResolvedValue([{
       id: 'p1', titulo: 'Problema 1', dataInicio: '2026-01-01', dataFim: '2026-12-31',
     }]);
@@ -97,6 +99,7 @@ describe('SalaGeralPage (navegação)', () => {
         <Routes>
           <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
           <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
+          <Route path="/turmas/:turmaId/sessoes/:sessaoId/revisao" element={<RevisaoNotasSessaoPage />} />
           <Route
             path="/turmas/:turmaId/sessoes"
             element={<Link to="/turmas/t1">Voltar à sala</Link>}
@@ -120,8 +123,8 @@ describe('SalaGeralPage (navegação)', () => {
 
     await user.click(screen.getByRole('link', { name: 'Sessão Atual' }));
     await screen.findByText(/Chamada não registrada/);
-    await user.click(screen.getByRole('button', { name: 'Finalizar sessão' }));
-    await user.click(await screen.findByRole('button', { name: 'Confirmar' }));
+    await user.click(screen.getByRole('button', { name: 'Encerrar avaliação e revisar notas' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' }));
     await user.click(await screen.findByRole('link', { name: 'Voltar à sala' }));
 
     await waitFor(() => {

@@ -8,44 +8,65 @@ import {
   Chip,
   CircularProgress,
   Container,
-  FormControlLabel,
+  MenuItem,
   Paper,
-  Radio,
-  RadioGroup,
+  Select,
   Snackbar,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import ArrowBackIosNewRoundedIcon from '@mui/icons-material/ArrowBackIosNewRounded';
 import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
-// Hooks do TanStack Query
 import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
 import { useBuscarAvaliacaoAluno } from '../../../shared/hooks/query/useBuscarAvaliacaoAluno';
+import { useBuscarTagsDaParticipacao } from '../../../shared/hooks/query/useBuscarTagsDaParticipacao';
 import { useAvaliarAluno } from '../../../shared/hooks/update/useAvaliarAluno';
 import { useSalvarFeedbackIndividual } from '../../../shared/hooks/update/useSalvarFeedbackIndividual';
+import {
+  avaliacaoService,
+  type AvaliacaoAlunoResponse,
+} from '../../../shared/services/avaliacaoService';
 
-import { type AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
+const formatarNota = (valor: number | null | undefined, casas = 2): string => {
+  if (valor === null || valor === undefined) return '—';
+  return valor.toLocaleString('pt-BR', {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
+};
 
 export default function AvaliacaoPage() {
   const navigate = useNavigate();
   const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
+  const [searchParams] = useSearchParams();
+  const alunoIdFoco = searchParams.get('alunoId');
+
+  const chaveRascunho = sessaoId ? `@avaliacoes_rascunho_${sessaoId}` : '';
 
   const [indiceAluno, setIndiceAluno] = useState(0);
-  const [avaliacoes, setAvaliacoes] = useState<Record<string, Record<string, number>>>({});
+  const [avaliacoes, setAvaliacoes] = useState<Record<string, Record<string, number>>>(() => {
+    if (!sessaoId) return {};
+    try {
+      const salvo = localStorage.getItem(`@avaliacoes_rascunho_${sessaoId}`);
+      return salvo ? JSON.parse(salvo) : {};
+    } catch {
+      return {};
+    }
+  });
   const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
   const [resultados, setResultados] = useState<Record<string, AvaliacaoAlunoResponse>>({});
   const [mensagem, setMensagem] = useState('');
   const [erroAvaliacao, setErroAvaliacao] = useState('');
 
-  // Queries TanStack Query
   const {
     data: criterios = [],
     isLoading: carregandoCriterios,
@@ -64,27 +85,36 @@ export default function AvaliacaoPage() {
     error: erroSessao,
   } = useBuscarSessaoPorId(sessaoId || '');
 
-  // Mutações TanStack Query
   const avaliarAlunoMutation = useAvaliarAluno();
   const salvarFeedbackMutation = useSalvarFeedbackIndividual();
 
+  const alunos =
+    chamada?.participacoes.map((participacao) => ({
+      id: participacao.alunoId,
+      participacaoId: participacao.participacaoId ?? '',
+      nome: participacao.nome,
+      fotoUrl: participacao.fotoPerfilUrl,
+      presente: participacao.presente,
+      cargo: participacao.papelNome ?? '',
+      tags: participacao.observacaoIndividual
+        ? participacao.observacaoIndividual
+          .split(',')
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+        : [],
+    })) ?? [];
+
+  const alunosPresentes = alunos.filter((aluno) => aluno.presente);
+
+  // Se vier ?alunoId=... da tela de revisão, já posiciona naquele aluno
   useEffect(() => {
-    setIndiceAluno(0);
-  }, [sessaoId, turmaId]);
+    if (!alunoIdFoco || alunosPresentes.length === 0) return;
+    const idx = alunosPresentes.findIndex((a) => a.id === alunoIdFoco);
+    if (idx >= 0) {
+      setIndiceAluno(idx);
+    }
+  }, [alunoIdFoco, alunosPresentes.length]);
 
-  // Mapeamento dos alunos vindos da chamada
-  const alunos = chamada?.participacoes.map((participacao) => ({
-    id: participacao.alunoId,
-    nome: participacao.nome,
-    fotoUrl: participacao.fotoPerfilUrl,
-    presente: participacao.presente,
-    cargo: participacao.papelNome ?? '',
-    tags: participacao.observacaoIndividual
-      ? participacao.observacaoIndividual.split(',').map((tag) => tag.trim()).filter(Boolean)
-      : [],
-  })) ?? [];
-
-  // Inicializa feedbacks vindos da chamada uma única vez quando a chamada é carregada
   useEffect(() => {
     if (chamada?.participacoes) {
       setFeedbacks(
@@ -98,40 +128,83 @@ export default function AvaliacaoPage() {
     }
   }, [chamada]);
 
-  const alunoAtual = alunos.filter((a) => a.presente)[indiceAluno];
+  const alunoAtual = alunosPresentes[indiceAluno];
+  const alunoAtualId = alunoAtual?.id;
+  const alunoAtualPresente = alunoAtual?.presente ?? false;
 
-  // Busca avaliação individual do aluno atual de forma reativa
+  const { data: tagsDaParticipacao = [] } = useBuscarTagsDaParticipacao(
+    alunoAtual?.participacaoId || '',
+    Boolean(alunoAtual?.participacaoId)
+  );
+
+  const tagsAlunoAtual =
+    tagsDaParticipacao.length > 0
+      ? tagsDaParticipacao.map((tag) => tag.nome)
+      : (alunoAtual?.tags ?? []);
+
   const { data: avaliacaoAlunoSalva } = useBuscarAvaliacaoAluno(
     sessaoId || '',
-    alunoAtual?.id || '',
-    Boolean(sessaoId && alunoAtual?.id && alunoAtual.presente)
+    alunoAtualId || '',
+    Boolean(sessaoId && alunoAtualId && alunoAtualPresente)
   );
 
   useEffect(() => {
-    if (!avaliacaoAlunoSalva || !alunoAtual) return;
+    if (!avaliacaoAlunoSalva || !alunoAtualId) return;
 
     setResultados((atuais) => ({
       ...atuais,
-      [alunoAtual.id]: avaliacaoAlunoSalva,
+      [alunoAtualId]: avaliacaoAlunoSalva,
     }));
 
     setAvaliacoes((atuais) => {
-      // Não sobrescreve alterações locais já realizadas.
-      if (atuais[alunoAtual.id]) {
+      if (atuais[alunoAtualId]) {
         return atuais;
       }
 
       return {
         ...atuais,
-        [alunoAtual.id]: Object.fromEntries(
-          avaliacaoAlunoSalva.itens.map((item) => [
-            item.criterioModeloId,
-            item.nivelOrdem,
-          ])
+        [alunoAtualId]: Object.fromEntries(
+          avaliacaoAlunoSalva.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
         ),
       };
     });
-  }, [avaliacaoAlunoSalva, alunoAtual?.id]);
+  }, [avaliacaoAlunoSalva, alunoAtualId]);
+
+  // Pré-carrega as avaliações já salvas no backend para TODOS os alunos presentes (ao dar F5)
+  const idsPresentesChave = alunosPresentes.map((a) => a.id).join(',');
+
+  useEffect(() => {
+    if (!sessaoId || !idsPresentesChave) return;
+
+    let ativo = true;
+    const ids = idsPresentesChave.split(',');
+
+    void Promise.allSettled(
+      ids.map((id) => avaliacaoService.obterAvaliacao(sessaoId, id))
+    ).then((respostas) => {
+      if (!ativo) return;
+
+      const carregados: Record<string, AvaliacaoAlunoResponse> = {};
+      const selecoesCarregadas: Record<string, Record<string, number>> = {};
+
+      respostas.forEach((resp, idx) => {
+        if (resp.status === 'fulfilled' && resp.value.itens.length > 0) {
+          const id = ids[idx];
+          carregados[id] = resp.value;
+          selecoesCarregadas[id] = Object.fromEntries(
+            resp.value.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
+          );
+        }
+      });
+
+      setResultados((atuais) => ({ ...carregados, ...atuais }));
+      setAvaliacoes((atuais) => ({ ...selecoesCarregadas, ...atuais }));
+    });
+
+    return () => {
+      ativo = false;
+    };
+  }, [sessaoId, idsPresentesChave]);
 
   const erroCarregamento = (() => {
     if (!turmaId || !sessaoId) {
@@ -147,7 +220,6 @@ export default function AvaliacaoPage() {
     return '';
   })();
 
-  const alunosPresentes = alunos.filter((aluno) => aluno.presente);
   const selecoesAluno = alunoAtual ? avaliacoes[alunoAtual.id] ?? {} : {};
   const criteriosAvaliaveis = criterios;
   const criteriosAvaliados = criteriosAvaliaveis.filter(
@@ -174,21 +246,51 @@ export default function AvaliacaoPage() {
     })
     : null;
 
-  const alterarSelecao = (criterioId: string, nivelOrdem: number) => {
-    if (!alunoAtual) return;
+  const alterarSelecao = async (criterioId: string, nivelOrdem: number) => {
+    if (!alunoAtual || !sessaoId) return;
 
-    setAvaliacoes((atuais) => ({
-      ...atuais,
-      [alunoAtual.id]: {
-        ...atuais[alunoAtual.id],
-        [criterioId]: nivelOrdem,
-      },
-    }));
-    setResultados((atuais) => {
-      const novosResultados = { ...atuais };
-      delete novosResultados[alunoAtual.id];
-      return novosResultados;
+    const novasSelecoesAluno = {
+      ...avaliacoes[alunoAtual.id],
+      [criterioId]: nivelOrdem,
+    };
+
+    setAvaliacoes((atuais) => {
+      const atualizado = {
+        ...atuais,
+        [alunoAtual.id]: novasSelecoesAluno,
+      };
+      if (chaveRascunho) {
+        localStorage.setItem(chaveRascunho, JSON.stringify(atualizado));
+      }
+      return atualizado;
     });
+
+    const todosPreenchidos = criteriosAvaliaveis.every(
+      (c) => novasSelecoesAluno[c.criterioModeloId] !== undefined
+    );
+
+    if (todosPreenchidos) {
+      try {
+        setErroAvaliacao('');
+        const resultado = await avaliarAlunoMutation.mutateAsync({
+          sessaoId,
+          alunoId: alunoAtual.id,
+          dados: {
+            itens: criteriosAvaliaveis.map((criterio) => ({
+              criterioModeloId: criterio.criterioModeloId,
+              nivelOrdem: novasSelecoesAluno[criterio.criterioModeloId],
+            })),
+          },
+        });
+        setResultados((atuais) => ({ ...atuais, [alunoAtual.id]: resultado }));
+      } catch (error) {
+        setErroAvaliacao(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível salvar a avaliação automaticamente.'
+        );
+      }
+    }
   };
 
   const alterarFeedback = (feedback: string) => {
@@ -196,76 +298,45 @@ export default function AvaliacaoPage() {
     setFeedbacks((atuais) => ({ ...atuais, [alunoAtual.id]: feedback }));
   };
 
-  const navegarAluno = (direcao: -1 | 1) => {
-    setIndiceAluno((atual) =>
-      (atual + direcao + alunosPresentes.length) % alunosPresentes.length
-    );
-  };
+  const textoFeedbackAtual = alunoAtual ? feedbacks[alunoAtual.id] ?? '' : '';
 
-  const salvarAvaliacao = async () => {
-    if (!sessaoId || !alunoAtual) {
-      setErroAvaliacao('Não foi possível identificar a sessão ou o aluno para salvar a avaliação.');
-      return;
-    }
+  useEffect(() => {
+    if (!sessaoId || !alunoAtualId || !alunoAtualPresente) return;
+    const feedbackOriginal =
+      chamada?.participacoes.find((p) => p.alunoId === alunoAtualId)?.feedbackIndividual ?? '';
 
-    setErroAvaliacao('');
-    try {
-      const resultado = await avaliarAlunoMutation.mutateAsync({
+    if (textoFeedbackAtual.trim() === feedbackOriginal.trim()) return;
+
+    const timer = setTimeout(() => {
+      void salvarFeedbackMutation.mutateAsync({
         sessaoId,
-        alunoId: alunoAtual.id,
-        dados: {
-          itens: criteriosAvaliaveis.map((criterio) => ({
-            criterioModeloId: criterio.criterioModeloId,
-            nivelOrdem: selecoesAluno[criterio.criterioModeloId],
-          })),
-        },
+        alunoId: alunoAtualId,
+        dados: { feedbackIndividual: textoFeedbackAtual.trim() },
       });
+    }, 800);
 
-      setResultados((atuais) => ({ ...atuais, [alunoAtual.id]: resultado }));
-      setAvaliacoes((atuais) => ({
-        ...atuais,
-        [alunoAtual.id]: Object.fromEntries(
-          resultado.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
-        ),
-      }));
+    return () => clearTimeout(timer);
+  }, [textoFeedbackAtual, sessaoId, alunoAtualId, alunoAtualPresente, chamada]);
 
-      const feedbackIndividual = (feedbacks[alunoAtual.id] ?? '').trim();
-      if (feedbackIndividual) {
-        await salvarFeedbackMutation.mutateAsync({
-          sessaoId,
-          alunoId: alunoAtual.id,
-          dados: { feedbackIndividual },
-        });
-      }
-
-      setMensagem(`Alterações de ${alunoAtual.nome} salvas com sucesso.`);
-    } catch (error) {
-      setErroAvaliacao(
-        error instanceof Error ? error.message : 'Não foi possível salvar a avaliação deste aluno.'
-      );
-    }
+  const navegarAluno = (direcao: -1 | 1) => {
+    setIndiceAluno((atual) => (atual + direcao + alunosPresentes.length) % alunosPresentes.length);
   };
 
   const carregandoGeral = carregandoCriterios || carregandoChamada || carregandoSessao;
   const semDadosDaChamada = alunos.length === 0;
-  const sessaoIndisponivel = !sessaoId;
   const semRubricas =
     criteriosAvaliaveis.length === 0 ||
     criteriosAvaliaveis.some((criterio) => criterio.rubricas.length === 0);
-  const salvando = avaliarAlunoMutation.isPending || salvarFeedbackMutation.isPending;
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
       <AppScreenHeader
         title={nomeTurma || 'Avaliação da sessão'}
-        onBack={() => navigate(-1)}
+        onBack={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/chamada`)}
         sx={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 2,
           py: 0,
           ml: 0,
-          mb: 3,
+          mb: 1.5,
           bgcolor: 'transparent',
           '& .MuiTypography-root': {
             fontSize: { xs: 20, sm: 24 },
@@ -287,7 +358,10 @@ export default function AvaliacaoPage() {
               Avaliação por rubrica
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {[dataSessao && `Sessão · ${dataSessao}`, horarioChamadaFormatado && `Chamada · ${horarioChamadaFormatado}`]
+              {[
+                dataSessao && `Sessão · ${dataSessao}`,
+                horarioChamadaFormatado && `Chamada · ${horarioChamadaFormatado}`,
+              ]
                 .filter(Boolean)
                 .join(' · ') || 'Avaliação individual dos alunos'}
             </Typography>
@@ -297,7 +371,7 @@ export default function AvaliacaoPage() {
               icon={<CheckCircleOutlineRoundedIcon />}
               label={`${totalAvaliacoesSalvas} de ${alunosPresentes.length} avaliações salvas`}
               variant="outlined"
-              color="primary"
+              color={totalAvaliacoesSalvas === alunosPresentes.length ? 'success' : 'warning'}
               sx={{ fontWeight: 600 }}
             />
           )}
@@ -333,131 +407,167 @@ export default function AvaliacaoPage() {
           {avaliacaoAtualSalva && resultadoAtual && (
             <Alert severity="success" sx={{ mb: 2 }}>
               Avaliação salva. Nota das rubricas:{' '}
-              {resultadoAtual.notaTutorSessao?.toLocaleString('pt-BR', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }) ?? '—'}
+              {formatarNota(resultadoAtual.notaTutorSessao)}
               {resultadoAtual.notaComPapel !== null &&
-                ` · Nota com papel: ${resultadoAtual.notaComPapel.toLocaleString('pt-BR', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}`}
+                ` · Nota com papel: ${formatarNota(resultadoAtual.notaComPapel)}`}
             </Alert>
           )}
-          <Paper
-            variant="outlined"
+
+          {/* BLOCO DO ALUNO FIXADO NO TOPO AO ROLAR */}
+          <Box
             sx={{
-              position: 'relative',
-              p: { xs: 2, sm: 2.5 },
-              borderRadius: 3,
+              position: 'sticky',
+              top: { xs: 65, sm: 73 },
+              zIndex: 10,
+              bgcolor: '#F8FAFC',
+              pt: 1,
+              pb: 1.5,
               mb: 2,
+              borderBottom: '1px solid',
+              borderColor: 'divider',
             }}
           >
-            <Button
-              aria-label="Aluno anterior"
-              onClick={() => navegarAluno(-1)}
+            <Paper
+              variant="outlined"
               sx={{
-                position: 'absolute',
-                left: { xs: 2, sm: 8 },
-                top: '50%',
-                transform: 'translateY(-50%)',
-                minWidth: 36,
-                width: 36,
-                height: 36,
-                borderRadius: '50%',
+                position: 'relative',
+                py: { xs: 1.25, sm: 1.75 },
+                px: { xs: 1.5, sm: 2 },
+                borderRadius: 3,
+                mb: 1,
               }}
             >
-              <ArrowBackIosNewRoundedIcon fontSize="small" />
-            </Button>
+              <Button
+                aria-label="Aluno anterior"
+                onClick={() => navegarAluno(-1)}
+                sx={{
+                  position: 'absolute',
+                  left: { xs: 2, sm: 8 },
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  minWidth: 36,
+                  width: 36,
+                  height: 36,
+                  borderRadius: '50%',
+                }}
+              >
+                <ArrowBackIosNewRoundedIcon fontSize="small" />
+              </Button>
 
-            <Stack
-              direction={{ xs: 'column', sm: 'row' }}
-              alignItems={{ xs: 'center', sm: 'center' }}
-              justifyContent="space-between"
-              gap={2}
-              sx={{ px: { xs: 4, sm: 5 } }}
-            >
-              <Stack direction="row" alignItems="center" spacing={1.5} minWidth={0}>
-                <Avatar
-                  src={alunoAtual.fotoUrl ?? undefined}
-                  alt={alunoAtual.nome}
-                  sx={{ width: 52, height: 52 }}
-                >
-                  {alunoAtual.nome.charAt(0)}
-                </Avatar>
-                <Box minWidth={0}>
-                  <Typography variant="subtitle1" fontWeight={700} noWrap>
-                    {alunoAtual.nome}
+              <Stack
+                direction="row"
+                alignItems="center"
+                justifyContent="space-between"
+                gap={1.5}
+                sx={{ px: { xs: 4, sm: 5 } }}
+              >
+                <Stack direction="row" alignItems="center" spacing={1.5} minWidth={0}>
+                  <Avatar
+                    src={alunoAtual.fotoUrl ?? undefined}
+                    alt={alunoAtual.nome}
+                    sx={{ width: { xs: 40, sm: 48 }, height: { xs: 40, sm: 48 } }}
+                  >
+                    {alunoAtual.nome.charAt(0)}
+                  </Avatar>
+                  <Box minWidth={0}>
+                    <Typography variant="subtitle1" fontWeight={700} noWrap>
+                      {alunoAtual.nome}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" display="block" noWrap>
+                      {alunoAtual.cargo || 'Sem papel atribuído'}
+                      {!alunoAtual.presente && ' · Ausente'}
+                    </Typography>
+                  </Box>
+                </Stack>
+
+                <Box textAlign="right" flexShrink={0}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    fontWeight={700}
+                    sx={{ fontSize: 10, display: 'block' }}
+                  >
+                    CRITÉRIOS AVALIADOS
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {alunoAtual.cargo || 'Sem papel atribuído'}
-                    {!alunoAtual.presente && ' · Ausente'}
+                  <Typography
+                    variant="subtitle1"
+                    color="primary.main"
+                    fontWeight={800}
+                    lineHeight={1.1}
+                  >
+                    {criteriosAvaliados}/{criteriosAvaliaveis.length}
                   </Typography>
                 </Box>
               </Stack>
 
-              <Box textAlign={{ xs: 'center', sm: 'right' }}>
-                <Typography variant="caption" color="text.secondary" fontWeight={700}>
-                  CRITÉRIOS AVALIADOS
-                </Typography>
-                <Typography variant="h6" color="primary.main" fontWeight={800}>
-                  {criteriosAvaliados}/{criteriosAvaliaveis.length}
-                </Typography>
-              </Box>
-            </Stack>
+              {tagsAlunoAtual.length > 0 && (
+                <Stack
+                  direction="row"
+                  flexWrap="wrap"
+                  gap={1}
+                  sx={{ mt: 1.5, pl: { xs: 4, sm: 5 } }}
+                >
+                  {tagsAlunoAtual.map((tag) => (
+                    <Chip key={tag} label={tag} size="small" color="primary" variant="outlined" />
+                  ))}
+                </Stack>
+              )}
 
-            {alunoAtual.tags.length > 0 && (
-              <Stack
-                direction="row"
-                flexWrap="wrap"
-                gap={1}
-                sx={{ mt: 2, pl: { xs: 4, sm: 5 } }}
-              >
-                {alunoAtual.tags.map((tag) => (
-                  <Chip key={tag} label={tag} size="small" color="primary" variant="outlined" />
-                ))}
-              </Stack>
-            )}
-
-            <Button
-              aria-label="Próximo aluno"
-              onClick={() => navegarAluno(1)}
-              sx={{
-                position: 'absolute',
-                right: { xs: 2, sm: 8 },
-                top: '50%',
-                transform: 'translateY(-50%)',
-                minWidth: 36,
-                width: 36,
-                height: 36,
-                borderRadius: '50%',
-              }}
-            >
-              <ArrowForwardIosRoundedIcon fontSize="small" />
-            </Button>
-          </Paper>
-
-          <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} mb={3}>
-            {alunosPresentes.map((aluno, indice) => (
               <Button
-                key={aluno.id}
-                aria-label={`Selecionar ${aluno.nome}`}
-                onClick={() => setIndiceAluno(indice)}
+                aria-label="Próximo aluno"
+                onClick={() => navegarAluno(1)}
                 sx={{
-                  minWidth: 10,
-                  width: indice === indiceAluno ? 20 : 10,
-                  height: 10,
-                  p: 0,
-                  borderRadius: 5,
-                  bgcolor: indice === indiceAluno ? 'primary.main' : 'grey.300',
-                  '&:hover': { bgcolor: indice === indiceAluno ? 'primary.dark' : 'grey.400' },
+                  position: 'absolute',
+                  right: { xs: 2, sm: 8 },
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  minWidth: 36,
+                  width: 36,
+                  height: 36,
+                  borderRadius: '50%',
                 }}
-              />
-            ))}
-            <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-              {indiceAluno + 1} de {alunosPresentes.length} alunos
-            </Typography>
-          </Stack>
+              >
+                <ArrowForwardIosRoundedIcon fontSize="small" />
+              </Button>
+            </Paper>
+
+            <Stack direction="row" justifyContent="center" alignItems="center" spacing={1}>
+              {alunosPresentes.map((aluno, indice) => {
+                const jaSalvo = Boolean(resultados[aluno.id]?.itens.length);
+                return (
+                  <Button
+                    key={aluno.id}
+                    aria-label={`Selecionar ${aluno.nome}`}
+                    onClick={() => setIndiceAluno(indice)}
+                    sx={{
+                      minWidth: 10,
+                      width: indice === indiceAluno ? 20 : 10,
+                      height: 10,
+                      p: 0,
+                      borderRadius: 5,
+                      bgcolor:
+                        indice === indiceAluno
+                          ? 'primary.main'
+                          : jaSalvo
+                            ? 'success.light'
+                            : 'grey.300',
+                      '&:hover': {
+                        bgcolor:
+                          indice === indiceAluno
+                            ? 'primary.dark'
+                            : jaSalvo
+                              ? 'success.main'
+                              : 'grey.400',
+                      },
+                    }}
+                  />
+                );
+              })}
+              <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+                {indiceAluno + 1} de {alunosPresentes.length} alunos
+              </Typography>
+            </Stack>
+          </Box>
 
           {semRubricas ? (
             <Alert severity="info" sx={{ borderRadius: 3, mb: 3 }}>
@@ -471,9 +581,7 @@ export default function AvaliacaoPage() {
               sx={{
                 p: { xs: 2, sm: 3 },
                 borderRadius: 3,
-                mb: 3,
-                maxHeight: 'calc(100vh - 280px)',
-                overflowY: 'auto',
+                mb: 2.5,
               }}
             >
               <Stack direction="row" alignItems="center" spacing={1} mb={2.5}>
@@ -483,78 +591,174 @@ export default function AvaliacaoPage() {
                 </Typography>
               </Stack>
 
-              <Stack spacing={3}>
-                {criteriosAvaliaveis.map((criterio) => (
-                  <Box
-                    key={criterio.criterioModeloId}
-                    sx={{ pb: 2.5, borderBottom: '1px solid', borderColor: 'divider' }}
-                  >
-                    <Stack
-                      direction={{ xs: 'column', sm: 'row' }}
-                      justifyContent="space-between"
-                      alignItems={{ xs: 'flex-start', sm: 'center' }}
-                      gap={0.5}
-                      mb={1.5}
+              <Stack spacing={2}>
+                {criteriosAvaliaveis.map((criterio) => {
+                  const rubricasOrdenadas = [...criterio.rubricas].sort(
+                    (a, b) => a.nivelOrdem - b.nivelOrdem
+                  );
+                  const valorSelecionado = selecoesAluno[criterio.criterioModeloId] ?? '';
+                  const rubricaSelecionada = rubricasOrdenadas.find(
+                    (r) => r.nivelOrdem === valorSelecionado
+                  );
+                  const textoCompletoSelecionado = rubricaSelecionada
+                    ? `${rubricaSelecionada.percentual}% — ${rubricaSelecionada.descricaoCustomizada}`
+                    : '';
+
+                  return (
+                    <Box
+                      key={criterio.criterioModeloId}
+                      sx={{
+                        pb: 2,
+                        borderBottom: '1px solid',
+                        borderColor: 'divider',
+                        '&:last-child': { pb: 0, borderBottom: 'none' },
+                        display: 'grid',
+                        gridTemplateColumns: {
+                          xs: '1fr',
+                          sm: 'minmax(180px, 240px) minmax(0, 1fr)',
+                        },
+                        gap: { xs: 1, sm: 2 },
+                        alignItems: 'center',
+                      }}
                     >
-                      <Box>
-                        <Typography variant="subtitle1" fontWeight={800}>
-                          {criterio.nome}
-                        </Typography>
+                      <Box minWidth={0}>
+                        <Stack direction="row" alignItems="center" flexWrap="wrap" gap={0.75}>
+                          <Typography variant="subtitle2" fontWeight={800} sx={{ fontSize: 15 }}>
+                            {criterio.nome}
+                          </Typography>
+                          <Chip
+                            label={`Peso ${criterio.peso}%`}
+                            size="small"
+                            variant="outlined"
+                            sx={{ height: 22, fontSize: 11 }}
+                          />
+                        </Stack>
                         {criterio.descricao && (
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            display="block"
+                            sx={{ mt: 0.25 }}
+                          >
                             {criterio.descricao}
                           </Typography>
                         )}
                       </Box>
-                      <Chip label={`Peso ${criterio.peso}%`} size="small" variant="outlined" />
-                    </Stack>
 
-                    <RadioGroup
-                      name={`criterio-${alunoAtual.id}-${criterio.criterioModeloId}`}
-                      value={selecoesAluno[criterio.criterioModeloId] ?? ''}
-                      onChange={(_, valor) => alterarSelecao(criterio.criterioModeloId, Number(valor))}
-                    >
-                      <Stack spacing={0.5}>
-                        {[...criterio.rubricas]
-                          .sort((a, b) => a.nivelOrdem - b.nivelOrdem)
-                          .map((rubrica) => (
-                            <FormControlLabel
-                              key={rubrica.nivelOrdem}
-                              value={rubrica.nivelOrdem}
-                              control={<Radio size="small" disabled={!alunoAtual.presente} />}
-                              label={
-                                <Typography variant="body2">
-                                  <Box component="span" fontWeight={700}>
+                      <Tooltip
+                        title={textoCompletoSelecionado.length > 75 ? textoCompletoSelecionado : ''}
+                        arrow
+                        placement="top"
+                      >
+                        <Box minWidth={0}>
+                          <Select
+                            fullWidth
+                            size="small"
+                            displayEmpty
+                            disabled={!alunoAtual.presente}
+                            value={valorSelecionado}
+                            onChange={(event) =>
+                              void alterarSelecao(
+                                criterio.criterioModeloId,
+                                Number(event.target.value)
+                              )
+                            }
+                            renderValue={() => {
+                              if (!rubricaSelecionada) {
+                                return (
+                                  <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                    fontWeight={700}
+                                  >
+                                    -
+                                  </Typography>
+                                );
+                              }
+                              return (
+                                <Typography
+                                  variant="body2"
+                                  sx={{
+                                    display: '-webkit-box',
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: 'vertical',
+                                    overflow: 'hidden',
+                                    whiteSpace: 'normal',
+                                    wordBreak: 'break-word',
+                                    lineHeight: 1.35,
+                                  }}
+                                >
+                                  <Box component="span" fontWeight={700} color="primary.main">
+                                    {rubricaSelecionada.percentual}% —{' '}
+                                  </Box>
+                                  {rubricaSelecionada.descricaoCustomizada}
+                                </Typography>
+                              );
+                            }}
+                            MenuProps={{
+                              PaperProps: {
+                                sx: {
+                                  maxWidth: { xs: 'calc(100vw - 32px)', sm: 520 },
+                                  maxHeight: 340,
+                                },
+                              },
+                            }}
+                            sx={{
+                              borderRadius: 2,
+                              bgcolor: 'background.paper',
+                              '& .MuiSelect-select': {
+                                py: 1,
+                                whiteSpace: 'normal',
+                              },
+                            }}
+                          >
+                            <MenuItem value="" disabled>
+                              <Typography variant="body2" color="text.secondary">
+                                -
+                              </Typography>
+                            </MenuItem>
+                            {rubricasOrdenadas.map((rubrica) => (
+                              <MenuItem
+                                key={rubrica.nivelOrdem}
+                                value={rubrica.nivelOrdem}
+                                sx={{
+                                  whiteSpace: 'normal',
+                                  wordBreak: 'break-word',
+                                  alignItems: 'flex-start',
+                                  py: 1,
+                                  borderBottom: '1px solid',
+                                  borderColor: 'divider',
+                                  '&:last-child': { borderBottom: 'none' },
+                                }}
+                              >
+                                <Typography variant="body2" sx={{ lineHeight: 1.4 }}>
+                                  <Box component="span" fontWeight={700} color="primary.main">
                                     {rubrica.percentual}% —{' '}
                                   </Box>
                                   {rubrica.descricaoCustomizada}
                                 </Typography>
-                              }
-                              sx={{
-                                m: 0,
-                                py: 0.25,
-                                px: 1,
-                                borderRadius: 2,
-                                '&:hover': { bgcolor: 'action.hover' },
-                              }}
-                            />
-                          ))}
-                      </Stack>
-                    </RadioGroup>
-                  </Box>
-                ))}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </Box>
+                      </Tooltip>
+                    </Box>
+                  );
+                })}
               </Stack>
             </Paper>
           )}
 
-          <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3, mb: 3 }}>
-            <Typography variant="h6" fontWeight={800} mb={1.5}>
+          <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 3, mb: 2 }}>
+            <Typography variant="subtitle1" fontWeight={800} mb={1}>
               Feedback individual
             </Typography>
             <TextField
               fullWidth
+              size="small"
               multiline
-              minRows={4}
+              minRows={2}
+              maxRows={4}
               value={feedbacks[alunoAtual.id] ?? ''}
               onChange={(event) => alterarFeedback(event.target.value)}
               placeholder="Registre um comentário sobre o desempenho deste aluno."
@@ -566,39 +770,23 @@ export default function AvaliacaoPage() {
               Este aluno está ausente na chamada e não é possível avaliá-lo.
             </Alert>
           )}
-          {carregandoGeral && (
-            <Stack direction="row" justifyContent="center" alignItems="center" spacing={1} mb={2}>
-              <CircularProgress size={20} />
-              <Typography variant="body2" color="text.secondary">
-                Carregando rubricas da turma...
-              </Typography>
-            </Stack>
-          )}
-          {semRubricas && (
-            <Alert severity="info" sx={{ mb: 2 }}>
-              <AlertTitle>Rubricas indisponíveis</AlertTitle>
-              A turma ainda não possui critérios com rubricas configurados.
-            </Alert>
-          )}
+
           <Button
             fullWidth
             variant="contained"
             size="large"
-            disabled={
-              carregandoGeral ||
-              Boolean(erroCarregamento) ||
-              semRubricas ||
-              criteriosAvaliados !== criteriosAvaliaveis.length ||
-              !alunoAtual.presente ||
-              sessaoIndisponivel ||
-              salvando
-            }
-            onClick={salvarAvaliacao}
-            startIcon={salvando ? <CircularProgress size={18} color="inherit" /> : undefined}
-            sx={{ py: 1.5, borderRadius: 3, fontWeight: 700, textTransform: 'none' }}
-            style={{ position: 'sticky', bottom: 16, zIndex: 2 }}
+            disabled={carregandoGeral || Boolean(erroCarregamento) || semRubricas}
+            onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/revisao`)}
+            sx={{
+              py: 1.4,
+              borderRadius: 3,
+              fontWeight: 700,
+              textTransform: 'none',
+              bgcolor: '#D32F2F',
+              '&:hover': { bgcolor: '#B71C1C' },
+            }}
           >
-            {salvando ? 'Salvando alterações...' : 'Salvar alterações'}
+            Encerrar avaliação e revisar notas
           </Button>
         </>
       )}
