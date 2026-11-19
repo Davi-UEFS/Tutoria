@@ -37,11 +37,11 @@ describe('HomeAlunoPage (integração)', () => {
     // Seção Minhas turmas
     expect(screen.getByText('Minhas turmas')).toBeInTheDocument();
 
-    expect(await screen.findByText('ENGENHARIA DE SOFTWARE')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Turma A' })).toBeInTheDocument();
     expect(screen.getByText('Bianca Santana')).toBeInTheDocument();
     expect(screen.getByText('Problema 1')).toBeInTheDocument();
     expect(screen.getByText('Ativo')).toBeInTheDocument();
-    expect(screen.getByText('MI - ESTRUTURA DE DADOS')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Turma B' })).toBeInTheDocument();
     expect(screen.getByText('Paulo Freire')).toBeInTheDocument();
     expect(screen.getByText('Problema 3')).toBeInTheDocument();
     expect(screen.getByText('Finalizado')).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe('HomeAlunoPage (integração)', () => {
     await user.type(within(dialog).getByPlaceholderText('Ex: AFF36B'), 'ABC123');
     await user.click(within(dialog).getByRole('button', { name: /^entrar$/i }));
 
-    expect(await screen.findByRole('heading', { name: 'NOVA TURMA (ABC123)' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Turma Adicionada' })).toBeInTheDocument();
     expect(codigoEnviado).toBe('ABC123');
     expect(consultasTurmas).toBe(4);
     expect(queryClient.getQueryData(['turmas', 'listas', 'aluno'])).toEqual([novaInscricao]);

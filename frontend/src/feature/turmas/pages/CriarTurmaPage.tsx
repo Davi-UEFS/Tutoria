@@ -261,7 +261,6 @@ export const CriarTurmaPage: React.FC = () => {
             dataFimPeriodo: dataFim,
             cargaHoraria: cargaHorariaNumerica,
             professorId: null,
-            modeloId: modeloBase || null,
             criteriosConfigurados: criteriosConfigurados.length > 0
                 ? criteriosConfigurados.map((criterio) => ({
                     criterioModeloId: criterio.criterioModeloId,
@@ -295,13 +294,17 @@ export const CriarTurmaPage: React.FC = () => {
                     id: turmaId,
                     dados: {
                         ...payload,
+                        modeloId: modeloBase || null,
                         ativa: turmaAtiva,
                     },
                 });
                 await queryClient.invalidateQueries({ queryKey: ['turma', turmaId] });
                 navigate(`/turmas/${turmaId}`);
             } else {
-                await criarTurmaMutation.mutateAsync(payload);
+                await criarTurmaMutation.mutateAsync({
+                    ...payload,
+                    modeloEstruturalId: modeloBase || null,
+                });
                 await queryClient.invalidateQueries({ queryKey: ['turmas'] });
                 navigate('/home-tutor');
             }
@@ -373,7 +376,7 @@ export const CriarTurmaPage: React.FC = () => {
                                         fullWidth
                                         variant="outlined"
                                         size="small"
-                                        placeholder="EX: Turma 2026.1 - Algoritmos I"
+                                        placeholder="EXA 616 - T01"
                                         value={nomeTurma}
                                         onChange={(e) => {
                                             setNomeTurma(e.target.value);
