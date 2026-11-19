@@ -16,7 +16,8 @@ public interface ProblemaRepository extends JpaRepository<Problema, UUID> {
 
     List<Problema> findByTurmaId(UUID turmaId);
     List<Problema> findByTurmaIdAndAtivoTrue(UUID turmaId);
-    Optional<Problema> findFirstByTurmaIdAndAtivoTrueOrderByDataInicioDesc(UUID turmaId);
+    Optional<Problema> findFirstByTurmaIdAndAtivoTrueAndDataInicioLessThanEqualAndDataFimGreaterThanEqualOrderByDataInicioDesc(
+            UUID turmaId, LocalDate inicioLimite, LocalDate fimLimite);
 
     // Dois períodos se cruzam quando um começa antes do outro terminar (e vice-versa)
     @Query("""

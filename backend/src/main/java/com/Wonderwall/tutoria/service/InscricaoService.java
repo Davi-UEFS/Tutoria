@@ -175,8 +175,10 @@ public class InscricaoService {
     }
 
     private InscricaoResponseDTO paraResponse(Inscricao inscricao) {
+        LocalDate hoje = LocalDate.now();
         String problemaAtual = problemaRepository
-                .findFirstByTurmaIdAndAtivoTrueOrderByDataInicioDesc(inscricao.getTurma().getId())
+                .findFirstByTurmaIdAndAtivoTrueAndDataInicioLessThanEqualAndDataFimGreaterThanEqualOrderByDataInicioDesc(
+                        inscricao.getTurma().getId(), hoje, hoje)
                 .map(Problema::getTitulo)
                 .orElse(null);
 
