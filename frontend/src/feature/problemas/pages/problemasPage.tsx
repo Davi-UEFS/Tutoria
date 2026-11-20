@@ -285,11 +285,11 @@ export default function ProblemasPage() {
                         </Typography>
                     </Stack>
 
-                    {/* Dialogs omitidos por brevidade - você pode mantê-los soltos aqui dentro do Stack como já estavam */}
+                    {/* Dialogs de confirmação e formulários */}
                     <Dialog open={Boolean(problemaExclusao)} onClose={handleCloseDialog} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: 'bold' }}>
-                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-around" }}>
-                                <Delete sx={{ color: "secondary.dark" }}></Delete>
+                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-start", gap: 1.5 }}>
+                                <Delete sx={{ color: "secondary.dark" }} />
                                 Confirmar exclusão
                             </Stack>
                         </DialogTitle>
@@ -322,55 +322,55 @@ export default function ProblemasPage() {
                     </Dialog>
 
                     {/* Dialog de criação de problema */}
-                    <Dialog open={Boolean(problemaCriacao)} fullWidth maxWidth="xs">
+                    <Dialog open={Boolean(problemaCriacao)} onClose={handleCloseDialog} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: 'bold' }}>Criar novo problema</DialogTitle>
                         <DialogContent>
                             {erroCriacao && <Alert severity="error" sx={{ mb: 2 }}>{erroCriacao}</Alert>}
-                            <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center" }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Nome:</Typography>
+                            <Stack direction="column" sx={{ alignItems: "flex-start", justifyContent: "center" }}>
+                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Nome:</Typography>
                                 <CustomInput type="name" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
                             </Stack>
-                            <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center", mt: 2 }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data início:</Typography>
+                            <Stack direction="column" sx={{ alignItems: "flex-start", justifyContent: "center", mt: 2 }}>
+                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Data início:</Typography>
                                 <CustomInput type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
                             </Stack>
-                            <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center", mt: 2 }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data fim:</Typography>
+                            <Stack direction="column" sx={{ alignItems: "flex-start", justifyContent: "center", mt: 2 }}>
+                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Data fim:</Typography>
                                 <CustomInput type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
                             </Stack>
-                            <Stack direction="row" sx={{ justifyContent: "right", alignItems: "right", width: "100%", mt: "20px", gap: "10px" }}>
-                                <Button onClick={handleCloseDialog}>Cancelar</Button>
-                                <Button onClick={handleCriarProblema} color="primary" variant="contained">
-                                    {criando ? 'Salvando...' : 'Salvar'}
-                                </Button>
-                            </Stack>
                         </DialogContent>
+                        <DialogActions>
+                            <Button onClick={handleCloseDialog} disabled={criando}>Cancelar</Button>
+                            <Button onClick={handleCriarProblema} color="primary" variant="contained" disabled={criando}>
+                                {criando ? 'Salvando...' : 'Salvar'}
+                            </Button>
+                        </DialogActions>
                     </Dialog>
 
                     {/* Dialog de edição de problema */}
-                    <Dialog open={Boolean(problemaEdicao)} fullWidth maxWidth="xs">
+                    <Dialog open={Boolean(problemaEdicao)} onClose={handleCloseDialog} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: 'bold' }}>Editar problema</DialogTitle>
                         <DialogContent>
                             {erroEdicao && <Alert severity="error" sx={{ mb: 2 }}>{erroEdicao}</Alert>}
-                            <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center" }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Nome:</Typography>
+                            <Stack direction="column" sx={{ alignItems: "flex-start", justifyContent: "center" }}>
+                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Nome:</Typography>
                                 <CustomInput type="name" value={titulo} onChange={(e) => setTitulo(e.target.value)} />
                             </Stack>
-                            <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center", mt: 2 }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data início:</Typography>
+                            <Stack direction="column" sx={{ alignItems: "flex-start", justifyContent: "center", mt: 2 }}>
+                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Data início:</Typography>
                                 <CustomInput type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
                             </Stack>
-                            <Stack direction="column" sx={{ alignItems: "left", justifyContent: "center", mt: 2 }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data fim:</Typography>
+                            <Stack direction="column" sx={{ alignItems: "flex-start", justifyContent: "center", mt: 2 }}>
+                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Data fim:</Typography>
                                 <CustomInput type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
                             </Stack>
-                            <Stack direction="row" sx={{ justifyContent: "right", alignItems: "right", width: "100%", mt: "20px", gap: "10px" }}>
-                                <Button onClick={handleCloseDialog}>Cancelar</Button>
-                                <Button onClick={handleAtualizarProblema} color="primary" variant="contained">
-                                    {editando ? 'Salvando...' : 'Salvar Alterações'}
-                                </Button>
-                            </Stack>
                         </DialogContent>
+                        <DialogActions>
+                            <Button onClick={handleCloseDialog} disabled={editando}>Cancelar</Button>
+                            <Button onClick={handleAtualizarProblema} color="primary" variant="contained" disabled={editando}>
+                                {editando ? 'Salvando...' : 'Salvar Alterações'}
+                            </Button>
+                        </DialogActions>
                     </Dialog>
 
                     {/* Renderiza a lista de problemas */}

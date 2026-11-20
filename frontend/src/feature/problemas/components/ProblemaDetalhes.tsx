@@ -207,7 +207,7 @@ export default function ProblemaDetalhes() {
           />
           {erroFeedbackAcao && <Alert severity="error" sx={{ mt: 2 }}>{erroFeedbackAcao}</Alert>}
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
+        <DialogActions>
           <Button onClick={() => setDialogoAberto(false)} disabled={salvandoFeedback}>Cancelar</Button>
           <Button variant="contained" onClick={() => void salvarFeedback()} disabled={!textoFeedback.trim() || salvandoFeedback}>
             {salvandoFeedback ? 'Salvando...' : 'Salvar feedback'}
