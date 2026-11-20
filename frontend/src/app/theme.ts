@@ -54,6 +54,79 @@ const theme = createTheme({
 	shape: {
 		borderRadius: 12,
 	},
+
+	components: {
+		MuiDialog: {
+			styleOverrides: {
+				paper: ({ theme: t }) => ({
+					borderRadius: 16,
+					boxShadow: '0 12px 32px rgba(11, 53, 88, 0.12)',
+					[t.breakpoints.down('sm')]: {
+						margin: 16,
+						width: 'calc(100% - 32px)',
+						maxHeight: 'calc(100% - 32px)',
+					},
+				}),
+			},
+		},
+		MuiDialogTitle: {
+			styleOverrides: {
+				root: ({ theme: t }) => ({
+					fontFamily: 'Poppins, sans-serif',
+					fontWeight: 700,
+					fontSize: '1.25rem',
+					padding: '24px 24px 12px',
+					color: '#0B1C30',
+					[t.breakpoints.down('sm')]: {
+						padding: '20px 16px 10px',
+						fontSize: '1.125rem',
+					},
+				}),
+			},
+		},
+		MuiDialogContent: {
+			styleOverrides: {
+				root: ({ theme: t }) => ({
+					fontFamily: 'Poppins, sans-serif',
+					padding: '12px 24px 20px',
+					color: '#3F4850',
+					'&.MuiDialogContent-dividers': {
+						padding: '16px 24px',
+						borderColor: '#E2E8F0',
+					},
+					[t.breakpoints.down('sm')]: {
+						padding: '10px 16px 16px',
+						'&.MuiDialogContent-dividers': {
+							padding: '12px 16px',
+						},
+					},
+				}),
+			},
+		},
+		MuiDialogContentText: {
+			styleOverrides: {
+				root: {
+					fontFamily: 'Poppins, sans-serif',
+					color: '#555555',
+					fontSize: '0.925rem',
+					lineHeight: 1.5,
+				},
+			},
+		},
+		MuiDialogActions: {
+			styleOverrides: {
+				root: ({ theme: t }) => ({
+					padding: '12px 24px 24px',
+					gap: 10,
+					[t.breakpoints.down('sm')]: {
+						padding: '10px 16px 20px',
+						gap: 8,
+						flexWrap: 'wrap',
+					},
+				}),
+			},
+		},
+	},
 });
 
 export default theme;
