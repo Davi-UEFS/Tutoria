@@ -270,7 +270,7 @@ export function TagsAluno({
 
                 <DialogTitle
                     component="div"
-                    sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 2 }}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, sm: 2.5 }, py: { xs: 1.5, sm: 2 } }}
                 >
                     <Avatar src={fotoUrl} alt={nome} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -292,7 +292,7 @@ export function TagsAluno({
                     </IconButton>
                 </DialogTitle>
 
-                <DialogContent dividers sx={{ px: 2, py: 2 }}>
+                <DialogContent dividers sx={{ px: { xs: 2, sm: 2.5 }, py: { xs: 1.5, sm: 2 } }}>
                     {!participacaoId && (
                         <Alert severity="info" sx={{ mb: 2 }}>
                             As tags deste aluno ainda não estão disponíveis. Clique em "Salvar chamada" para registrar a participação primeiro.
@@ -435,7 +435,7 @@ export function TagsAluno({
                     )}
                 </DialogContent>
 
-                <DialogActions sx={{ p: 2 }}>
+                <DialogActions sx={{ px: { xs: 2, sm: 2.5 }, pb: { xs: 2, sm: 2.5 }, pt: 1 }}>
                     <Button
                         fullWidth
                         variant="contained"

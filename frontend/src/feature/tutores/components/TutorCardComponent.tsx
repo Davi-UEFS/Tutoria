@@ -206,12 +206,11 @@ export default function TutorCardComponent({
                 <DialogTitle>Editar professor</DialogTitle>
                 <DialogContent>
                     <Stack
-                        spacing={0.25}
+                        spacing={2}
                         sx={{
                             flex: 1,
                             overflowWrap: 'anywhere',
-                            gap: "10px",
-                            mt: "15px",
+                            mt: 1,
                         }}
                     >
                         <TextField
