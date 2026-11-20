@@ -397,6 +397,8 @@ export default function TurmaAlunosPage() {
                 <Dialog
                     open={Boolean(alunoParaRemover)}
                     onClose={() => !expulsarMutation.isPending && setAlunoParaRemover(null)}
+                    fullWidth
+                    maxWidth="xs"
                     aria-labelledby="confirmar-remocao-aluno-titulo"
                 >
                     <DialogTitle id="confirmar-remocao-aluno-titulo">Remover aluno da turma?</DialogTitle>

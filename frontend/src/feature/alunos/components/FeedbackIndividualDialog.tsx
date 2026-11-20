@@ -33,9 +33,7 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
             slotProps={{
                 paper: {
                     sx: {
-                        m: 2,
                         maxWidth: 715,
-                        borderRadius: 3,
                     },
                 },
             }}

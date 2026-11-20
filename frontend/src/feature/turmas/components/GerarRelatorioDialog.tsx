@@ -186,22 +186,12 @@ export default function GerarRelatorioDialog({
             open={open}
             onClose={handleFechar}
             fullWidth
-            maxWidth={false}
+            maxWidth="xs"
             aria-labelledby="relatorio-titulo"
             aria-describedby="relatorio-descricao"
-            slotProps={{
-                paper: {
-                    sx: {
-                        width: 360,
-                        maxWidth: 'calc(100% - 32px)',
-                        m: 2,
-                        borderRadius: '18px',
-                    },
-                },
-            }}
         >
             {vazio ? (
-                <Box sx={{ textAlign: 'center', px: 3, py: 3 }}>
+                <Box sx={{ textAlign: 'center', px: { xs: 2.5, sm: 3 }, py: 3 }}>
                     <Box
                         sx={{
                             bgcolor: '#fff1f2',
@@ -223,7 +213,7 @@ export default function GerarRelatorioDialog({
                         sx={{
                             p: 0,
                             color: '#14243b',
-                            fontSize: 16,
+                            fontSize: 18,
                             fontWeight: 700,
                         }}
                     >
@@ -234,9 +224,9 @@ export default function GerarRelatorioDialog({
                         id="relatorio-descricao"
                         sx={{
                             color: '#71839d',
-                            fontSize: 12,
-                            mt: 1.5,
-                            mb: 2,
+                            fontSize: 13,
+                            mt: 1,
+                            mb: 2.5,
                         }}
                     >
                         Nenhum dado encontrado para gerar o relatório.
@@ -261,9 +251,6 @@ export default function GerarRelatorioDialog({
                         id="relatorio-titulo"
                         sx={{
                             color: 'primary.main',
-                            fontSize: 20,
-                            fontWeight: 700,
-                            pb: 2,
                         }}
                     >
                         Gerar Relatório
@@ -433,12 +420,11 @@ export default function GerarRelatorioDialog({
 
                     <DialogActions
                         sx={{
-                            px: 3,
-                            pb: 2.5,
-                            pt: 0,
-                            gap: 0.5,
-                            flexWrap: 'wrap',
-                            rowGap: 1,
+                            gap: 1.5,
+                            flexDirection: { xs: 'column-reverse', sm: 'row' },
+                            '& > button': {
+                                width: { xs: '100%', sm: 'auto' },
+                            },
                         }}
                     >
                         <Button
@@ -446,7 +432,7 @@ export default function GerarRelatorioDialog({
                             onClick={handleFechar}
                             disabled={gerando}
                             sx={{
-                                flex: 1,
+                                flex: { sm: 1 },
                                 color: '#14243b',
                                 borderColor: '#e0e7f0',
                             }}
@@ -464,7 +450,7 @@ export default function GerarRelatorioDialog({
                             }
                             onClick={handleBaixar}
                             sx={{
-                                flex: 1.3,
+                                flex: { sm: 1.3 },
                                 whiteSpace: 'nowrap',
                             }}
                         >
