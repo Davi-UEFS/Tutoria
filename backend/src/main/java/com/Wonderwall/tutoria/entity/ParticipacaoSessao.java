@@ -58,6 +58,13 @@ public class ParticipacaoSessao {
     private BigDecimal notaAutoavaliacao;
 
     private BigDecimal notaSessaoFinal;
+
+    // Null em registros antigos equivale a false: as notas continuam acatadas.
+    @Column(name = "excluir_autoavaliacao")
+    private Boolean excluirAutoavaliacao;
+
+    @Column(name = "excluir_avaliacao_pares")
+    private Boolean excluirAvaliacaoPares;
     
     @Column(name = "observacao_individual", columnDefinition = "TEXT")
     private String observacaoIndividual;

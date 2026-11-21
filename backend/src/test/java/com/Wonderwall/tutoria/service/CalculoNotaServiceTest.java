@@ -84,6 +84,18 @@ class CalculoNotaServiceTest {
         assertThat(p.getNotaSessaoFinal()).isEqualByComparingTo("8.00"); // (480+200+120)/100
     }
 
+    @ParameterizedTest
+    @CsvSource({"true,false,7.60", "false,true,8.40", "true,true,8.00", "false,false,8.00"})
+    void notasRejeitadas_transferemPesoAoTutor(boolean excluirAuto, boolean excluirPares, String esperado) {
+        var p = participacao(sessao(StatusSessao.CONCLUIDA, true, true), "8", "10", "6");
+        p.setExcluirAutoavaliacao(excluirAuto);
+        p.setExcluirAvaliacaoPares(excluirPares);
+        service.recalcularNotaSessao(p);
+        assertThat(p.getNotaSessaoFinal()).isEqualByComparingTo(esperado);
+        assertThat(p.getNotaAutoavaliacao()).isEqualByComparingTo("10");
+        assertThat(p.getNotaAvaliacaoPares()).isEqualByComparingTo("6");
+    }
+
     @Test
     void componentesDesabilitados_resultadoIgualAoAtual() {
         var p = participacao(sessao(StatusSessao.CONCLUIDA, false, false), "8.00", "10.00", "6.00");

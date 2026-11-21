@@ -259,12 +259,19 @@ public class CalculoNotaService {
 
         BigDecimal notaComPapel = calcularNotaTutorComPapel(participacao);
         Sessao sessao = participacao.getSessao();
+        boolean excluirAuto = sessao.isHabilitaAutoavaliacao()
+                && Boolean.TRUE.equals(participacao.getExcluirAutoavaliacao());
+        boolean excluirPares = sessao.isHabilitaAvaliacaoPares()
+                && Boolean.TRUE.equals(participacao.getExcluirAvaliacaoPares());
+        double pesoTutor = sessao.getPesoNotaTutor()
+                + (excluirAuto ? sessao.getPesoAutoavaliacao() : 0)
+                + (excluirPares ? sessao.getPesoAvaliacaoPares() : 0);
         List<ComponenteNota> componentes = List.of(
-                new ComponenteNota(notaComPapel, sessao.getPesoNotaTutor(), true),
+                new ComponenteNota(notaComPapel, pesoTutor, true),
                 new ComponenteNota(participacao.getNotaAutoavaliacao(), sessao.getPesoAutoavaliacao(),
-                        sessao.isHabilitaAutoavaliacao()),
+                        sessao.isHabilitaAutoavaliacao() && !excluirAuto),
                 new ComponenteNota(participacao.getNotaAvaliacaoPares(), sessao.getPesoAvaliacaoPares(),
-                        sessao.isHabilitaAvaliacaoPares()));
+                        sessao.isHabilitaAvaliacaoPares() && !excluirPares));
 
         BigDecimal soma = BigDecimal.ZERO;
         BigDecimal somaPesos = BigDecimal.ZERO;
