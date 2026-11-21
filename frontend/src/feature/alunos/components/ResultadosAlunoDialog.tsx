@@ -76,7 +76,7 @@ export default function ResultadosAlunoDialog({
                     variant="scrollable"
                     scrollButtons="auto"
                     aria-label="Resultados do aluno"
-                    sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}
+                    sx={{ px: { xs: 1, sm: 2 }, borderBottom: 1, borderColor: 'divider' }}
                 >
                     {['Notas por problema', 'Frequência', 'Feedbacks', 'Notas por sessão'].map(
                         (rotulo, indice) => (

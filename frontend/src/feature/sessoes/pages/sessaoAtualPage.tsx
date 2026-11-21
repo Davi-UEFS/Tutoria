@@ -546,20 +546,19 @@ export default function VerSessaoPage() {
                             <SwitchComponent checked={fazAutoavaliacao} onChange={e => setFazAutoavaliacao(e.target.checked)} />
                         </Stack>
 
-                        <Stack sx={{ mb: 2 }}>
+                        <Stack sx={{ mb: 1 }}>
                             <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: 'text.secondary' }}>
                                 Habilitar Avaliação em Pares:
                             </Typography>
                             <SwitchComponent checked={fazAvaliacaoPar} onChange={e => setFazAvaliacaoPar(e.target.checked)} />
                         </Stack>
-
-                        <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 2, gap: 1 }}>
-                            <Button onClick={handleCloseDialog} disabled={criando}>Cancelar</Button>
-                            <Button onClick={handleCriarSessao} variant="contained" disabled={criando}>
-                                {criando ? 'Salvando...' : 'Abrir sessão'}
-                            </Button>
-                        </Stack>
                     </DialogContent>
+                    <DialogActions>
+                        <Button onClick={handleCloseDialog} disabled={criando}>Cancelar</Button>
+                        <Button onClick={handleCriarSessao} variant="contained" disabled={criando}>
+                            {criando ? 'Salvando...' : 'Abrir sessão'}
+                        </Button>
+                    </DialogActions>
                 </Dialog>
 
                 <Dialog
@@ -686,7 +685,7 @@ export default function VerSessaoPage() {
                         )}
                     </DialogContent>
 
-                    <DialogActions sx={{ px: 3, py: 2 }}>
+                    <DialogActions>
                         <Button
                             onClick={() => setHistoricoAberto(false)}
                             disabled={Boolean(reabrindoId)}

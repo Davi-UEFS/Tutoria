@@ -45,7 +45,7 @@ export default function EntrarSalaModal({
       maxWidth="xs"
       PaperProps={{
         sx: {
-          borderRadius: '24px',
+          borderRadius: 4,
           p: { xs: 2.5, sm: 3 },
           backgroundColor: '#FFFFFF',
           boxShadow: '0 20px 45px rgba(0, 0, 0, 0.16)',

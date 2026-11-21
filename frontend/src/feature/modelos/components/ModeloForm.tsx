@@ -349,7 +349,6 @@ export default function ModeloForm({
                 onClose={() => setIndiceExclusao(null)}
                 fullWidth
                 maxWidth="xs"
-                slotProps={{ paper: { sx: { borderRadius: 3 } } }}
             >
                 <DialogTitle sx={{ fontWeight: 'bold' }}>
                     Confirmar exclusão
@@ -359,7 +358,7 @@ export default function ModeloForm({
                         Tem certeza que deseja excluir o <strong>Critério {indiceExclusao !== null ? String(indiceExclusao + 1).padStart(2, '0') : ''}</strong>? Esta ação não poderá ser desfeita.
                     </DialogContentText>
                 </DialogContent>
-                <DialogActions sx={{ px: 3, pb: 2 }}>
+                <DialogActions>
                     <Button onClick={() => setIndiceExclusao(null)} color="inherit">
                         Cancelar
                     </Button>

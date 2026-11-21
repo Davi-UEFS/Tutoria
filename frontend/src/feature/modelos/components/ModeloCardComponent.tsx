@@ -188,7 +188,7 @@ export const ModeloCardComponent = ({
           {janela === 'ver' ? 'Visualizar modelo' : 'Excluir modelo'}
         </DialogTitle>
         <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
+          <Stack spacing={2}>
             {erro && <Alert severity="error">{erro}</Alert>}
             {ocupado && <CircularProgress size={24} />}
 

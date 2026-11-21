@@ -663,22 +663,21 @@ export const ChamadaPage: React.FC = () => {
               <SwitchComponent checked={fazAutoavaliacao} onChange={(e) => setFazAutoavaliacao(e.target.checked)} />
             </Stack>
 
-            <Stack sx={{ mb: 2 }}>
+            <Stack sx={{ mb: 1 }}>
               <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: 'text.secondary' }}>
                 Habilitar Avaliação em Pares:
               </Typography>
               <SwitchComponent checked={fazAvaliacaoPar} onChange={(e) => setFazAvaliacaoPar(e.target.checked)} />
             </Stack>
-
-            <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 3, gap: 1 }}>
-              <Button onClick={() => setSessaoCriacao(false)} disabled={criarSessaoMutation.isPending}>
-                Cancelar
-              </Button>
-              <Button onClick={handleCriarSessao} variant="contained" disabled={criarSessaoMutation.isPending}>
-                {criarSessaoMutation.isPending ? 'Salvando...' : 'Abrir sessão'}
-              </Button>
-            </Stack>
           </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setSessaoCriacao(false)} disabled={criarSessaoMutation.isPending}>
+              Cancelar
+            </Button>
+            <Button onClick={handleCriarSessao} variant="contained" disabled={criarSessaoMutation.isPending}>
+              {criarSessaoMutation.isPending ? 'Salvando...' : 'Abrir sessão'}
+            </Button>
+          </DialogActions>
         </Dialog>
 
         {/* Dialog de Confirmação de Finalização */}

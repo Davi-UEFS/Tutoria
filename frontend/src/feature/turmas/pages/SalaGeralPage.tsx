@@ -105,9 +105,9 @@ export default function SalaGeralPage() {
               aria-labelledby="configuracoes-turma-titulo"
             >
               <DialogTitle id="configuracoes-turma-titulo">Configurações da turma</DialogTitle>
-              <DialogContent sx={{ display: 'grid', gap: 1.5, pt: 1 }}>
+              <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
                 <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
                     <Stack spacing={0.3} sx={{ flex: '1 1 180px', minWidth: 0 }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Editar turma</Typography>
                       <Typography variant="caption" color="textSecondary">Alterar os dados cadastrados da turma.</Typography>
@@ -123,7 +123,7 @@ export default function SalaGeralPage() {
                   </CardContent>
                 </Card>
                 <Card variant="outlined" sx={{ borderRadius: 2 }}>
-                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
                     <Stack spacing={0.3} sx={{ flex: '1 1 180px', minWidth: 0 }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Excluir turma</Typography>
                       <Typography variant="caption" color="textSecondary">Arquivar a turma e impedir novos acessos.</Typography>
@@ -152,6 +152,8 @@ export default function SalaGeralPage() {
             <Dialog
               open={confirmarArquivamento}
               onClose={() => !arquivando && setConfirmarArquivamento(false)}
+              fullWidth
+              maxWidth="xs"
               aria-labelledby="confirmar-arquivamento-titulo"
             >
               <DialogTitle id="confirmar-arquivamento-titulo">Arquivar turma?</DialogTitle>

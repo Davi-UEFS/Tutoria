@@ -68,9 +68,8 @@ export default function RubricaDialog({
             onClose={onClose}
             fullWidth
             maxWidth="xs"
-            slotProps={{ paper: { sx: { borderRadius: 3, p: 1 } } }}
         >
-            <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
+            <DialogTitle sx={{ textAlign: 'center', pb: 0.5 }}>
                 <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
                     Rubrica
                 </Typography>
@@ -79,8 +78,8 @@ export default function RubricaDialog({
                 </Typography>
             </DialogTitle>
 
-            <DialogContent sx={{ pt: 1 }}>
-                <Stack spacing={2} sx={{ mt: 1 }}>
+            <DialogContent>
+                <Stack spacing={2}>
                     {campos.map(({ chave, label }) => (
                         <Box key={chave}>
                             <Typography
@@ -111,7 +110,7 @@ export default function RubricaDialog({
                 </Stack>
             </DialogContent>
 
-            <DialogActions sx={{ px: 3, pb: 2, justifyContent: 'space-between' }}>
+            <DialogActions sx={{ justifyContent: 'space-between' }}>
                 <Button onClick={onClose} color="inherit" sx={{ fontWeight: 'bold' }}>
                     Cancelar
                 </Button>

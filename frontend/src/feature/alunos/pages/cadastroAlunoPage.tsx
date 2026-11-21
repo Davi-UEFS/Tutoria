@@ -343,24 +343,22 @@ export default function CadastroAlunoDesktopPage() {
         fullWidth
         PaperProps={{
           sx: {
-            borderRadius: '16px',
-            p: 2,
             textAlign: 'center',
           },
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 1, mb: 1 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3, mb: 0.5 }}>
           <CheckCircleOutlineRoundedIcon color="success" sx={{ fontSize: 56 }} />
         </Box>
-        <DialogTitle sx={{ fontWeight: 700, pb: 1, pt: 0, fontFamily: "'Poppins', sans-serif" }}>
+        <DialogTitle sx={{ textAlign: 'center', pt: 1, pb: 1 }}>
           Cadastro realizado com sucesso!
         </DialogTitle>
-        <DialogContent sx={{ pb: 2 }}>
-          <DialogContentText sx={{ color: 'text.secondary', fontSize: '14px', fontFamily: "'Poppins', sans-serif" }}>
+        <DialogContent sx={{ pb: 1 }}>
+          <DialogContentText sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center' }}>
             Sua conta foi criada com sucesso. Clique em OK para acessar a tela de login.
           </DialogContentText>
         </DialogContent>
-        <DialogActions sx={{ justifyContent: 'center', pb: 1 }}>
+        <DialogActions sx={{ justifyContent: 'center', pb: 3, pt: 1 }}>
           <Button
             onClick={handleIrParaLogin}
             variant="contained"

@@ -328,7 +328,7 @@ export default function SessoesPage() {
 
                     <Dialog open={Boolean(sessaoArquivamento)} onClose={() => !arquivando && setSessaoArquivamento(null)} fullWidth maxWidth="xs">
                         <DialogTitle sx={{ fontWeight: "bold" }}>
-                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "left", gap: "10px" }}>
+                            <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-start", gap: 1.5 }}>
                                 <DeleteIcon sx={{ color: "secondary.dark" }} />
                                 Arquivar sessão
                             </Stack>
@@ -382,23 +382,6 @@ export default function SessoesPage() {
                                         </Typography>
                                     </Paper>
                                     {chamadaDetalhes.participacoes.map(participacao => {
-                                        {
-                                            participacao.presente && (
-                                                <Box sx={{ mt: 1.5 }}>
-                                                    <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
-                                                        Notas
-                                                    </Typography>
-
-                                                    {sessaoDetalhes && (
-                                                        <AvaliacaoParticipante
-                                                            sessaoId={sessaoDetalhes.id}
-                                                            alunoId={participacao.alunoId}
-                                                            criteriosDetalhes={criteriosDetalhes}
-                                                        />
-                                                    )}
-                                                </Box>
-                                            )
-                                        }
                                         return (
                                             <Paper key={participacao.alunoId} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
                                                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
@@ -501,7 +484,7 @@ export default function SessoesPage() {
                                 />
                             </Stack>
                         </DialogContent>
-                        <DialogActions sx={{ px: 3, pb: 2 }}>
+                        <DialogActions>
                             <Button onClick={fecharFormulario} disabled={salvando}>Cancelar</Button>
                             <Button onClick={salvarSessao} color="primary" variant="contained" disabled={salvando}>
                                 {salvando ? "Salvando..." : "Salvar"}
