@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AlertTitle,
@@ -66,6 +66,9 @@ export default function AvaliacaoPage() {
   const [resultados, setResultados] = useState<Record<string, AvaliacaoAlunoResponse>>({});
   const [mensagem, setMensagem] = useState('');
   const [erroAvaliacao, setErroAvaliacao] = useState('');
+  const [carregandoAvaliacoes, setCarregandoAvaliacoes] = useState(true);
+  const [erroCarregarAvaliacoes, setErroCarregarAvaliacoes] = useState(false);
+  const salvandoRef = useRef(false);
 
   const {
     data: criterios = [],
@@ -174,15 +177,21 @@ export default function AvaliacaoPage() {
   const idsPresentesChave = alunosPresentes.map((a) => a.id).join(',');
 
   useEffect(() => {
-    if (!sessaoId || !idsPresentesChave) return;
+    if (!sessaoId || !idsPresentesChave) {
+      setCarregandoAvaliacoes(false);
+      return;
+    }
 
     let ativo = true;
     const ids = idsPresentesChave.split(',');
+    setCarregandoAvaliacoes(true);
+    setErroCarregarAvaliacoes(false);
 
     void Promise.allSettled(
       ids.map((id) => avaliacaoService.obterAvaliacao(sessaoId, id))
     ).then((respostas) => {
       if (!ativo) return;
+      setErroCarregarAvaliacoes(respostas.some((resp) => resp.status === 'rejected'));
 
       const carregados: Record<string, AvaliacaoAlunoResponse> = {};
       const selecoesCarregadas: Record<string, Record<string, number>> = {};
@@ -199,6 +208,7 @@ export default function AvaliacaoPage() {
 
       setResultados((atuais) => ({ ...carregados, ...atuais }));
       setAvaliacoes((atuais) => ({ ...selecoesCarregadas, ...atuais }));
+      setCarregandoAvaliacoes(false);
     });
 
     return () => {
@@ -227,7 +237,19 @@ export default function AvaliacaoPage() {
   ).length;
 
   const resultadoAtual = alunoAtual ? resultados[alunoAtual.id] : undefined;
-  const avaliacaoAtualSalva = Boolean(resultadoAtual?.itens.length);
+  const selecaoDivergente = (alunoId: string) => {
+    const selecoes = avaliacoes[alunoId];
+    if (!selecoes || Object.keys(selecoes).length === 0) return false;
+    const itens = resultados[alunoId]?.itens ?? [];
+    return itens.length !== criteriosAvaliaveis.length ||
+      criteriosAvaliaveis.some((criterio) =>
+        selecoes[criterio.criterioModeloId] === undefined ||
+        !itens.some((item) => item.criterioModeloId === criterio.criterioModeloId &&
+          item.nivelOrdem === selecoes[criterio.criterioModeloId]));
+  };
+  const alunosPendentes = alunosPresentes.filter((aluno) => selecaoDivergente(aluno.id));
+  const avaliacaoAtualSalva = Boolean(resultadoAtual?.itens.length) &&
+    !selecaoDivergente(alunoAtualId || '') && !avaliarAlunoMutation.isPending;
   const totalAvaliacoesSalvas = Object.values(resultados).filter(
     (resultado) => resultado.itens.length > 0
   ).length;
@@ -246,8 +268,39 @@ export default function AvaliacaoPage() {
     })
     : null;
 
+  const salvarSelecoes = async (alunoId: string, selecoes: Record<string, number>) => {
+    if (!sessaoId || salvandoRef.current || criteriosAvaliaveis.length === 0 ||
+        !criteriosAvaliaveis.every((c) => selecoes[c.criterioModeloId] !== undefined)) return;
+    salvandoRef.current = true;
+    try {
+      setErroAvaliacao('');
+      const resultado = await avaliarAlunoMutation.mutateAsync({
+        sessaoId, alunoId,
+        dados: { itens: criteriosAvaliaveis.map((criterio) => ({
+          criterioModeloId: criterio.criterioModeloId,
+          nivelOrdem: selecoes[criterio.criterioModeloId],
+        })) },
+      });
+      setResultados((atuais) => ({ ...atuais, [alunoId]: resultado }));
+      if (chaveRascunho) {
+        try {
+          const rascunhos = JSON.parse(localStorage.getItem(chaveRascunho) || '{}');
+          delete rascunhos[alunoId];
+          if (Object.keys(rascunhos).length === 0) localStorage.removeItem(chaveRascunho);
+          else localStorage.setItem(chaveRascunho, JSON.stringify(rascunhos));
+        } catch {
+          // O salvamento no backend já foi confirmado.
+        }
+      }
+    } catch (error) {
+      setErroAvaliacao(error instanceof Error ? error.message : 'Não foi possível salvar a avaliação automaticamente.');
+    } finally {
+      salvandoRef.current = false;
+    }
+  };
+
   const alterarSelecao = async (criterioId: string, nivelOrdem: number) => {
-    if (!alunoAtual || !sessaoId) return;
+    if (!alunoAtual || !sessaoId || salvandoRef.current) return;
 
     const novasSelecoesAluno = {
       ...avaliacoes[alunoAtual.id],
@@ -265,32 +318,7 @@ export default function AvaliacaoPage() {
       return atualizado;
     });
 
-    const todosPreenchidos = criteriosAvaliaveis.every(
-      (c) => novasSelecoesAluno[c.criterioModeloId] !== undefined
-    );
-
-    if (todosPreenchidos) {
-      try {
-        setErroAvaliacao('');
-        const resultado = await avaliarAlunoMutation.mutateAsync({
-          sessaoId,
-          alunoId: alunoAtual.id,
-          dados: {
-            itens: criteriosAvaliaveis.map((criterio) => ({
-              criterioModeloId: criterio.criterioModeloId,
-              nivelOrdem: novasSelecoesAluno[criterio.criterioModeloId],
-            })),
-          },
-        });
-        setResultados((atuais) => ({ ...atuais, [alunoAtual.id]: resultado }));
-      } catch (error) {
-        setErroAvaliacao(
-          error instanceof Error
-            ? error.message
-            : 'Não foi possível salvar a avaliação automaticamente.'
-        );
-      }
-    }
+    await salvarSelecoes(alunoAtual.id, novasSelecoesAluno);
   };
 
   const alterarFeedback = (feedback: string) => {
@@ -402,6 +430,28 @@ export default function AvaliacaoPage() {
           {erroAvaliacao && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {erroAvaliacao}
+            </Alert>
+          )}
+          {erroCarregarAvaliacoes && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              Não foi possível conferir todas as avaliações salvas. Recarregue a página antes de continuar.
+            </Alert>
+          )}
+          {alunosPendentes.length > 0 && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Há alterações de rubricas ainda não salvas. Complete e salve a avaliação de cada aluno antes de continuar.
+              {alunosPendentes.map((aluno) => (
+                <Button key={aluno.id} onClick={() => setIndiceAluno(alunosPresentes.findIndex((a) => a.id === aluno.id))}>
+                  {aluno.nome}
+                </Button>
+              ))}
+              {alunoAtual && selecaoDivergente(alunoAtual.id) &&
+                criteriosAvaliaveis.every((c) => selecoesAluno[c.criterioModeloId] !== undefined) && (
+                  <Button disabled={avaliarAlunoMutation.isPending}
+                    onClick={() => void salvarSelecoes(alunoAtual.id, selecoesAluno)}>
+                    Tentar salvar novamente
+                  </Button>
+                )}
             </Alert>
           )}
           {avaliacaoAtualSalva && resultadoAtual && (
@@ -655,7 +705,7 @@ export default function AvaliacaoPage() {
                             fullWidth
                             size="small"
                             displayEmpty
-                            disabled={!alunoAtual.presente}
+                            disabled={!alunoAtual.presente || avaliarAlunoMutation.isPending}
                             value={valorSelecionado}
                             onChange={(event) =>
                               void alterarSelecao(
@@ -775,7 +825,9 @@ export default function AvaliacaoPage() {
             fullWidth
             variant="contained"
             size="large"
-            disabled={carregandoGeral || Boolean(erroCarregamento) || semRubricas}
+            disabled={carregandoGeral || carregandoAvaliacoes || erroCarregarAvaliacoes ||
+              Boolean(erroCarregamento) || semRubricas || avaliarAlunoMutation.isPending ||
+              alunosPendentes.length > 0}
             onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/revisao`)}
             sx={{
               py: 1.4,
