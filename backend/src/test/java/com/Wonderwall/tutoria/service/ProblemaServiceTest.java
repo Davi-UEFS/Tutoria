@@ -418,6 +418,42 @@ class ProblemaServiceTest {
         verifyNoInteractions(problemaMapper, inscricaoRepository);
     }
 
+    @Test
+    void naoDeveAtualizarQuandoNovoPeriodoExcluiSessaoConcluida() {
+        var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
+        var dto = problemaRequest("Problema 1", INICIO, FIM.minusDays(1));
+
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(sessaoRepository.existeSessaoConcluidaForaDoPeriodoDoProblema(
+                problemaId, StatusSessao.CONCLUIDA, dto.dataInicio(), dto.dataFim()))
+                .thenReturn(true);
+
+        var exception = assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.atualizarProblema(problemaId, dto, tutorId));
+
+        assertTrue(exception.getMessage().contains("sessão concluída"));
+        assertEquals(INICIO, problema.getDataInicio());
+        assertEquals(FIM, problema.getDataFim());
+        verify(problemaRepository, never()).save(any());
+    }
+
+    @Test
+    void deveAtualizarQuandoNovoPeriodoMantemSessoesConcluidas() {
+        var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
+        var dto = problemaRequest("Problema atualizado", INICIO.minusDays(1), FIM.plusDays(1));
+        var responseDTO = mock(ProblemaResponseDTO.class);
+
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(problemaRepository.save(problema)).thenReturn(problema);
+        when(problemaMapper.toResponseDTO(problema)).thenReturn(responseDTO);
+
+        assertSame(responseDTO, problemaService.atualizarProblema(problemaId, dto, tutorId));
+        assertEquals(dto.dataInicio(), problema.getDataInicio());
+        assertEquals(dto.dataFim(), problema.getDataFim());
+        verify(sessaoRepository).existeSessaoConcluidaForaDoPeriodoDoProblema(
+                problemaId, StatusSessao.CONCLUIDA, dto.dataInicio(), dto.dataFim());
+    }
+
     ////////////////////////////////////////////////////////////////////////////
     /////////////////////////////// inativar() /////////////////////////////////
     ////////////////////////////////////////////////////////////////////////////

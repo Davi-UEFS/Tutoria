@@ -97,6 +97,7 @@ public class ProblemaService {
         validarSeETutorDaTurma(problema.getTurma(), usuarioAutenticadoId); // Só o dono altera
 
         validarDatas(problema.getTurma().getId(), dto.dataInicio(), dto.dataFim(), problemaId);
+        validarSessoesConcluidasNoPeriodo(problemaId, dto.dataInicio(), dto.dataFim());
 
         problema.setTitulo(dto.titulo());
         problema.setDataInicio(dto.dataInicio());
@@ -173,6 +174,20 @@ public class ProblemaService {
 
         if (sobrepoe) {
             throw new RegraDeNegocioException("As datas do problema se sobrepõem às de outro problema da turma");
+        }
+    }
+
+    private void validarSessoesConcluidasNoPeriodo(UUID problemaId, LocalDate inicio, LocalDate fim) {
+        if (inicio == null || fim == null) {
+            return;
+        }
+
+        boolean existeSessaoForaDoPeriodo = sessaoRepository.existeSessaoConcluidaForaDoPeriodoDoProblema(
+                problemaId, StatusSessao.CONCLUIDA, inicio, fim);
+
+        if (existeSessaoForaDoPeriodo) {
+            throw new RegraDeNegocioException(
+                    "Não é possível alterar o período do problema de forma que exclua uma sessão concluída");
         }
     }
 
