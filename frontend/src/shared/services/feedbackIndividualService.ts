@@ -10,6 +10,7 @@ export interface MeuFeedbackResponse {
     faltaJustificada: boolean;
     notaSessaoFinal: number | null;
     feedbackIndividual: string | null;
+    tutorFotoPerfilUrl: string | null;
 }
 
 function mensagemErro(error: unknown): string {

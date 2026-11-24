@@ -1,4 +1,4 @@
-import { Box, Button, Dialog, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Button, Dialog, Stack, Typography } from '@mui/material';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import type { Sessao } from '../../../shared/services/sessaoService';
 
@@ -7,6 +7,7 @@ export interface FeedbackSelecionado {
     numero: string;
     problema: string;
     tutorNome: string;
+    tutorFotoPerfilUrl: string | null;
     texto: string | null;
 }
 
@@ -33,13 +34,15 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
             slotProps={{
                 paper: {
                     sx: {
+                        width: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
                         maxWidth: 715,
+                        m: { xs: 1.5, sm: 3 },
                     },
                 },
             }}
         >
             {feedback && (
-                <Box sx={{ p: { xs: 2.5, sm: 3 }, fontFamily: 'Poppins, sans-serif' }}>
+                <Box sx={{ p: { xs: 2, sm: 3 }, fontFamily: 'Poppins, sans-serif' }}>
                     <Stack
                         direction={{ xs: 'column', sm: 'row' }}
                         spacing={{ xs: 2, sm: 3 }}
@@ -51,21 +54,26 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                             alignItems="flex-start"
                             sx={{ flex: 1, minWidth: 0 }}
                         >
-                            <Box
+                            <Avatar
+                                src={feedback.tutorFotoPerfilUrl ?? undefined}
+                                alt={feedback.tutorNome}
                                 sx={{
-                                    width: { xs: 52, sm: 78 },
-                                    height: { xs: 52, sm: 78 },
+                                    width: { xs: 44, sm: 78 },
+                                    height: { xs: 44, sm: 78 },
                                     flexShrink: 0,
-                                    borderRadius: '50%',
                                     backgroundColor: '#eafbf2',
+                                    color: '#15795b',
+                                    fontWeight: 700,
                                 }}
-                            />
+                            >
+                                {feedback.tutorNome.charAt(0).toUpperCase()}
+                            </Avatar>
                             <Box sx={{ flex: 1, minWidth: 0 }}>
                                 <Typography
                                     id="feedback-individual-tutor"
                                     component="h2"
                                     sx={{
-                                        fontSize: { xs: 22, sm: 27 },
+                                        fontSize: { xs: 18, sm: 27 },
                                         fontWeight: 700,
                                         lineHeight: 1.18,
                                         color: '#102137',
@@ -77,7 +85,7 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                                 <Typography
                                     sx={{
                                         mt: 0.75,
-                                        fontSize: { xs: 15, sm: 21 },
+                                        fontSize: { xs: 14, sm: 21 },
                                         lineHeight: 1.35,
                                         color: '#46505d',
                                     }}
@@ -112,7 +120,7 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                             </Typography>
                         </Box>
                     </Stack>
-                    <Box sx={{ height: 1, my: { xs: 2.5, sm: 3 }, backgroundColor: '#eef1f4' }} />
+                    <Box sx={{ height: 1, my: { xs: 2, sm: 3 }, backgroundColor: '#eef1f4' }} />
                     <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap">
                         <Box sx={{ px: 1.75, py: 0.8, borderRadius: 2, backgroundColor: '#f0f3f7', color: '#44536a', fontSize: { xs: 12, sm: 17 }, lineHeight: 1.3, fontWeight: 700, overflowWrap: 'anywhere' }}>
                             SESSÃO {feedback.numero} - {feedback.problema.toUpperCase()}
@@ -121,7 +129,7 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                             PRIVADO
                         </Box>
                     </Stack>
-                    <Typography sx={{ mt: { xs: 2.5, sm: 3 }, fontSize: { xs: 17, sm: 24 }, lineHeight: 1.55, color: '#404b57', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                    <Typography sx={{ mt: { xs: 2, sm: 3 }, fontSize: { xs: 16, sm: 24 }, lineHeight: 1.55, color: '#404b57', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                         {feedback.texto?.trim() || 'Nenhum feedback individual foi registrado até o momento.'}
                     </Typography>
                     <Stack direction="row" justifyContent="flex-end" sx={{ mt: { xs: 2, sm: 2.5 } }}>

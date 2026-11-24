@@ -2,8 +2,11 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.response.sessao.FeedbackIndividualResponseDTO;
 import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
+import com.Wonderwall.tutoria.entity.Problema;
 import com.Wonderwall.tutoria.entity.Sessao;
 import com.Wonderwall.tutoria.entity.StatusSessao;
+import com.Wonderwall.tutoria.entity.Turma;
+import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
@@ -26,6 +29,9 @@ class FeedbackIndividualServiceTest {
     @Mock
     private ParticipacaoSessaoRepository participacaoSessaoRepository;
 
+    @Mock
+    private FotoService fotoService;
+
     @InjectMocks
     private FeedbackIndividualService service;
 
@@ -42,6 +48,14 @@ class FeedbackIndividualServiceTest {
         sessao.setId(sessaoId);
         sessao.setStatus(StatusSessao.CONCLUIDA);
 
+        Usuario tutor = new Usuario();
+        tutor.setFotoPerfilUrl("tutores/professor.png");
+        Turma turma = new Turma();
+        turma.setProfessor(tutor);
+        Problema problema = new Problema();
+        problema.setTurma(turma);
+        sessao.setProblema(problema);
+
         participacao = new ParticipacaoSessao();
         participacao.setSessao(sessao);
         participacao.setPresente(true);
@@ -52,11 +66,14 @@ class FeedbackIndividualServiceTest {
     void alunoPresenteVeSeuFeedbackAposSessaoConcluida() {
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
                 .thenReturn(Optional.of(participacao));
+        when(fotoService.gerarUrlAssinada("tutores/professor.png", 3600))
+                .thenReturn("https://r2.exemplo.com/tutor-assinado");
 
         FeedbackIndividualResponseDTO resposta = service.alunoVisualizarFeedbackIndividual(sessaoId, alunoId);
 
         assertTrue(resposta.presente());
         assertEquals("Boa participação na discussão.", resposta.feedbackIndividual());
+        assertEquals("https://r2.exemplo.com/tutor-assinado", resposta.tutorFotoPerfilUrl());
     }
 
     @Test
