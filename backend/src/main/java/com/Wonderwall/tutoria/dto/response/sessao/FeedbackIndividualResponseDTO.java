@@ -6,5 +6,6 @@ public record FeedbackIndividualResponseDTO(
                 boolean presente,
                 boolean faltaJustificada,
                 BigDecimal notaSessaoFinal,
-                String feedbackIndividual) {
+                String feedbackIndividual,
+                String tutorFotoPerfilUrl) {
 }

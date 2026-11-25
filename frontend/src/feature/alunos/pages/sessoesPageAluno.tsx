@@ -61,6 +61,7 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
                         numero,
                         problema: problemaNome,
                         tutorNome: nomeTutor,
+                        tutorFotoPerfilUrl: presenca.tutorFotoPerfilUrl,
                         texto: presenca.feedbackIndividual
                     })}
                     aria-label={`Ver feedback individual da sessão ${numero}`}

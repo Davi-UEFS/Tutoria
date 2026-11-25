@@ -272,6 +272,7 @@ export default function ResultadosAlunoDialog({
                                                         ),
                                                         problema: resultado.problema,
                                                         tutorNome: dados.turma.professorNome,
+                                                        tutorFotoPerfilUrl: resultado.feedback?.tutorFotoPerfilUrl ?? null,
                                                         texto,
                                                     })}
                                                 >

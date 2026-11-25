@@ -19,6 +19,7 @@ import java.util.UUID;
 public class FeedbackIndividualService {
 
         private final ParticipacaoSessaoRepository participacaoSessaoRepository;
+        private final FotoService fotoService;
 
         public void registrarFeedbackIndividual(
                         FeedbackIndividualDTO feedbackIndividual,
@@ -66,7 +67,11 @@ public class FeedbackIndividualService {
                                 participacaoSessao.getNotaSessaoFinal(),
                                 participacaoSessao.isPresente()
                                                 ? participacaoSessao.getFeedbackIndividual()
-                                                : null);
+                                                : null,
+                                fotoService.gerarUrlAssinada(
+                                                participacaoSessao.getSessao().getProblema().getTurma()
+                                                                .getProfessor().getFotoPerfilUrl(),
+                                                3600));
         }
 
 }
