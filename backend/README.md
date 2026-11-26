@@ -35,7 +35,7 @@ As variáveis de ambiente são definidas no arquivo `application.properties`. Se
 
 ### Perfis
 
-Para iniciar com um banco de testes com alguns usuários e turmas, utilize o perfil: `dev` ou `e2e`.
+Para popular o banco de desenvolvimento com usuários e turmas, utilize o perfil `dev`. Os testes usam perfis e bancos separados: `api` para Newman (API 8081, PostgreSQL 5434) e `e2e` para Playwright (API 8082, PostgreSQL 5435). Veja o [mapa dos bancos e os comandos](../e2e/README.md).
 
 ### Docker
 

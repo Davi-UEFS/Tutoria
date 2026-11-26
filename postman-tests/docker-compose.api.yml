@@ -1,0 +1,18 @@
+name: tutoria-api-tests
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: tutoria_api
+      POSTGRES_USER: wonderwall
+      POSTGRES_PASSWORD: wonderwall
+    ports:
+      - "127.0.0.1:5434:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wonderwall -d tutoria_api"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

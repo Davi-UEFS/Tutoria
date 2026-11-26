@@ -51,7 +51,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
-@Profile({"dev", "e2e"})
+@Profile({"dev", "api", "e2e"})
 @AllArgsConstructor
 public class TestSupportService {
 

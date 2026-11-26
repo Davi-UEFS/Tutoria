@@ -6,7 +6,9 @@ Projeto de Engenharia de Software do curso de Eng. de Computação da UEFS. Tuto
 
 - [`backend/`](backend/README.md) - API do Tutoria (Java 21, Spring Boot, Maven).
 - [`frontend/`](frontend/README.md) - interface do Tutoria (React + Vite, Node).
-- [`postman/tests`](postman-tests/README.md) - Testes de API do backend com Postman/Newman.
+- [`postman-tests/`](postman-tests/README.md) - Testes de API do backend com Postman/Newman.
+
+- [`e2e/`](e2e/README.md) - mapa dos bancos locais e infraestrutura isolada para o futuro Playwright.
 
 Cada pasta tem seu próprio README com instruções de como rodar localmente, buildar e rodar os testes.
 
