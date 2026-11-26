@@ -17,7 +17,7 @@ Deploys: frontend na Vercel, API no Render, banco no Neon. Swagger da API em `/s
     - `src/shared/` — componentes, `services/api.ts` (instância do axios) e utilitários reutilizáveis
     - `src/mocks/` — MSW (handlers de API para os testes)
     - `src/app/` — `App.tsx` e `theme.ts` (tema MUI)
-- `e2e/` — infraestrutura isolada para Playwright; runner e cenários ainda não reimplementados (veja `e2e/README.md`)
+- `e2e/` — pacote isolado do Playwright, runner, cenários e Compose exclusivo (veja `e2e/README.md`)
 - `postman-tests/` — testes de API com Postman/Newman: `collections/` (uma coleção por controller que for testar)
 - `.github/workflows/` — CI/CD (veja abaixo)
 
@@ -35,9 +35,11 @@ Frontend (em `frontend/`; o CI usa Node 22):
 - Build: `npm run build` (`tsc -b && vite build`)
 - Testes: `npm run test:run` (o `npm test` entra em modo watch)
 
-E2E (infraestrutura preparada; runner Playwright ainda pendente):
-- Na raiz: `docker compose -f e2e/docker-compose.e2e.yml up -d --wait` (banco `tutoria_playwright`, porta 5435).
-- Backend com perfil `e2e` na porta 8082; frontend exclusivo na 5174 (veja `e2e/README.md`).
+E2E (Playwright; precisa de Docker, Java 21, dependências do frontend e Chromium):
+- Instalar: `npm ci --prefix e2e`; depois, em `e2e/`, `npx playwright install chromium`.
+- Na raiz: `npm test --prefix e2e` prepara o banco, espera backend/frontend, executa a suíte e encerra o ambiente.
+- Verificar tipos: `npm run check --prefix e2e`; listar cenários: `npm run test:list --prefix e2e`.
+- O runner gerencia o banco `tutoria_playwright` na 5435, backend com perfil `e2e` na 8082 e frontend na 5174.
 - Nunca compartilhar esse banco/perfil com Newman.
 
 Testes de API (coleções em `postman-tests/collections/`; precisa de Docker e do backend rodando):
@@ -80,7 +82,7 @@ Testes:
 - `main` é protegida; **não commitar direto nela**. Branches: `feature/<nome>` ou `fix/<nome>`.
 - Commits pequenos e separados, no formato `tipo: descrição` em português (`feat`, `fix`, `test`, `docs`, `chore`). Nada de `git add .` com muitas mudanças misturadas.
 - PR para `main` exige 1 aprovação e CI verde. Detalhes em `CONTRIBUTING.md`.
-- Workflows: `maven-ci.yaml` (backend), `react-ci.yaml` (lint, build e testes do frontend), `newman-ci.yaml` (testes de API em PR; workflow Playwright ainda pendente), `render-cd.yaml` e `vercel-cd.yaml` (deploy após CI verde na `main`).
+- Workflows: `maven-ci.yaml` (backend), `react-ci.yaml` (lint, build e testes do frontend), `newman-ci.yaml` (testes de API em PR), `playwright-ci.yaml` (E2E em PR e execução manual), `render-cd.yaml` e `vercel-cd.yaml` (deploy após CI verde na `main`).
 - Não faça commit, push nem abra PR sem o usuário pedir.
 
 ## Antes de dar uma tarefa por concluída

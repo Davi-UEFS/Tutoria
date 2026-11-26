@@ -1,4 +1,4 @@
-# Bancos locais e preparação do Playwright
+# Bancos locais e testes Playwright
 
 ## Organização
 
@@ -38,45 +38,90 @@ Os ITs continuam independentes, a partir de `backend/`:
 
 Para Newman, siga o [README de testes de API](../postman-tests/README.md). O CI já usa o novo perfil `api`.
 
-## Preparação para Playwright
+## Instalação do Playwright
 
-Esta pasta contém a infraestrutura de banco; o runner, as dependências e os cenários Playwright ainda precisam ser implementados.
+Pré-requisitos: Linux com Docker Compose v2+, Java 21 e Node 22+. O Maven Wrapper do backend deve estar executável. As dependências e o lockfile do Playwright ficam nesta pasta, separados do frontend.
 
-Para validar o ambiente manualmente, na raiz:
-
-```bash
-docker compose -f e2e/docker-compose.e2e.yml up -d --wait
-```
-
-Em `backend/`, em outro terminal:
+Na raiz do repositório:
 
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=e2e
+npm ci --prefix frontend
+npm ci --prefix e2e
 ```
 
-O readiness fica em `http://127.0.0.1:8082/actuator/health/readiness`.
-Em `frontend/`, em um terceiro terminal:
+Dentro de `e2e/`, instale o navegador:
 
 ```bash
-VITE_API_URL=http://127.0.0.1:8082 npm run dev -- --host 127.0.0.1 --port 5174 --strictPort
+npx playwright install chromium
 ```
 
-Ao criar `playwright.config.ts`, use:
+Se faltarem bibliotecas do sistema, use `npx playwright install --with-deps chromium` (pode exigir privilégios de administrador). O CI usa essa opção.
 
-- `baseURL: 'http://127.0.0.1:5174'` e requisições de setup para `http://127.0.0.1:8082`.
-- `webServer` próprio para API e frontend, com os comandos acima e `reuseExistingServer: false`, para não reaproveitar uma aplicação iniciada com outra configuração.
-- Setup e teardown do Compose desta pasta, sem executar comandos no projeto Newman. Comece cada execução com um banco vazio; remova somente este projeto após encerrar os servidores.
-- Dados exclusivos por teste/worker. O isolamento entre suítes não elimina disputas entre workers do mesmo Playwright. Não permita que um worker limpe o banco inteiro enquanto outros executam testes.
+## Execução
 
-Para encerrar a validação manual, pare os dois servidores com Ctrl+C e, na raiz:
+Na raiz:
+
+```bash
+npm test --prefix e2e
+```
+
+O comando faz o ciclo completo:
+
+1. Recusa outra execução simultânea e verifica se as portas `5435`, `8082` e `5174` estão livres.
+2. Recria somente o Compose `tutoria-playwright` e aguarda o PostgreSQL ficar saudável.
+3. Inicia o backend com perfil `e2e` e o frontend apontando para `http://127.0.0.1:8082`.
+4. Aguarda o readiness da API e a página de login do frontend antes de executar os testes.
+5. Encerra os servidores e remove o banco e2e ao terminar, inclusive em falhas ou interrupção com Ctrl+C.
+
+A espera e o encerramento dos servidores usam o [`webServer` do Playwright](https://playwright.dev/docs/test-webserver), com `reuseExistingServer: false`. Os limites de inicialização são de 180 segundos para o backend e 60 segundos para o frontend. O banco deve ser gerenciado pelo runner; não suba os servidores manualmente para executar a suíte.
+
+Dentro de `e2e/`, também é possível executar:
+
+```bash
+npm run test:headed
+npm run test:ui
+npm test -- --grep "tutor faz login"
+npm run test:list
+npm run check
+npm run report
+```
+
+`test:headed` e `test:ui` mantêm o mesmo ciclo de preparação e limpeza. No modo UI, ele termina ao fechar o runner. `test:list` apenas lista os cenários, sem subir o ambiente; `check` verifica os tipos e `report` abre o relatório da última execução.
+
+Não execute `npx playwright test` diretamente: isso pula a preparação e a limpeza do banco feitas por `scripts/run.mjs`.
+
+## Cenários, logs e CI
+
+Os cenários ficam em `tests/*.spec.ts`; os endereços locais são compartilhados por `support/ambiente.ts`. O cenário inicial cria um tutor exclusivo pelo helper, consulta seu perfil e faz login pela interface. Ele verifica o carregamento real das turmas na API `8082`, incluindo autenticação e CORS, sem operações de email ou R2.
+
+Cada novo cenário deve preparar seus próprios dados. Não limpe o banco inteiro entre testes: outros workers podem estar usando a mesma instância. O banco começa vazio a cada execução completa, e o `DataInitializer` adiciona os dados iniciais do perfil `e2e`.
+
+- Logs dos servidores: `.logs/backend.log` e `.logs/frontend.log`.
+- Relatório HTML: `playwright-report/`.
+- Traces e capturas em falhas: `test-results/`.
+
+Esses arquivos são ignorados pelo Git. O workflow `playwright-ci.yaml` executa o mesmo `npm test` em PRs com mudanças no backend, frontend, e2e ou no próprio workflow; também aceita execução manual. No CI há um worker, uma nova tentativa em falhas e upload do relatório e dos logs.
+
+Se o processo for encerrado à força (`SIGKILL` ou queda da máquina), confira se ainda há backend/frontend e2e em execução e encerre somente esses processos. Depois, na raiz:
 
 ```bash
 docker compose -f e2e/docker-compose.e2e.yml down
+rm -rf e2e/.runner-lock
 ```
 
-O `tmpfs` perde os dados ao parar o container. O comando acima afeta somente `tutoria-playwright`, sem remover o volume de desenvolvimento ou o banco Newman.
+Faça essa recuperação somente após confirmar que não há suíte e2e ativa. O `tmpfs` perde os dados ao parar o container. Os comandos não removem o banco de desenvolvimento nem o Newman.
 
-## Validação da reorganização
+## Validação do runner Playwright
+
+- Verificação de tipos (`npm run check`) e listagem do cenário passaram.
+- O cenário de login e carregamento das turmas passou no Chromium com backend e banco reais.
+- Falha de inicialização, porta ocupada e segunda execução simultânea foram verificadas; o runner devolveu erro e liberou seus recursos.
+- Interrupções por `SIGINT` e `SIGTERM` encerraram os servidores e removeram o banco e o lock.
+- O workflow passou no `actionlint`; sua execução no GitHub depende do próximo PR ou disparo manual.
+
+O helper de usuário tem uma inconsistência preexistente: inverte `email` e `matricula` na resposta. O cenário consulta `/api/usuarios/me` com o token do helper para obter o email persistido antes de fazer login. Essa implementação do backend não foi alterada nesta etapa.
+
+## Validação da reorganização dos bancos (etapa anterior)
 
 - `./mvnw test`: 537 testes passaram.
 - IT `TutoriaApplicationIT`: passou; Testcontainers usou seu próprio PostgreSQL na porta aleatória 32769 nesta execução.
