@@ -5,11 +5,17 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 
 import java.util.Optional;
 import java.util.UUID;
 
 public interface TurmaRepository extends JpaRepository<Turma, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from Turma t where t.id = :id")
+    Optional<Turma> findByIdForUpdate(UUID id);
 
     String LIST_FIELDS = """
             select t.id as id, t.nome as nome, t.nomeDisciplina as nomeDisciplina,

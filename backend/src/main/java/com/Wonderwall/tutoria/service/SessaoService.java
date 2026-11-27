@@ -52,6 +52,10 @@ public class SessaoService {
             throw new RegraDeNegocioException("A turma do problema está desativada");
         }
 
+        // Serializa criação e edição concorrentes na mesma turma antes da verificação.
+        turmaRepository.findByIdForUpdate(turma.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada"));
+
         if (dto.status() == StatusSessao.EM_ANDAMENTO &&
                 sessaoRepository.existsByProblemaIdAndStatus(
                         problema.getId(),
@@ -69,13 +73,13 @@ public class SessaoService {
             throw new RegraDeNegocioException("Uma sessão não pode ser criada como concluída");
         }
 
-        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
-                problema.getId(),
+        if (sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                turma.getId(),
                 dto.dataPlanejada(),
                 StatusSessao.ARQUIVADA
         )) {
             throw new RegraDeNegocioException(
-                    "Já existe uma sessão deste problema nesta data"
+                    "Já existe uma sessão desta turma nesta data"
             );
         }
 
@@ -83,6 +87,7 @@ public class SessaoService {
         Sessao sessao = sessaoMapper.toEntity(dto);
 
         sessao.setStatus(dto.status());
+        sessao.setModeloAvaliacao(dto.modeloAvaliacao() != null ? dto.modeloAvaliacao() : com.Wonderwall.tutoria.entity.ModeloAvaliacao.RUBRICAS);
         sessao.setPesoNotaTutor(turma.getPesoTutor());
         sessao.setPesoAutoavaliacao(turma.getPesoAutovaliacao());
         sessao.setPesoAvaliacaoPares(turma.getPesoAvaliacaoPares());
@@ -253,6 +258,7 @@ public class SessaoService {
 
         if (dto.status() == StatusSessao.CONCLUIDA) {
             validarAvaliacoesDePapel(sessao);
+            validarNotasDosPresentes(sessao);
         }
 
         Problema problema = problemaRepository.findById(dto.problema())
@@ -276,14 +282,17 @@ public class SessaoService {
             );
         }
 
-        if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
-                problema.getId(),
+        turmaRepository.findByIdForUpdate(problema.getTurma().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada"));
+
+        if (sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
+                problema.getTurma().getId(),
                 dto.dataPlanejada(),
                 StatusSessao.ARQUIVADA,
                 sessao.getId()
         )) {
             throw new RegraDeNegocioException(
-                    "Já existe outra sessão deste problema nesta data"
+                    "Já existe outra sessão desta turma nesta data"
             );
         }
 
@@ -292,6 +301,13 @@ public class SessaoService {
         }
 
         UUID problemaAnteriorId = sessao.getProblema().getId();
+
+        if (dto.modeloAvaliacao() != null && dto.modeloAvaliacao() != sessao.getModeloAvaliacao()) {
+            if (sessao.getStatus() != StatusSessao.PLANEJADA) {
+                throw new RegraDeNegocioException("O modelo de avaliação não pode ser alterado após a abertura da sessão.");
+            }
+            sessao.setModeloAvaliacao(dto.modeloAvaliacao());
+        }
 
         sessao.setStatus(dto.status());
         sessao.setDataPlanejada(dto.dataPlanejada());
@@ -341,6 +357,7 @@ public class SessaoService {
     }
 
     private void validarAvaliacoesDePapel(Sessao sessao) {
+        if (sessao.getModeloAvaliacao() == com.Wonderwall.tutoria.entity.ModeloAvaliacao.DIRETA) return;
         BigDecimal bonusMaximo = sessao.getBonusPapelMaximo();
         if (bonusMaximo == null) {
             bonusMaximo = sessao.getProblema().getTurma().getBonusPapelMaximo();
@@ -361,6 +378,14 @@ public class SessaoService {
         if (avaliacaoPendente) {
             throw new RegraDeNegocioException(
                     "Não é possível concluir a sessão enquanto houver aluno com papel sem avaliação do desempenho.");
+        }
+    }
+
+    private void validarNotasDosPresentes(Sessao sessao) {
+        boolean notaPendente = participacaoSessaoRepository.findBySessao_Id(sessao.getId()).stream()
+                .anyMatch(participacao -> participacao.isPresente() && participacao.getNotaTutorSessao() == null);
+        if (notaPendente) {
+            throw new RegraDeNegocioException("Não é possível concluir a sessão enquanto houver aluno presente sem nota do tutor.");
         }
     }
 }

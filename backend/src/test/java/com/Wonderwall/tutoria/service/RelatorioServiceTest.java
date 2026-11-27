@@ -462,7 +462,7 @@ class RelatorioServiceTest {
                     if (aba == 0) {
                         assertTrue(comentario.contains("uma ou mais sessões"));
                     } else {
-                        assertTrue(comentario.contains("Nota das rubricas: 8,00"));
+                        assertTrue(comentario.contains("Nota do tutor: 8,00"));
                         assertTrue(comentario.contains("Nota ajustada pelo papel: 8,40"));
                     }
                     assertTrue(sheet.getRow(sheet.getLastRowNum()).getCell(0).getStringCellValue()

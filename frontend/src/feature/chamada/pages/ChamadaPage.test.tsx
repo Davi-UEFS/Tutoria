@@ -90,4 +90,5 @@ describe('ChamadaPage', () => {
         expect(await screen.findByRole('button', { name: 'Criar Sessão Agora' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Avaliações' })).not.toBeInTheDocument();
     });
+
 });

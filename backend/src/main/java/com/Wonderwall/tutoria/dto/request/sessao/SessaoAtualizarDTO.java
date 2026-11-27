@@ -24,10 +24,13 @@ public record SessaoAtualizarDTO(
 
         boolean avaliacaoPares,
 
-        String observacaoGeral
+        String observacaoGeral,
+        com.Wonderwall.tutoria.entity.ModeloAvaliacao modeloAvaliacao
 
 
 ) {
-
+    public SessaoAtualizarDTO(UUID sessao, UUID problema, LocalDate dataPlanejada, StatusSessao status, boolean autoavaliacao, boolean avaliacaoPares, String observacaoGeral) {
+        this(sessao, problema, dataPlanejada, status, autoavaliacao, avaliacaoPares, observacaoGeral, null);
+    }
 
 }

@@ -16,6 +16,10 @@ import java.util.UUID;
 
 public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
 
+    boolean existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(UUID turmaId, LocalDate data, StatusSessao status);
+
+    boolean existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(UUID turmaId, LocalDate data, StatusSessao status, UUID sessaoId);
+
     boolean existsByStatus(StatusSessao status);
 
     boolean existsByProblemaId(UUID problemaId);

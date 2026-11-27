@@ -28,7 +28,7 @@ import { UnauthorizedPage } from "../shared/pages/UnauthorizedPage.tsx";
 import { ProtectedRoute } from "../shared/components/ProtectedRoute.tsx";
 import { PerfilPage } from "../feature/users/pages/PerfilPage.tsx";
 import { ChamadaPage } from "../feature/chamada/pages/ChamadaPage.tsx";
-import AvaliacaoPage from "../feature/avaliacao/pages/AvaliacaoPage.tsx";
+import AvaliacaoPage from "../feature/avaliacao/pages/EscolhaAvaliacaoPage.tsx";
 import RevisaoNotasSessaoPage from "../feature/avaliacao/pages/RevisaoNotasSessaoPage.tsx";
 
 import SalaGeralAluno from "../feature/alunos/pages/salaGeralAluno.tsx"

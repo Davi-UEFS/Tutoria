@@ -1,15 +1,14 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
     Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText,
-    Stack, CircularProgress, FormControlLabel, Select, MenuItem, Avatar, Chip, Paper
+    Stack, CircularProgress, Select, MenuItem, Avatar, Chip, Paper
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import { useNavigate, useParams } from "react-router-dom";
-import CustomInput from "../../../shared/components/CustomInput";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
-import { ProblemaDropdown } from "../components/ProblemaDropdown";
+import { CamposSessao } from "../components/CamposSessao";
 
 import type { Sessao } from "../../../shared/services/sessaoService";
 
@@ -28,7 +27,6 @@ import { useArquivarSessao } from "../../../shared/hooks/delete/useArquivarSessa
 
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from "../../turmas/components/TurmaNavegacao";
-import { SwitchComponent } from '../../../shared/components/SwitchComponent';
 import { FeedbackSnackbar } from '../../../shared/components/FeedbackSnackbar';
 import { rolarParaInicio } from '../../../shared/utils/ui';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
@@ -74,6 +72,7 @@ export default function SessoesPage() {
     const [problemaId, setProblemaId] = useState("");
     const [autoavaliacao, setAutoavaliacao] = useState<boolean>(false);
     const [avaliacaoPares, setAvaliacaoPares] = useState<boolean>(false);
+    const [modeloAvaliacao, setModeloAvaliacao] = useState<'RUBRICAS' | 'DIRETA'>('RUBRICAS');
     const [salvando, setSalvando] = useState(false);
     const [arquivando, setArquivando] = useState(false);
     const [sucesso, setSucesso] = useState("");
@@ -84,12 +83,14 @@ export default function SessoesPage() {
         sessaoId: string;
         alunoId: string;
         criteriosDetalhes: typeof criteriosDetalhes;
+        modeloAvaliacao: Sessao['modeloAvaliacao'];
     }
 
     function AvaliacaoParticipante({
         sessaoId,
         alunoId,
-        criteriosDetalhes
+        criteriosDetalhes,
+        modeloAvaliacao
     }: AvaliacaoParticipanteProps) {
         const {
             data: avaliacao,
@@ -111,6 +112,13 @@ export default function SessoesPage() {
                     Erro ao carregar avaliação.
                 </Typography>
             );
+        }
+
+        if (modeloAvaliacao === 'DIRETA' && avaliacao?.notaTutorSessao != null) {
+            return <Stack spacing={0.5}>
+                <Typography variant="body2">Nota do tutor: {formatarNota(avaliacao.notaTutorSessao)} / 10</Typography>
+                <Typography variant="body2">Nota final da sessão: {formatarNota(avaliacao.notaSessaoFinal)} / 10</Typography>
+            </Stack>;
         }
 
         if (!avaliacao?.itens.length) {
@@ -214,6 +222,7 @@ export default function SessoesPage() {
         setProblemaId("");
         setAutoavaliacao(turma?.autoavaliacao ?? false);
         setAvaliacaoPares(turma?.avaliacaoPares ?? false);
+        setModeloAvaliacao('RUBRICAS');
         setErroFormulario(null);
         setSessaoCriacao(true);
     };
@@ -225,6 +234,7 @@ export default function SessoesPage() {
         setProblemaId(sessao.problemaId);
         setAutoavaliacao(sessao.autoavaliacao);
         setAvaliacaoPares(sessao.avaliacaoPares);
+        setModeloAvaliacao(sessao.modeloAvaliacao ?? 'RUBRICAS');
         setErroFormulario(null);
     };
 
@@ -256,14 +266,16 @@ export default function SessoesPage() {
                 dataPlanejada: data,
                 status: sessaoEdicao?.status ?? "PLANEJADA",
                 autoavaliacao,
-                avaliacaoPares
+                avaliacaoPares,
+                modeloAvaliacao
             };
             if (sessaoEdicao) {
                 await atualizarSessaoMutation.mutateAsync({ ...dados, sessao: sessaoEdicao.id });
             } else {
                 await criarSessaoMutation.mutateAsync(dados);
             }
-            fecharFormulario();
+            setSessaoCriacao(false);
+            setSessaoEdicao(null);
             rolarParaInicio();
         } catch (e) {
             const mensagem = e instanceof Error ? e.message : "Erro ao salvar a sessão.";
@@ -361,6 +373,7 @@ export default function SessoesPage() {
                                         sessao={sessao}
                                         titulo={`Sessão ${String(paginaAtual * tamanhoPagina + index + 1).padStart(2, "0")}`}
                                         nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
+                                        mostrarModelo
                                         onEdit={abrirEdicao}
                                         onDelete={setSessaoArquivamento}
                                         onDetails={() => setSessaoDetalhes(sessao)}
@@ -467,6 +480,7 @@ export default function SessoesPage() {
                                                                 sessaoId={sessaoDetalhes.id}
                                                                 alunoId={participacao.alunoId}
                                                                 criteriosDetalhes={criteriosDetalhes}
+                                                                modeloAvaliacao={sessaoDetalhes.modeloAvaliacao}
                                                             />
                                                         )}
                                                     </Box>
@@ -500,38 +514,10 @@ export default function SessoesPage() {
                         <DialogContent>
                             {erroFormulario && <Alert severity="error" sx={{ mb: 2 }}>{erroFormulario}</Alert>}
 
-                            <Stack direction="column" sx={{ mb: 2, mt: 1 }}>
-                                <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary", mb: 0.5 }}>Problema:</Typography>
-                                <ProblemaDropdown
-                                    problemas={problemas}
-                                    value={problemaId}
-                                    onChange={setProblemaId}
-                                />
-                            </Stack>
-
-                            {(!sessaoEdicao || sessaoEdicao.status === "PLANEJADA") && (
-                                <Stack direction="column" sx={{ mb: 2 }}>
-                                    <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: "text.secondary" }}>Data planejada:</Typography>
-                                    <CustomInput
-                                        type="date"
-                                        value={data}
-                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setData(e.target.value)}
-                                    />
-                                </Stack>
-                            )}
-
-                            <Stack spacing={1.5} sx={{ mb: 1 }}>
-                                <FormControlLabel
-                                    sx={{ gap: 1 }}
-                                    control={<SwitchComponent checked={autoavaliacao} onChange={e => setAutoavaliacao(e.target.checked)} />}
-                                    label="Autoavaliação"
-                                />
-                                <FormControlLabel
-                                    sx={{ gap: 1 }}
-                                    control={<SwitchComponent checked={avaliacaoPares} onChange={e => setAvaliacaoPares(e.target.checked)} />}
-                                    label="Avaliação em pares"
-                                />
-                            </Stack>
+                            <CamposSessao problemas={problemas} problemaId={problemaId} setProblemaId={setProblemaId}
+                                data={data} setData={setData} autoavaliacao={autoavaliacao} setAutoavaliacao={setAutoavaliacao}
+                                avaliacaoPares={avaliacaoPares} setAvaliacaoPares={setAvaliacaoPares}
+                                modeloAvaliacao={modeloAvaliacao} setModeloAvaliacao={setModeloAvaliacao} />
                         </DialogContent>
                         <DialogActions>
                             <Button onClick={fecharFormulario} disabled={salvando}>Cancelar</Button>

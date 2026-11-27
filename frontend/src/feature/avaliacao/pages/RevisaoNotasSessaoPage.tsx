@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Alert, Button, Checkbox, CircularProgress, Container, FormControlLabel, Paper, Stack, Typography } from '@mui/material';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Avatar, Box, Button, Checkbox, CircularProgress, Container, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
 import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSessao';
 import { avaliacaoService, type DecisaoNotas } from '../../../shared/services/avaliacaoService';
+import { salvarFeedback } from '../../../shared/services/feedbackIndividualService';
 
 const formatar = (n: number | null) => n == null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -19,6 +20,11 @@ export default function RevisaoNotasSessaoPage() {
     const [carregando, setCarregando] = useState(true);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState('');
+    const [entradas, setEntradas] = useState<Record<string, string>>({});
+    const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
+    const [salvandoNotas, setSalvandoNotas] = useState<Record<string, boolean>>({});
+    const [feedbackPendente, setFeedbackPendente] = useState<Record<string, boolean>>({});
+    const timersFeedback = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const presentes = chamada.data?.participacoes.filter(p => p.presente) ?? [];
 
     useEffect(() => {
@@ -26,11 +32,52 @@ export default function RevisaoNotasSessaoPage() {
         let ativo = true;
         setCarregando(true);
         Promise.all(chamada.data.participacoes.filter(p => p.presente).map(p => avaliacaoService.obterDecisaoNotas(sessaoId, p.alunoId)))
-            .then(resultados => { if (ativo) { setNotas(Object.fromEntries(resultados.map(n => [n.alunoId, n]))); setErro(''); } })
+            .then(resultados => { if (ativo) {
+                setNotas(Object.fromEntries(resultados.map(n => [n.alunoId, n])));
+                setEntradas(Object.fromEntries(resultados.map(n => [n.alunoId, n.notaTutorBase == null ? '' : String(n.notaTutorBase).replace('.', ',')])));
+                setFeedbacks(Object.fromEntries(chamada.data!.participacoes.map(p => [p.alunoId, p.feedbackIndividual ?? ''])));
+                setErro('');
+            } })
             .catch(() => { if (ativo) setErro('Não foi possível carregar as notas. Recarregue a página.'); })
             .finally(() => { if (ativo) setCarregando(false); });
         return () => { ativo = false; };
     }, [sessaoId, chamada.data, chamada.isLoading]);
+
+    useEffect(() => {
+        const timers = timersFeedback.current;
+        return () => { Object.values(timers).forEach(clearTimeout); };
+    }, []);
+
+    const salvarNota = async (alunoId: string) => {
+        if (!sessaoId) return;
+        const texto = (entradas[alunoId] ?? '').trim();
+        if (!/^\d{1,2}([.,]\d{1,2})?$/.test(texto) || Number(texto.replace(',', '.')) > 10) {
+            setErro('Informe uma nota de 0 a 10, com até duas casas decimais.'); return;
+        }
+        setSalvandoNotas(atual => ({ ...atual, [alunoId]: true }));
+        try {
+            await avaliacaoService.salvarNotaDireta(sessaoId, alunoId, Number(texto.replace(',', '.')));
+            const resultado = await avaliacaoService.obterDecisaoNotas(sessaoId, alunoId);
+            setNotas(atual => ({ ...atual, [alunoId]: resultado }));
+            setErro('');
+        } catch { setErro('Não foi possível salvar a nota. Tente novamente.'); }
+        finally { setSalvandoNotas(atual => ({ ...atual, [alunoId]: false })); }
+    };
+
+    const alterarFeedback = (alunoId: string, texto: string) => {
+        setFeedbacks(atual => ({ ...atual, [alunoId]: texto }));
+        setErro('');
+        clearTimeout(timersFeedback.current[alunoId]);
+        setFeedbackPendente(atual => ({ ...atual, [alunoId]: true }));
+        if (sessaoId) {
+            const timer = setTimeout(() => {
+                void salvarFeedback(sessaoId, alunoId, { feedbackIndividual: texto.trim() })
+                    .then(() => { if (timersFeedback.current[alunoId] === timer) setFeedbackPendente(atual => ({ ...atual, [alunoId]: false })); })
+                    .catch(() => setErro('Não foi possível salvar o feedback. Altere o texto para tentar novamente.'));
+            }, 800);
+            timersFeedback.current[alunoId] = timer;
+        }
+    };
 
     const alterar = async (alunoId: string, campo: 'excluirAutoavaliacao' | 'excluirAvaliacaoPares', valor: boolean) => {
         if (!sessaoId || !notas[alunoId]) return;
@@ -63,12 +110,16 @@ export default function RevisaoNotasSessaoPage() {
 
     const semNota = presentes.some(p => {
         const nota = notas[p.alunoId];
-        return nota?.notaTutor == null ||
-            Boolean(nota.papelNome && nota.bonusPapelMaximo && nota.bonusPapelMaximo > 0 &&
+        const texto = entradas[p.alunoId] ?? '';
+        const notaAlterada = sessao.data?.modeloAvaliacao === 'DIRETA' &&
+            (!texto.trim() || !/^\d{1,2}([.,]\d{1,2})?$/.test(texto.trim()) ||
+                Number(texto.replace(',', '.')) !== nota?.notaTutorBase || Boolean(salvandoNotas[p.alunoId]));
+        return notaAlterada || nota?.notaTutor == null ||
+            Boolean(sessao.data?.modeloAvaliacao !== 'DIRETA' && nota.papelNome && nota.bonusPapelMaximo && nota.bonusPapelMaximo > 0 &&
                 nota.nivelAvaliacaoPapel == null);
     });
     return <Container maxWidth="md" sx={{ py: 3 }}>
-        <AppScreenHeader title="Revisão de notas" onBack={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)} />
+        <AppScreenHeader title="Revisão de notas" onBack={() => navigate(sessao.data?.modeloAvaliacao === 'DIRETA' ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada` : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)} />
         <Typography sx={{ my: 2 }}>Escolha quais avaliações considerar. O peso das notas desmarcadas passa integralmente para o tutor.</Typography>
         {(erro || chamada.isError || sessao.isError) && <Alert severity="error" sx={{ mb: 2 }}>{erro || 'Não foi possível carregar a sessão ou a chamada.'}</Alert>}
         {chamada.isLoading || sessao.isLoading || carregando ? <CircularProgress /> : <>
@@ -76,19 +127,35 @@ export default function RevisaoNotasSessaoPage() {
             <Stack spacing={2}>{presentes.map(aluno => {
                 const nota = notas[aluno.alunoId];
                 if (!nota) return null;
-                return <Paper key={aluno.alunoId} variant="outlined" sx={{ p: 2 }}>
-                    <Typography variant="h6">{aluno.nome}</Typography>
-                    <Typography>
+                return <Paper key={aluno.alunoId} variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+                    <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
+                        <Avatar src={aluno.fotoPerfilUrl || undefined} sx={{ width: 52, height: 52 }}>{aluno.nome.charAt(0)}</Avatar>
+                        <Typography variant="h6">{aluno.nome}</Typography>
+                    </Stack>
+                    {sessao.data?.modeloAvaliacao === 'DIRETA' ? <Box sx={{ mb: 1 }}>
+                        <TextField label="Nota do tutor (0 a 10)" size="small" value={entradas[aluno.alunoId] ?? ''}
+                            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                            onChange={e => { setEntradas(atual => ({ ...atual, [aluno.alunoId]: e.target.value })); setErro(''); }}
+                            onBlur={() => {
+                                const texto = (entradas[aluno.alunoId] ?? '').trim();
+                                if (texto && Number(texto.replace(',', '.')) !== nota.notaTutorBase) void salvarNota(aluno.alunoId);
+                            }}
+                            helperText={salvandoNotas[aluno.alunoId] ? 'Salvando...' : 'Digite a nota de 0 a 10.'} />
+                        <Typography>Nota final da sessão: {formatar(nota.notaSessaoFinal)}</Typography>
+                    </Box> : <Typography>
                         Tutor: {formatar(nota.notaTutorBase ?? nota.notaTutor)}
                         {nota.papelNome && <> · {nota.papelNome}: +{formatar(nota.bonusPapel)} de {formatar(nota.bonusPapelMaximo)}</>}
                         {' '}· Nota final: {formatar(nota.notaSessaoFinal)}
-                    </Typography>
+                    </Typography>}
                     {sessao.data?.autoavaliacao && <FormControlLabel control={<Checkbox checked={!nota.excluirAutoavaliacao} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />} label={`Considerar autoavaliação: ${formatar(nota.notaAutoavaliacao)}`} />}
                     {sessao.data?.avaliacaoPares && <FormControlLabel control={<Checkbox checked={!nota.excluirAvaliacaoPares} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />} label={`Considerar avaliação em pares: ${formatar(nota.notaAvaliacaoPares)}`} />}
-                    <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar rubricas</Button>
+                    {sessao.data?.modeloAvaliacao === 'DIRETA' && <TextField fullWidth multiline minRows={2} maxRows={4} size="small" label="Feedback individual" sx={{ mt: 1 }}
+                        value={feedbacks[aluno.alunoId] ?? ''} onChange={e => alterarFeedback(aluno.alunoId, e.target.value)}
+                        placeholder="Registre um comentário sobre o desempenho deste aluno." />}
+                    {sessao.data?.modeloAvaliacao !== 'DIRETA' && <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar rubricas</Button>}
                 </Paper>;
             })}</Stack>
-            <Button variant="contained" sx={{ mt: 3 }} disabled={salvando || semNota || Boolean(erro) || chamada.isError || sessao.isError} onClick={() => void concluir()}>Confirmar notas e concluir sessão</Button>
+            <Button variant="contained" sx={{ mt: 3 }} disabled={salvando || semNota || Object.values(feedbackPendente).some(Boolean) || Boolean(erro) || chamada.isError || sessao.isError} onClick={() => void concluir()}>Confirmar notas e concluir sessão</Button>
         </>}
     </Container>;
 }

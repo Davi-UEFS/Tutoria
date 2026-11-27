@@ -19,7 +19,11 @@ public record SessaoRequestDTO(
 
         boolean autoavaliacao,
 
-        boolean avaliacaoPares
+        boolean avaliacaoPares,
+        com.Wonderwall.tutoria.entity.ModeloAvaliacao modeloAvaliacao
 
 ) {
+    public SessaoRequestDTO(UUID problema, LocalDate dataPlanejada, StatusSessao status, boolean autoavaliacao, boolean avaliacaoPares) {
+        this(problema, dataPlanejada, status, autoavaliacao, avaliacaoPares, null);
+    }
 }

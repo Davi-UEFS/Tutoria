@@ -95,6 +95,12 @@ export interface DecisaoNotas {
 }
 
 export const avaliacaoService = {
+  async salvarNotaDireta(sessaoId: string, alunoId: string, nota: number): Promise<AvaliacaoAlunoResponse> {
+    try {
+      const { data } = await api.put<AvaliacaoAlunoResponse>(`/api/sessoes/${sessaoId}/avaliacoes/${alunoId}/nota-direta`, { nota });
+      return data;
+    } catch (error) { throw new Error(mensagemErro(error)); }
+  },
   async obterDecisaoNotas(sessaoId: string, alunoId: string): Promise<DecisaoNotas> {
     const { data } = await api.get<DecisaoNotas>(`/api/sessoes/${sessaoId}/avaliacoes/${alunoId}/decisao-notas`);
     return data;

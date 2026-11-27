@@ -32,6 +32,23 @@ public class AvaliacaoSessaoService {
     private final CalculoNotaService calculoNotaService;
     private final AvaliacaoPapelService avaliacaoPapelService;
 
+    @Transactional
+    public AvaliacaoAlunoResponseDTO avaliarDiretamente(UUID sessaoId, UUID alunoId, UUID tutorId, BigDecimal nota) {
+        ParticipacaoSessao p = buscarParticipacaoAutorizada(sessaoId, alunoId, tutorId);
+        Sessao sessao = p.getSessao();
+        if (sessao.getModeloAvaliacao() != ModeloAvaliacao.DIRETA)
+            throw new RegraDeNegocioException("A sessão não utiliza avaliação direta.");
+        if (!Boolean.TRUE.equals(sessao.getProblema().getTurma().getAtiva()) ||
+                (sessao.getStatus() != StatusSessao.EM_ANDAMENTO && sessao.getStatus() != StatusSessao.CONCLUIDA) || !p.isPresente())
+            throw new RegraDeNegocioException("A sessão deve estar em andamento ou concluída, a turma ativa e o aluno presente.");
+        if (nota == null || nota.signum() < 0 || nota.compareTo(BigDecimal.TEN) > 0 || nota.scale() > 2)
+            throw new RegraDeNegocioException("Informe uma nota entre 0 e 10, com até duas casas decimais.");
+        p.setNotaTutorSessao(nota);
+        calculoNotaService.recalcularNotaSessao(p);
+        calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), alunoId);
+        return montarResposta(sessao, p);
+    }
+
     @Transactional(readOnly = true)
     public DecisaoNotasResponseDTO obterDecisaoNotas(UUID sessaoId, UUID alunoId, UUID tutorId) {
         return respostaDecisao(buscarParticipacaoAutorizada(sessaoId, alunoId, tutorId));
@@ -83,6 +100,9 @@ public class AvaliacaoSessaoService {
         // Busca a Sessão e a Turma vinculada a ela
         Sessao sessao = sessaoRepository.findById(sessaoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
+
+        if (sessao.getModeloAvaliacao() == ModeloAvaliacao.DIRETA)
+            throw new RegraDeNegocioException("A sessão utiliza avaliação direta.");
 
         Turma turma = sessao.getProblema().getTurma();
 
