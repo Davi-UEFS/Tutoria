@@ -312,6 +312,8 @@ class UsuarioServiceTest {
         var captor = ArgumentCaptor.forClass(Usuario.class);
         verify(userRepository).save(captor.capture());
         assertFalse(captor.getValue().isAtivo());
+        assertNull(captor.getValue().getFotoPerfilUrl());
+        verify(fotoService).deletarFoto("foto.jpg");
         verify(userRepository, never()).delete(any());
     }
 

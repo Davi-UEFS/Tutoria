@@ -110,6 +110,8 @@ public class UsuarioService {
                         "Usuário não encontrado com ID: " + id
                 ));
 
+        fotoService.deletarFoto(usuario.getFotoPerfilUrl());
+        usuario.setFotoPerfilUrl(null);
         usuario.setAtivo(false); // marca usuario como inativo
         userRepository.save(usuario);
     }
