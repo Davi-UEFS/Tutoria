@@ -1,0 +1,45 @@
+@media (max-width: 599.95px) {
+  .avaliacao-aluno-transicao {
+    animation-duration: 210ms;
+    animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+    animation-fill-mode: both;
+  }
+
+  .avaliacao-aluno-transicao--proximo {
+    animation-name: avaliacao-aluno-entra-da-direita;
+  }
+
+  .avaliacao-aluno-transicao--anterior {
+    animation-name: avaliacao-aluno-entra-da-esquerda;
+  }
+}
+
+@keyframes avaliacao-aluno-entra-da-direita {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes avaliacao-aluno-entra-da-esquerda {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avaliacao-aluno-transicao {
+    animation: none;
+  }
+}
