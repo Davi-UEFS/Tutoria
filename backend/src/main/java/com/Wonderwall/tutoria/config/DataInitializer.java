@@ -17,7 +17,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 @Component
-@Profile({"dev", "e2e"})
+@Profile({"dev", "api", "e2e"})
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;

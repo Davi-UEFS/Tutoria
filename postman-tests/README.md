@@ -37,24 +37,47 @@ Regra: **uma coleção por controller**. Ao adicionar/modificar um controller, a
 
 ## Como rodar localmente
 
-Rode o backend com `./mvnw spring-boot:run` e aguarde até que o back esteja pronto.
-> [!TIP]
-> Pode usar o endpoint (`http://localhost:8080/actuator/health/readiness`) e verificar se retorna `UP`.
+Use o banco exclusivo de API e o perfil `api`. A API de desenvolvimento (`8080`) e a do Playwright (`8082`) são independentes.
 
-Para rodar todos os testes:
+Na raiz do repositório:
 
 ```bash
-for c in postman-tests/collections/*.postman_collection.json; do npx newman run "$c" || exit 1; done
+docker compose -f postman-tests/docker-compose.api.yml up -d --wait
 ```
 
-Ou **uma só**:
+Em outro terminal, dentro de `backend/`:
 
 ```bash
-npx newman run postman-tests/collections/<SeuControllerASerTestado>.postman_collection.json
+./mvnw spring-boot:run -Dspring-boot.run.profiles=api
 ```
+
+Aguarde `http://127.0.0.1:8081/actuator/health/readiness` retornar `UP`.
+Para rodar todas as coleções, na raiz:
+
+```bash
+bash postman-tests/run.sh
+```
+
+Ou uma só:
+
+```bash
+npx newman run postman-tests/collections/<SeuControllerASerTestado>.postman_collection.json --env-var baseUrl=http://127.0.0.1:8081 --env-var base_url=http://127.0.0.1:8081
+```
+
+No Postman, selecione um ambiente com `baseUrl=http://127.0.0.1:8081` e `base_url=http://127.0.0.1:8081` (a coleção `tutoria-chamada` usa o segundo nome). O ambiente sobrescreve as variáveis das coleções. As coleções antigas ainda têm `8080` como valor padrão; o script e o CI sobrescrevem os dois nomes.
+
+Ao terminar, pare o backend com Ctrl+C e remova somente o banco de API:
+
+```bash
+docker compose -f postman-tests/docker-compose.api.yml down
+```
+
+O banco usa `tmpfs`: os dados são descartados ao parar o container. Para reiniciar com um banco vazio, pare o backend, execute `down`/`up` acima e inicie o backend novamente. Nunca use o Compose de `e2e/` para Newman.
+Veja o [mapa completo dos bancos](../e2e/README.md).
+
 ## Endpoints de auxílio
 
-Para poupar trabalho, disponibilizei alguns endpoints que ajudam a fazer o setup. Lembrem-se de rodar o back usando modo "e2e" ou "dev", pois os endpoints só são habilitados nestes perfis.
+Para poupar trabalho, disponibilizei alguns endpoints que ajudam a fazer o setup. Lembrem-se de rodar o back usando perfil `api` (Newman), `e2e` (Playwright) ou `dev`, pois os endpoints só são habilitados nestes perfis.
 Utilizem o Swagger (`/swagger-ui/index.html`) para encontrar os DTOs de Response.
 
 ### ```/api/test-support/aluno```
@@ -92,7 +115,7 @@ No Postman, crie uma coleção chamada pelo controller (ex.: `turma`). Na aba **
 
 | Variável  | Valor inicial           |
 |-----------|-------------------------|
-| `baseUrl` | `http://localhost:8080` |
+| `baseUrl` | `http://127.0.0.1:8081` |
 
 Todas as requisições usam `{{baseUrl}}/...` em vez de escrever o endereço.
 

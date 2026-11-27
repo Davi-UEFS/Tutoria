@@ -17,7 +17,7 @@ Deploys: frontend na Vercel, API no Render, banco no Neon. Swagger da API em `/s
     - `src/shared/` — componentes, `services/api.ts` (instância do axios) e utilitários reutilizáveis
     - `src/mocks/` — MSW (handlers de API para os testes)
     - `src/app/` — `App.tsx` e `theme.ts` (tema MUI)
-- `e2e/` — testes Playwright (`tests/`, `support/users.ts`)
+- `e2e/` — pacote isolado do Playwright, runner, cenários e Compose exclusivo (veja `e2e/README.md`)
 - `postman-tests/` — testes de API com Postman/Newman: `collections/` (uma coleção por controller que for testar)
 - `.github/workflows/` — CI/CD (veja abaixo)
 
@@ -35,14 +35,17 @@ Frontend (em `frontend/`; o CI usa Node 22):
 - Build: `npm run build` (`tsc -b && vite build`)
 - Testes: `npm run test:run` (o `npm test` entra em modo watch)
 
-E2E (em `e2e/`, precisa de Docker):
-- `npm ci && npx playwright install chromium && npx playwright test`
-- O `playwright.config.ts` sobe sozinho o Postgres (porta 5434), o backend com perfil `e2e` e o frontend.
+E2E (Playwright; precisa de Docker, Java 21, dependências do frontend e Chromium):
+- Instalar: `npm ci --prefix e2e`; depois, em `e2e/`, `npx playwright install chromium`.
+- Na raiz: `npm test --prefix e2e` prepara o banco, espera backend/frontend, executa a suíte e encerra o ambiente.
+- Verificar tipos: `npm run check --prefix e2e`; listar cenários: `npm run test:list --prefix e2e`.
+- O runner gerencia o banco `tutoria_playwright` na 5435, backend com perfil `e2e` na 8082 e frontend na 5174.
+- Nunca compartilhar esse banco/perfil com Newman.
 
 Testes de API (coleções em `postman-tests/collections/`; precisa de Docker e do backend rodando):
-- Subir o banco: `docker compose -f e2e/docker-compose.e2e.yml up -d --wait`
-- Subir o backend (em `backend/`): `./mvnw spring-boot:run -Dspring-boot.run.profiles=e2e`
-- Rodar todas as coleções (na raiz do repo): `for c in postman-tests/collections/*.postman_collection.json; do npx newman run "$c" || exit 1; done`
+- Subir o banco: `docker compose -f postman-tests/docker-compose.api.yml up -d --wait` (banco `tutoria_api`, porta 5434)
+- Subir o backend (em `backend/`): `./mvnw spring-boot:run -Dspring-boot.run.profiles=api` (porta 8081)
+- Rodar todas as coleções (na raiz do repo): `bash postman-tests/run.sh` (sobrescreve `baseUrl` para `http://127.0.0.1:8081`)
 - Cada coleção cadastra o próprio usuário (e-mail único) e guarda o JWT em variável da própria coleção; nunca coloque senhas ou tokens reais nelas.
 ## Configuração local
 - O backend lê variáveis de ambiente e arquivo `.env` (spring-dotenv). **Sem valor padrão**, precisam existir: `MAIL_USERNAME`, `MAIL_PASSWORD`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`.
@@ -79,7 +82,7 @@ Testes:
 - `main` é protegida; **não commitar direto nela**. Branches: `feature/<nome>` ou `fix/<nome>`.
 - Commits pequenos e separados, no formato `tipo: descrição` em português (`feat`, `fix`, `test`, `docs`, `chore`). Nada de `git add .` com muitas mudanças misturadas.
 - PR para `main` exige 1 aprovação e CI verde. Detalhes em `CONTRIBUTING.md`.
-- Workflows: `maven-ci.yaml` (backend), `react-ci.yaml` (lint, build e testes do frontend), `e2e.yaml` (Playwright, só em PR), `render-cd.yaml` e `vercel-cd.yaml` (deploy após CI verde na `main`).
+- Workflows: `maven-ci.yaml` (backend), `react-ci.yaml` (lint, build e testes do frontend), `newman-ci.yaml` (testes de API em PR), `playwright-ci.yaml` (E2E em PR e execução manual), `render-cd.yaml` e `vercel-cd.yaml` (deploy após CI verde na `main`).
 - Não faça commit, push nem abra PR sem o usuário pedir.
 
 ## Antes de dar uma tarefa por concluída

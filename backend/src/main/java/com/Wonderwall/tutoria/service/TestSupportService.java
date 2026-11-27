@@ -51,7 +51,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
-@Profile({"dev", "e2e"})
+@Profile({"dev", "api", "e2e"})
 @AllArgsConstructor
 public class TestSupportService {
 
@@ -91,8 +91,8 @@ public class TestSupportService {
         String token = tokenService.gerarToken(salvo);
 
         return new UsuarioTestDTO(
-                salvo.getId(), salvo.getNome(), salvo.getEmail(),
-                salvo.getMatricula(), SENHA_PADRAO, tipo, token
+                salvo.getId(), salvo.getNome(), salvo.getMatricula(),
+                salvo.getEmail(), SENHA_PADRAO, tipo, token
         );
     }
 

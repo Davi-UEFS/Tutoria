@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @Controller
 @RequestMapping("/api/test-support")
 @AllArgsConstructor
-@Profile({"dev", "e2e"})
+@Profile({"dev", "api", "e2e"})
 public class TestSupportController {
 
     private final TestSupportService testSupportService;
