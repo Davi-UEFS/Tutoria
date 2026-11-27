@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
+    Alert,
     Box,
     Container,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogContentText,
+    DialogTitle,
     Paper,
     Typography,
     Avatar,
@@ -9,16 +15,19 @@ import {
     Button,
     Chip,
     Divider,
+    Link as MuiLink,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import GridViewIcon from '@mui/icons-material/GridView';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import { useNavigate } from 'react-router-dom';
+import { isAxiosError } from 'axios';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { alunoService } from '../../../shared/services/alunoService';
 import { inscricaoService } from '../../../shared/services/inscricaoService';
 import { turmaService } from '../../../shared/services/turmaService';
+import { clearAuthSession } from '../../../shared/utils/authUtils';
 
 export const PerfilPage: React.FC = () => {
     const navigate = useNavigate();
@@ -48,6 +57,9 @@ export const PerfilPage: React.FC = () => {
     };
 
     const [usuario, setUsuario] = useState(getUsuarioLocal);
+    const [dialogoDesativacaoAberto, setDialogoDesativacaoAberto] = useState(false);
+    const [desativando, setDesativando] = useState(false);
+    const [erroDesativacao, setErroDesativacao] = useState<string | null>(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -145,6 +157,25 @@ export const PerfilPage: React.FC = () => {
         .slice(0, 2)
         .map((n: string) => n[0].toUpperCase())
         .join('');
+
+    const confirmarDesativacao = async () => {
+        setDesativando(true);
+        setErroDesativacao(null);
+
+        try {
+            await alunoService.desativarMinhaConta();
+            clearAuthSession();
+            navigate('/login', { replace: true });
+        } catch (error) {
+            console.error('Erro ao desativar a conta', error);
+            const mensagem = isAxiosError<{ erro?: string; message?: string }>(error)
+                ? error.response?.data?.erro || error.response?.data?.message
+                : undefined;
+            setErroDesativacao(mensagem || 'Não foi possível desativar sua conta. Tente novamente.');
+        } finally {
+            setDesativando(false);
+        }
+    };
 
     return (
         <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -430,9 +461,71 @@ export const PerfilPage: React.FC = () => {
                                 </Box>
                             </Typography>
                         </Box>
+
+                        <Divider sx={{ my: 2.5, borderColor: '#EEF2F6' }} />
+
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
+                            <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'error.main' }}>
+                                Encerrar conta
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                Você pode desativar sua conta e encerrar seu acesso à plataforma.
+                            </Typography>
+                            <Button
+                                variant="outlined"
+                                color="error"
+                                onClick={() => {
+                                    setErroDesativacao(null);
+                                    setDialogoDesativacaoAberto(true);
+                                }}
+                            >
+                                Desativar minha conta
+                            </Button>
+                        </Box>
                     </Paper>
                 </Grid>
             </Grid>
+
+            <Dialog
+                open={dialogoDesativacaoAberto}
+                onClose={() => {
+                    if (!desativando) setDialogoDesativacaoAberto(false);
+                }}
+                aria-labelledby="dialogo-desativacao-titulo"
+            >
+                <DialogTitle id="dialogo-desativacao-titulo">Desativar conta?</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        A desativação encerra seu acesso à plataforma, mas não apaga imediatamente todos os
+                        registros acadêmicos associados à sua participação. Alguns dados poderão ser mantidos
+                        pelo período necessário e quando houver fundamento legal, conforme os{' '}
+                        <MuiLink component={RouterLink} to="/termos-de-uso#encerramento">
+                            Termos de Uso
+                        </MuiLink>.
+                    </DialogContentText>
+                    {erroDesativacao && (
+                        <Alert severity="error" sx={{ mt: 2 }}>
+                            {erroDesativacao}
+                        </Alert>
+                    )}
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 2 }}>
+                    <Button
+                        onClick={() => setDialogoDesativacaoAberto(false)}
+                        disabled={desativando}
+                    >
+                        Cancelar
+                    </Button>
+                    <Button
+                        onClick={() => void confirmarDesativacao()}
+                        color="error"
+                        variant="contained"
+                        disabled={desativando}
+                    >
+                        {desativando ? 'Desativando...' : 'Confirmar desativação'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Container>
     );
 };

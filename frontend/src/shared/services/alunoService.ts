@@ -54,4 +54,8 @@ export const alunoService = {
     const response = await api.put<PerfilUsuario>('/api/usuarios/me', formData);
     return response.data;
   },
+
+  desativarMinhaConta: async (): Promise<void> => {
+    await api.delete('/api/usuarios/me');
+  },
 };
