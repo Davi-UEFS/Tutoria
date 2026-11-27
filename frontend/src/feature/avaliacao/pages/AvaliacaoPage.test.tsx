@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -87,5 +87,56 @@ describe('AvaliacaoPage: salvamento antes da revisão', () => {
     await user.click(screen.getByRole('button', { name: /Tentar salvar novamente/i }));
     await waitFor(() => expect(screen.getByRole('button', { name: /Encerrar avaliação e revisar notas/i })).toBeEnabled());
     expect(avaliacaoService.avaliarAluno).toHaveBeenCalledTimes(2);
+  });
+
+  it('avança para o próximo aluno ao deslizar horizontalmente', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    vi.mocked(chamadaService.obterChamada).mockResolvedValue({
+      sessaoId: 's1', turmaId: 't1', nomeTurma: 'Turma', dataPlanejada: '2026-11-19',
+      horarioChamadaRealizada: '2026-11-19T13:45:00Z',
+      participacoes: [
+        { alunoId: 'a1', nome: 'Ana', presente: true },
+        { alunoId: 'a2', nome: 'Bia', presente: true },
+      ],
+    } as never);
+
+    abrir();
+
+    const avaliacaoAna = await screen.findByRole('region', { name: 'Avaliação de Ana' });
+    fireEvent.touchStart(avaliacaoAna, {
+      touches: [{ identifier: 1, target: avaliacaoAna, clientX: 260, clientY: 120 }],
+    });
+    fireEvent.touchEnd(avaliacaoAna, {
+      changedTouches: [{ identifier: 1, target: avaliacaoAna, clientX: 150, clientY: 122 }],
+    });
+
+    expect(await screen.findByRole('region', { name: 'Avaliação de Bia' })).toBeInTheDocument();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth' })
+    ));
+    scrollTo.mockRestore();
+  });
+
+  it('mantém o aluno atual quando o gesto é vertical', async () => {
+    vi.mocked(chamadaService.obterChamada).mockResolvedValue({
+      sessaoId: 's1', turmaId: 't1', nomeTurma: 'Turma', dataPlanejada: '2026-11-19',
+      horarioChamadaRealizada: '2026-11-19T13:45:00Z',
+      participacoes: [
+        { alunoId: 'a1', nome: 'Ana', presente: true },
+        { alunoId: 'a2', nome: 'Bia', presente: true },
+      ],
+    } as never);
+
+    abrir();
+
+    const avaliacaoAna = await screen.findByRole('region', { name: 'Avaliação de Ana' });
+    fireEvent.touchStart(avaliacaoAna, {
+      touches: [{ identifier: 1, target: avaliacaoAna, clientX: 260, clientY: 120 }],
+    });
+    fireEvent.touchEnd(avaliacaoAna, {
+      changedTouches: [{ identifier: 1, target: avaliacaoAna, clientX: 250, clientY: 210 }],
+    });
+
+    expect(screen.getByRole('region', { name: 'Avaliação de Ana' })).toBeInTheDocument();
   });
 });
