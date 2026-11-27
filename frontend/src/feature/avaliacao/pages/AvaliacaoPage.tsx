@@ -22,6 +22,7 @@ import ArrowForwardIosRoundedIcon from '@mui/icons-material/ArrowForwardIosRound
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import CampoNota from '../components/CampoNota';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 
 import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
@@ -53,13 +54,13 @@ export default function AvaliacaoPage() {
   const [searchParams] = useSearchParams();
   const alunoIdFoco = searchParams.get('alunoId');
 
-  const chaveRascunho = sessaoId ? `@avaliacoes_rascunho_${sessaoId}` : '';
+  const chaveRascunho = sessaoId ? `@avaliacoes_notas_livres_v1_${sessaoId}` : '';
 
   const [indiceAluno, setIndiceAluno] = useState(0);
   const [avaliacoes, setAvaliacoes] = useState<Record<string, Record<string, number>>>(() => {
     if (!sessaoId) return {};
     try {
-      const salvo = localStorage.getItem(`@avaliacoes_rascunho_${sessaoId}`);
+      const salvo = localStorage.getItem(`@avaliacoes_notas_livres_v1_${sessaoId}`);
       return salvo ? JSON.parse(salvo) : {};
     } catch {
       return {};
@@ -171,7 +172,7 @@ export default function AvaliacaoPage() {
         ...atuais,
         [alunoAtualId]: {
           ...Object.fromEntries(
-            avaliacaoAlunoSalva.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
+            avaliacaoAlunoSalva.itens.map((item) => [item.criterioModeloId, item.percentual / 10])
           ),
           ...(avaliacaoAlunoSalva.nivelAvaliacaoPapel != null
             ? { [CHAVE_AVALIACAO_PAPEL]: avaliacaoAlunoSalva.nivelAvaliacaoPapel }
@@ -210,7 +211,7 @@ export default function AvaliacaoPage() {
           carregados[id] = resp.value;
           selecoesCarregadas[id] = {
             ...Object.fromEntries(
-              resp.value.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
+              resp.value.itens.map((item) => [item.criterioModeloId, item.percentual / 10])
             ),
             ...(resp.value.nivelAvaliacaoPapel != null
               ? { [CHAVE_AVALIACAO_PAPEL]: resp.value.nivelAvaliacaoPapel }
@@ -266,7 +267,7 @@ export default function AvaliacaoPage() {
   };
   const selecaoDivergente = (alunoId: string) => {
     const selecoes = avaliacoes[alunoId];
-    if (!selecoes || Object.keys(selecoes).length === 0) return false;
+    if (!selecoes || Object.keys(selecoes).length === 0) return criteriosAvaliaveis.length > 0;
     const itens = resultados[alunoId]?.itens ?? [];
     const papelDivergente = papelExigeAvaliacao(alunoId) &&
       (selecoes[CHAVE_AVALIACAO_PAPEL] === undefined ||
@@ -275,13 +276,13 @@ export default function AvaliacaoPage() {
       criteriosAvaliaveis.some((criterio) =>
         selecoes[criterio.criterioModeloId] === undefined ||
         !itens.some((item) => item.criterioModeloId === criterio.criterioModeloId &&
-          item.nivelOrdem === selecoes[criterio.criterioModeloId]));
+          item.percentual / 10 === selecoes[criterio.criterioModeloId]));
   };
   const alunosPendentes = alunosPresentes.filter((aluno) => selecaoDivergente(aluno.id));
   const avaliacaoAtualSalva = Boolean(resultadoAtual?.itens.length) &&
     !selecaoDivergente(alunoAtualId || '') && !avaliarAlunoMutation.isPending;
-  const totalAvaliacoesSalvas = Object.values(resultados).filter(
-    (resultado) => resultado.itens.length > 0
+  const totalAvaliacoesSalvas = alunosPresentes.filter(
+    (aluno) => resultados[aluno.id]?.itens.length && !selecaoDivergente(aluno.id)
   ).length;
 
   const dataPlanejada = sessao?.dataPlanejada || chamada?.dataPlanejada;
@@ -295,6 +296,12 @@ export default function AvaliacaoPage() {
     if (!sessaoId || salvandoRef.current || criteriosAvaliaveis.length === 0 ||
         !criteriosAvaliaveis.every((c) => selecoes[c.criterioModeloId] !== undefined) ||
         (papelExigeAvaliacao(alunoId) && selecoes[CHAVE_AVALIACAO_PAPEL] === undefined)) return;
+    const compativel = criteriosAvaliaveis.every((criterio) =>
+      criterio.rubricas.some((rubrica) => rubrica.percentual / 10 === selecoes[criterio.criterioModeloId]));
+    if (!compativel) {
+      setErroAvaliacao('Notas mantidas como rascunho neste navegador. O salvamento de notas livres ainda não está disponível nesta versão. Para continuar para a revisão com estes valores, o sistema precisa passar a aceitar seu salvamento.');
+      return;
+    }
     salvandoRef.current = true;
     try {
       setErroAvaliacao('');
@@ -302,7 +309,8 @@ export default function AvaliacaoPage() {
         sessaoId, alunoId,
         dados: { itens: criteriosAvaliaveis.map((criterio) => ({
           criterioModeloId: criterio.criterioModeloId,
-          nivelOrdem: selecoes[criterio.criterioModeloId],
+          nivelOrdem: criterio.rubricas.find((rubrica) =>
+            rubrica.percentual / 10 === selecoes[criterio.criterioModeloId])!.nivelOrdem,
         })), nivelAvaliacaoPapel: selecoes[CHAVE_AVALIACAO_PAPEL] ?? null },
       });
       setResultados((atuais) => ({ ...atuais, [alunoId]: resultado }));
@@ -323,13 +331,14 @@ export default function AvaliacaoPage() {
     }
   };
 
-  const alterarSelecao = async (criterioId: string, nivelOrdem: number) => {
+  const alterarSelecao = async (criterioId: string, nivelOrdem: number | undefined, salvar = true) => {
     if (!alunoAtual || !sessaoId || salvandoRef.current) return;
 
     const novasSelecoesAluno = {
       ...avaliacoes[alunoAtual.id],
-      [criterioId]: nivelOrdem,
     };
+    if (nivelOrdem === undefined) delete novasSelecoesAluno[criterioId];
+    else novasSelecoesAluno[criterioId] = nivelOrdem;
 
     setAvaliacoes((atuais) => {
       const atualizado = {
@@ -342,7 +351,7 @@ export default function AvaliacaoPage() {
       return atualizado;
     });
 
-    await salvarSelecoes(alunoAtual.id, novasSelecoesAluno);
+    if (salvar) await salvarSelecoes(alunoAtual.id, novasSelecoesAluno);
   };
 
   const alterarFeedback = (feedback: string) => {
@@ -376,9 +385,9 @@ export default function AvaliacaoPage() {
 
   const carregandoGeral = carregandoCriterios || carregandoChamada || carregandoSessao;
   const semDadosDaChamada = alunos.length === 0;
-  const semRubricas =
-    criteriosAvaliaveis.length === 0 ||
-    criteriosAvaliaveis.some((criterio) => criterio.rubricas.length === 0);
+  const semCriterios = criteriosAvaliaveis.length === 0;
+  const notaTutorPrevista = criteriosAvaliaveis.reduce((total, criterio) =>
+    total + (selecoesAluno[criterio.criterioModeloId] ?? 0) * criterio.peso / 100, 0);
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
@@ -407,7 +416,7 @@ export default function AvaliacaoPage() {
         >
           <Box>
             <Typography variant="h5" sx={{ fontWeight: 800, color: 'primary.main' }}>
-              Avaliação por rubrica
+              Avaliação por critérios
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {[
@@ -463,7 +472,7 @@ export default function AvaliacaoPage() {
           )}
           {alunosPendentes.length > 0 && (
             <Alert severity="warning" sx={{ mb: 2 }}>
-              Há alterações de rubricas ainda não salvas. Complete e salve a avaliação de cada aluno antes de continuar.
+              Há notas ainda não salvas. Complete e salve a avaliação de cada aluno antes de continuar.
               {alunosPendentes.map((aluno) => (
                 <Button key={aluno.id} onClick={() => setIndiceAluno(alunosPresentes.findIndex((a) => a.id === aluno.id))}>
                   {aluno.nome}
@@ -480,7 +489,7 @@ export default function AvaliacaoPage() {
           )}
           {avaliacaoAtualSalva && resultadoAtual && (
             <Alert severity="success" sx={{ mb: 2 }}>
-              Avaliação salva. Nota das rubricas:{' '}
+              Avaliação salva. Nota do tutor:{' '}
               {formatarNota(resultadoAtual.notaTutorSessao)}
               {resultadoAtual.notaComPapel !== null &&
                 ` · Nota com papel: ${formatarNota(resultadoAtual.notaComPapel)}`}
@@ -609,7 +618,7 @@ export default function AvaliacaoPage() {
 
             <Stack direction="row" justifyContent="center" alignItems="center" spacing={1}>
               {alunosPresentes.map((aluno, indice) => {
-                const jaSalvo = Boolean(resultados[aluno.id]?.itens.length);
+                const jaSalvo = Boolean(resultados[aluno.id]?.itens.length) && !selecaoDivergente(aluno.id);
                 return (
                   <Button
                     key={aluno.id}
@@ -645,11 +654,10 @@ export default function AvaliacaoPage() {
             </Stack>
           </Box>
 
-          {semRubricas ? (
+          {semCriterios ? (
             <Alert severity="info" sx={{ borderRadius: 3, mb: 3 }}>
-              <AlertTitle>Rubricas não fornecidas</AlertTitle>
-              Os critérios e todos os seus níveis devem vir completos do modelo de avaliação da turma.
-              Esta tela não busca nem cria rubricas e não exibirá critérios de exemplo.
+              <AlertTitle>Critérios não fornecidos</AlertTitle>
+              Defina os critérios de avaliação e seus pesos na configuração da turma.
             </Alert>
           ) : (
             <Paper
@@ -663,23 +671,15 @@ export default function AvaliacaoPage() {
               <Stack direction="row" alignItems="center" spacing={1} mb={2.5}>
                 <GroupsRoundedIcon color="primary" />
                 <Typography variant="h6" fontWeight={800}>
-                  Critérios da rubrica
+                  Critérios de avaliação
                 </Typography>
               </Stack>
 
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Atribua uma nota de 0 a 10 a cada critério. A nota do tutor é a soma de cada nota multiplicada pelo seu peso.
+              </Typography>
               <Stack spacing={2}>
                 {criteriosAvaliaveis.map((criterio) => {
-                  const rubricasOrdenadas = [...criterio.rubricas].sort(
-                    (a, b) => a.nivelOrdem - b.nivelOrdem
-                  );
-                  const valorSelecionado = selecoesAluno[criterio.criterioModeloId] ?? '';
-                  const rubricaSelecionada = rubricasOrdenadas.find(
-                    (r) => r.nivelOrdem === valorSelecionado
-                  );
-                  const textoCompletoSelecionado = rubricaSelecionada
-                    ? `${rubricaSelecionada.percentual}% — ${rubricaSelecionada.descricaoCustomizada}`
-                    : '';
-
                   return (
                     <Box
                       key={criterio.criterioModeloId}
@@ -721,107 +721,31 @@ export default function AvaliacaoPage() {
                         )}
                       </Box>
 
-                      <Tooltip
-                        title={textoCompletoSelecionado.length > 75 ? textoCompletoSelecionado : ''}
-                        arrow
-                        placement="top"
-                      >
-                        <Box minWidth={0}>
-                          <Select
-                            fullWidth
-                            size="small"
-                            displayEmpty
-                            disabled={!alunoAtual.presente || avaliarAlunoMutation.isPending}
-                            value={valorSelecionado}
-                            onChange={(event) =>
-                              void alterarSelecao(
-                                criterio.criterioModeloId,
-                                Number(event.target.value)
-                              )
-                            }
-                            renderValue={() => {
-                              if (!rubricaSelecionada) {
-                                return (
-                                  <Typography
-                                    variant="body2"
-                                    color="text.secondary"
-                                    fontWeight={700}
-                                  >
-                                    -
-                                  </Typography>
-                                );
-                              }
-                              return (
-                                <Typography
-                                  variant="body2"
-                                  sx={{
-                                    display: '-webkit-box',
-                                    WebkitLineClamp: 2,
-                                    WebkitBoxOrient: 'vertical',
-                                    overflow: 'hidden',
-                                    whiteSpace: 'normal',
-                                    wordBreak: 'break-word',
-                                    lineHeight: 1.35,
-                                  }}
-                                >
-                                  <Box component="span" fontWeight={700} color="primary.main">
-                                    {rubricaSelecionada.percentual}% —{' '}
-                                  </Box>
-                                  {rubricaSelecionada.descricaoCustomizada}
-                                </Typography>
-                              );
-                            }}
-                            MenuProps={{
-                              PaperProps: {
-                                sx: {
-                                  maxWidth: { xs: 'calc(100vw - 32px)', sm: 520 },
-                                  maxHeight: 340,
-                                },
-                              },
-                            }}
-                            sx={{
-                              borderRadius: 2,
-                              bgcolor: 'background.paper',
-                              '& .MuiSelect-select': {
-                                py: 1,
-                                whiteSpace: 'normal',
-                              },
-                            }}
-                          >
-                            <MenuItem value="" disabled>
-                              <Typography variant="body2" color="text.secondary">
-                                -
-                              </Typography>
-                            </MenuItem>
-                            {rubricasOrdenadas.map((rubrica) => (
-                              <MenuItem
-                                key={rubrica.nivelOrdem}
-                                value={rubrica.nivelOrdem}
-                                sx={{
-                                  whiteSpace: 'normal',
-                                  wordBreak: 'break-word',
-                                  alignItems: 'flex-start',
-                                  py: 1,
-                                  borderBottom: '1px solid',
-                                  borderColor: 'divider',
-                                  '&:last-child': { borderBottom: 'none' },
-                                }}
-                              >
-                                <Typography variant="body2" sx={{ lineHeight: 1.4 }}>
-                                  <Box component="span" fontWeight={700} color="primary.main">
-                                    {rubrica.percentual}% —{' '}
-                                  </Box>
-                                  {rubrica.descricaoCustomizada}
-                                </Typography>
-                              </MenuItem>
-                            ))}
-                          </Select>
-                        </Box>
-                      </Tooltip>
+                      <CampoNota
+                        key={alunoAtual.id + criterio.criterioModeloId}
+                        nome={criterio.nome}
+                        nota={selecoesAluno[criterio.criterioModeloId]}
+                        peso={criterio.peso}
+                        disabled={carregandoAvaliacoes || avaliarAlunoMutation.isPending}
+                        onChange={(nota) => void alterarSelecao(criterio.criterioModeloId, nota, false)}
+                        onBlur={() => void salvarSelecoes(alunoAtual.id, selecoesAluno)}
+                      />
                     </Box>
                   );
                 })}
               </Stack>
+            </Paper>
+          )}
+
+          {!semCriterios && (
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, mb: 2.5 }}>
+              <Typography variant="subtitle1" fontWeight={800}>
+                {criteriosAvaliados === criteriosAvaliaveis.length ? 'Nota do tutor' : 'Nota parcial do tutor'}: {formatarNota(notaTutorPrevista)} / 10
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {criteriosAvaliados} de {criteriosAvaliaveis.length} critérios preenchidos. Pesos definidos na turma.
+                {!avaliacaoAtualSalva && ' Prévia em rascunho; ainda não salva na sessão.'}
+              </Typography>
             </Paper>
           )}
 
@@ -1001,7 +925,7 @@ export default function AvaliacaoPage() {
             variant="contained"
             size="large"
             disabled={carregandoGeral || carregandoAvaliacoes || erroCarregarAvaliacoes ||
-              Boolean(erroCarregamento) || semRubricas || avaliarAlunoMutation.isPending ||
+              Boolean(erroCarregamento) || semCriterios || avaliarAlunoMutation.isPending ||
               alunosPendentes.length > 0}
             onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/revisao`)}
             sx={{
