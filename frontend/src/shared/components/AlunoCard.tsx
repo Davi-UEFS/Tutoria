@@ -47,6 +47,7 @@ export default function AlunoCard({
 
     const papeis = contarPapeisDoAluno ? contarPapeisDoAluno(aluno) : null;
     const frequencia = taxaFrequencia ? taxaFrequencia(aluno) : null;
+    const saiuDaTurma = aluno.inscricaoAtiva === false;
 
     const fecharMenu = () => {
         setMenuAnchor(null);
@@ -58,7 +59,17 @@ export default function AlunoCard({
     };
 
     return (
-        <Card variant="outlined" sx={{ borderRadius: 3, width: "100%" }}>
+        <Card
+            variant="outlined"
+            sx={{
+                borderRadius: 3,
+                width: '100%',
+                ...(saiuDaTurma && {
+                    borderColor: 'error.light',
+                    bgcolor: '#FFF5F5',
+                }),
+            }}
+        >
             <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                 <Stack direction="row" alignItems="center" spacing={1.5}>
                     <Avatar
@@ -74,13 +85,14 @@ export default function AlunoCard({
                             {aluno.nome}
                         </Typography>
 
-                        <Typography variant="caption" color={aluno.inscricaoAtiva === false ? 'error.main' : 'text.secondary'}
-                            title={aluno.inscricaoAtiva === false ? 'Esse registro é de um aluno que já saiu da turma.' : undefined}>
+                        <Typography variant="caption" color="text.secondary">
                             {mostraMatricula && (aluno.matricula || 'Matrícula não informada')}
                         </Typography>
                     </Box>
 
-                    {removerAluno && aluno.inscricaoAtiva !== false && (
+                    {saiuDaTurma && <Chip label="Saiu" size="small" variant="outlined" color="error" />}
+
+                    {removerAluno && !saiuDaTurma && (
                         <>
                             <IconButton
                                 aria-label={`Opções de ${aluno.nome}`}

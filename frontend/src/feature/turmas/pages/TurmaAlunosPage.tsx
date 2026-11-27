@@ -359,7 +359,7 @@ export default function TurmaAlunosPage() {
 
                                 {alunos.some(aluno => aluno.inscricaoAtiva === false) && (
                                     <Typography variant="caption" sx={{ display: 'block', mb: 2 }}>
-                                        Matrícula em vermelho: Esse registro é de um aluno que já saiu da turma.
+                                        Cards destacados indicam alunos que já saíram da turma.
                                     </Typography>
                                 )}
                                 {alunos.length === 0 ? (
