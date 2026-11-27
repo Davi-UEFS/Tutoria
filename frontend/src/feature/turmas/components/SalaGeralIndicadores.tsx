@@ -3,11 +3,15 @@ import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import {
   Alert,
   Box,
+  Button,
   Card,
   CardContent,
+  Collapse,
   LinearProgress,
   Stack,
   Typography,
@@ -269,6 +273,9 @@ function CriteriosAtencao({ metricas }: SalaGeralIndicadoresProps) {
 }
 
 export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresProps) {
+  const theme = useTheme();
+  const mobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [detalhesAbertos, setDetalhesAbertos] = useState(false);
   const sessoesInfo = `${metricas.sessoesConcluidas} concluídas · ${metricas.sessoesPlanejadas} planejadas`;
   const coberturaInfo = metricas.coberturaAvaliacao === null
     ? 'Ainda não há presenças registradas.'
@@ -309,22 +316,40 @@ export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresP
 
       <div className="indicador-grade">
         <EvolucaoPorProblema metricas={metricas} />
-        <DistribuicaoDesempenho metricas={metricas} />
-        <CriteriosAtencao metricas={metricas} />
       </div>
 
-      {metricas.sessoesConcluidas > 0 ? (
-        <Alert severity="info" className="indicador-observacao">
-          {sessoesInfo}. {coberturaInfo}
-          {' '}{formatarResumoFaltas(metricas.faltasNaoJustificadas, metricas.faltasJustificadas)}.
-        </Alert>
-      ) : (
-        <Alert severity="info" className="indicador-observacao">
-          {metricas.sessoesTotais === 0
-            ? 'Ainda não há sessões cadastradas nesta turma.'
-            : `${sessoesInfo}. Os indicadores de presença e notas serão calculados após a realização das sessões.`}
-        </Alert>
+      {mobile && (
+        <Button
+          aria-expanded={detalhesAbertos}
+          aria-controls="detalhes-indicadores-turma"
+          onClick={() => setDetalhesAbertos(aberto => !aberto)}
+          endIcon={detalhesAbertos ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
+          sx={{ mt: 1, textTransform: 'none', fontWeight: 700 }}
+        >
+          {detalhesAbertos ? 'Mostrar menos indicadores' : 'Ver mais indicadores'}
+        </Button>
       )}
+
+      <Collapse in={!mobile || detalhesAbertos} timeout="auto">
+        <div id="detalhes-indicadores-turma">
+          <div className="indicador-grade">
+            <DistribuicaoDesempenho metricas={metricas} />
+            <CriteriosAtencao metricas={metricas} />
+          </div>
+          {metricas.sessoesConcluidas > 0 ? (
+            <Alert severity="info" className="indicador-observacao">
+              {sessoesInfo}. {coberturaInfo}
+              {' '}{formatarResumoFaltas(metricas.faltasNaoJustificadas, metricas.faltasJustificadas)}.
+            </Alert>
+          ) : (
+            <Alert severity="info" className="indicador-observacao">
+              {metricas.sessoesTotais === 0
+                ? 'Ainda não há sessões cadastradas nesta turma.'
+                : `${sessoesInfo}. Os indicadores de presença e notas serão calculados após a realização das sessões.`}
+            </Alert>
+          )}
+        </div>
+      </Collapse>
     </section>
   );
 }
