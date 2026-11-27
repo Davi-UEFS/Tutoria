@@ -37,7 +37,9 @@ public class CalculoNotaService {
     public void recalcularNotaSessao(ParticipacaoSessao participacao) {
         List<NotaCriterioSessao> criterios = notaCriterioSessaoRepository
                 .findByParticipacaoSessao_Id(participacao.getId());
-        participacao.setNotaTutorSessao(calcularNotaTutor(criterios));
+        if (participacao.getSessao().getModeloAvaliacao() != com.Wonderwall.tutoria.entity.ModeloAvaliacao.DIRETA) {
+            participacao.setNotaTutorSessao(calcularNotaTutor(criterios));
+        }
         atualizarNotasDosAlunos(participacao);
         participacao.setNotaSessaoFinal(calcularNotaFinalSessao(participacao));
         participacaoSessaoRepository.save(participacao);
@@ -68,6 +70,9 @@ public class CalculoNotaService {
      * Extrai os dados da participação e reutiliza a fórmula existente de ajuste pelo papel.
      */
     public BigDecimal calcularNotaTutorComPapel(ParticipacaoSessao participacao) {
+        if (participacao.getSessao().getModeloAvaliacao() == com.Wonderwall.tutoria.entity.ModeloAvaliacao.DIRETA) {
+            return participacao.getNotaTutorSessao();
+        }
         Papel papel = participacao.getPapel();
         if (participacao.getSessao().getBonusPapelMaximo() != null) {
             if (papel == null || participacao.getBonusPapel() == null) {

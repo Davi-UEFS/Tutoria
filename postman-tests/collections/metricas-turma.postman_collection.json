@@ -1019,10 +1019,43 @@
           ]
         },
         {
-          "name": "Avaliar somente o aluno A",
+          "name": "Avaliar o aluno A",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/sessoes/{{mistaSessaoId}}/avaliacoes/{{alunoAId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"itens\": {{itensAvaliacao}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Avaliar o aluno B",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/sessoes/{{mistaSessaoId}}/avaliacoes/{{alunoBId}}",
             "header": [
               {
                 "key": "Content-Type",
@@ -1098,18 +1131,18 @@
                 "exec": [
                   "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
                   "const m = pm.response.json();",
-                  "pm.test(\"Dois presentes, um avaliado e duas faltas nas chamadas registradas\", () => {",
-                  "  pm.expect(m).to.include({ alunos: 4, presenca: 50, coberturaAvaliacao: 50,",
+                  "pm.test(\"Dois presentes avaliados e duas faltas nas chamadas registradas\", () => {",
+                  "  pm.expect(m).to.include({ alunos: 4, presenca: 50, coberturaAvaliacao: 100,",
                   "    faltasJustificadas: 1, faltasNaoJustificadas: 1, sessoesConcluidas: 1, sessoesPlanejadas: 3 });",
                   "});",
                   "",
-                  "pm.test(\"Cada critério tem o percentual da rubrica aplicada uma vez\", () => {",
+                  "pm.test(\"Cada critério tem o percentual da rubrica aplicado aos dois presentes\", () => {",
                   "  const selecionadas = JSON.parse(pm.collectionVariables.get(\"rubricasSelecionadas\"));",
                   "  pm.expect(m.criterios.map(c => c.criterioModeloId)).to.have.members(selecionadas.map(c => c.criterioModeloId));",
                   "  for (const criterio of m.criterios) {",
                   "    const rubrica = selecionadas.find(item => item.criterioModeloId === criterio.criterioModeloId);",
                   "    pm.expect(criterio.mediaPercentual).to.equal(rubrica.percentual);",
-                  "    pm.expect(criterio.avaliacoes).to.equal(1);",
+                  "    pm.expect(criterio.avaliacoes).to.equal(2);",
                   "  }",
                   "});"
                 ]
@@ -1198,8 +1231,8 @@
                 "exec": [
                   "pm.test(\"HTTP esperado\", () => pm.response.to.have.status(200));",
                   "const m = pm.response.json();",
-                  "pm.test(\"Dois presentes, um avaliado e duas faltas nas chamadas registradas\", () => {",
-                  "  pm.expect(m).to.include({ alunos: 5, presenca: 50, coberturaAvaliacao: 50,",
+                  "pm.test(\"Dois presentes avaliados e duas faltas nas chamadas registradas\", () => {",
+                  "  pm.expect(m).to.include({ alunos: 5, presenca: 50, coberturaAvaliacao: 100,",
                   "    faltasJustificadas: 1, faltasNaoJustificadas: 1, sessoesConcluidas: 1, sessoesPlanejadas: 3 });",
                   "});"
                 ]

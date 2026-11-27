@@ -4,6 +4,7 @@ import axios from "axios";
 
 // Alinhado com SessaoResponseDTO.java
 export interface Sessao {
+    modeloAvaliacao?: 'RUBRICAS' | 'DIRETA' | null;
     id: string;
     problemaId: string;
     nomeTurma?: string;
@@ -15,6 +16,7 @@ export interface Sessao {
 
 // Alinhado com SessaoRequestDTO.java
 export interface SessaoRequest {
+    modeloAvaliacao?: 'RUBRICAS' | 'DIRETA';
     problema: string;
     dataPlanejada: string;
     status: string;

@@ -679,6 +679,50 @@
 					"response": []
 				},
 				{
+					"name": "Sessão A: tutor avalia aluno B",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+									"pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"itens\": {{itensAvaliacao}}}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/{{alunoBId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sessoes", "{{sessaoAId}}", "avaliacoes", "{{alunoBId}}"]
+						}
+					},
+					"response": []
+				},
+				{
 					"name": "Sessão A: aluno A envia autoavaliação 10",
 					"event": [
 						{
@@ -1070,6 +1114,50 @@
 								"avaliacoes",
 								"{{alunoAId}}"
 							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Sessão B: tutor avalia aluno B",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
+									"pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"itens\": {{itensAvaliacao}}}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sessoes/{{sessaoBId}}/avaliacoes/{{alunoBId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sessoes", "{{sessaoBId}}", "avaliacoes", "{{alunoBId}}"]
 						}
 					},
 					"response": []

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -16,7 +16,7 @@ vi.mock('../../../shared/services/sessaoService');
 
 const resposta = (nivelOrdem: number): AvaliacaoAlunoResponse => ({
   sessaoId: 's1', alunoId: 'a1', presente: true,
-  itens: [{ criterioModeloId: 'c1', nivelOrdem, percentual: 80, pesoCriterioMomento: 100, valorCalculado: 8 }],
+  itens: [{ criterioModeloId: 'c1', nivelOrdem, percentual: nivelOrdem === 2 ? 100 : 80, pesoCriterioMomento: 100, valorCalculado: nivelOrdem === 2 ? 10 : 8 }],
   notaTutorSessao: 8, papelNome: null, notaFixaPapel: null, notaComPapel: 8,
   notaSessaoFinal: 8, bonusPapelMaximo: 1, nivelAvaliacaoPapel: null,
   percentualAvaliacaoPapel: null, descricaoAvaliacaoPapel: null,
@@ -54,8 +54,10 @@ describe('AvaliacaoPage: salvamento antes da revisão', () => {
 
   async function selecionarExcelente() {
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('combobox'));
-    await user.click(within(await screen.findByRole('listbox')).getByText(/Excelente/));
+    const campo = await screen.findByRole('textbox', { name: /Nota de/ });
+    await user.clear(campo);
+    await user.type(campo, '10');
+    await user.tab();
     return user;
   }
 

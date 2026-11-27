@@ -20,6 +20,13 @@ import java.util.UUID;
 public class AvaliacaoSessaoController {
     private final AvaliacaoSessaoService avaliacaoSessaoService;
 
+    @PutMapping("/{sessaoId}/avaliacoes/{alunoId}/nota-direta")
+    @PreAuthorize("hasRole('TUTOR')")
+    public AvaliacaoAlunoResponseDTO avaliarDiretamente(@PathVariable UUID sessaoId, @PathVariable UUID alunoId,
+            @RequestBody @Valid com.Wonderwall.tutoria.dto.request.avaliacao.NotaDiretaRequestDTO dto) {
+        return avaliacaoSessaoService.avaliarDiretamente(sessaoId, alunoId, SecurityUtil.getIdUsuarioAutenticado(), dto.nota());
+    }
+
     @GetMapping("/{sessaoId}/avaliacoes/{alunoId}/decisao-notas")
     @PreAuthorize("hasRole('TUTOR')")
     public DecisaoNotasResponseDTO obterDecisao(@PathVariable UUID sessaoId, @PathVariable UUID alunoId) {

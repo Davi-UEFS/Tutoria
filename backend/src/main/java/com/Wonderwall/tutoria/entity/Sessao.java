@@ -33,6 +33,10 @@ public class Sessao {
     @Column(name = "status", nullable = false)
     private StatusSessao status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "modelo_avaliacao")
+    private ModeloAvaliacao modeloAvaliacao;
+
     @Column(name = "observacao_geral")
     private String observacaoGeral;
 

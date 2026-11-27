@@ -20,6 +20,7 @@ interface SessaoCardProps {
     onDelete?: (sessao: Sessao) => void;
     onDetails?: (sessaoId: string) => void;
     onEvaluate?: (sessaoId: string) => void;
+    mostrarModelo?: boolean;
 }
 
 const FONTE = "'Poppins', sans-serif";
@@ -35,6 +36,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     onDelete,
     onDetails,
     onEvaluate,
+    mostrarModelo = false,
 }) => {
     const planejada = sessao.status === 'PLANEJADA';
     const emAndamento = sessao.status === 'EM_ANDAMENTO';
@@ -205,6 +207,9 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                             >
                                 {nomeProblema}
                             </Typography>
+                            {mostrarModelo && <Typography sx={{ fontFamily: FONTE, fontSize: '12px', color: '#3F4850' }}>
+                                {sessao.modeloAvaliacao === 'DIRETA' ? 'Avaliação direta' : 'Avaliação por rubricas'}
+                            </Typography>}
                         </Stack>
 
                         <Box

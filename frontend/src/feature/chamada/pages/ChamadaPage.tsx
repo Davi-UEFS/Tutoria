@@ -24,8 +24,7 @@ import {
   type AlunoChamada,
   type CargoDisponivel,
 } from '../components/AlunoChamadaCard';
-import { SwitchComponent } from '../../../shared/components/SwitchComponent';
-import { ProblemaDropdown } from '../../sessoes/components/ProblemaDropdown';
+import { CamposSessao } from '../../sessoes/components/CamposSessao';
 
 // Hooks do TanStack Query
 import { useBuscarPapeis } from '../../../shared/hooks/query/useBuscarPapeis';
@@ -79,6 +78,9 @@ export const ChamadaPage: React.FC = () => {
   const [problemaId, setProblemaId] = useState<string>('');
   const [fazAutoavaliacao, setFazAutoavaliacao] = useState<boolean>(false);
   const [fazAvaliacaoPar, setFazAvaliacaoPar] = useState<boolean>(false);
+  const [modeloAvaliacao, setModeloAvaliacao] = useState<'RUBRICAS' | 'DIRETA'>('RUBRICAS');
+  const [dataPlanejada, setDataPlanejada] = useState('');
+  const [erroFormulario, setErroFormulario] = useState<string | null>(null);
 
   // Histórico
   const [historicoAberto, setHistoricoAberto] = useState(false);
@@ -332,12 +334,20 @@ export const ChamadaPage: React.FC = () => {
 
     setFazAutoavaliacao(autoavaliacaoTurma);
     setFazAvaliacaoPar(avaliacaoParesTurma);
+    setModeloAvaliacao('RUBRICAS');
+    setProblemaId('');
+    setDataPlanejada(dataAtual);
+    setErroFormulario(null);
     setSessaoCriacao(true);
   };
 
   const handleCriarSessao = async () => {
-    if (!problemaId) {
-      setSnackbar({ open: true, message: 'Por favor, selecione um problema.', severity: 'error' });
+    if (!problemaId || !dataPlanejada) {
+      setErroFormulario('Selecione o problema e a data planejada.');
+      return;
+    }
+    if (dataPlanejada < dataAtual) {
+      setErroFormulario('Para criar uma sessão agora, escolha a data de hoje ou uma data futura.');
       return;
     }
 
@@ -347,34 +357,30 @@ export const ChamadaPage: React.FC = () => {
         const dataInicio = normalizarData(problemaSelecionado.dataInicio);
         const dataFim = normalizarData(problemaSelecionado.dataFim);
 
-        if (dataAtual < dataInicio || dataAtual > dataFim) {
+        if (dataPlanejada < dataInicio || dataPlanejada > dataFim) {
           const dataInicioFmt = dataInicio.split('-').reverse().join('/');
           const dataFimFmt = dataFim.split('-').reverse().join('/');
-          setSnackbar({
-            open: true,
-            message: `Não é possível abrir uma sessão fora do período do problema selecionado (entre ${dataInicioFmt} e ${dataFimFmt}).`,
-            severity: 'error',
-          });
+          setErroFormulario(`A data planejada deve estar dentro do período do problema (entre ${dataInicioFmt} e ${dataFimFmt}).`);
           return;
         }
       }
 
       await criarSessaoMutation.mutateAsync({
         problema: problemaId,
-        dataPlanejada: dataAtual,
-        status: 'EM_ANDAMENTO',
+        dataPlanejada,
+        status: dataPlanejada === dataAtual ? 'EM_ANDAMENTO' : 'PLANEJADA',
         autoavaliacao: fazAutoavaliacao,
         avaliacaoPares: fazAvaliacaoPar,
+        modeloAvaliacao,
       });
 
       setSessaoCriacao(false);
       setProblemaId('');
+      if (dataPlanejada !== dataAtual) {
+        setSnackbar({ open: true, message: `Sessão planejada para ${formatarDataPlanejada(dataPlanejada)}. Ela não foi aberta agora.`, severity: 'info' });
+      }
     } catch (error: unknown) {
-      setSnackbar({
-        open: true,
-        message: extrairMensagemErro(error, 'Ocorreu um erro ao criar a sessão.'),
-        severity: 'error',
-      });
+      setErroFormulario(extrairMensagemErro(error, 'Ocorreu um erro ao criar a sessão.'));
     }
   };
 
@@ -507,6 +513,9 @@ export const ChamadaPage: React.FC = () => {
                   <Typography variant="caption" color="text.secondary">
                     {dataHoraFormatada}
                   </Typography>
+                  {sessaoEmAndamento && <Typography variant="body2" color="text.secondary">
+                    Modelo de avaliação: {sessaoEmAndamento.modeloAvaliacao === 'DIRETA' ? 'Avaliação direta' : 'Avaliação por rubricas'}
+                  </Typography>}
                   {statusSalvamento !== 'ocioso' && (
                     <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }}>
                       <Chip
@@ -699,35 +708,23 @@ export const ChamadaPage: React.FC = () => {
 
         {/* Dialog para Criar Nova Sessão */}
         <Dialog open={sessaoCriacao} onClose={() => setSessaoCriacao(false)} fullWidth maxWidth="xs">
-          <DialogTitle sx={{ fontWeight: 'bold' }}>Abrir nova sessão</DialogTitle>
+          <DialogTitle sx={{ fontWeight: 'bold' }}>Planejar sessão</DialogTitle>
           <DialogContent>
-            <Stack sx={{ mb: 2, mt: 1 }}>
-              <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: 'text.secondary', mb: 0.5 }}>
-                Problema:
-              </Typography>
-              <ProblemaDropdown problemas={problemas} value={problemaId} onChange={setProblemaId} />
-            </Stack>
-
-            <Stack sx={{ mb: 2 }}>
-              <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: 'text.secondary' }}>
-                Habilitar Autoavaliação:
-              </Typography>
-              <SwitchComponent checked={fazAutoavaliacao} onChange={(e) => setFazAutoavaliacao(e.target.checked)} />
-            </Stack>
-
-            <Stack sx={{ mb: 1 }}>
-              <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: 'text.secondary' }}>
-                Habilitar Avaliação em Pares:
-              </Typography>
-              <SwitchComponent checked={fazAvaliacaoPar} onChange={(e) => setFazAvaliacaoPar(e.target.checked)} />
-            </Stack>
+            {erroFormulario && <Alert severity="error" sx={{ mb: 2 }}>{erroFormulario}</Alert>}
+            {dataPlanejada && dataPlanejada !== dataAtual && <Alert severity="info" sx={{ mb: 2 }}>
+              A data escolhida é diferente de hoje: a sessão ficará planejada e não será aberta agora.
+            </Alert>}
+            <CamposSessao problemas={problemas} problemaId={problemaId} setProblemaId={setProblemaId}
+              data={dataPlanejada} setData={setDataPlanejada} autoavaliacao={fazAutoavaliacao} setAutoavaliacao={setFazAutoavaliacao}
+              avaliacaoPares={fazAvaliacaoPar} setAvaliacaoPares={setFazAvaliacaoPar}
+              modeloAvaliacao={modeloAvaliacao} setModeloAvaliacao={setModeloAvaliacao} />
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setSessaoCriacao(false)} disabled={criarSessaoMutation.isPending}>
               Cancelar
             </Button>
             <Button onClick={handleCriarSessao} variant="contained" disabled={criarSessaoMutation.isPending}>
-              {criarSessaoMutation.isPending ? 'Salvando...' : 'Abrir sessão'}
+              {criarSessaoMutation.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
           </DialogActions>
         </Dialog>

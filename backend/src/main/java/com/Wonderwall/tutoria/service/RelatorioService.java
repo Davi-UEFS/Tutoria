@@ -277,7 +277,7 @@ public class RelatorioService {
                 if (options.incluirDetalhes()) {
                     criarCelulaNotaComIndicador(row, coluna++, n == null ? null : n.notaTutorComPapel(),
                             notaTutorFoiAjustada(n),
-                            n == null ? "" : "Nota das rubricas: " + formatarNota(n.notaTutor())
+                            n == null ? "" : "Nota do tutor: " + formatarNota(n.notaTutor())
                                     + ". Nota ajustada pelo papel: " + formatarNota(n.notaTutorComPapel()) + ".",
                             nota, notaAjustada, celula);
                     criarCelulaNota(row, coluna++, n == null ? null : n.notaAuto(), nota, celula);

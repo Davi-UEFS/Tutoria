@@ -121,6 +121,32 @@ public class AvaliacaoSessaoServiceTest {
     // ---------- casos felizes ----------
 
     @Test
+    void deveSalvarNotaDiretaEManterNotaAoRecalcular() {
+        sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
+        sessao.setPesoNotaTutor(100);
+        AvaliacaoAlunoResponseDTO resposta = service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("8.35"));
+        assertNota("8.35", resposta.notaTutorSessao());
+        assertNota("8.35", participacao.getNotaTutorSessao());
+        verify(participacaoSessaoRepository).save(participacao);
+    }
+
+    @Test
+    void deveRecusarNotaDiretaForaDoIntervaloOuDeOutraModalidade() {
+        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, BigDecimal.TEN));
+        sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
+        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("10.01")));
+        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("-1")));
+    }
+
+    @Test
+    void deveRecusarNotaDiretaParaAlunoAusenteOuOutroTutor() {
+        sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
+        participacao.setPresente(false);
+        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, BigDecimal.ONE));
+        assertThrows(AutorizacaoInvalidaException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, UUID.randomUUID(), BigDecimal.ONE));
+    }
+
+    @Test
     void deveCalcularNotaDasRubricasSemPapel() {
         AvaliacaoAlunoResponseDTO resposta = avaliar(item(criterio1, 5), item(criterio2, 3));
 

@@ -69,6 +69,7 @@ class SessaoServiceTest {
         tutor = criarUsuario(tutorId);
         turma = criarTurma(tutor, true);
         problema = criarProblema(turma);
+        lenient().when(turmaRepository.findByIdForUpdate(turma.getId())).thenReturn(Optional.of(turma));
     }
 
     // =====================================================================
@@ -83,8 +84,8 @@ class SessaoServiceTest {
         SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
 
         when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-        when(sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
-                problema.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
         when(sessaoMapper.toEntity(dto)).thenReturn(entidade);
         when(sessaoRepository.save(entidade)).thenReturn(salva);
         when(sessaoMapper.toResponse(salva)).thenReturn(resposta);
@@ -109,8 +110,8 @@ class SessaoServiceTest {
 
         when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
         when(sessaoRepository.existsByProblemaIdAndStatus(problema.getId(), StatusSessao.EM_ANDAMENTO)).thenReturn(false);
-        when(sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
-                problema.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
         when(sessaoMapper.toEntity(dto)).thenReturn(entidade);
         when(sessaoRepository.save(entidade)).thenReturn(salva);
         when(sessaoMapper.toResponse(salva)).thenReturn(resposta);
@@ -187,12 +188,12 @@ class SessaoServiceTest {
     void deveLancarExcecao_quandoCriarSessaoEmDataJaOcupadaPeloProblema() {
         SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), DATA, StatusSessao.PLANEJADA, true, true);
         when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-        when(sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
-                problema.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(true);
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(true);
 
         assertThatThrownBy(() -> sessaoService.criarSessao(dto, tutorId))
                 .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Já existe uma sessão deste problema nesta data");
+                .hasMessage("Já existe uma sessão desta turma nesta data");
 
         verify(sessaoRepository, never()).save(any());
     }
@@ -467,8 +468,8 @@ class SessaoServiceTest {
         when(problemaRepository.findById(novoProblema.getId())).thenReturn(Optional.of(novoProblema));
         when(sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
                 novoProblema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(false);
-        when(sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
-                novoProblema.getId(), novaData, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
+                turma.getId(), novaData, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
         when(sessaoRepository.save(sessao)).thenReturn(sessao);
         when(sessaoMapper.toResponse(sessao)).thenReturn(resposta);
 
@@ -530,6 +531,7 @@ class SessaoServiceTest {
         participacao.setAluno(criarUsuario(UUID.randomUUID()));
         participacao.setNivelAvaliacaoPapel(5);
         participacao.setBonusPapel(BigDecimal.ONE);
+        participacao.setNotaTutorSessao(new BigDecimal("8.00"));
         SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
         when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
         when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(participacao));
@@ -564,6 +566,55 @@ class SessaoServiceTest {
         SessaoResponseDTO resultado = sessaoService.atualizarSessao(dto, tutorId);
 
         assertThat(resultado).isSameAs(resposta);
+        assertThat(sessao.getStatus()).isEqualTo(StatusSessao.CONCLUIDA);
+    }
+
+    @Test
+    void naoDeveConcluirAvaliacaoDiretaComAlunoPresenteSemNota() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
+        ParticipacaoSessao presente = new ParticipacaoSessao();
+        presente.setPresente(true);
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(presente));
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(sessao.getId(), problema.getId(), DATA, StatusSessao.CONCLUIDA, false, false, null);
+        assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível concluir a sessão enquanto houver aluno presente sem nota do tutor.");
+        verify(sessaoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveConcluirRubricasComAlunoPresenteSemNota() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
+        ParticipacaoSessao presente = new ParticipacaoSessao();
+        presente.setPresente(true);
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(presente));
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(sessao.getId(), problema.getId(), DATA, StatusSessao.CONCLUIDA, false, false, null);
+        assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível concluir a sessão enquanto houver aluno presente sem nota do tutor.");
+    }
+
+    @Test
+    void deveAceitarNotaZeroEAlunoAusenteSemNotaNaAvaliacaoDireta() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
+        ParticipacaoSessao presente = new ParticipacaoSessao();
+        presente.setPresente(true);
+        presente.setNotaTutorSessao(BigDecimal.ZERO);
+        presente.setAluno(criarUsuario(UUID.randomUUID()));
+        ParticipacaoSessao ausente = new ParticipacaoSessao();
+        ausente.setPresente(false);
+        ausente.setAluno(criarUsuario(UUID.randomUUID()));
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(presente, ausente));
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.save(sessao)).thenReturn(sessao);
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(sessao.getId(), problema.getId(), DATA, StatusSessao.CONCLUIDA, false, false, null);
+        sessaoService.atualizarSessao(dto, tutorId);
         assertThat(sessao.getStatus()).isEqualTo(StatusSessao.CONCLUIDA);
     }
 
@@ -709,12 +760,12 @@ class SessaoServiceTest {
                 sessao.getId(), problema.getId(), DATA, StatusSessao.PLANEJADA, true, true, null);
         when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
         when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-        when(sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNotAndIdNot(
-                problema.getId(), DATA, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(true);
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(true);
 
         assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
                 .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Já existe outra sessão deste problema nesta data");
+                .hasMessage("Já existe outra sessão desta turma nesta data");
 
         verify(sessaoRepository, never()).save(any());
     }
