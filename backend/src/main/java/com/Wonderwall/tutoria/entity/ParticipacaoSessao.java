@@ -59,6 +59,12 @@ public class ParticipacaoSessao {
 
     private BigDecimal notaSessaoFinal;
 
+    @Column(name = "nivel_avaliacao_papel")
+    private Integer nivelAvaliacaoPapel;
+
+    @Column(name = "bonus_papel", precision = 4, scale = 2)
+    private BigDecimal bonusPapel;
+
     // Null em registros antigos equivale a false: as notas continuam acatadas.
     @Column(name = "excluir_autoavaliacao")
     private Boolean excluirAutoavaliacao;

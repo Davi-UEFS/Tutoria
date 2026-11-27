@@ -99,6 +99,7 @@ public class TurmaService {
         turma.setPesoTutor(dto.pesoTutor());
         turma.setPesoAutovaliacao(dto.pesoAutovaliacao());
         turma.setPesoAvaliacaoPares(dto.pesoAvaliacaoPares());
+        turma.setBonusPapelMaximo(dto.bonusPapelMaximo() != null ? dto.bonusPapelMaximo() : BigDecimal.ONE);
         turma.setAutoavaliacao(dto.autoavaliacao());
         turma.setAvaliacaoPares(dto.avaliacaoPares());
         turma.setAtiva(true);
@@ -257,6 +258,7 @@ public class TurmaService {
         turma.setPesoTutor(dto.pesoTutor());
         turma.setPesoAutovaliacao(dto.pesoAutovaliacao());
         turma.setPesoAvaliacaoPares(dto.pesoAvaliacaoPares());
+        turma.setBonusPapelMaximo(dto.bonusPapelMaximo() != null ? dto.bonusPapelMaximo() : BigDecimal.ONE);
         turma.setAutoavaliacao(dto.autoavaliacao());
         turma.setAvaliacaoPares(dto.avaliacaoPares());
         turma.setAtiva(dto.ativa());
@@ -366,7 +368,7 @@ public class TurmaService {
                 turma.getCargaHoraria(), exibirCodigo ? turma.getCodigoConvite() : null,
                 turma.getAtiva(), turma.getBloqueada(), turma.getAutoavaliacao(),
                 turma.getAvaliacaoPares(), turma.getPesoTutor(), turma.getPesoAutovaliacao(),
-                turma.getPesoAvaliacaoPares(), turma.getCriacao(),
+                turma.getPesoAvaliacaoPares(), BigDecimal.ONE, turma.getCriacao(),
                 exibirCodigo ? linkAcessoBuilder.montar(turma.getCodigoConvite()) : null,
                 null // Passa null na listagem para não sobrecarregar o banco (o front não precisa disso na lista)
         );

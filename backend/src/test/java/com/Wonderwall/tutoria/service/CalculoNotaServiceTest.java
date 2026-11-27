@@ -84,6 +84,19 @@ class CalculoNotaServiceTest {
         assertThat(p.getNotaSessaoFinal()).isEqualByComparingTo("8.00"); // (480+200+120)/100
     }
 
+    @Test
+    void bonusAvaliadoDoPapelSomaNaNotaDoTutorELimitaEmDez() {
+        var p = participacao(sessao(StatusSessao.CONCLUIDA, false, false), "9.50", null, null);
+        p.getSessao().setBonusPapelMaximo(BigDecimal.ONE);
+        p.setPapel(new Papel());
+        p.setBonusPapel(new BigDecimal("0.75"));
+
+        service.recalcularNotaSessao(p);
+
+        assertThat(service.calcularNotaTutorComPapel(p)).isEqualByComparingTo("10.00");
+        assertThat(p.getNotaSessaoFinal()).isEqualByComparingTo("10.00");
+    }
+
     @ParameterizedTest
     @CsvSource({"true,false,7.60", "false,true,8.40", "true,true,8.00", "false,false,8.00"})
     void notasRejeitadas_transferemPesoAoTutor(boolean excluirAuto, boolean excluirPares, String esperado) {

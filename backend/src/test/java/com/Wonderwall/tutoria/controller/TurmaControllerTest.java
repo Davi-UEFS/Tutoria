@@ -144,7 +144,8 @@ class TurmaControllerTest {
     private TurmaResponseDTO turmaResponse() {
         return new TurmaResponseDTO(TURMA_ID, "Turma PBL 2026.2", "PBL", null, null,
                 LocalDate.parse("2026-08-01"), LocalDate.parse("2026-12-15"), 60,
-                "ABC123", true, false, true, true, 60.0, 20.0, 20.0, null, null, MODELO_ID);
+                "ABC123", true, false, true, true, 60.0, 20.0, 20.0,
+                java.math.BigDecimal.ONE, null, null, MODELO_ID);
     }
 
     private String requisicaoCriacaoComPesos() {

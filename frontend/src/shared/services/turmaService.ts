@@ -42,6 +42,7 @@ export interface CriarTurmaPayload {
   pesoTutor: number;
   pesoAutovaliacao: number;
   pesoAvaliacaoPares: number;
+  bonusPapelMaximo: number;
   autoavaliacao: boolean;
   avaliacaoPares: boolean;
 }
@@ -60,6 +61,7 @@ export interface TurmaResponseDTO {
   pesoTutor: number;
   pesoAutovaliacao: number;
   pesoAvaliacaoPares: number;
+  bonusPapelMaximo?: number;
   autoavaliacao: boolean;
   avaliacaoPares: boolean;
   criacao: string;
@@ -76,6 +78,7 @@ export interface AtualizarTurmaPayload {
   pesoTutor: number;
   pesoAutovaliacao: number;
   pesoAvaliacaoPares: number;
+  bonusPapelMaximo: number;
   autoavaliacao: boolean;
   avaliacaoPares: boolean;
   ativa: boolean;

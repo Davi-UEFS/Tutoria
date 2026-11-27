@@ -6,6 +6,7 @@ import com.Wonderwall.tutoria.dto.request.avaliacao.DecisaoNotasRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.DecisaoNotasResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.AvaliacaoAlunoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.ItemAvaliacaoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacao.RubricaPapelResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
@@ -29,6 +30,7 @@ public class AvaliacaoSessaoService {
     private final SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
     private final NotaCriterioSessaoRepository notaCriterioSessaoRepository;
     private final CalculoNotaService calculoNotaService;
+    private final AvaliacaoPapelService avaliacaoPapelService;
 
     @Transactional(readOnly = true)
     public DecisaoNotasResponseDTO obterDecisaoNotas(UUID sessaoId, UUID alunoId, UUID tutorId) {
@@ -69,7 +71,10 @@ public class AvaliacaoSessaoService {
     private DecisaoNotasResponseDTO respostaDecisao(ParticipacaoSessao p) {
         return new DecisaoNotasResponseDTO(p.getAluno().getId(), Boolean.TRUE.equals(p.getExcluirAutoavaliacao()),
                 Boolean.TRUE.equals(p.getExcluirAvaliacaoPares()), calculoNotaService.calcularNotaTutorComPapel(p),
-                p.getNotaAutoavaliacao(), p.getNotaAvaliacaoPares(), p.getNotaSessaoFinal());
+                p.getNotaAutoavaliacao(), p.getNotaAvaliacaoPares(), p.getNotaSessaoFinal(),
+                p.getPapel() != null ? p.getPapel().getNome() : null,
+                obterBonusPapelMaximo(p.getSessao()), p.getNivelAvaliacaoPapel(), p.getBonusPapel(),
+                p.getNotaTutorSessao());
     }
 
     @Transactional
@@ -153,11 +158,30 @@ public class AvaliacaoSessaoService {
 
         // Processa e salva as notas dos critérios
         salvarNotasCriterios(participacao, configuracoesDaSessao, dto.itens());
+        salvarAvaliacaoPapel(participacao, dto.nivelAvaliacaoPapel());
 
         calculoNotaService.recalcularNotaSessao(participacao);
         calculoNotaService.recalcularNotaProblema(sessao.getProblema().getId(), alunoId);
 
         return montarResposta(sessao, participacao);
+    }
+
+    private void salvarAvaliacaoPapel(ParticipacaoSessao participacao, Integer nivelOrdem) {
+        Sessao sessao = participacao.getSessao();
+        BigDecimal bonusMaximo = obterBonusPapelMaximo(sessao);
+        if (sessao.getBonusPapelMaximo() == null) {
+            sessao.setBonusPapelMaximo(bonusMaximo);
+        }
+        if (participacao.getPapel() == null) {
+            if (nivelOrdem != null) {
+                throw new RegraDeNegocioException("O aluno não possui papel nesta sessão.");
+            }
+            participacao.setNivelAvaliacaoPapel(null);
+            participacao.setBonusPapel(null);
+            return;
+        }
+        participacao.setNivelAvaliacaoPapel(nivelOrdem);
+        participacao.setBonusPapel(avaliacaoPapelService.calcularBonus(bonusMaximo, nivelOrdem));
     }
 
     @Transactional(readOnly = true)
@@ -259,11 +283,12 @@ public class AvaliacaoSessaoService {
 
         Papel papel = participacao.getPapel();
         BigDecimal notaTutor = participacao.getNotaTutorSessao();
-        BigDecimal notaComPapel = calculoNotaService.calcularNotaComPapel(
-                notaTutor,
-                papel != null ? papel.getNotaFixa() : null,
-                papel != null ? papel.getNome() : null);
+        BigDecimal notaComPapel = calculoNotaService.calcularNotaTutorComPapel(participacao);
         BigDecimal notaFinal = participacao.getNotaSessaoFinal();
+        BigDecimal bonusPapelMaximo = obterBonusPapelMaximo(sessao);
+        RubricaPapelResponseDTO rubricaPapel = papel != null
+                ? avaliacaoPapelService.obterRubrica(papel.getNome(), participacao.getNivelAvaliacaoPapel())
+                : null;
 
         return new AvaliacaoAlunoResponseDTO(
                 sessao.getId(),
@@ -274,8 +299,24 @@ public class AvaliacaoSessaoService {
                 papel != null ? papel.getNome() : null,
                 papel != null ? papel.getNotaFixa() : null,
                 notaComPapel,
-                notaFinal
+                notaFinal,
+                bonusPapelMaximo,
+                participacao.getNivelAvaliacaoPapel(),
+                rubricaPapel != null ? rubricaPapel.percentual() : null,
+                rubricaPapel != null ? rubricaPapel.descricao() : null,
+                participacao.getBonusPapel(),
+                papel != null && bonusPapelMaximo.signum() > 0
+                        ? avaliacaoPapelService.obterRubricas(papel.getNome())
+                        : List.of()
         );
+    }
+
+    private BigDecimal obterBonusPapelMaximo(Sessao sessao) {
+        if (sessao.getBonusPapelMaximo() != null) {
+            return sessao.getBonusPapelMaximo();
+        }
+        BigDecimal bonusDaTurma = sessao.getProblema().getTurma().getBonusPapelMaximo();
+        return bonusDaTurma != null ? bonusDaTurma : BigDecimal.ONE;
     }
 
 }

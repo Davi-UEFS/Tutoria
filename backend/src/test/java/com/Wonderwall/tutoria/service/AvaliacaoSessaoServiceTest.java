@@ -68,7 +68,7 @@ public class AvaliacaoSessaoServiceTest {
                 avaliacaoParRepository, notaCriterioSessaoRepository);
         service = new AvaliacaoSessaoService(sessaoRepository, participacaoSessaoRepository,
                 turmaCriterioConfigRepository, sessaoCriterioConfigRepository,
-                notaCriterioSessaoRepository, calculoNotaService);
+                notaCriterioSessaoRepository, calculoNotaService, new AvaliacaoPapelService());
         sessaoId = UUID.randomUUID();
         tutorId = UUID.randomUUID();
         turmaId = UUID.randomUUID();
@@ -335,11 +335,14 @@ public class AvaliacaoSessaoServiceTest {
     }
 
     @Test
-    void deveRecusarPapelSemNotaFixa() {
+    void deveAvaliarPapelComRubricaMesmoSemNotaFixaLegada() {
         participacao.setPapel(papel("Coordenador", null));
 
-        assertThrows(RegraDeNegocioException.class,
-                () -> avaliar(item(criterio1, 5), item(criterio2, 3)));
+        AvaliacaoAlunoResponseDTO resposta = avaliar(item(criterio1, 5), item(criterio2, 3));
+
+        assertNota("0.25", resposta.bonusPapel());
+        assertNota("7.75", resposta.notaComPapel());
+        assertEquals(5, resposta.rubricasPapel().size());
     }
 
     @Test
@@ -402,7 +405,9 @@ public class AvaliacaoSessaoServiceTest {
     }
 
     private AvaliarAlunoRequestDTO pedido(ItemAvaliacaoRequestDTO... itens) {
-        return new AvaliarAlunoRequestDTO(List.of(itens));
+        return new AvaliarAlunoRequestDTO(
+                List.of(itens),
+                participacao.getPapel() != null ? 2 : null);
     }
 
     private ItemAvaliacaoRequestDTO item(TurmaCriterioConfig criterio, int nivel) {

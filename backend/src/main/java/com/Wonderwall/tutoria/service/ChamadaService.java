@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -105,7 +106,7 @@ public class ChamadaService {
         }
 
         // 5. Atualiza o horário em que a chamada foi consolidada na sessão
-        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now(ZoneOffset.UTC));
         sessaoRepository.save(sessao);
         requestDTO.participacoes().stream()
                 .map(ItemChamadaRequestDTO::alunoId)
@@ -181,7 +182,10 @@ public class ChamadaService {
                 turma.getId(),
                 turma.getNome(),
                 sessao.getDataPlanejada(),
-                sessao.getHorarioChamadaRealizada(),
+                sessao.getHorarioChamadaRealizada() == null
+                        ? null
+                        : sessao.getHorarioChamadaRealizada()
+                                .atOffset(ZoneOffset.UTC),
                 itens);
     }
 }

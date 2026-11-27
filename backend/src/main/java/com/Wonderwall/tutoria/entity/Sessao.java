@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -50,5 +51,7 @@ public class Sessao {
     @Column(name = "peso_avaliacao_pares", nullable = false)
     private double pesoAvaliacaoPares;
 
+    @Column(name = "bonus_papel_maximo", precision = 4, scale = 2)
+    private BigDecimal bonusPapelMaximo;
 
 }

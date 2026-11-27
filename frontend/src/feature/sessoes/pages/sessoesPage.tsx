@@ -113,25 +113,74 @@ export default function SessoesPage() {
             );
         }
 
-        return avaliacao?.itens.length ? (
-            <Stack spacing={0.5} sx={{ mb: 1 }}>
-                {avaliacao.itens.map(item => (
-                    <Typography variant="body2" key={item.criterioModeloId}>
-                        {criteriosDetalhes.find(
-                            c => c.criterioModeloId === item.criterioModeloId
-                        )?.nome ?? "Critério"}:
-                        {" "}nível {item.nivelOrdem} ({item.percentual}%) —{" "}
-                        {item.valorCalculado.toLocaleString("pt-BR", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2
-                        })}
-                    </Typography>
-                ))}
+        if (!avaliacao?.itens.length) {
+            return (
+                <Typography variant="body2" color="text.secondary">
+                    Avaliação ainda não registrada.
+                </Typography>
+            );
+        }
+
+        return (
+            <Stack spacing={1.25} sx={{ mb: 1 }}>
+                <Stack spacing={0.5}>
+                    {avaliacao.itens.map(item => (
+                        <Typography variant="body2" key={item.criterioModeloId}>
+                            {criteriosDetalhes.find(
+                                c => c.criterioModeloId === item.criterioModeloId
+                            )?.nome ?? "Critério"}:
+                            {" "}nível {item.nivelOrdem} ({item.percentual}%) —{" "}
+                            {item.valorCalculado.toLocaleString("pt-BR", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            })}
+                        </Typography>
+                    ))}
+                </Stack>
+
+                {avaliacao.papelNome && (
+                    <Paper
+                        variant="outlined"
+                        sx={{ p: 1.5, borderRadius: 2, borderColor: 'divider', bgcolor: 'background.paper' }}
+                    >
+                        <Stack
+                            direction={{ xs: 'column', sm: 'row' }}
+                            justifyContent="space-between"
+                            alignItems={{ xs: 'flex-start', sm: 'center' }}
+                            spacing={1}
+                        >
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                                Avaliação do papel · {avaliacao.papelNome}
+                            </Typography>
+                            {avaliacao.nivelAvaliacaoPapel != null && (
+                                <Chip
+                                    size="small"
+                                    color="primary"
+                                    variant="outlined"
+                                    label={`Nível ${avaliacao.nivelAvaliacaoPapel} · ${avaliacao.percentualAvaliacaoPapel ?? 0}%`}
+                                />
+                            )}
+                        </Stack>
+                        {avaliacao.descricaoAvaliacaoPapel ? (
+                            <Typography variant="body2" sx={{ mt: 1 }}>
+                                {avaliacao.descricaoAvaliacaoPapel}
+                            </Typography>
+                        ) : (
+                            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                                Avaliação do papel ainda não registrada.
+                            </Typography>
+                        )}
+                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.25, sm: 2 }} sx={{ mt: 1 }}>
+                            <Typography variant="body2">
+                                <strong>Bônus:</strong> +{formatarNota(avaliacao.bonusPapel)} de {formatarNota(avaliacao.bonusPapelMaximo)}
+                            </Typography>
+                            <Typography variant="body2">
+                                <strong>Nota do tutor com papel:</strong> {formatarNota(avaliacao.notaComPapel)} / 10
+                            </Typography>
+                        </Stack>
+                    </Paper>
+                )}
             </Stack>
-        ) : (
-            <Typography variant="body2" color="text.secondary">
-                Avaliação ainda não registrada.
-            </Typography>
         );
     }
 

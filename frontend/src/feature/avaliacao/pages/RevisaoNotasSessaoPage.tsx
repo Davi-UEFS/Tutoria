@@ -61,7 +61,12 @@ export default function RevisaoNotasSessaoPage() {
         finally { setSalvando(false); }
     };
 
-    const semNota = presentes.some(p => notas[p.alunoId]?.notaTutor == null);
+    const semNota = presentes.some(p => {
+        const nota = notas[p.alunoId];
+        return nota?.notaTutor == null ||
+            Boolean(nota.papelNome && nota.bonusPapelMaximo && nota.bonusPapelMaximo > 0 &&
+                nota.nivelAvaliacaoPapel == null);
+    });
     return <Container maxWidth="md" sx={{ py: 3 }}>
         <AppScreenHeader title="Revisão de notas" onBack={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)} />
         <Typography sx={{ my: 2 }}>Escolha quais avaliações considerar. O peso das notas desmarcadas passa integralmente para o tutor.</Typography>
@@ -73,7 +78,11 @@ export default function RevisaoNotasSessaoPage() {
                 if (!nota) return null;
                 return <Paper key={aluno.alunoId} variant="outlined" sx={{ p: 2 }}>
                     <Typography variant="h6">{aluno.nome}</Typography>
-                    <Typography>Tutor: {formatar(nota.notaTutor)} · Nota final: {formatar(nota.notaSessaoFinal)}</Typography>
+                    <Typography>
+                        Tutor: {formatar(nota.notaTutorBase ?? nota.notaTutor)}
+                        {nota.papelNome && <> · {nota.papelNome}: +{formatar(nota.bonusPapel)} de {formatar(nota.bonusPapelMaximo)}</>}
+                        {' '}· Nota final: {formatar(nota.notaSessaoFinal)}
+                    </Typography>
                     {sessao.data?.autoavaliacao && <FormControlLabel control={<Checkbox checked={!nota.excluirAutoavaliacao} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />} label={`Considerar autoavaliação: ${formatar(nota.notaAutoavaliacao)}`} />}
                     {sessao.data?.avaliacaoPares && <FormControlLabel control={<Checkbox checked={!nota.excluirAvaliacaoPares} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />} label={`Considerar avaliação em pares: ${formatar(nota.notaAvaliacaoPares)}`} />}
                     <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar rubricas</Button>

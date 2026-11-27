@@ -18,6 +18,9 @@ const resposta = (nivelOrdem: number): AvaliacaoAlunoResponse => ({
   sessaoId: 's1', alunoId: 'a1', presente: true,
   itens: [{ criterioModeloId: 'c1', nivelOrdem, percentual: 80, pesoCriterioMomento: 100, valorCalculado: 8 }],
   notaTutorSessao: 8, papelNome: null, notaFixaPapel: null, notaComPapel: 8,
+  notaSessaoFinal: 8, bonusPapelMaximo: 1, nivelAvaliacaoPapel: null,
+  percentualAvaliacaoPapel: null, descricaoAvaliacaoPapel: null,
+  bonusPapel: null, rubricasPapel: [],
 });
 
 describe('AvaliacaoPage: salvamento antes da revisão', () => {
@@ -33,6 +36,7 @@ describe('AvaliacaoPage: salvamento antes da revisão', () => {
     }] as never);
     vi.mocked(chamadaService.obterChamada).mockResolvedValue({
       sessaoId: 's1', turmaId: 't1', nomeTurma: 'Turma', dataPlanejada: '2026-11-19',
+      horarioChamadaRealizada: '2026-11-19T13:45:00Z',
       participacoes: [{ alunoId: 'a1', nome: 'Ana', presente: true }],
     } as never);
     vi.mocked(buscarSessao).mockResolvedValue({ id: 's1', problemaId: 'p1', status: 'EM_ANDAMENTO', dataPlanejada: '2026-11-19' } as never);
@@ -59,6 +63,8 @@ describe('AvaliacaoPage: salvamento antes da revisão', () => {
     let concluir!: (valor: AvaliacaoAlunoResponse) => void;
     vi.mocked(avaliacaoService.avaliarAluno).mockReturnValue(new Promise(resolve => { concluir = resolve; }));
     abrir();
+    expect(await screen.findByText(/Sessão · 19\/11\/2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Chamada · 10:45/)).toBeInTheDocument();
     await screen.findByText(/Avaliação salva/);
     const user = await selecionarExcelente();
     const avancar = screen.getByRole('button', { name: /Encerrar avaliação e revisar notas/i });

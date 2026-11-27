@@ -98,6 +98,7 @@ export const CriarTurmaPage: React.FC = () => {
     const [autoavaliacao, setAutoavaliacao] = useState(true);
     const [avaliacaoPares, setAvaliacaoPares] = useState(true);
     const [turmaAtiva, setTurmaAtiva] = useState(true);
+    const [bonusPapelMaximo, setBonusPapelMaximo] = useState('1');
 
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -131,6 +132,7 @@ export const CriarTurmaPage: React.FC = () => {
         setAutoavaliacao(autoAtiva);
         setAvaliacaoPares(paresAtiva);
         setTurmaAtiva(turmaData.ativa);
+        setBonusPapelMaximo(String(turmaData.bonusPapelMaximo ?? 1));
 
         setPesosAvaliacao({
             tutor: converterPeso(turmaData.pesoTutor),
@@ -249,6 +251,12 @@ export const CriarTurmaPage: React.FC = () => {
             return;
         }
 
+        const bonusNumerico = Number(bonusPapelMaximo);
+        if (!Number.isFinite(bonusNumerico) || bonusNumerico < 0 || bonusNumerico > 2) {
+            setErrorMessage('O bônus máximo por papel deve estar entre 0 e 2 pontos.');
+            return;
+        }
+
         setErrorMessage(null);
         setFieldErrors({});
 
@@ -284,6 +292,7 @@ export const CriarTurmaPage: React.FC = () => {
             pesoTutor: Number(pesosAvaliacao.tutor),
             pesoAutovaliacao: Number(pesosAvaliacao.autoavaliacao),
             pesoAvaliacaoPares: Number(pesosAvaliacao.pares),
+            bonusPapelMaximo: bonusNumerico,
             autoavaliacao,
             avaliacaoPares,
         };
@@ -491,6 +500,41 @@ export const CriarTurmaPage: React.FC = () => {
                                     setIndiceCriterioAberto(indice);
                                 }}
                             />
+
+                            <Divider sx={{ my: 3 }} />
+                            <Paper
+                                variant="outlined"
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) 150px' },
+                                    gap: 2,
+                                    alignItems: 'center',
+                                    p: 2,
+                                    borderRadius: 2,
+                                    bgcolor: 'background.paper',
+                                    borderColor: 'divider',
+                                }}
+                            >
+                                <Box>
+                                    <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                                        Bônus por desempenho no papel
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        Aplicado a alunos com papel na sessão. As rubricas já vêm prontas e a nota
+                                        permanece limitada a 10.
+                                    </Typography>
+                                </Box>
+                                <TextField
+                                    fullWidth
+                                    label="Máximo (pontos)"
+                                    type="number"
+                                    size="small"
+                                    value={bonusPapelMaximo}
+                                    onChange={(event) => setBonusPapelMaximo(event.target.value)}
+                                    slotProps={{ htmlInput: { min: 0, max: 2, step: 0.25 } }}
+                                    sx={[textFieldSx, { bgcolor: '#FFF' }]}
+                                />
+                            </Paper>
                         </Box>
 
                         {/* 03. AUTOAVALIAÇÃO E AVALIAÇÃO POR PARES */}

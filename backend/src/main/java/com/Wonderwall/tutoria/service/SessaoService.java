@@ -19,10 +19,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import java.util.List;
 
 @Service
 @AllArgsConstructor
@@ -65,6 +65,9 @@ public class SessaoService {
         if(dto.status().equals(StatusSessao.ARQUIVADA)){
             throw new RegraDeNegocioException("Sessão não pode ser criada arquivada");
         }
+        if (dto.status() == StatusSessao.CONCLUIDA) {
+            throw new RegraDeNegocioException("Uma sessão não pode ser criada como concluída");
+        }
 
         if (sessaoRepository.existsByProblemaIdAndDataPlanejadaAndStatusNot(
                 problema.getId(),
@@ -83,6 +86,9 @@ public class SessaoService {
         sessao.setPesoNotaTutor(turma.getPesoTutor());
         sessao.setPesoAutoavaliacao(turma.getPesoAutovaliacao());
         sessao.setPesoAvaliacaoPares(turma.getPesoAvaliacaoPares());
+        sessao.setBonusPapelMaximo(turma.getBonusPapelMaximo() != null
+                ? turma.getBonusPapelMaximo()
+                : BigDecimal.ONE);
 
         sessao.setProblema(problema);
 
@@ -245,6 +251,10 @@ public class SessaoService {
             throw new RegraDeNegocioException("Uma sessão arquivada não pode ser alterada");
         }
 
+        if (dto.status() == StatusSessao.CONCLUIDA) {
+            validarAvaliacoesDePapel(sessao);
+        }
+
         Problema problema = problemaRepository.findById(dto.problema())
                 .orElseThrow(() -> new ResourceNotFoundException("Problema da atualização não encontrado"));
 
@@ -328,5 +338,29 @@ public class SessaoService {
     private void recalcularNotasDoProblema(UUID sessaoId, UUID problemaId) {
         participacaoSessaoRepository.findBySessao_Id(sessaoId)
                 .forEach(p -> calculoNotaService.recalcularNotaProblema(problemaId, p.getAluno().getId()));
+    }
+
+    private void validarAvaliacoesDePapel(Sessao sessao) {
+        BigDecimal bonusMaximo = sessao.getBonusPapelMaximo();
+        if (bonusMaximo == null) {
+            bonusMaximo = sessao.getProblema().getTurma().getBonusPapelMaximo();
+        }
+        if (bonusMaximo == null) {
+            bonusMaximo = BigDecimal.ONE;
+        }
+        if (bonusMaximo.signum() <= 0) {
+            return;
+        }
+
+        boolean avaliacaoPendente = participacaoSessaoRepository.findBySessao_Id(sessao.getId()).stream()
+                .anyMatch(participacao -> participacao.isPresente()
+                        && participacao.getPapel() != null
+                        && (participacao.getNivelAvaliacaoPapel() == null
+                        || participacao.getBonusPapel() == null));
+
+        if (avaliacaoPendente) {
+            throw new RegraDeNegocioException(
+                    "Não é possível concluir a sessão enquanto houver aluno com papel sem avaliação do desempenho.");
+        }
     }
 }

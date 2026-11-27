@@ -18,6 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -216,6 +218,7 @@ public class ChamadaServiceTest {
         participacao.setObservacaoIndividual("Boa participação");
 
         preparaSessao();
+        sessao.setHorarioChamadaRealizada(LocalDateTime.of(2026, 10, 20, 13, 45));
         when(inscricaoRepository.findByTurma_Id(turmaId))
                 .thenReturn(List.of(inscricaoBruno, inscricaoAna));
         when(participacaoRepository.findBySessao_Id(sessaoId))
@@ -238,6 +241,9 @@ public class ChamadaServiceTest {
         assertEquals("Boa participação", itemBruno.observacaoIndividual());
         assertEquals(sessaoId, response.sessaoId());
         assertEquals(turmaId, response.turmaId());
+        assertEquals(
+                sessao.getHorarioChamadaRealizada().atOffset(ZoneOffset.UTC),
+                response.horarioChamadaRealizada());
     }
 
     @Test
