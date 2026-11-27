@@ -36,10 +36,11 @@ export default function HistoricoAluno({ aluno, frequencia, media, grupos, crite
         <Avatar src={aluno.fotoPerfilUrl ?? undefined} alt={aluno.nome} className="historico__foto">{aluno.nome.charAt(0)}</Avatar>
         <div className="historico__identidade">
           <h2>{aluno.nome}</h2>
-          <div className="historico__cadastro"><span>{aluno.matricula || 'Sem matrícula'}</span><span className="historico__frequencia"><VerifiedOutlinedIcon fontSize="inherit" /> Freq. {carregando || erro || frequencia == null ? '—' : `${frequencia}%`}</span></div>
+          <div className="historico__cadastro"><span className={aluno.inscricaoAtiva === false ? 'historico__matricula-saiu' : undefined}>{aluno.matricula || 'Sem matrícula'}</span><span className="historico__frequencia"><VerifiedOutlinedIcon fontSize="inherit" /> Freq. {carregando || erro || frequencia == null ? '—' : `${frequencia}%`}</span></div>
         </div>
         <div className="historico__media"><strong><StarRoundedIcon />{carregando || erro ? '—' : nota(media)}</strong><span>Média Geral</span></div>
       </div>
+      {aluno.inscricaoAtiva === false && <p>Matrícula em vermelho: Esse registro é de um aluno que já saiu da turma.</p>}
       <div className="historico__titulo"><h2><AssessmentOutlinedIcon /> Desempenho por problema</h2><Button disabled={carregando || !!erro || !grupos.length} onClick={() => setEditando(!editando)}>{editando ? 'Fechar edição' : 'Editar Notas'}</Button></div>
       {carregando ? <div className="historico__estado"><CircularProgress size={26} aria-label="Carregando histórico" /></div> : erro ? <Alert severity="error">{erro}</Alert> : !grupos.length ? <Alert severity="info">Ainda não há sessões concluídas com participação registrada para este aluno.</Alert> : (
         <div id="historico-problemas" className="historico__problemas">

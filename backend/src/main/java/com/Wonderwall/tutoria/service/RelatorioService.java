@@ -38,6 +38,8 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class RelatorioService {
 
+    private static final String LEGENDA_SAIDA = "Esse registro é de um aluno que já saiu da turma.";
+
     private static final String LEGENDA_AJUSTE_PAPEL =
             "* Nota do tutor ajustada pelo papel. Na média, indica sessões com ajuste.";
 
@@ -94,7 +96,7 @@ public class RelatorioService {
 
                 // Pula a busca por frequencia se o usuario nao pediu
                 options.incluirPresenca() ?
-                alunoId -> frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId)
+                alunoId -> frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId, tutorId)
                 : alunoId -> null
         );
     }
@@ -105,7 +107,7 @@ public class RelatorioService {
 
                 // Pula a busca por frequencia se o usuario nao pediu
                 options.incluirPresenca() ?
-                alunoId -> frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId)
+                alunoId -> frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId, tutorId)
                 : alunoId -> null
         );
     }
@@ -123,13 +125,15 @@ public class RelatorioService {
         // Passa por todas as paginas retornada pelo InscricaoService.
         // Passo um pageable de 10, entao sao retornados 10 alunos por pagina.
         do {
-            pagina = inscricaoService.listarAlunosDaTurma(turmaId, tutorId, pageable);
+            pagina = inscricaoService.listarAlunosDaTurma(turmaId, tutorId, pageable, true);
             for (AlunoTurmaDTO aluno : pagina.getContent()) {
+                NotasResponseDTO notas = buscarNotas.apply(aluno.id());
+                if (!aluno.inscricaoAtiva() && notas.historico().isEmpty()) continue;
                 dados.put(
                         aluno.id(),
                         new DadosAlunoRelatorio(
                                 aluno,
-                                buscarNotas.apply(aluno.id()),
+                                notas,
                                 buscarFrequencia.apply(aluno.id())
                         ));
             }
@@ -192,12 +196,14 @@ public class RelatorioService {
                 cabecalho
         );
 
+        CellStyle matriculaSaiu = criarEstiloMatriculaSaiu(sheet.getWorkbook(), celula);
         int linha = 1;
         for (DadosAlunoRelatorio d : dados.values()) {
             Row row = sheet.createRow(linha++);
             int coluna = 0;
 
-            criarCelulaTexto(row, coluna++, d.aluno().matricula(), celula);
+            criarCelulaTexto(row, coluna++, d.aluno().matricula(),
+                    d.aluno().inscricaoAtiva() ? celula : matriculaSaiu);
             criarCelulaTexto(row, coluna++, d.aluno().nome(), celula);
             criarCelulaInteiro(row, coluna++, d.notas().resumo().totalSessoes(), celula);
             criarCelulaInteiro(row, coluna++, d.notas().resumo().sessoesComNotaFinal(), celula);
@@ -225,7 +231,7 @@ public class RelatorioService {
 
             row.setHeightInPoints(24);
         }
-        adicionarLegendaExcel(sheet, titulos.size());
+        adicionarLegendaExcel(sheet, titulos.size(), dados.values().stream().anyMatch(d -> !d.aluno().inscricaoAtiva()));
     }
 
     /** Cria a aba de Histórico Detalhado da planilha. Não retorna nada, apenas cria a planilha na sheet por referência.
@@ -250,6 +256,7 @@ public class RelatorioService {
                 cabecalho
         );
 
+        CellStyle matriculaSaiu = criarEstiloMatriculaSaiu(sheet.getWorkbook(), celula);
         int linha = 1;
         for (DadosAlunoRelatorio d : dados.values()) {
             for (DadosSessaoRelatorio s : obterSessoesOrdenadas(d)) {
@@ -259,7 +266,8 @@ public class RelatorioService {
                 Row row = sheet.createRow(linha++);
                 int coluna = 0;
                 criarCelulaTexto(row, coluna++, d.aluno().nome(), celula);
-                criarCelulaTexto(row, coluna++, d.aluno().matricula(), celula);
+                criarCelulaTexto(row, coluna++, d.aluno().matricula(),
+                    d.aluno().inscricaoAtiva() ? celula : matriculaSaiu);
                 criarCelulaTexto(row, coluna++, s.data() == null ? "—" : s.data().toString(), celula);
                 criarCelulaTexto(row, coluna++, f == null ? "—" : f.problemaNome(), celula);
                 if(options.incluirPresenca()) {
@@ -279,7 +287,7 @@ public class RelatorioService {
                 row.setHeightInPoints(24);
             }
         }
-        adicionarLegendaExcel(sheet, titulos.size());
+        adicionarLegendaExcel(sheet, titulos.size(), dados.values().stream().anyMatch(d -> !d.aluno().inscricaoAtiva()));
     }
 
     private List<DadosSessaoRelatorio> obterSessoesOrdenadas(DadosAlunoRelatorio dados) {
@@ -340,6 +348,17 @@ public class RelatorioService {
         return estilo;
     }
 
+    private CellStyle criarEstiloMatriculaSaiu(Workbook workbook, CellStyle base) {
+        CellStyle estilo = workbook.createCellStyle();
+        estilo.cloneStyleFrom(base);
+        org.apache.poi.ss.usermodel.Font fonte = workbook.createFont();
+        fonte.setColor(IndexedColors.DARK_RED.getIndex());
+        estilo.setFont(fonte);
+        estilo.setFillForegroundColor(IndexedColors.ROSE.getIndex());
+        estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        return estilo;
+    }
+
     private CellStyle criarEstiloNumerico(Workbook workbook, CellStyle base, String formato) {
         CellStyle estilo = workbook.createCellStyle();
         estilo.cloneStyleFrom(base);
@@ -395,13 +414,17 @@ public class RelatorioService {
         row.getCell(coluna).setCellComment(comentario);
     }
 
-    private void adicionarLegendaExcel(Sheet sheet, int colunas) {
-        if (sheet.getCellComments().isEmpty()) return;
-
+    private void adicionarLegendaExcel(Sheet sheet, int colunas, boolean possuiSaida) {
+        List<String> legendas = new ArrayList<>();
+        if (!sheet.getCellComments().isEmpty()) legendas.add(LEGENDA_AJUSTE_PAPEL);
+        if (possuiSaida) legendas.add("Matrícula em vermelho: " + LEGENDA_SAIDA);
         int linha = sheet.getLastRowNum() + 2;
-        Row row = sheet.createRow(linha);
-        row.createCell(0).setCellValue(LEGENDA_AJUSTE_PAPEL);
-        sheet.addMergedRegion(new CellRangeAddress(linha, linha, 0, colunas - 1));
+        for (String legenda : legendas) {
+            Row row = sheet.createRow(linha);
+            row.createCell(0).setCellValue(legenda);
+            sheet.addMergedRegion(new CellRangeAddress(linha, linha, 0, colunas - 1));
+            linha++;
+        }
     }
 
     private void configurarPlanilha(Sheet sheet, int colunas) {
@@ -446,6 +469,7 @@ public class RelatorioService {
                 data.setSpacingAfter(18);
                 documento.add(data);
                 documento.add(criarTabelaResumoPdf(dados, options));
+                adicionarLegendaSaidaPdf(documento, fonteNormal, dados);
                 if (options.incluirDetalhes() && dados.values().stream()
                         .anyMatch(d -> d.notas().resumo().possuiAjustePapel())) {
                     adicionarLegendaPdf(documento, fonteNormal);
@@ -457,6 +481,7 @@ public class RelatorioService {
                 historicoTitulo.setSpacingAfter(12);
                 documento.add(historicoTitulo);
                 documento.add(criarTabelaHistoricoPdf(dados, options));
+                adicionarLegendaSaidaPdf(documento, fonteNormal, dados);
                 if (options.incluirDetalhes() && dados.values().stream()
                         .flatMap(d -> d.notas().historico().stream()).anyMatch(this::notaTutorFoiAjustada)) {
                     adicionarLegendaPdf(documento, fonteNormal);
@@ -485,7 +510,7 @@ public class RelatorioService {
         adicionarCabecalhosPdf(tabela, titulos.toArray(new String[0]));
 
         for (DadosAlunoRelatorio d : dados.values()) {
-            adicionarCelulaPdf(tabela, d.aluno().matricula(), false);
+            adicionarMatriculaPdf(tabela, d.aluno());
             adicionarCelulaPdf(tabela, d.aluno().nome(), false);
             adicionarCelulaPdf(tabela, String.valueOf(d.notas().resumo().totalSessoes()), false);
             adicionarCelulaPdf(tabela, String.valueOf(d.notas().resumo().sessoesComNotaFinal()), false);
@@ -542,7 +567,7 @@ public class RelatorioService {
                 ItemNotaResponseDTO n = s.nota();
                 ItemFrequenciaResponseDTO f = s.frequencia();
                 adicionarCelulaPdf(tabela, d.aluno().nome(), false);
-                adicionarCelulaPdf(tabela, d.aluno().matricula(), false);
+                adicionarMatriculaPdf(tabela, d.aluno());
                 adicionarCelulaPdf(tabela, s.data() == null ? "—" : s.data().format(formatoData), false);
                 adicionarCelulaPdf(tabela, f == null ? "—" : f.problemaNome(), false);
                 if(options.incluirPresenca()) {
@@ -576,6 +601,29 @@ public class RelatorioService {
         celula.setBackgroundColor(cabecalho ? azul : Color.WHITE);
         celula.setBorderColor(new Color(220, 220, 220));
         tabela.addCell(celula);
+    }
+
+    private void adicionarMatriculaPdf(PdfPTable tabela, AlunoTurmaDTO aluno) {
+        if (aluno.inscricaoAtiva()) {
+            adicionarCelulaPdf(tabela, aluno.matricula(), false);
+            return;
+        }
+        Font fonte = new Font(Font.HELVETICA, 7, Font.NORMAL, new Color(153, 0, 0));
+        PdfPCell celula = new PdfPCell(new Phrase(aluno.matricula() == null ? "—" : aluno.matricula(), fonte));
+        celula.setHorizontalAlignment(Element.ALIGN_CENTER);
+        celula.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        celula.setPadding(5);
+        celula.setBackgroundColor(new Color(253, 236, 236));
+        celula.setBorderColor(new Color(220, 220, 220));
+        tabela.addCell(celula);
+    }
+
+    private void adicionarLegendaSaidaPdf(Document documento, Font fonte,
+                                           Map<UUID, DadosAlunoRelatorio> dados) throws DocumentException {
+        if (dados.values().stream().noneMatch(d -> !d.aluno().inscricaoAtiva())) return;
+        Paragraph legenda = new Paragraph("Matrícula em vermelho: " + LEGENDA_SAIDA, fonte);
+        legenda.setSpacingBefore(8);
+        documento.add(legenda);
     }
 
     private void adicionarLegendaPdf(Document documento, Font fonte) throws DocumentException {

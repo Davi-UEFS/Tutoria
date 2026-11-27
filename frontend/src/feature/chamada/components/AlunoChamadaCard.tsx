@@ -14,6 +14,7 @@ import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import CheckIcon from '@mui/icons-material/Check';
 import { TagsAluno } from './TagsAluno';
 export interface AlunoChamada {
+  inscricaoAtiva: boolean;
   id: string;
   participacaoId?: string | null;
   nome: string;
@@ -46,6 +47,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
   // Estado do Menu de Cargos
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const openMenu = Boolean(anchorEl);
+  const somenteLeitura = aluno.inscricaoAtiva === false;
 
   const handleTogglePresenca = () => {
     const novoPresente = !aluno.presente;
@@ -128,7 +130,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
               alignItems="center"
               gap={0.5}
               onClick={(e) => {
-                if (aluno.presente) {
+                if (aluno.presente && !somenteLeitura) {
                   setAnchorEl(e.currentTarget);
                 }
               }}
@@ -154,7 +156,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
             {/* Menu de Seleção de Cargo */}
             <Menu
               anchorEl={anchorEl}
-              open={openMenu && aluno.presente}
+              open={openMenu && aluno.presente && !somenteLeitura}
               onClose={() => setAnchorEl(null)}
               PaperProps={{
                 elevation: 3,
@@ -196,7 +198,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 ? 'Ausente (justificada)'
                 : 'Ausente'
           }
-          onClick={handleTogglePresenca}
+          onClick={somenteLeitura ? undefined : handleTogglePresenca}
           sx={{
             backgroundColor: aluno.presente ? '#DCFCE7' : '#FEE2E2',
             color: aluno.presente ? '#15803D' : '#B91C1C',
@@ -214,7 +216,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
           <Checkbox
             size="small"
             checked={aluno.faltaJustificada}
-            disabled={aluno.presente}
+            disabled={aluno.presente || somenteLeitura}
             inputProps={{
               'aria-label': 'Marcar falta como justificada',
             }}
@@ -250,7 +252,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 label={tag}
                 size="small"
                 onDelete={
-                  aluno.presente
+                  aluno.presente && !somenteLeitura
                     ? () => handleRemoveTag(tag)
                     : undefined
                 }

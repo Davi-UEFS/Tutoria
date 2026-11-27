@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { api } from './api';
+import type { AlunoTurmaResponse } from './inscricaoService';
 
 export class AutoavaliacaoApiError extends Error {
     status?: number;
@@ -51,6 +52,7 @@ export interface MinhasAvaliacoesResponseDTO {
     autoavaliacao: AvaliacaoParResponseDTO | null;
     avaliacoesColegas: AvaliacaoParResponseDTO[];
     colegasPendentes: string[];
+    colegas: AlunoTurmaResponse[];
 }
 
 export function extrairMensagemErro(error: unknown): string {

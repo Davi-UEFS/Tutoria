@@ -72,7 +72,7 @@ public class MetricasTurmaService {
                 sessoesPorStatus.values().stream().mapToLong(Long::longValue).sum(),
                 inscricoesAtivas.size(),
                 montarEvolucao(turmaId, participacoes),
-                calcularMediasPorAluno(inscricoesAtivas, participacoes),
+                calcularMediasPorAluno(participacoes),
                 criterios
         );
     }
@@ -94,13 +94,10 @@ public class MetricasTurmaService {
                 .toList();
     }
 
-    private List<BigDecimal> calcularMediasPorAluno(
-            List<Inscricao> inscricoesAtivas, List<ParticipacaoSessao> participacoes) {
+    private List<BigDecimal> calcularMediasPorAluno(List<ParticipacaoSessao> participacoes) {
         Map<UUID, List<ParticipacaoSessao>> porAluno = participacoes.stream()
                 .collect(Collectors.groupingBy(p -> p.getAluno().getId()));
-        return inscricoesAtivas.stream()
-                .map(inscricao -> porAluno.get(inscricao.getAluno().getId()))
-                .filter(Objects::nonNull)
+        return porAluno.values().stream()
                 .map(notas -> calculoNotaService.calcularResumoNotasDaTurma(notas).mediaFinal())
                 .filter(Objects::nonNull)
                 .toList();

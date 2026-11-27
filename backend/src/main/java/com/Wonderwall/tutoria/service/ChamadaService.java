@@ -126,8 +126,7 @@ public class ChamadaService {
             throw new AutorizacaoInvalidaException("Tutor não tem permissão para visualizar a chamada desta turma");
         }
 
-        // 3. Busca todos os alunos matriculados e ativos na turma
-        List<Inscricao> inscricoesAtivas = inscricaoRepository.findByTurma_IdAndAtivaTrue(turma.getId());
+        List<Inscricao> inscricoes = inscricaoRepository.findByTurma_Id(turma.getId());
 
         // 4. Busca as participações já salvas desta sessão
         Map<UUID, ParticipacaoSessao> participacaoPorAluno = participacaoRepository
@@ -136,7 +135,11 @@ public class ChamadaService {
                 .collect(Collectors.toMap(p -> p.getAluno().getId(), p -> p));
 
         // 5. Monta a lista de alunos com status de presença e papéis
-        List<ItemChamadaResponseDTO> itens = inscricoesAtivas.stream()
+        boolean encerrada = sessao.getStatus() == StatusSessao.CONCLUIDA
+                || sessao.getStatus() == StatusSessao.ARQUIVADA;
+        List<ItemChamadaResponseDTO> itens = inscricoes.stream()
+                .filter(i -> participacaoPorAluno.containsKey(i.getAluno().getId())
+                        || (!encerrada && Boolean.TRUE.equals(i.getAtiva())))
                 .map(inscricao -> {
                     Usuario aluno = inscricao.getAluno();
                     ParticipacaoSessao participacao = participacaoPorAluno.get(aluno.getId());
@@ -166,7 +169,8 @@ public class ChamadaService {
                             papelId,
                             papelNome,
                             observacao,
-                            feedbackIndividual
+                            feedbackIndividual,
+                            Boolean.TRUE.equals(inscricao.getAtiva())
                     );
                 })
                 .sorted(Comparator.comparing(ItemChamadaResponseDTO::nome, String.CASE_INSENSITIVE_ORDER))

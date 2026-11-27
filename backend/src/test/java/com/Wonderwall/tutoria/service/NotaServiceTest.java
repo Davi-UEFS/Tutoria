@@ -125,8 +125,8 @@ class NotaServiceTest {
     @Test
     void buscarNotaDaSessaoAluno_DeveRetornarNotaComSucesso_QuandoSolicitadoPeloTutor() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
-        // Agora precisamos simular que a inscrição do aluno é válida, pois o tutor também passa por essa checagem
-        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        // O tutor consulta o vínculo histórico, mesmo sem inscrição ativa.
+        when(inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turmaId)).thenReturn(true);
 
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
                 .thenReturn(Optional.of(participacao));
@@ -137,7 +137,7 @@ class NotaServiceTest {
         ItemNotaResponseDTO response = notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, tutorId);
 
         assertNotNull(response);
-        verify(inscricaoRepository).existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId);
+        verify(inscricaoRepository).existsByAluno_IdAndTurma_Id(alunoId, turmaId);
     }
 
     @Test
@@ -213,6 +213,31 @@ class NotaServiceTest {
         verify(participacaoSessaoRepository)
                 .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
                         turmaId, alunoId, StatusSessao.CONCLUIDA);
+    }
+
+    @Test
+    void alunoQueSaiuNaoPodeConsultarNotasDoProblemaOuDaTurma() {
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> notaService.buscarMinhasNotasDoProblema(problemaId, alunoId));
+        assertThrows(RegraDeNegocioException.class,
+                () -> notaService.buscarMinhasNotasDaTurma(turmaId, alunoId));
+        assertThrows(RegraDeNegocioException.class,
+                () -> notaService.buscarNotasConsolidadasDoProblema(problemaId, alunoId, alunoId));
+        verify(participacaoSessaoRepository, never())
+                .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        any(), any(), any());
+    }
+
+    @Test
+    void tutorConsultaConsolidacaoDeAlunoQueSaiuSemExigirInscricaoAtiva() {
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turmaId)).thenReturn(true);
+
+        assertNotNull(notaService.buscarNotasConsolidadasDoProblema(problemaId, alunoId, tutorId));
+        verify(inscricaoRepository, never()).existsByAluno_IdAndTurma_IdAndAtivaTrue(any(), any());
     }
 
     @Test
@@ -297,7 +322,7 @@ class NotaServiceTest {
                 problemaRepository, sessaoRepository, inscricaoRepository,
                 Mappers.getMapper(NotaMapper.class), calculoNotaService);
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
-        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turmaId)).thenReturn(true);
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
                 .thenReturn(Optional.of(participacao));
 

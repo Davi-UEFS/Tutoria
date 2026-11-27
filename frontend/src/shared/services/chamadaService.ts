@@ -7,6 +7,7 @@ export interface Papel {
 }
 
 export interface ItemChamadaResponse {
+  inscricaoAtiva: boolean;
   alunoId: string;
   participacaoId?: string | null;
   nome: string;

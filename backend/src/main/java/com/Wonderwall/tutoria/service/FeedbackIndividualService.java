@@ -8,6 +8,7 @@ import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ public class FeedbackIndividualService {
 
         private final ParticipacaoSessaoRepository participacaoSessaoRepository;
         private final FotoService fotoService;
+        private final InscricaoRepository inscricaoRepository;
 
         public void registrarFeedbackIndividual(
                         FeedbackIndividualDTO feedbackIndividual,
@@ -55,6 +57,11 @@ public class FeedbackIndividualService {
                                 .findBySessao_IdAndAluno_Id(sessaoId, alunoId)
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Participação do aluno nesta sessão não encontrada"));
+
+                if (!inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                                alunoId, participacaoSessao.getSessao().getProblema().getTurma().getId())) {
+                        throw new AutorizacaoInvalidaException("O aluno não possui inscrição ativa nesta turma.");
+                }
 
                 if (participacaoSessao.getSessao().getStatus() != StatusSessao.CONCLUIDA) {
                         throw new AutorizacaoInvalidaException(

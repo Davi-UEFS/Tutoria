@@ -10,6 +10,7 @@ import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,9 @@ class FeedbackIndividualServiceTest {
     @Mock
     private FotoService fotoService;
 
+    @Mock
+    private InscricaoRepository inscricaoRepository;
+
     @InjectMocks
     private FeedbackIndividualService service;
 
@@ -51,7 +55,10 @@ class FeedbackIndividualServiceTest {
         Usuario tutor = new Usuario();
         tutor.setFotoPerfilUrl("tutores/professor.png");
         Turma turma = new Turma();
+        turma.setId(UUID.randomUUID());
         turma.setProfessor(tutor);
+        org.mockito.Mockito.lenient().when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                alunoId, turma.getId())).thenReturn(true);
         Problema problema = new Problema();
         problema.setTurma(turma);
         sessao.setProblema(problema);
@@ -93,6 +100,17 @@ class FeedbackIndividualServiceTest {
         participacao.getSessao().setStatus(StatusSessao.EM_ANDAMENTO);
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
                 .thenReturn(Optional.of(participacao));
+
+        assertThrows(AutorizacaoInvalidaException.class,
+                () -> service.alunoVisualizarFeedbackIndividual(sessaoId, alunoId));
+    }
+
+    @Test
+    void naoLiberaFeedbackParaAlunoQueSaiuMesmoComParticipacaoConcluida() {
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                alunoId, participacao.getSessao().getProblema().getTurma().getId())).thenReturn(false);
 
         assertThrows(AutorizacaoInvalidaException.class,
                 () -> service.alunoVisualizarFeedbackIndividual(sessaoId, alunoId));

@@ -108,6 +108,31 @@ public class FrequenciaService {
         return calcularResumoDaFrequencia(chamadasValidas);
     }
 
+    public FrequenciaResponseDTO buscarFrequenciaDoProblema(UUID problemaId, UUID alunoId, UUID tutorId) {
+        Problema problema = problemaRepository.findById(problemaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado"));
+        validarConsultaDoTutor(problema.getTurma(), alunoId, tutorId);
+        return calcularResumoDaFrequencia(participacaoSessaoRepository
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA));
+    }
+
+    public FrequenciaResponseDTO buscarFrequenciaDaTurma(UUID turmaId, UUID alunoId, UUID tutorId) {
+        Turma turma = turmaRepository.findById(turmaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada"));
+        validarConsultaDoTutor(turma, alunoId, tutorId);
+        return calcularResumoDaFrequencia(participacaoSessaoRepository
+                .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, alunoId, StatusSessao.CONCLUIDA));
+    }
+
+    private void validarConsultaDoTutor(Turma turma, UUID alunoId, UUID tutorId) {
+        if (!turma.getProfessor().getId().equals(tutorId)
+                || !inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turma.getId())) {
+            throw new AutorizacaoInvalidaException("O usuário não pode consultar a frequência deste aluno.");
+        }
+    }
+
     private FrequenciaResponseDTO calcularResumoDaFrequencia(List<ParticipacaoSessao> chamadas){
 
         int totalSessoes = chamadas.size();

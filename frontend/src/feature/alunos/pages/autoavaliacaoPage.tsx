@@ -28,7 +28,6 @@ import { rolarParaInicio } from '../../../shared/utils/ui';
 // Importação dos novos hooks do TanStack Query criados pela equipe
 import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
-import { useBuscarTodosAlunosDaTurma } from '../../../shared/hooks/query/useBuscarTodosAlunosDaTurma';
 import { useBuscarTodasSessoesDoProblema } from '../../../shared/hooks/query/useBuscarTodasSessoesDoProblema';
 import { useBuscarMinhasAvaliacoes } from '../../../shared/hooks/query/useBuscarMinhasAvaliacoes';
 import { useEnviarAutoavaliacao } from '../../../shared/hooks/update/useEnviarAutoavaliacao';
@@ -45,10 +44,6 @@ interface AvaliacaoColega {
     aluno: AlunoTurma;
     nota: number | null;
     justificativa: string;
-}
-
-function normalizarNome(nome?: string): string {
-    return (nome ?? '').trim().toLocaleLowerCase('pt-BR');
 }
 
 function compararData(a: Sessao, b: Sessao): number {
@@ -100,7 +95,6 @@ export default function AutoavaliacaoPage() {
 
     const { data: turma, isLoading: loadingTurma } = useBuscarTurmaPorId(turmaId!);
     const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!);
-    const { data: alunos = [], isLoading: loadingAlunos } = useBuscarTodosAlunosDaTurma(turmaId!);
     const { data: sessoes = [] } = useBuscarTodasSessoesDoProblema(sessao?.problemaId!);
     const { data: usuario, isLoading: loadingUsuario } = useBuscarMeuPerfil();
 
@@ -129,15 +123,7 @@ export default function AutoavaliacaoPage() {
                 ?? minhasAvaliacoes.avaliacoesColegas[0]?.avaliadorId
                 ?? usuario?.id;
 
-            const alunoPorId = idDoAvaliador
-                ? alunos.find((aluno) => aluno.id === idDoAvaliador)
-                : undefined;
-
-            const alunoPorNome = usuario?.nome
-                ? alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuario.nome))
-                : undefined;
-
-            const idAlunoAtual = alunoPorId?.id ?? alunoPorNome?.id ?? idDoAvaliador;
+            const idAlunoAtual = idDoAvaliador;
 
             const idsColegas = new Set<string>([
                 ...(minhasAvaliacoes.colegasPendentes ?? []),
@@ -148,7 +134,7 @@ export default function AutoavaliacaoPage() {
                 (minhasAvaliacoes.avaliacoesColegas ?? []).map((avaliacao) => [avaliacao.avaliadoId, avaliacao]),
             );
 
-            const colegasDaSessao = alunos
+            const colegasDaSessao = (minhasAvaliacoes.colegas ?? [])
                 .filter((aluno) => aluno.id !== idAlunoAtual && idsColegas.has(aluno.id))
                 .map((aluno) => {
                     const avaliacao = avaliacaoPorColega.get(aluno.id);
@@ -161,11 +147,11 @@ export default function AutoavaliacaoPage() {
 
             setAvaliacoesColegas(colegasDaSessao);
         }
-    }, [minhasAvaliacoes, alunos, usuario]);
+    }, [minhasAvaliacoes, usuario]);
 
     const alunoAusente = Boolean(erroAvaliacoes && ehErroAlunoAusente(erroAvaliacoes));
 
-    const loading = loadingTurma || loadingSessao || loadingAlunos || loadingAvaliacoes || loadingUsuario;
+    const loading = loadingTurma || loadingSessao || loadingAvaliacoes || loadingUsuario;
 
     const nomeTurma = turma?.nome ?? '';
     const fazAuto = Boolean(sessao?.autoavaliacao);
@@ -173,21 +159,9 @@ export default function AutoavaliacaoPage() {
     const autoEditavel = Boolean(minhasAvaliacoes?.autoavaliacaoEditavel);
     const paresEditavel = Boolean(minhasAvaliacoes?.paresEditavel);
 
-    const idAvaliador = minhasAvaliacoes?.autoavaliacao?.avaliadorId
-        ?? minhasAvaliacoes?.avaliacoesColegas[0]?.avaliadorId
-        ?? usuario?.id;
-
-    const alunoAtual = useMemo(() => {
-        if (idAvaliador) {
-            const encontradoPorId = alunos.find((aluno) => aluno.id === idAvaliador);
-            if (encontradoPorId) return encontradoPorId;
-        }
-        if (usuario?.nome) {
-            const encontradoPorNome = alunos.find((aluno) => normalizarNome(aluno.nome) === normalizarNome(usuario.nome));
-            if (encontradoPorNome) return encontradoPorNome;
-        }
-        return usuario ? { id: usuario.id, nome: usuario.nome, fotoPerfilUrl: usuario.fotoPerfilUrl } : null;
-    }, [alunos, idAvaliador, usuario]);
+    const alunoAtual = usuario
+        ? { id: usuario.id, nome: usuario.nome, fotoPerfilUrl: usuario.fotoPerfilUrl }
+        : null;
 
     const numeroSessao = useMemo(() => {
         if (!sessao || sessoes.length === 0) return null;

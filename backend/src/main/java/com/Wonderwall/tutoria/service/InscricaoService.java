@@ -188,6 +188,12 @@ public class InscricaoService {
 
     @Transactional(readOnly = true)
     public Page <AlunoTurmaDTO> listarAlunosDaTurma(UUID turmaId, UUID usuarioId, Pageable pageable){
+        return listarAlunosDaTurma(turmaId, usuarioId, pageable, false);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AlunoTurmaDTO> listarAlunosDaTurma(
+            UUID turmaId, UUID usuarioId, Pageable pageable, boolean incluirHistorico) {
 
         Turma turma = turmaRepository.findById(turmaId)
                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -208,6 +214,10 @@ public class InscricaoService {
             );
         }
 
+        if (incluirHistorico && !isTutor) {
+            throw new AutorizacaoInvalidaException("Somente o tutor pode consultar os participantes que saíram.");
+        }
+
         Page<Inscricao> inscricoesAlunos;
         if (isAluno) {
             inscricoesAlunos = inscricaoRepository
@@ -216,23 +226,22 @@ public class InscricaoService {
                             usuarioId,
                             pageable
                     );
-        } else {
+        } else if (incluirHistorico) {
             inscricoesAlunos = inscricaoRepository
-                    .findByTurma_IdAndAtivaTrue(
+                    .findAtivasOuComParticipacaoByTurmaId(
                             turmaId,
                             pageable
                     );
+        } else {
+            inscricoesAlunos = inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId, pageable);
         }
 
-        Page<Usuario> alunos = inscricoesAlunos
-                .map(Inscricao::getAluno);
-
-
-        return alunos.map(aluno -> new AlunoTurmaDTO(
-                aluno.getId(),
-                aluno.getNome(),
-                fotoService.gerarUrlAssinada(aluno.getFotoPerfilUrl(), 3600),
-                isTutor? aluno.getMatricula() : null
+        return inscricoesAlunos.map(inscricao -> new AlunoTurmaDTO(
+                inscricao.getAluno().getId(),
+                inscricao.getAluno().getNome(),
+                fotoService.gerarUrlAssinada(inscricao.getAluno().getFotoPerfilUrl(), 3600),
+                isTutor ? inscricao.getAluno().getMatricula() : null,
+                Boolean.TRUE.equals(inscricao.getAtiva())
         ));
     }
 

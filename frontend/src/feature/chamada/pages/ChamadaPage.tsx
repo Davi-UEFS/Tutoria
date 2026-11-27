@@ -143,6 +143,7 @@ export const ChamadaPage: React.FC = () => {
       const papelEncontrado = papeis.find((p) => p.id === item.papelId);
       return {
         id: item.alunoId,
+        inscricaoAtiva: item.inscricaoAtiva,
         participacaoId: item.participacaoId ?? null,
         nome: item.nome,
         fotoUrl: item.fotoPerfilUrl || undefined,
@@ -211,7 +212,7 @@ export const ChamadaPage: React.FC = () => {
 
         await salvarChamadaMutation.mutateAsync({
           sessaoId: idSessaoAtiva,
-          participacoes: alunos.map((aluno) => ({
+          participacoes: alunos.filter(aluno => aluno.inscricaoAtiva !== false).map((aluno) => ({
             alunoId: aluno.id,
             presente: aluno.presente,
             faltaJustificada: !aluno.presente && aluno.faltaJustificada,
@@ -238,10 +239,12 @@ export const ChamadaPage: React.FC = () => {
       return false;
     }
 
+    if (chamadaRealizada && alunos.every(aluno => aluno.inscricaoAtiva === false)) return true;
+
     try {
       await salvarChamadaMutation.mutateAsync({
         sessaoId: idSessaoAtiva,
-        participacoes: alunos.map((aluno) => ({
+        participacoes: alunos.filter(aluno => aluno.inscricaoAtiva !== false).map((aluno) => ({
           alunoId: aluno.id,
           presente: aluno.presente,
           faltaJustificada: !aluno.presente && aluno.faltaJustificada,

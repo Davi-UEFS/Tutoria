@@ -98,6 +98,40 @@ class FrequenciaServiceTest {
         );
     }
 
+    @Test
+    void tutorConsultaFrequenciaHistoricaDeAlunoQueSaiu() {
+        Usuario tutor = new Usuario();
+        tutor.setId(UUID.randomUUID());
+        turma.setProfessor(tutor);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository
+                .findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, alunoId, StatusSessao.CONCLUIDA)).thenReturn(List.of(participacao));
+        when(participacaoSessaoRepository
+                .findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        problemaId, alunoId, StatusSessao.CONCLUIDA)).thenReturn(List.of(participacao));
+        when(frequenciaMapper.toResponse(participacao)).thenReturn(itemResponse);
+
+        assertEquals(1, frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId, tutor.getId()).resumo().totalSessoes());
+        assertEquals(1, frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId, tutor.getId()).resumo().totalSessoes());
+        assertThrows(AutorizacaoInvalidaException.class,
+                () -> frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId));
+    }
+
+    @Test
+    void consultaHistoricaDaFrequenciaRecusaOutroTutor() {
+        Usuario tutor = new Usuario();
+        tutor.setId(UUID.randomUUID());
+        turma.setProfessor(tutor);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+
+        assertThrows(AutorizacaoInvalidaException.class,
+                () -> frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId, UUID.randomUUID()));
+        verifyNoInteractions(participacaoSessaoRepository);
+    }
+
     // =========================================================
     // buscarFrequenciaDaSessao
     // =========================================================

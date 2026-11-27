@@ -406,7 +406,7 @@ class InscricaoServiceTest {
         assertEquals(1, response.getTotalElements());
 
         assertEquals(
-                new AlunoTurmaDTO(alunoDaTurma.getId(), "Outro Aluno", FOTO, MATRICULA),
+                new AlunoTurmaDTO(alunoDaTurma.getId(), "Outro Aluno", FOTO, MATRICULA, true),
                 response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrue(
                 turmaId, Pageable.unpaged());
@@ -415,6 +415,30 @@ class InscricaoServiceTest {
         verify(inscricaoRepository, never())
                 .findByTurma_IdAndAtivaTrueAndAluno_IdNot(
                         any(), any(), any(Pageable.class));
+    }
+
+    @Test
+    void tutorPodeConsultarParticipanteQueSaiuSemMudarAListagemOperacional() {
+        Inscricao anterior = criaInscricao(aluno, turma, false);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(inscricaoRepository.findAtivasOuComParticipacaoByTurmaId(turmaId, Pageable.unpaged()))
+                .thenReturn(new PageImpl<>(List.of(anterior)));
+
+        var resposta = inscricaoService.listarAlunosDaTurma(turmaId, tutorId, Pageable.unpaged(), true);
+
+        assertEquals(alunoId, resposta.getContent().getFirst().id());
+        assertFalse(resposta.getContent().getFirst().inscricaoAtiva());
+        verify(inscricaoRepository, never()).findByTurma_IdAndAtivaTrue(any(), any(Pageable.class));
+    }
+
+    @Test
+    void alunoAtivoNaoPodeSolicitarListaHistoricaDosColegas() {
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+
+        assertThrows(AutorizacaoInvalidaException.class, () ->
+                inscricaoService.listarAlunosDaTurma(turmaId, alunoId, Pageable.unpaged(), true));
+        verify(inscricaoRepository, never()).findAtivasOuComParticipacaoByTurmaId(any(), any());
     }
 
     @Test
@@ -438,7 +462,7 @@ class InscricaoServiceTest {
 
         assertEquals(1, response.getTotalElements());
         assertEquals(
-                new AlunoTurmaDTO(outroAluno.getId(), "Outro Aluno", FOTO, null), // Aluno nao deve ver matricula dos colegas
+                new AlunoTurmaDTO(outroAluno.getId(), "Outro Aluno", FOTO, null, true), // Aluno nao deve ver matricula dos colegas
                 response.getContent().get(0));
         verify(inscricaoRepository).findByTurma_IdAndAtivaTrueAndAluno_IdNot(
                 turmaId, alunoId, Pageable.unpaged());

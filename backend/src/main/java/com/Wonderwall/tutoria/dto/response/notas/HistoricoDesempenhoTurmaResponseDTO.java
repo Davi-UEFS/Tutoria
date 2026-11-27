@@ -13,6 +13,7 @@ public record HistoricoDesempenhoTurmaResponseDTO(
             UUID alunoId,
             String nome,
             String matricula,
+            boolean inscricaoAtiva,
             NotasResponseDTO notasDaTurma,
             List<NotasPorProblemaDTO> problemas
     ) {}

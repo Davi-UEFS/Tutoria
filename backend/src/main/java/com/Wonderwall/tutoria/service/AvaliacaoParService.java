@@ -7,6 +7,7 @@ import com.Wonderwall.tutoria.dto.request.avaliacaopar.RetificacaoAutoavaliacaoR
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AutoavaliacoesSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AvaliacaoParResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.MinhasAvaliacoesResponseDTO;
+import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
@@ -15,6 +16,7 @@ import com.Wonderwall.tutoria.repository.AvaliacaoParRepository;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.SessaoRepository;
 import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.repository.InscricaoRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +53,8 @@ public class AvaliacaoParService {
     private final SessaoRepository sessaoRepository;
     private final UserRepository userRepository;
     private final CalculoNotaService calculoNotaService;
+    private final InscricaoRepository inscricaoRepository;
+    private final FotoService fotoService;
 
     // ====================================================================
     // ALUNO: AUTOAVALIAÇÃO
@@ -89,6 +93,7 @@ public class AvaliacaoParService {
         exigirPresente(participacao);
 
         Usuario aluno = buscarAluno(alunoId);
+        exigirInscricaoAtiva(sessao, alunoId);
 
         AvaliacaoPar existente = avaliacaoParRepository
                 .findBySessao_IdAndAvaliador_IdAndAvaliado_Id(sessaoId, alunoId, alunoId)
@@ -117,7 +122,8 @@ public class AvaliacaoParService {
      */
     @Transactional(readOnly = true)
     public AvaliacaoParResponseDTO consultarAutoavaliacao(UUID sessaoId, UUID alunoId) {
-        buscarSessaoVisivel(sessaoId);
+        Sessao sessao = buscarSessaoVisivel(sessaoId);
+        exigirInscricaoAtiva(sessao, alunoId);
         buscarParticipacao(sessaoId, alunoId);
 
         return avaliacaoParRepository
@@ -140,6 +146,7 @@ public class AvaliacaoParService {
     public MinhasAvaliacoesResponseDTO consultarMinhasAvaliacoes(UUID sessaoId, UUID alunoId) {
 
         Sessao sessao = buscarSessaoVisivel(sessaoId);
+        exigirInscricaoAtiva(sessao, alunoId);
         ParticipacaoSessao participacao = buscarParticipacao(sessaoId, alunoId);
 
         exigirPresente(participacao);
@@ -165,12 +172,22 @@ public class AvaliacaoParService {
                 ? avaliacaoParRepository.findColegasPendentes(sessaoId, alunoId)
                 : List.of();
 
+        List<AlunoTurmaDTO> colegas = participacaoSessaoRepository.findBySessao_Id(sessaoId).stream()
+                .filter(p -> p.isPresente() && !p.getAluno().getId().equals(alunoId))
+                .map(p -> new AlunoTurmaDTO(p.getAluno().getId(), p.getAluno().getNome(),
+                        fotoService.gerarUrlAssinada(p.getAluno().getFotoPerfilUrl(), 3600), null,
+                        inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                                p.getAluno().getId(), sessao.getProblema().getTurma().getId())))
+                .sorted(Comparator.comparing(AlunoTurmaDTO::nome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
         return new MinhasAvaliacoesResponseDTO(
                 autoavaliacaoEditavel,
                 paresEditavel,
                 autoavaliacao,
                 avaliacoesColegas,
-                colegasPendentes);
+                colegasPendentes,
+                colegas);
     }
 
     // ====================================================================
@@ -211,6 +228,7 @@ public class AvaliacaoParService {
         }
 
         Usuario avaliador = buscarAluno(avaliadorId);
+        exigirInscricaoAtiva(sessao, avaliadorId);
 
         Map<UUID, AvaliacaoPar> existentes = avaliacaoParRepository
                 .findBySessao_IdAndAvaliador_Id(sessaoId, avaliadorId)
@@ -353,6 +371,13 @@ public class AvaliacaoParService {
     private void exigirPresente(ParticipacaoSessao participacao) {
         if (!participacao.isPresente()) {
             throw new RegraDeNegocioException("Aluno não esteve presente nesta sessão");
+        }
+    }
+
+    private void exigirInscricaoAtiva(Sessao sessao, UUID alunoId) {
+        if (!inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                alunoId, sessao.getProblema().getTurma().getId())) {
+            throw new AutorizacaoInvalidaException("O aluno não possui inscrição ativa nesta turma.");
         }
     }
 

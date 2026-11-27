@@ -62,13 +62,15 @@ class InscricaoController {
     @GetMapping("/turmas/{turmaId}/alunos")
     public ResponseEntity<Page<AlunoTurmaDTO>> listarAlunosDaTurma(
             @PathVariable UUID turmaId,
+            @RequestParam(defaultValue = "false") boolean incluirHistorico,
             @PageableDefault(sort = "dataIngresso", direction = ASC) Pageable pageable
     ){
 
         UUID id = SecurityUtil.getIdUsuarioAutenticado();
 
-        Page<AlunoTurmaDTO> alunos = inscricaoService
-                .listarAlunosDaTurma(turmaId, id, pageable);
+        Page<AlunoTurmaDTO> alunos = incluirHistorico
+                ? inscricaoService.listarAlunosDaTurma(turmaId, id, pageable, true)
+                : inscricaoService.listarAlunosDaTurma(turmaId, id, pageable);
 
         return ResponseEntity.ok(alunos);
 

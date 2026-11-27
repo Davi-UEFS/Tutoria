@@ -74,12 +74,13 @@ export default function AlunoCard({
                             {aluno.nome}
                         </Typography>
 
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" color={aluno.inscricaoAtiva === false ? 'error.main' : 'text.secondary'}
+                            title={aluno.inscricaoAtiva === false ? 'Esse registro é de um aluno que já saiu da turma.' : undefined}>
                             {mostraMatricula && (aluno.matricula || 'Matrícula não informada')}
                         </Typography>
                     </Box>
 
-                    {removerAluno && (
+                    {removerAluno && aluno.inscricaoAtiva !== false && (
                         <>
                             <IconButton
                                 aria-label={`Opções de ${aluno.nome}`}

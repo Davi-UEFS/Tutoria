@@ -132,12 +132,48 @@ class HistoricoDesempenhoServiceTest {
         assertEquals(3, resposta.alunos().getFirst().notasDaTurma().resumo().totalSessoes());
     }
 
+    @Test
+    void preservaQuemSaiuSemAdicionarProblemasOuSessoesSemParticipacao() {
+        Problema novo = problema("Problema novo");
+        prepararDados(List.of(problema, novo), List.of(ana, bruno), List.of(nota(sessao(problema), bruno, "8")));
+        var inscricoes = inscricaoRepository.findByTurma_Id(turmaId);
+        inscricoes.get(1).setAtiva(false);
+        Inscricao saiuSemParticipacao = new Inscricao();
+        saiuSemParticipacao.setAluno(usuario(UUID.randomUUID(), "Sem histórico"));
+        saiuSemParticipacao.setAtiva(false);
+        when(inscricaoRepository.findByTurma_Id(turmaId))
+                .thenReturn(List.of(inscricoes.getFirst(), inscricoes.get(1), saiuSemParticipacao));
+
+        var resposta = service.buscarHistoricoDaTurma(turmaId, tutorId);
+        var historico = resposta.alunos().get(1);
+
+        assertEquals(2, resposta.alunos().size());
+        assertTrue(resposta.alunos().getFirst().inscricaoAtiva());
+        assertFalse(historico.inscricaoAtiva());
+        assertEquals(new BigDecimal("8.00"), resposta.mediaFinalTurma());
+        assertEquals(1, historico.notasDaTurma().historico().size());
+        assertEquals(List.of(problema.getId()), historico.problemas().stream().map(p -> p.problemaId()).toList());
+    }
+
+    @Test
+    void preservaParticipacaoSemNotaDeAlunoQueSaiu() {
+        prepararDados(List.of(problema), List.of(bruno), List.of(nota(sessao(problema), bruno, null)));
+        inscricaoRepository.findByTurma_Id(turmaId).getFirst().setAtiva(false);
+
+        var historico = service.buscarHistoricoDaTurma(turmaId, tutorId).alunos().getFirst();
+
+        assertFalse(historico.inscricaoAtiva());
+        assertNull(historico.notasDaTurma().resumo().mediaFinal());
+        assertEquals(1, historico.notasDaTurma().historico().size());
+    }
+
     private void prepararDados(List<Problema> problemas, List<Usuario> alunos, List<ParticipacaoSessao> notas) {
         when(problemaRepository.findByTurmaId(turmaId)).thenReturn(problemas);
-        when(inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId)).thenReturn(alunos.stream().map(aluno -> {
+        when(inscricaoRepository.findByTurma_Id(turmaId)).thenReturn(alunos.stream().map(aluno -> {
             Inscricao inscricao = new Inscricao();
             inscricao.setAluno(aluno);
             inscricao.setTurma(turma);
+            inscricao.setAtiva(true);
             return inscricao;
         }).toList());
         when(participacaoRepository
