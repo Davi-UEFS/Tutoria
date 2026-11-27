@@ -470,6 +470,16 @@
   stroke-width: 4;
 }
 
+.indicador-grafico__ponto--selecionado {
+  fill: #e8f6fc;
+  stroke: var(--laranja);
+}
+
+.indicador-grafico__dica,
+.indicador-grafico__detalhe {
+  display: none;
+}
+
 .indicador-grafico__nota {
   fill: var(--azul);
   font-family: var(--fonte);
@@ -902,7 +912,11 @@
     margin-top: 16px;
   }
 
-  .indicador-resumos,
+  .indicador-resumos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
   .indicador-grade {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -913,11 +927,22 @@
   }
 
   .indicador-resumo {
-    padding: 13px 15px;
+    padding: 12px;
+    gap: 9px;
+    border-radius: 15px;
+  }
+
+  .indicador-resumo > svg {
+    font-size: 20px;
   }
 
   .indicador-resumo strong {
-    font-size: 26px;
+    font-size: 23px;
+  }
+
+  .indicador-resumo span {
+    font-size: 9px;
+    letter-spacing: 0.025em;
   }
 
   .indicador-card > .MuiCardContent-root,
@@ -933,13 +958,102 @@
     font-size: 14px !important;
   }
 
+  .indicador-grafico {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .indicador-grafico svg {
+    width: auto;
+    height: 220px;
+  }
+
+  .indicador-grafico__linha {
+    stroke-width: 3;
+  }
+
+  .indicador-grafico__ponto {
+    stroke-width: 3;
+  }
+
+  .indicador-grafico__nota {
+    font-size: 13px;
+  }
+
+  .indicador-grafico__eixo {
+    font-size: 11px;
+  }
+
+  .indicador-grafico__alvo {
+    cursor: pointer;
+    outline: none;
+  }
+
+  .indicador-grafico__alvo:focus .indicador-grafico__ponto {
+    stroke: var(--laranja);
+    stroke-width: 5;
+  }
+
+  .indicador-grafico__dica {
+    display: block;
+    margin: 3px 0 10px !important;
+    color: #66768a;
+    font-size: 11px !important;
+    text-align: center;
+  }
+
+  .indicador-grafico__detalhe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 4px 0 12px;
+    padding: 10px 12px;
+    border: 1px solid #dce7f1;
+    border-radius: 12px;
+    background: #f7fafc;
+  }
+
+  .indicador-grafico__detalhe > span {
+    flex: 0 0 auto;
+    padding: 4px 7px;
+    border-radius: 7px;
+    background: #e5f3fa;
+    color: var(--azul);
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .indicador-grafico__detalhe > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .indicador-grafico__detalhe strong {
+    overflow: hidden;
+    color: #14263d;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .indicador-grafico__detalhe small {
+    margin-top: 2px;
+    color: #66768a;
+    font-size: 11px;
+  }
+
   .indicador-selo {
     font-size: 10px;
     text-align: center;
   }
 
   .indicador-problemas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .convite {

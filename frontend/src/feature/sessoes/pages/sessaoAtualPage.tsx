@@ -13,7 +13,8 @@ import {
     List,
     ListItemButton,
     ListItemText,
-    Chip
+    Chip,
+    Paper
 } from '@mui/material';
 import { Add } from '@mui/icons-material';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -459,9 +460,24 @@ export default function VerSessaoPage() {
                                         ))}
                                     </Box>
                                 ) : (
-                                    <Typography sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center' }}>
-                                        Nenhum aluno encontrado para esta turma.
-                                    </Typography>
+                                    <Paper
+                                        variant="outlined"
+                                        sx={{ width: '100%', maxWidth: 480, p: 3, borderRadius: 3, textAlign: 'center' }}
+                                    >
+                                        <Typography sx={{ fontWeight: 700 }}>
+                                            Nenhum aluno inscrito nesta turma
+                                        </Typography>
+                                        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, mb: 2 }}>
+                                            Compartilhe o convite da turma para incluir alunos.
+                                        </Typography>
+                                        <Button
+                                            variant="outlined"
+                                            disabled={!turmaId}
+                                            onClick={() => navigate(`/turmas/${turmaId}`)}
+                                        >
+                                            Ver convite da turma
+                                        </Button>
+                                    </Paper>
                                 )}
                             </Stack>
                         </Box>

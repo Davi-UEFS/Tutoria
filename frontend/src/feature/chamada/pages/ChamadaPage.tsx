@@ -69,6 +69,7 @@ export const ChamadaPage: React.FC = () => {
   const [alunos, setAlunos] = useState<AlunoChamada[]>([]);
   const [chamadaRealizada, setChamadaRealizada] = useState<boolean>(false);
   const [dataHoraFormatada, setDataHoraFormatada] = useState<string>('');
+  const [statusSalvamento, setStatusSalvamento] = useState<'ocioso' | 'pendente' | 'salvando' | 'salvo' | 'erro'>('ocioso');
   const [turmaIdSessao, setTurmaIdSessao] = useState<string>(currentTurmaId);
   const temAlteracaoPendenteRef = useRef(false);
   // Estados de Dialogs e Formulários
@@ -197,6 +198,7 @@ export const ChamadaPage: React.FC = () => {
 
   const handleUpdateAluno = (alunoAtualizado: AlunoChamada) => {
     temAlteracaoPendenteRef.current = true;
+    setStatusSalvamento('pendente');
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
   };
 
@@ -207,8 +209,11 @@ export const ChamadaPage: React.FC = () => {
     }
 
     const timer = setTimeout(async () => {
+      if (!temAlteracaoPendenteRef.current) return;
+
       try {
         temAlteracaoPendenteRef.current = false;
+        setStatusSalvamento('salvando');
 
         await salvarChamadaMutation.mutateAsync({
           sessaoId: idSessaoAtiva,
@@ -220,7 +225,13 @@ export const ChamadaPage: React.FC = () => {
             observacaoIndividual: aluno.tags.length > 0 ? aluno.tags.join(', ') : null,
           })),
         });
+        if (!temAlteracaoPendenteRef.current) {
+          setStatusSalvamento('salvo');
+        }
       } catch (error: unknown) {
+        if (!temAlteracaoPendenteRef.current) {
+          setStatusSalvamento('erro');
+        }
         setSnackbar({
           open: true,
           message: extrairMensagemErro(error, 'Erro ao atualizar chamada automaticamente.'),
@@ -242,6 +253,8 @@ export const ChamadaPage: React.FC = () => {
     if (chamadaRealizada && alunos.every(aluno => aluno.inscricaoAtiva === false)) return true;
 
     try {
+      temAlteracaoPendenteRef.current = false;
+      setStatusSalvamento('salvando');
       await salvarChamadaMutation.mutateAsync({
         sessaoId: idSessaoAtiva,
         participacoes: alunos.filter(aluno => aluno.inscricaoAtiva !== false).map((aluno) => ({
@@ -254,6 +267,9 @@ export const ChamadaPage: React.FC = () => {
       });
 
       setChamadaRealizada(true);
+      if (!temAlteracaoPendenteRef.current) {
+        setStatusSalvamento('salvo');
+      }
       setSnackbar({
         open: true,
         message: chamadaRealizada ? 'Chamada atualizada com sucesso!' : 'Chamada registrada com sucesso!',
@@ -261,6 +277,9 @@ export const ChamadaPage: React.FC = () => {
       });
       return true;
     } catch (error: unknown) {
+      if (!temAlteracaoPendenteRef.current) {
+        setStatusSalvamento('erro');
+      }
       setSnackbar({
         open: true,
         message: extrairMensagemErro(error, 'Erro ao salvar chamada no servidor.'),
@@ -497,6 +516,44 @@ export const ChamadaPage: React.FC = () => {
                   {sessaoEmAndamento && <Typography variant="body2" color="text.secondary">
                     Modelo de avaliação: {sessaoEmAndamento.modeloAvaliacao === 'DIRETA' ? 'Avaliação direta' : 'Avaliação por rubricas'}
                   </Typography>}
+                  {statusSalvamento !== 'ocioso' && (
+                    <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }}>
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        role="status"
+                        aria-live="polite"
+                        color={
+                          statusSalvamento === 'erro'
+                            ? 'error'
+                            : statusSalvamento === 'salvo'
+                              ? 'success'
+                              : statusSalvamento === 'pendente'
+                                ? 'warning'
+                                : 'info'
+                        }
+                        label={
+                          statusSalvamento === 'erro'
+                            ? 'Não foi possível salvar'
+                            : statusSalvamento === 'salvo'
+                              ? 'Salvo'
+                              : statusSalvamento === 'pendente'
+                                ? 'Alterações pendentes'
+                                : 'Salvando…'
+                        }
+                      />
+                      {statusSalvamento === 'erro' && (
+                        <Button
+                          size="small"
+                          disabled={salvarChamadaMutation.isPending}
+                          onClick={() => void handleSalvarChamada()}
+                          sx={{ minWidth: 0, textTransform: 'none' }}
+                        >
+                          Tentar novamente
+                        </Button>
+                      )}
+                    </Stack>
+                  )}
                 </Box>
 
                 <Stack direction="row" spacing={1.5} alignItems="center">
