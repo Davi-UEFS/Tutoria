@@ -46,7 +46,7 @@ export default function SessoesPage() {
     // Consultas com TanStack Query
     const { data: turma } = useBuscarTurmaPorId(currentTurmaId);
     const { data: criteriosDetalhes = [] } = useBuscarConfiguracaoAvaliacao(currentTurmaId);
-    const { data: problemas = [] } = useBuscarProblemasDaTurma(currentTurmaId);
+    const { data: problemas = [], isLoading: carregandoProblemas } = useBuscarProblemasDaTurma(currentTurmaId);
 
     const { data: paginaSessoesTurma, isLoading: carregandoSessoesTurma } = useBuscarSessoesDaTurma(currentTurmaId, paginaAtual, tamanhoPagina, undefined, !filtroProblema);
     const { data: paginaSessoesProblema, isLoading: carregandoSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema));
@@ -54,7 +54,7 @@ export default function SessoesPage() {
     const paginaAtiva = filtroProblema ? paginaSessoesProblema : paginaSessoesTurma;
     const sessoes = paginaAtiva?.content || [];
     const totalPaginas = paginaAtiva?.totalPages || 0;
-    const carregando = carregandoSessoesTurma || carregandoSessoesProblema;
+    const carregando = carregandoSessoesTurma || carregandoSessoesProblema || carregandoProblemas;
 
     const criarSessaoMutation = useCriarSessao();
     const atualizarSessaoMutation = useAtualizarSessao();
@@ -303,24 +303,26 @@ export default function SessoesPage() {
                 <TurmaNavegacao turmaId={currentTurmaId} />
 
                 <Stack sx={{ width: "100%", maxWidth: "1100px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
-                    <Button
-                        fullWidth
-                        variant="contained"
-                        color="primary"
-                        sx={{
-                            borderRadius: "15px",
-                            height: "42px",
-                            mb: 3,
-                            textTransform: "none",
-                            fontFamily: "'Poppins', sans-serif",
-                            fontWeight: 500,
-                            fontSize: "14px",
-                        }}
-                        startIcon={<AddIcon />}
-                        onClick={abrirCriacao}
-                    >
-                        Planejar Sessão
-                    </Button>
+                    {sessoes.length > 0 && (
+                        <Button
+                            fullWidth
+                            variant="contained"
+                            color="primary"
+                            sx={{
+                                borderRadius: "15px",
+                                height: "42px",
+                                mb: 3,
+                                textTransform: "none",
+                                fontFamily: "'Poppins', sans-serif",
+                                fontWeight: 500,
+                                fontSize: "14px",
+                            }}
+                            startIcon={<AddIcon />}
+                            onClick={abrirCriacao}
+                        >
+                            Planejar Sessão
+                        </Button>
+                    )}
 
                     <Stack direction="row" sx={{ width: "100%", justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
@@ -329,23 +331,46 @@ export default function SessoesPage() {
                         </Typography>
                     </Stack>
 
-                    <Select
-                        fullWidth displayEmpty value={filtroProblema}
-                        onChange={e => { setFiltroProblema(e.target.value); setPaginaAtual(0); }}
-                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
-                    >
-                        <MenuItem value="">Todos os problemas</MenuItem>
-                        {problemas.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
-                    </Select>
+                    {problemas.length > 0 && (
+                        <Select
+                            fullWidth displayEmpty value={filtroProblema}
+                            onChange={e => { setFiltroProblema(e.target.value); setPaginaAtual(0); }}
+                            sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
+                        >
+                            <MenuItem value="">Todos os problemas</MenuItem>
+                            {problemas.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
+                        </Select>
+                    )}
 
                     {carregando ? (
                         <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
                             <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                         </Box>
                     ) : sessoes.length === 0 ? (
-                        <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
-                            Nenhuma sessão encontrada.
-                        </Typography>
+                        <Paper
+                            variant="outlined"
+                            sx={{ width: '100%', my: 2, p: { xs: 3, sm: 4 }, borderRadius: 3, textAlign: 'center' }}
+                        >
+                            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                                {problemas.length === 0 ? 'Nenhum problema cadastrado' : 'Nenhuma sessão encontrada'}
+                            </Typography>
+                            <Typography color="text.secondary" sx={{ mt: 0.75, mb: 2 }}>
+                                {problemas.length === 0
+                                    ? 'Cadastre um problema antes de planejar a primeira sessão.'
+                                    : filtroProblema
+                                        ? 'Este problema ainda não tem sessões. Planeje a primeira para começar.'
+                                        : 'Planeje a primeira sessão para iniciar as atividades da turma.'}
+                            </Typography>
+                            <Button
+                                variant="contained"
+                                startIcon={<AddIcon />}
+                                onClick={() => problemas.length === 0
+                                    ? navigate(`/turmas/${currentTurmaId}/problemas`)
+                                    : abrirCriacao()}
+                            >
+                                {problemas.length === 0 ? 'Criar primeiro problema' : 'Planejar sessão'}
+                            </Button>
+                        </Paper>
                     ) : (
                         <>
                             <Box sx={{

@@ -1,6 +1,6 @@
 import { useState,  useMemo } from "react";
 // O Header antigo foi removido
-import { Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress } from "@mui/material";
+import { Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText, Stack, CircularProgress, Paper } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate, useParams } from "react-router-dom";
@@ -258,25 +258,27 @@ export default function ProblemasPage() {
                     }}
                 >
 
-                    <Button
-                        id="create-problem-button"
-                        fullWidth
-                        variant="contained"
-                        color="primary"
-                        startIcon={<AddIcon />}
-                        onClick={() => setProblemaCriacao(true)}
-                        sx={{
-                            borderRadius: "15px",
-                            height: "42px",
-                            mb: 3,
-                            textTransform: "none",
-                            fontFamily: "'Poppins', sans-serif",
-                            fontWeight: 500,
-                            fontSize: "14px",
-                        }}
-                    >
-                        Criar novo problema
-                    </Button>
+                    {(problemas?.length ?? 0) > 0 && (
+                        <Button
+                            id="create-problem-button"
+                            fullWidth
+                            variant="contained"
+                            color="primary"
+                            startIcon={<AddIcon />}
+                            onClick={() => setProblemaCriacao(true)}
+                            sx={{
+                                borderRadius: "15px",
+                                height: "42px",
+                                mb: 3,
+                                textTransform: "none",
+                                fontFamily: "'Poppins', sans-serif",
+                                fontWeight: 500,
+                                fontSize: "14px",
+                            }}
+                        >
+                            Criar novo problema
+                        </Button>
+                    )}
 
                     <Stack direction="row" sx={{ justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
@@ -379,10 +381,31 @@ export default function ProblemasPage() {
                             <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
                                 <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                             </Box>
-                        ) : problemas?.length === 0 ? (
-                            <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
-                                Nenhum problema encontrado.
-                            </Typography>
+                        ) : (problemas?.length ?? 0) === 0 ? (
+                            <Paper
+                                variant="outlined"
+                                sx={{
+                                    width: '100%',
+                                    my: 2,
+                                    p: { xs: 3, sm: 4 },
+                                    borderRadius: 3,
+                                    textAlign: 'center',
+                                }}
+                            >
+                                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                                    Nenhum problema cadastrado
+                                </Typography>
+                                <Typography color="text.secondary" sx={{ mt: 0.75, mb: 2 }}>
+                                    Crie o primeiro problema para planejar sessões da turma.
+                                </Typography>
+                                <Button
+                                    variant="contained"
+                                    startIcon={<AddIcon />}
+                                    onClick={() => setProblemaCriacao(true)}
+                                >
+                                    Criar novo problema
+                                </Button>
+                            </Paper>
                         ) : (
                             <Box sx={{
                                 display: 'grid',

@@ -1,16 +1,23 @@
+import { useState } from 'react';
 import InsightsRoundedIcon from '@mui/icons-material/InsightsRounded';
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded';
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded';
+import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import {
   Alert,
   Box,
+  Button,
   Card,
   CardContent,
+  Collapse,
   LinearProgress,
   Stack,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import type { MetricasSala } from '../types/salaGeral';
 
 interface SalaGeralIndicadoresProps {
@@ -39,11 +46,17 @@ function formatarSessoesComNota(quantidade: number): string {
 function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
   const pontos = metricas.evolucao;
   const alunosAvaliados = metricas.mediasPorAluno.length;
-  const largura = 640;
-  const topo = 18;
-  const base = 148;
+  const theme = useTheme();
+  const mobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [problemaSelecionadoId, setProblemaSelecionadoId] = useState<string | null>(null);
+  const largura = mobile ? Math.max(340, 60 + pontos.length * 88) : 640;
+  const altura = mobile ? 220 : 190;
+  const topo = mobile ? 24 : 18;
+  const base = mobile ? 168 : 148;
   const esquerda = 42;
   const direita = largura - 20;
+  const marcasEixo = mobile ? [0, 5, 10] : [0, 2, 4, 6, 8, 10];
+  const problemaSelecionado = pontos.find(ponto => ponto.problemaId === problemaSelecionadoId);
   const coordenadas = pontos.map((ponto, indice) => ({
     ...ponto,
     x: pontos.length === 1
@@ -78,11 +91,12 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
           <>
             <Box className="indicador-grafico">
               <svg
-                viewBox={`0 0 ${largura} 190`}
+                viewBox={`0 0 ${largura} ${altura}`}
+                style={{ minWidth: mobile ? largura : undefined }}
                 role="img"
                 aria-label={`Evolução das notas médias em ${pontos.length} problemas`}
               >
-                {[0, 2, 4, 6, 8, 10].map(nota => {
+                {marcasEixo.map(nota => {
                   const y = topo + ((10 - nota) / 10) * (base - topo);
                   return (
                     <g key={nota}>
@@ -100,8 +114,28 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                   />
                 )}
                 {coordenadas.map((ponto, indice) => (
-                  <g key={ponto.problemaId}>
-                    <circle cx={ponto.x} cy={ponto.y} r="5" className="indicador-grafico__ponto">
+                  <g
+                    key={ponto.problemaId}
+                    className={mobile ? 'indicador-grafico__alvo' : undefined}
+                    role={mobile ? 'button' : undefined}
+                    tabIndex={mobile ? 0 : undefined}
+                    aria-label={mobile
+                      ? `Ver detalhes de ${ponto.rotulo}, nota média ${formatarNota(ponto.nota)}`
+                      : undefined}
+                    onClick={() => mobile && setProblemaSelecionadoId(ponto.problemaId)}
+                    onKeyDown={(event) => {
+                      if (mobile && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault();
+                        setProblemaSelecionadoId(ponto.problemaId);
+                      }
+                    }}
+                  >
+                    <circle
+                      cx={ponto.x}
+                      cy={ponto.y}
+                      r={mobile ? 7 : 5}
+                      className={`indicador-grafico__ponto${problemaSelecionadoId === ponto.problemaId ? ' indicador-grafico__ponto--selecionado' : ''}`}
+                    >
                       <title>{`${ponto.rotulo}: nota média ${formatarNota(ponto.nota)} em ${formatarSessoesComNota(ponto.sessoesComNota)}`}</title>
                     </circle>
                     <text
@@ -119,6 +153,22 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                 ))}
               </svg>
             </Box>
+            {mobile && pontos.length > 3 && (
+              <Typography className="indicador-grafico__dica">
+                Deslize para ver mais problemas
+              </Typography>
+            )}
+            {mobile && problemaSelecionado && (
+              <Box className="indicador-grafico__detalhe" aria-live="polite">
+                <span>P{pontos.findIndex(ponto => ponto.problemaId === problemaSelecionado.problemaId) + 1}</span>
+                <div>
+                  <strong>{problemaSelecionado.rotulo}</strong>
+                  <small>
+                    Média {formatarNota(problemaSelecionado.nota)} · {formatarSessoesComNota(problemaSelecionado.sessoesComNota)}
+                  </small>
+                </div>
+              </Box>
+            )}
             <ol className="indicador-problemas" aria-label="Problemas exibidos no gráfico">
               {pontos.map((ponto, indice) => (
                 <li key={ponto.problemaId}>
@@ -223,6 +273,9 @@ function CriteriosAtencao({ metricas }: SalaGeralIndicadoresProps) {
 }
 
 export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresProps) {
+  const theme = useTheme();
+  const mobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [detalhesAbertos, setDetalhesAbertos] = useState(false);
   const sessoesInfo = `${metricas.sessoesConcluidas} concluídas · ${metricas.sessoesPlanejadas} planejadas`;
   const coberturaInfo = metricas.coberturaAvaliacao === null
     ? 'Ainda não há presenças registradas.'
@@ -263,22 +316,40 @@ export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresP
 
       <div className="indicador-grade">
         <EvolucaoPorProblema metricas={metricas} />
-        <DistribuicaoDesempenho metricas={metricas} />
-        <CriteriosAtencao metricas={metricas} />
       </div>
 
-      {metricas.sessoesConcluidas > 0 ? (
-        <Alert severity="info" className="indicador-observacao">
-          {sessoesInfo}. {coberturaInfo}
-          {' '}{formatarResumoFaltas(metricas.faltasNaoJustificadas, metricas.faltasJustificadas)}.
-        </Alert>
-      ) : (
-        <Alert severity="info" className="indicador-observacao">
-          {metricas.sessoesTotais === 0
-            ? 'Ainda não há sessões cadastradas nesta turma.'
-            : `${sessoesInfo}. Os indicadores de presença e notas serão calculados após a realização das sessões.`}
-        </Alert>
+      {mobile && (
+        <Button
+          aria-expanded={detalhesAbertos}
+          aria-controls="detalhes-indicadores-turma"
+          onClick={() => setDetalhesAbertos(aberto => !aberto)}
+          endIcon={detalhesAbertos ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
+          sx={{ mt: 1, textTransform: 'none', fontWeight: 700 }}
+        >
+          {detalhesAbertos ? 'Mostrar menos indicadores' : 'Ver mais indicadores'}
+        </Button>
       )}
+
+      <Collapse in={!mobile || detalhesAbertos} timeout="auto">
+        <div id="detalhes-indicadores-turma">
+          <div className="indicador-grade">
+            <DistribuicaoDesempenho metricas={metricas} />
+            <CriteriosAtencao metricas={metricas} />
+          </div>
+          {metricas.sessoesConcluidas > 0 ? (
+            <Alert severity="info" className="indicador-observacao">
+              {sessoesInfo}. {coberturaInfo}
+              {' '}{formatarResumoFaltas(metricas.faltasNaoJustificadas, metricas.faltasJustificadas)}.
+            </Alert>
+          ) : (
+            <Alert severity="info" className="indicador-observacao">
+              {metricas.sessoesTotais === 0
+                ? 'Ainda não há sessões cadastradas nesta turma.'
+                : `${sessoesInfo}. Os indicadores de presença e notas serão calculados após a realização das sessões.`}
+            </Alert>
+          )}
+        </div>
+      </Collapse>
     </section>
   );
 }
