@@ -9,6 +9,9 @@ import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.math.BigDecimal;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 
 public record CriarTurmaDTO(
         @NotBlank(message = "O nome da turma não pode ser vazio")
@@ -48,6 +51,10 @@ public record CriarTurmaDTO(
         @NotNull(message = "O peso da avaliação por pares é obrigatório")
         @Min(value = 0, message = "O peso não pode ser negativo")
         Double pesoAvaliacaoPares,
+
+        @DecimalMin(value = "0.00", message = "O bônus máximo por papel não pode ser negativo")
+        @DecimalMax(value = "2.00", message = "O bônus máximo por papel não pode ser maior que 2")
+        BigDecimal bonusPapelMaximo,
 
         @NotNull(message = "É obrigatório informar se a autoavaliação padrão está ativa")
         Boolean autoavaliacao,

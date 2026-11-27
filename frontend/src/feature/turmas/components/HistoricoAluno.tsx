@@ -54,7 +54,34 @@ export default function HistoricoAluno({ aluno, frequencia, media, grupos, crite
                 const destaque = !participacao.presente || /coord/i.test(papel);
                 return <div className="historico__sessao" key={sessao.id}>
                   <div className="historico__linha"><span>Sessão {String(numeroSessao).padStart(2, '0')}</span><span className={`historico__papel${destaque ? ' historico__papel--destaque' : ''}`}>{papel}</span><time dateTime={sessao.dataPlanejada}>{sessao.dataPlanejada.slice(5, 10).split('-').reverse().join('/')}</time>{!participacao.presente && participacao.faltaJustificada ? <span className="historico__desconsiderada">Nota desconsiderada</span> : <strong className="historico__nota">{nota(avaliacao?.notaComPapel)}</strong>}</div>
-                  <details open={editando || undefined}><summary>Detalhes e edição</summary>{participacao.observacaoIndividual && <p>{participacao.observacaoIndividual}</p>}{avaliacao?.itens.map(item => <p key={item.criterioModeloId}>{criterios.find(criterio => criterio.criterioModeloId === item.criterioModeloId)?.nome ?? 'Critério'}: {nota(item.valorCalculado)}</p>)}<Button size="small" onClick={() => onEditar(sessao.id)}>Editar notas desta sessão</Button></details>
+                  <details open={editando || undefined}>
+                    <summary>Detalhes e edição</summary>
+                    {participacao.observacaoIndividual && <p>{participacao.observacaoIndividual}</p>}
+                    {avaliacao?.itens.map(item => (
+                      <p key={item.criterioModeloId}>
+                        {criterios.find(criterio => criterio.criterioModeloId === item.criterioModeloId)?.nome ?? 'Critério'}: {nota(item.valorCalculado)}
+                      </p>
+                    ))}
+                    {avaliacao?.papelNome && (
+                      <div className="historico__avaliacao-papel">
+                        <strong>{avaliacao.papelNome}</strong>
+                        {avaliacao.nivelAvaliacaoPapel != null ? (
+                          <p>
+                            Desempenho: nível {avaliacao.nivelAvaliacaoPapel}
+                            {avaliacao.percentualAvaliacaoPapel != null && ` (${nota(avaliacao.percentualAvaliacaoPapel)}%)`}
+                            {avaliacao.descricaoAvaliacaoPapel && ` — ${avaliacao.descricaoAvaliacaoPapel}`}
+                          </p>
+                        ) : (
+                          <p>Avaliação do papel ainda não registrada.</p>
+                        )}
+                        <p>
+                          Bônus obtido: +{nota(avaliacao.bonusPapel)} de {nota(avaliacao.bonusPapelMaximo)} possível
+                        </p>
+                        <p>Nota do tutor com papel: {nota(avaliacao.notaComPapel)} / 10</p>
+                      </div>
+                    )}
+                    <Button size="small" onClick={() => onEditar(sessao.id)}>Editar notas desta sessão</Button>
+                  </details>
                 </div>;
               })}
             </article>;

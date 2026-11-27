@@ -5,4 +5,6 @@ import java.util.UUID;
 
 public record DecisaoNotasResponseDTO(UUID alunoId, boolean excluirAutoavaliacao,
         boolean excluirAvaliacaoPares, BigDecimal notaTutor, BigDecimal notaAutoavaliacao,
-        BigDecimal notaAvaliacaoPares, BigDecimal notaSessaoFinal) {}
+        BigDecimal notaAvaliacaoPares, BigDecimal notaSessaoFinal, String papelNome,
+        BigDecimal bonusPapelMaximo, Integer nivelAvaliacaoPapel, BigDecimal bonusPapel,
+        BigDecimal notaTutorBase) {}

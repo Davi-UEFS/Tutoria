@@ -120,6 +120,7 @@ public class TestSupportService {
                 professorId,
                 modelo.id(), configurados, 50.0,
                 25.0, 25.0,
+                BigDecimal.ONE,
                 Boolean.TRUE, Boolean.TRUE                 // modeloEstruturalId, criteriosConfigurados
         ));
 
@@ -253,7 +254,7 @@ public class TestSupportService {
                     sessaoId,
                     alunoId,
                     tutorId,
-                    new AvaliarAlunoRequestDTO(montarItensAvaliacao(criterios)));
+                    new AvaliarAlunoRequestDTO(montarItensAvaliacao(criterios), null));
         }
 
         int quantidadeSemSubmissao = Math.min(2, alunoIds.size());

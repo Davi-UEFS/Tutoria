@@ -8,6 +8,13 @@ export interface ItemAvaliacaoPayload {
 
 export interface AvaliarAlunoPayload {
   itens: ItemAvaliacaoPayload[];
+  nivelAvaliacaoPapel: number | null;
+}
+
+export interface RubricaPapelResponse {
+  nivelOrdem: number;
+  percentual: number;
+  descricao: string;
 }
 
 export interface ItemAvaliacaoResponse {
@@ -27,6 +34,13 @@ export interface AvaliacaoAlunoResponse {
   papelNome: string | null;
   notaFixaPapel: number | null;
   notaComPapel: number | null;
+  notaSessaoFinal: number | null;
+  bonusPapelMaximo: number | null;
+  nivelAvaliacaoPapel: number | null;
+  percentualAvaliacaoPapel: number | null;
+  descricaoAvaliacaoPapel: string | null;
+  bonusPapel: number | null;
+  rubricasPapel: RubricaPapelResponse[];
 }
 
 export interface DadosNotaRevisaoAluno {
@@ -73,6 +87,11 @@ export interface DecisaoNotas {
   notaAutoavaliacao: number | null;
   notaAvaliacaoPares: number | null;
   notaSessaoFinal: number | null;
+  papelNome: string | null;
+  bonusPapelMaximo: number | null;
+  nivelAvaliacaoPapel: number | null;
+  bonusPapel: number | null;
+  notaTutorBase: number | null;
 }
 
 export const avaliacaoService = {

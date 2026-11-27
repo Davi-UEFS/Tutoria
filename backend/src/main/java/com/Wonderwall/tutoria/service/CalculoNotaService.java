@@ -69,6 +69,16 @@ public class CalculoNotaService {
      */
     public BigDecimal calcularNotaTutorComPapel(ParticipacaoSessao participacao) {
         Papel papel = participacao.getPapel();
+        if (participacao.getSessao().getBonusPapelMaximo() != null) {
+            if (papel == null || participacao.getBonusPapel() == null) {
+                return participacao.getNotaTutorSessao();
+            }
+            return participacao.getNotaTutorSessao() == null
+                    ? null
+                    : participacao.getNotaTutorSessao().add(participacao.getBonusPapel())
+                            .min(BigDecimal.TEN)
+                            .setScale(2, RoundingMode.HALF_UP);
+        }
         return calcularNotaComPapel(
                 participacao.getNotaTutorSessao(),
                 papel != null ? papel.getNotaFixa() : null,

@@ -29,6 +29,8 @@
 .historico__desconsiderada { background: #e5eeff; border-radius: 5px; padding: 4px 7px; font-size: 10px; color: #434c55; }
 .historico details { margin-top: 5px; font-size: 11px; color: #52677c; }
 .historico summary { cursor: pointer; width: fit-content; }
+.historico__avaliacao-papel { margin: 8px 0; padding: 9px 10px; border: 1px solid #b4d6ed; border-radius: 9px; background: #f3f9ff; color: #0b1c30; }
+.historico__avaliacao-papel p { margin: 4px 0 0; }
 .historico__estado { padding: 40px; text-align: center; }
 @media (min-width: 600px) {
   .historico__perfil { padding: 20px; gap: 16px; }

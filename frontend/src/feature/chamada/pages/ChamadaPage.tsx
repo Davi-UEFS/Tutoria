@@ -42,6 +42,7 @@ import { useSalvarChamada } from '../../../shared/hooks/update/useSalvarChamada'
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
 import { extrairMensagemErro } from '../../../shared/utils/extrairMensagemErro.ts';
+import { formatarDataPlanejada, formatarHorarioLocal } from '../../../shared/utils/dataHora';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 
 const obterDataAtual = (): string => {
@@ -64,9 +65,7 @@ export const ChamadaPage: React.FC = () => {
   const [searchParams] = useSearchParams();
 
   const currentTurmaId = turmaId || '';
-  const [sessaoId, setSessaoId] = useState<string>(
-    paramSessaoId || searchParams.get('sessaoId') || ''
-  );
+  const sessaoIdDaRota = paramSessaoId || searchParams.get('sessaoId') || '';
 
   const [alunos, setAlunos] = useState<AlunoChamada[]>([]);
   const [chamadaRealizada, setChamadaRealizada] = useState<boolean>(false);
@@ -101,10 +100,20 @@ export const ChamadaPage: React.FC = () => {
   const { data: papeis = [], isLoading: carregandoPapeis } = useBuscarPapeis();
   const { data: turma } = useBuscarTurmaPorId(currentTurmaId);
   const { data: problemas = [] } = useBuscarProblemasDaTurma(currentTurmaId);
-  const { data: sessoesTurma = [], isLoading: carregandoSessoesTurma } = useBuscarTodasSessoesDaTurma(currentTurmaId);
+  const {
+    data: sessoesTurma = [],
+    isLoading: carregandoSessoesTurma,
+    isFetching: atualizandoSessoesTurma,
+  } = useBuscarTodasSessoesDaTurma(currentTurmaId);
+  const sessaoEmAndamento = useMemo(() => {
+    return sessoesTurma.find((s) => s.status === 'EM_ANDAMENTO');
+  }, [sessoesTurma]);
+  const sessaoAtivaId = sessaoIdDaRota || sessaoEmAndamento?.id || '';
 
-  // Chamada da sessão ativa (se houver sessaoId)
-  const { data: dadosChamada, isLoading: carregandoChamada } = useBuscarChamada(sessaoId, Boolean(sessaoId));
+  const { data: dadosChamada, isLoading: carregandoChamada } = useBuscarChamada(
+    sessaoAtivaId,
+    Boolean(sessaoAtivaId)
+  );
 
   // Histórico paginado
   const { data: historicoPaginado, isLoading: carregandoHistorico } = useHistoricoSessoesDaTurma(
@@ -131,11 +140,11 @@ export const ChamadaPage: React.FC = () => {
     setChamadaRealizada(Boolean(dadosChamada.horarioChamadaRealizada));
     setTurmaIdSessao(dadosChamada.turmaId || currentTurmaId);
 
-    const dataSessao = new Date(dadosChamada.dataPlanejada);
-    const dataFormatada = dataSessao.toLocaleDateString('pt-BR');
+    const dataFormatada = formatarDataPlanejada(dadosChamada.dataPlanejada);
+    const horarioFormatado = formatarHorarioLocal(dadosChamada.horarioChamadaRealizada);
     setDataHoraFormatada(
-      dadosChamada.horarioChamadaRealizada
-        ? `${dataFormatada} · ${new Date(dadosChamada.horarioChamadaRealizada).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+      horarioFormatado
+        ? `${dataFormatada} · ${horarioFormatado}`
         : `${dataFormatada} · Chamada não registrada`
     );
 
@@ -160,11 +169,7 @@ export const ChamadaPage: React.FC = () => {
     setAlunos(alunosMapeados);
   }, [dadosChamada, papeis, currentTurmaId]);
 
-  // Identificação de sessão em andamento ou planejada de hoje se sessaoId estiver vazio
-  const sessaoEmAndamento = useMemo(() => {
-    return sessoesTurma.find((s) => s.status === 'EM_ANDAMENTO');
-  }, [sessoesTurma]);
-
+  // Identificação de sessão planejada para hoje.
   const dataAtual = obterDataAtual();
   const sessaoConcluidaHoje = useMemo(() => {
     return sessoesTurma.find((s) => normalizarData(s.dataPlanejada) === dataAtual && sessaoEstaConcluida(s.status));
@@ -173,13 +178,6 @@ export const ChamadaPage: React.FC = () => {
   const planejadaParaHoje = useMemo(() => {
     return sessoesTurma.find((s) => normalizarData(s.dataPlanejada) === dataAtual && s.status === 'PLANEJADA');
   }, [sessoesTurma, dataAtual]);
-
-  // Se não há sessaoId na rota mas existe sessão em andamento, define o ID automaticamente
-  useEffect(() => {
-    if (!sessaoId && sessaoEmAndamento) {
-      setSessaoId(sessaoEmAndamento.id);
-    }
-  }, [sessaoId, sessaoEmAndamento]);
 
   const numeroSessao = useMemo(() => {
     if (!sessaoEmAndamento) return 0;
@@ -201,7 +199,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   useEffect(() => {
-    const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
+    const idSessaoAtiva = sessaoAtivaId;
     if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada) {
       return;
     }
@@ -230,10 +228,10 @@ export const ChamadaPage: React.FC = () => {
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [alunos, sessaoId, sessaoEmAndamento, chamadaRealizada, salvarChamadaMutation]);
+  }, [alunos, sessaoAtivaId, chamadaRealizada, salvarChamadaMutation]);
 
   const handleSalvarChamada = async (): Promise<boolean> => {
-    const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
+    const idSessaoAtiva = sessaoAtivaId;
     if (!idSessaoAtiva) {
       setSnackbar({ open: true, message: 'Nenhuma sessão informada ou em andamento.', severity: 'info' });
       return false;
@@ -274,14 +272,13 @@ export const ChamadaPage: React.FC = () => {
     if (!currentTurmaId) return;
 
     if (sessaoEmAndamento) {
-      setSessaoId(sessaoEmAndamento.id);
       setSnackbar({ open: true, message: 'Já existe uma sessão em andamento nesta turma.', severity: 'info' });
       return;
     }
 
     if (sessaoConcluidaHoje) {
       try {
-        const reaberta = await atualizarSessaoMutation.mutateAsync({
+        await atualizarSessaoMutation.mutateAsync({
           sessao: sessaoConcluidaHoje.id,
           problema: sessaoConcluidaHoje.problemaId,
           dataPlanejada: normalizarData(sessaoConcluidaHoje.dataPlanejada),
@@ -289,7 +286,6 @@ export const ChamadaPage: React.FC = () => {
           autoavaliacao: sessaoConcluidaHoje.autoavaliacao,
           avaliacaoPares: sessaoConcluidaHoje.avaliacaoPares,
         });
-        setSessaoId(reaberta.id);
         setSnackbar({ open: true, message: 'Sessão de hoje reaberta com sucesso!', severity: 'success' });
         return;
       } catch (error: unknown) {
@@ -300,7 +296,7 @@ export const ChamadaPage: React.FC = () => {
 
     if (planejadaParaHoje) {
       try {
-        const iniciada = await atualizarSessaoMutation.mutateAsync({
+        await atualizarSessaoMutation.mutateAsync({
           sessao: planejadaParaHoje.id,
           problema: planejadaParaHoje.problemaId,
           dataPlanejada: normalizarData(planejadaParaHoje.dataPlanejada),
@@ -308,7 +304,6 @@ export const ChamadaPage: React.FC = () => {
           autoavaliacao: planejadaParaHoje.autoavaliacao,
           avaliacaoPares: planejadaParaHoje.avaliacaoPares,
         });
-        setSessaoId(iniciada.id);
         return;
       } catch (error: unknown) {
         setSnackbar({ open: true, message: extrairMensagemErro(error, 'Erro ao abrir sessão planejada.'), severity: 'error' });
@@ -345,7 +340,7 @@ export const ChamadaPage: React.FC = () => {
         }
       }
 
-      const novaSessao = await criarSessaoMutation.mutateAsync({
+      await criarSessaoMutation.mutateAsync({
         problema: problemaId,
         dataPlanejada: dataAtual,
         status: 'EM_ANDAMENTO',
@@ -355,7 +350,6 @@ export const ChamadaPage: React.FC = () => {
 
       setSessaoCriacao(false);
       setProblemaId('');
-      setSessaoId(novaSessao.id);
     } catch (error: unknown) {
       setSnackbar({
         open: true,
@@ -366,7 +360,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleFinalizarSessao = async () => {
-    const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
+    const idSessaoAtiva = sessaoAtivaId;
 
     // Obtemos o objeto da sessão diretamente da listagem geral de sessões da turma (`sessoesTurma`), onde o problemaId está presente
     const sessaoObj = sessoesTurma.find((s) => s.id === idSessaoAtiva) || sessaoEmAndamento;
@@ -402,7 +396,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleIniciarAvaliacao = async () => {
-    const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
+    const idSessaoAtiva = sessaoAtivaId;
     if (!idSessaoAtiva) {
       setSnackbar({ open: true, message: 'Inicie a avaliação a partir de uma sessão ativa.', severity: 'info' });
       return;
@@ -420,7 +414,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleIrParaRevisao = async () => {
-    const idSessaoAtiva = sessaoId || sessaoEmAndamento?.id;
+    const idSessaoAtiva = sessaoAtivaId;
     if (!idSessaoAtiva) return;
 
     const salvou = await handleSalvarChamada();
@@ -439,7 +433,6 @@ export const ChamadaPage: React.FC = () => {
     try {
       if (sessaoEmAndamento) {
         setHistoricoAberto(false);
-        setSessaoId(sessaoEmAndamento.id);
         setSnackbar({ open: true, message: 'Já existe uma sessão em andamento nesta turma.', severity: 'error' });
         return;
       }
@@ -450,7 +443,7 @@ export const ChamadaPage: React.FC = () => {
       }
 
       const dataSessao = normalizarData(sessaoOriginal.dataPlanejada);
-      const sessaoAtualizada = await atualizarSessaoMutation.mutateAsync({
+      await atualizarSessaoMutation.mutateAsync({
         sessao: sessaoOriginal.id,
         problema: sessaoOriginal.problemaId,
         dataPlanejada: dataSessao,
@@ -460,7 +453,6 @@ export const ChamadaPage: React.FC = () => {
       });
 
       setHistoricoAberto(false);
-      setSessaoId(sessaoAtualizada.id);
       setSnackbar({ open: true, message: 'Sessão reaberta com sucesso!', severity: 'success' });
     } catch (error: unknown) {
       setSnackbar({
@@ -473,8 +465,8 @@ export const ChamadaPage: React.FC = () => {
     }
   };
 
-  const carregandoGlobal = carregandoPapeis || carregandoSessoesTurma || (Boolean(sessaoId) && carregandoChamada);
-  const sessaoAtivaId = sessaoId || sessaoEmAndamento?.id;
+  const carregandoGlobal = carregandoPapeis || carregandoSessoesTurma || atualizandoSessoesTurma ||
+    (Boolean(sessaoAtivaId) && carregandoChamada);
 
   return (
     <div className="sala">

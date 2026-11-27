@@ -166,7 +166,8 @@ class TurmaServiceTest {
 
         return new CriarTurmaDTO(
                 "Turma A", "Algoritmos", LocalDate.of(2026, 1, 1), LocalDate.of(2026, 6, 1),
-                60, null, modelo.getId(), criterios, 100.0, 0.0, 0.0, true, true
+                60, null, modelo.getId(), criterios, 100.0, 0.0, 0.0,
+                BigDecimal.ONE, true, true
         );
     }
 }

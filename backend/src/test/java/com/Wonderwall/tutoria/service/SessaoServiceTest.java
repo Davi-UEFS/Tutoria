@@ -20,6 +20,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -401,6 +402,19 @@ class SessaoServiceTest {
     }
 
     @Test
+    void naoDeveCriarSessaoJaConcluida() {
+        SessaoRequestDTO dto = new SessaoRequestDTO(
+                problema.getId(), DATA, StatusSessao.CONCLUIDA, true, true);
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+
+        assertThatThrownBy(() -> sessaoService.criarSessao(dto, tutorId))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Uma sessão não pode ser criada como concluída");
+
+        verify(sessaoRepository, never()).save(any());
+    }
+
+    @Test
     void deveBuscarSessao_quandoAlunoInscritoNaTurma() {
         UUID alunoId = UUID.randomUUID();
         Sessao sessao = criarSessao(StatusSessao.PLANEJADA);
@@ -484,6 +498,73 @@ class SessaoServiceTest {
 
         assertThat(resultado).isSameAs(resposta);
         assertThat(sessao.getStatus()).isEqualTo(StatusSessao.PLANEJADA);
+    }
+
+    @Test
+    void naoDeveConcluirSessaoEnquantoPapelPresenteNaoFoiAvaliado() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setBonusPapelMaximo(BigDecimal.ONE);
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setPresente(true);
+        participacao.setPapel(new Papel());
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(participacao));
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
+                sessao.getId(), problema.getId(), DATA, StatusSessao.CONCLUIDA, true, true, null);
+
+        assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Não é possível concluir a sessão enquanto houver aluno com papel sem avaliação do desempenho.");
+
+        verify(sessaoRepository, never()).save(any());
+        verify(problemaRepository, never()).findById(any());
+    }
+
+    @Test
+    void deveConcluirSessaoQuandoTodosOsPapeisPresentesForamAvaliados() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setBonusPapelMaximo(BigDecimal.ONE);
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setPresente(true);
+        participacao.setPapel(new Papel());
+        participacao.setAluno(criarUsuario(UUID.randomUUID()));
+        participacao.setNivelAvaliacaoPapel(5);
+        participacao.setBonusPapel(BigDecimal.ONE);
+        SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(participacao));
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.save(sessao)).thenReturn(sessao);
+        when(sessaoMapper.toResponse(sessao)).thenReturn(resposta);
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
+                sessao.getId(), problema.getId(), DATA, StatusSessao.CONCLUIDA, true, true, null);
+
+        SessaoResponseDTO resultado = sessaoService.atualizarSessao(dto, tutorId);
+
+        assertThat(resultado).isSameAs(resposta);
+        assertThat(sessao.getStatus()).isEqualTo(StatusSessao.CONCLUIDA);
+        verify(sessaoRepository).save(sessao);
+    }
+
+    @Test
+    void deveConcluirSessaoSemRubricaDePapelQuandoBonusDesativado() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setBonusPapelMaximo(BigDecimal.ZERO);
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setPresente(true);
+        participacao.setPapel(new Papel());
+        SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.save(sessao)).thenReturn(sessao);
+        when(sessaoMapper.toResponse(sessao)).thenReturn(resposta);
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
+                sessao.getId(), problema.getId(), DATA, StatusSessao.CONCLUIDA, true, true, null);
+
+        SessaoResponseDTO resultado = sessaoService.atualizarSessao(dto, tutorId);
+
+        assertThat(resultado).isSameAs(resposta);
+        assertThat(sessao.getStatus()).isEqualTo(StatusSessao.CONCLUIDA);
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.Wonderwall.tutoria.entity.Turma;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 public record TurmaResponseDTO(
         UUID id,
@@ -23,6 +24,7 @@ public record TurmaResponseDTO(
         Double pesoTutor,
         Double pesoAutovaliacao,
         Double pesoAvaliacaoPares,
+        BigDecimal bonusPapelMaximo,
         LocalDateTime criacao,
         String linkAcesso,
         UUID modeloId
@@ -45,6 +47,7 @@ public record TurmaResponseDTO(
                 turma.getPesoTutor(),
                 turma.getPesoAutovaliacao(),
                 turma.getPesoAvaliacaoPares(),
+                turma.getBonusPapelMaximo() != null ? turma.getBonusPapelMaximo() : BigDecimal.ONE,
                 turma.getCriacao(),
                 null,
                 modeloId
@@ -60,6 +63,7 @@ public record TurmaResponseDTO(
                 base.codigoConvite(), base.ativa(), base.bloqueada(),
                 base.autoavaliacao(), base.avaliacaoPares(),
                 base.pesoTutor(), base.pesoAutovaliacao(), base.pesoAvaliacaoPares(),
+                base.bonusPapelMaximo(),
                 base.criacao(), exibirCodigo ? linkAcesso : null,
                 base.modeloId()
         );

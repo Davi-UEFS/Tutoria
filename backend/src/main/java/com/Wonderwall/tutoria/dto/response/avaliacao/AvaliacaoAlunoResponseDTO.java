@@ -13,6 +13,12 @@ public record AvaliacaoAlunoResponseDTO(
         String papelNome,
         BigDecimal notaFixaPapel,
         BigDecimal notaComPapel,
-        BigDecimal notaSessaoFinal
+        BigDecimal notaSessaoFinal,
+        BigDecimal bonusPapelMaximo,
+        Integer nivelAvaliacaoPapel,
+        BigDecimal percentualAvaliacaoPapel,
+        String descricaoAvaliacaoPapel,
+        BigDecimal bonusPapel,
+        List<RubricaPapelResponseDTO> rubricasPapel
 ) {
 }

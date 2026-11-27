@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ChamadaPage } from './ChamadaPage';
 import { chamadaService } from '../../../shared/services/chamadaService';
 import { atualizarSessao, buscarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
@@ -52,11 +52,15 @@ describe('ChamadaPage', () => {
                 <Routes>
                     <Route path="/turmas/:turmaId/sessao-atual" element={<ChamadaPage />} />
                     <Route path="/turmas/:turmaId/sessoes/:sessaoId/revisao" element={<RevisaoNotasSessaoPage />} />
-                    <Route path="/turmas/:turmaId/sessoes" element={<div>Aba Sessões</div>} />
+                    <Route
+                        path="/turmas/:turmaId/sessoes"
+                        element={<Link to="/turmas/t1/sessao-atual">Aba Sessões</Link>}
+                    />
                 </Routes>
             </MemoryRouter>
         );
 
+        expect(await screen.findByText(/17\/10\/2026/)).toBeInTheDocument();
         await screen.findByText(/Chamada não registrada/);
         const botaoFinalizar = await screen.findByRole('button', { name: 'Encerrar avaliação e revisar notas' });
         expect(chamadaService.listarPapeis).toHaveBeenCalledTimes(1);
@@ -66,7 +70,7 @@ describe('ChamadaPage', () => {
         vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([{ ...sessao, status: 'CONCLUIDA' }]);
         fireEvent.click(await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' }));
 
-        expect(await screen.findByText('Aba Sessões')).toBeInTheDocument();
+        await screen.findByRole('link', { name: 'Aba Sessões' });
         expect(chamadaService.listarPapeis).toHaveBeenCalledTimes(1);
         expect(chamadaService.salvarChamada).toHaveBeenCalledWith({ sessaoId: 's1', participacoes: [] });
         await waitFor(() => {
@@ -81,5 +85,9 @@ describe('ChamadaPage', () => {
             autoavaliacao: true,
             avaliacaoPares: false,
         });
+
+        fireEvent.click(screen.getByRole('link', { name: 'Aba Sessões' }));
+        expect(await screen.findByRole('button', { name: 'Criar Sessão Agora' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Avaliações' })).not.toBeInTheDocument();
     });
 });

@@ -35,6 +35,7 @@ import {
   avaliacaoService,
   type AvaliacaoAlunoResponse,
 } from '../../../shared/services/avaliacaoService';
+import { formatarDataPlanejada, formatarHorarioLocal } from '../../../shared/utils/dataHora';
 
 const formatarNota = (valor: number | null | undefined, casas = 2): string => {
   if (valor === null || valor === undefined) return '—';
@@ -43,6 +44,8 @@ const formatarNota = (valor: number | null | undefined, casas = 2): string => {
     maximumFractionDigits: casas,
   });
 };
+
+const CHAVE_AVALIACAO_PAPEL = '__papel__';
 
 export default function AvaliacaoPage() {
   const navigate = useNavigate();
@@ -166,9 +169,14 @@ export default function AvaliacaoPage() {
 
       return {
         ...atuais,
-        [alunoAtualId]: Object.fromEntries(
-          avaliacaoAlunoSalva.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
-        ),
+        [alunoAtualId]: {
+          ...Object.fromEntries(
+            avaliacaoAlunoSalva.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
+          ),
+          ...(avaliacaoAlunoSalva.nivelAvaliacaoPapel != null
+            ? { [CHAVE_AVALIACAO_PAPEL]: avaliacaoAlunoSalva.nivelAvaliacaoPapel }
+            : {}),
+        },
       };
     });
   }, [avaliacaoAlunoSalva, alunoAtualId]);
@@ -197,12 +205,17 @@ export default function AvaliacaoPage() {
       const selecoesCarregadas: Record<string, Record<string, number>> = {};
 
       respostas.forEach((resp, idx) => {
-        if (resp.status === 'fulfilled' && resp.value.itens.length > 0) {
+        if (resp.status === 'fulfilled') {
           const id = ids[idx];
           carregados[id] = resp.value;
-          selecoesCarregadas[id] = Object.fromEntries(
-            resp.value.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
-          );
+          selecoesCarregadas[id] = {
+            ...Object.fromEntries(
+              resp.value.itens.map((item) => [item.criterioModeloId, item.nivelOrdem])
+            ),
+            ...(resp.value.nivelAvaliacaoPapel != null
+              ? { [CHAVE_AVALIACAO_PAPEL]: resp.value.nivelAvaliacaoPapel }
+              : {}),
+          };
         }
       });
 
@@ -237,11 +250,28 @@ export default function AvaliacaoPage() {
   ).length;
 
   const resultadoAtual = alunoAtual ? resultados[alunoAtual.id] : undefined;
+  const rubricasPapelOrdenadas = [...(resultadoAtual?.rubricasPapel ?? [])].sort(
+    (a, b) => a.nivelOrdem - b.nivelOrdem
+  );
+  const rubricaPapelSelecionada = rubricasPapelOrdenadas.find(
+    (rubrica) => rubrica.nivelOrdem === selecoesAluno[CHAVE_AVALIACAO_PAPEL]
+  );
+  const textoRubricaPapelSelecionada = rubricaPapelSelecionada
+    ? `${rubricaPapelSelecionada.percentual}% — ${rubricaPapelSelecionada.descricao}`
+    : '';
+  const papelExigeAvaliacao = (alunoId: string) => {
+    const aluno = alunosPresentes.find((item) => item.id === alunoId);
+    const resultado = resultados[alunoId];
+    return Boolean(aluno?.cargo && resultado?.bonusPapelMaximo && resultado.bonusPapelMaximo > 0);
+  };
   const selecaoDivergente = (alunoId: string) => {
     const selecoes = avaliacoes[alunoId];
     if (!selecoes || Object.keys(selecoes).length === 0) return false;
     const itens = resultados[alunoId]?.itens ?? [];
-    return itens.length !== criteriosAvaliaveis.length ||
+    const papelDivergente = papelExigeAvaliacao(alunoId) &&
+      (selecoes[CHAVE_AVALIACAO_PAPEL] === undefined ||
+        resultados[alunoId]?.nivelAvaliacaoPapel !== selecoes[CHAVE_AVALIACAO_PAPEL]);
+    return papelDivergente || itens.length !== criteriosAvaliaveis.length ||
       criteriosAvaliaveis.some((criterio) =>
         selecoes[criterio.criterioModeloId] === undefined ||
         !itens.some((item) => item.criterioModeloId === criterio.criterioModeloId &&
@@ -258,19 +288,13 @@ export default function AvaliacaoPage() {
   const nomeTurma = sessao?.nomeTurma || chamada?.nomeTurma || '';
   const horarioChamada = chamada?.horarioChamadaRealizada ?? null;
 
-  const dataSessao = dataPlanejada
-    ? new Date(`${dataPlanejada}T00:00:00`).toLocaleDateString('pt-BR')
-    : null;
-  const horarioChamadaFormatado = horarioChamada
-    ? new Date(horarioChamada).toLocaleTimeString('pt-BR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-    : null;
+  const dataSessao = dataPlanejada ? formatarDataPlanejada(dataPlanejada) : null;
+  const horarioChamadaFormatado = formatarHorarioLocal(horarioChamada);
 
   const salvarSelecoes = async (alunoId: string, selecoes: Record<string, number>) => {
     if (!sessaoId || salvandoRef.current || criteriosAvaliaveis.length === 0 ||
-        !criteriosAvaliaveis.every((c) => selecoes[c.criterioModeloId] !== undefined)) return;
+        !criteriosAvaliaveis.every((c) => selecoes[c.criterioModeloId] !== undefined) ||
+        (papelExigeAvaliacao(alunoId) && selecoes[CHAVE_AVALIACAO_PAPEL] === undefined)) return;
     salvandoRef.current = true;
     try {
       setErroAvaliacao('');
@@ -279,7 +303,7 @@ export default function AvaliacaoPage() {
         dados: { itens: criteriosAvaliaveis.map((criterio) => ({
           criterioModeloId: criterio.criterioModeloId,
           nivelOrdem: selecoes[criterio.criterioModeloId],
-        })) },
+        })), nivelAvaliacaoPapel: selecoes[CHAVE_AVALIACAO_PAPEL] ?? null },
       });
       setResultados((atuais) => ({ ...atuais, [alunoId]: resultado }));
       if (chaveRascunho) {
@@ -460,6 +484,8 @@ export default function AvaliacaoPage() {
               {formatarNota(resultadoAtual.notaTutorSessao)}
               {resultadoAtual.notaComPapel !== null &&
                 ` · Nota com papel: ${formatarNota(resultadoAtual.notaComPapel)}`}
+              {resultadoAtual.bonusPapel != null && resultadoAtual.bonusPapel > 0 &&
+                ` (+${formatarNota(resultadoAtual.bonusPapel)})`}
             </Alert>
           )}
 
@@ -798,6 +824,155 @@ export default function AvaliacaoPage() {
               </Stack>
             </Paper>
           )}
+
+          {alunoAtual.cargo && resultadoAtual?.rubricasPapel.length ? (
+            <Paper
+              variant="outlined"
+              sx={{
+                p: { xs: 2, sm: 3 },
+                borderRadius: 3,
+                mb: 2.5,
+              }}
+            >
+              <Stack direction="row" alignItems="center" spacing={1} mb={2.5}>
+                <GroupsRoundedIcon color="primary" />
+                <Typography variant="h6" fontWeight={800}>
+                  Desempenho no papel
+                </Typography>
+              </Stack>
+
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: '1fr',
+                    sm: 'minmax(180px, 240px) minmax(0, 1fr)',
+                  },
+                  gap: { xs: 1, sm: 2 },
+                  alignItems: 'center',
+                }}
+              >
+                <Box minWidth={0}>
+                  <Stack direction="row" alignItems="center" flexWrap="wrap" gap={0.75}>
+                    <Typography variant="subtitle2" fontWeight={800} sx={{ fontSize: 15 }}>
+                      {alunoAtual.cargo}
+                    </Typography>
+                    <Chip
+                      label={`Bônus máx. ${formatarNota(resultadoAtual.bonusPapelMaximo)}`}
+                      size="small"
+                      variant="outlined"
+                      sx={{ height: 22, fontSize: 11 }}
+                    />
+                  </Stack>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    display="block"
+                    sx={{ mt: 0.25 }}
+                  >
+                    Selecione o nível de desempenho na função.
+                  </Typography>
+                </Box>
+
+                <Tooltip
+                  title={textoRubricaPapelSelecionada.length > 75 ? textoRubricaPapelSelecionada : ''}
+                  arrow
+                  placement="top"
+                >
+                  <Box minWidth={0}>
+                    <Select
+                      fullWidth
+                      size="small"
+                      displayEmpty
+                      disabled={!alunoAtual.presente || avaliarAlunoMutation.isPending}
+                      value={selecoesAluno[CHAVE_AVALIACAO_PAPEL] ?? ''}
+                      onChange={(event) =>
+                        void alterarSelecao(CHAVE_AVALIACAO_PAPEL, Number(event.target.value))
+                      }
+                      renderValue={() => {
+                        if (!rubricaPapelSelecionada) {
+                          return (
+                            <Typography variant="body2" color="text.secondary" fontWeight={700}>
+                              -
+                            </Typography>
+                          );
+                        }
+                        return (
+                          <Typography
+                            variant="body2"
+                            sx={{
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                              whiteSpace: 'normal',
+                              wordBreak: 'break-word',
+                              lineHeight: 1.35,
+                            }}
+                          >
+                            <Box component="span" fontWeight={700} color="primary.main">
+                              {rubricaPapelSelecionada.percentual}% —{' '}
+                            </Box>
+                            {rubricaPapelSelecionada.descricao}
+                          </Typography>
+                        );
+                      }}
+                      MenuProps={{
+                        PaperProps: {
+                          sx: {
+                            maxWidth: { xs: 'calc(100vw - 32px)', sm: 520 },
+                            maxHeight: 340,
+                          },
+                        },
+                      }}
+                      sx={{
+                        borderRadius: 2,
+                        bgcolor: 'background.paper',
+                        '& .MuiSelect-select': {
+                          py: 1,
+                          whiteSpace: 'normal',
+                        },
+                      }}
+                    >
+                      <MenuItem value="" disabled>
+                        <Typography variant="body2" color="text.secondary">
+                          -
+                        </Typography>
+                      </MenuItem>
+                      {rubricasPapelOrdenadas.map((rubrica) => (
+                        <MenuItem
+                          key={rubrica.nivelOrdem}
+                          value={rubrica.nivelOrdem}
+                          sx={{
+                            whiteSpace: 'normal',
+                            wordBreak: 'break-word',
+                            alignItems: 'flex-start',
+                            py: 1,
+                            borderBottom: '1px solid',
+                            borderColor: 'divider',
+                            '&:last-child': { borderBottom: 'none' },
+                          }}
+                        >
+                          <Typography variant="body2" sx={{ lineHeight: 1.4 }}>
+                            <Box component="span" fontWeight={700} color="primary.main">
+                              {rubrica.percentual}% —{' '}
+                            </Box>
+                            {rubrica.descricao}
+                          </Typography>
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </Box>
+                </Tooltip>
+              </Box>
+
+              {resultadoAtual.nivelAvaliacaoPapel != null && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25 }}>
+                  Bônus obtido: <strong>+{formatarNota(resultadoAtual.bonusPapel)}</strong>
+                </Typography>
+              )}
+            </Paper>
+          ) : null}
 
           <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 3, mb: 2 }}>
             <Typography variant="subtitle1" fontWeight={800} mb={1}>
