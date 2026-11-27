@@ -24,7 +24,7 @@ describe('VerSessaoPage', () => {
         (listarSessoesPorProblema as any).mockResolvedValue({ content: [] });
         (listarSessoesPorTurma as any).mockResolvedValue({ content: [] });
         vi.mocked(inscricaoService.listarTodosAlunosDaTurma).mockResolvedValue([
-            { id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: null, matricula: null },
+            { id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: null, matricula: null, inscricaoAtiva: true },
         ]);
         (turmaService.buscarPorId as any).mockResolvedValue({ nome: 'Matemática' });
     });

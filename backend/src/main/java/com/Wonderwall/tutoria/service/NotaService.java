@@ -3,6 +3,7 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.response.notas.ItemNotaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.notas.NotasResponseDTO;
 import com.Wonderwall.tutoria.dto.response.notas.ResumoNotasResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacao.NotasProblemaResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
@@ -71,6 +72,15 @@ public class NotaService {
 
     public NotasResponseDTO buscarMinhasNotasDaTurma(UUID turmaId, UUID alunoId) {
         return buscarNotasDaTurmaPorAluno(turmaId, alunoId, alunoId);
+    }
+
+    @Transactional(readOnly = true)
+    public NotasProblemaResponseDTO buscarNotasConsolidadasDoProblema(
+            UUID problemaId, UUID alunoId, UUID usuarioAutenticadoId) {
+        Problema problema = problemaRepository.findById(problemaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Problema não encontrado"));
+        validarAcessoVisualizacaoNotas(problema.getTurma(), alunoId, usuarioAutenticadoId);
+        return calculoNotaService.obterNotasDoProblema(problemaId, alunoId);
     }
 
     @Transactional(readOnly = true)
@@ -177,7 +187,14 @@ public class NotaService {
                     "O usuário não tem permissão para visualizar estas notas.");
         }
 
-        validarSeAlunoPertenceATurma(turma, alunoId);
+        boolean inscrito = tutorDaTurma
+                ? inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turma.getId())
+                : inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turma.getId());
+        if (!inscrito) {
+            throw new RegraDeNegocioException(tutorDaTurma
+                    ? "O aluno não possui inscrição nesta turma."
+                    : "O aluno não possui inscrição ativa nesta turma.");
+        }
     }
 
     NotasResponseDTO montarNotasDoProblema(List<ParticipacaoSessao> participacoes) {
@@ -206,17 +223,4 @@ public class NotaService {
         return notaMapper.toResponse(participacao, notaTutorComPapel);
     }
 
-    /**
-     * Verifica se o aluno possui inscrição ativa na turma.
-     */
-    private void validarSeAlunoPertenceATurma(Turma turma, UUID alunoId) {
-        boolean inscricaoAtiva = inscricaoRepository
-                .existsByAluno_IdAndTurma_IdAndAtivaTrue(
-                        alunoId, turma.getId());
-
-        if (!inscricaoAtiva) {
-            throw new RegraDeNegocioException(
-                    "O aluno não possui inscrição ativa nesta turma.");
-        }
-    }
 }

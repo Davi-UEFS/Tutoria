@@ -6,8 +6,7 @@ public record AlunoTurmaDTO(
         UUID id,
         String nome,
         String fotoPerfilUrl,
-        String matricula
-
-        // colocar informações de papeis quando estiver pronto
+        String matricula,
+        boolean inscricaoAtiva
 ) {
 }

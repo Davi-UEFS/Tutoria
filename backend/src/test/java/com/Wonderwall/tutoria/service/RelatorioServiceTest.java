@@ -87,7 +87,7 @@ class RelatorioServiceTest {
         alunoId = UUID.randomUUID();
         sessaoId = UUID.randomUUID();
 
-        aluno = new AlunoTurmaDTO(alunoId, "Aluno Teste", null, "2024001");
+        aluno = new AlunoTurmaDTO(alunoId, "Aluno Teste", null, "2024001", true);
         notas = notas();
         frequencia = frequencia();
 
@@ -155,7 +155,7 @@ class RelatorioServiceTest {
         }
 
         verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
-        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId, tutorId);
     }
 
     @Test
@@ -169,7 +169,7 @@ class RelatorioServiceTest {
         assertTrue(arquivo.length > 0);
 
         verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
-        verify(frequenciaService, never()).buscarFrequenciaDaTurma(any(UUID.class), any(UUID.class));
+        verify(frequenciaService, never()).buscarFrequenciaDaTurma(any(UUID.class), any(UUID.class), any(UUID.class));
 
         try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
             var resumo = workbook.getSheet("Resumo da Turma");
@@ -232,7 +232,7 @@ class RelatorioServiceTest {
             assertEquals("Nota Final", historico.getRow(0).getCell(4).getStringCellValue());
         }
 
-        verify(frequenciaService, never()).buscarFrequenciaDaTurma(any(UUID.class), any(UUID.class));
+        verify(frequenciaService, never()).buscarFrequenciaDaTurma(any(UUID.class), any(UUID.class), any(UUID.class));
     }
 
     @Test
@@ -252,15 +252,15 @@ class RelatorioServiceTest {
         }
 
         verify(notaService).buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId);
-        verify(frequenciaService).buscarFrequenciaDoProblema(problemaId, alunoId);
+        verify(frequenciaService).buscarFrequenciaDoProblema(problemaId, alunoId, tutorId);
     }
 
     @Test
     void deveBuscarTodosOsAlunosDeTodasAsPaginas() throws IOException {
         UUID outroAlunoId = UUID.randomUUID();
-        AlunoTurmaDTO outroAluno = new AlunoTurmaDTO(outroAlunoId, "Outro Aluno", null, "2024002");
+        AlunoTurmaDTO outroAluno = new AlunoTurmaDTO(outroAlunoId, "Outro Aluno", null, "2024002", true);
 
-        when(inscricaoService.listarAlunosDaTurma(eq(turmaId), eq(tutorId), any(Pageable.class)))
+        when(inscricaoService.listarAlunosDaTurma(eq(turmaId), eq(tutorId), any(Pageable.class), eq(true)))
                 .thenReturn(
                         new PageImpl<>(List.of(aluno), Pageable.ofSize(10), 11),
                         new PageImpl<>(List.of(outroAluno), Pageable.ofSize(10).withPage(1), 11)
@@ -269,7 +269,7 @@ class RelatorioServiceTest {
         when(notaService.buscarNotasDaTurmaPorAluno(eq(turmaId), any(UUID.class), eq(tutorId)))
                 .thenReturn(notas);
 
-        when(frequenciaService.buscarFrequenciaDaTurma(eq(turmaId), any(UUID.class)))
+        when(frequenciaService.buscarFrequenciaDaTurma(eq(turmaId), any(UUID.class), eq(tutorId)))
                 .thenReturn(frequencia);
 
         byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, todasOptions);
@@ -286,8 +286,8 @@ class RelatorioServiceTest {
 
         verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
         verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, outroAlunoId, tutorId);
-        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId);
-        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, outroAlunoId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId, tutorId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, outroAlunoId, tutorId);
     }
 
     @Test
@@ -302,7 +302,7 @@ class RelatorioServiceTest {
         assertTrue(arquivo.length > 0);
 
         verify(notaService).buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
-        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId);
+        verify(frequenciaService).buscarFrequenciaDaTurma(turmaId, alunoId, tutorId);
     }
 
     @Test
@@ -317,7 +317,7 @@ class RelatorioServiceTest {
         assertTrue(arquivo.length > 0);
 
         verify(notaService).buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId);
-        verify(frequenciaService).buscarFrequenciaDoProblema(problemaId, alunoId);
+        verify(frequenciaService).buscarFrequenciaDoProblema(problemaId, alunoId, tutorId);
     }
 
     @Test
@@ -343,7 +343,7 @@ class RelatorioServiceTest {
         );
 
         when(notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId)).thenReturn(notasSemData);
-        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId)).thenReturn(frequenciaComData);
+        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId, tutorId)).thenReturn(frequenciaComData);
 
         byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, todasOptions);
 
@@ -358,7 +358,7 @@ class RelatorioServiceTest {
         prepararAlunoDaTurma();
         prepararNotasDaTurma();
 
-        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId)).thenReturn(null);
+        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId, tutorId)).thenReturn(null);
 
         byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, todasOptions);
 
@@ -541,8 +541,69 @@ class RelatorioServiceTest {
         return participacao;
     }
 
+    @Test
+    void planilhaPreservaNotasDeQuemSaiuDestacandoSomenteMatricula() throws IOException {
+        var saiu = new AlunoTurmaDTO(UUID.randomUUID(), "Aluno que saiu", null, "2024002", false);
+        when(inscricaoService.listarAlunosDaTurma(eq(turmaId), eq(tutorId), any(Pageable.class), eq(true)))
+                .thenReturn(new PageImpl<>(List.of(aluno, saiu)));
+        when(notaService.buscarNotasDaTurmaPorAluno(eq(turmaId), any(UUID.class), eq(tutorId))).thenReturn(notas);
+
+        byte[] arquivo = relatorioService.gerarPlanilhaTurma(turmaId, tutorId, apenasNotas);
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            var resumo = workbook.getSheetAt(0);
+            var historico = workbook.getSheetAt(1);
+            assertEquals(8.5, resumo.getRow(2).getCell(4).getNumericCellValue());
+            assertEquals(org.apache.poi.ss.usermodel.FillPatternType.NO_FILL,
+                    resumo.getRow(1).getCell(0).getCellStyle().getFillPattern());
+            assertEquals(org.apache.poi.ss.usermodel.IndexedColors.ROSE.getIndex(),
+                    resumo.getRow(2).getCell(0).getCellStyle().getFillForegroundColor());
+            assertEquals(org.apache.poi.ss.usermodel.FillPatternType.NO_FILL,
+                    resumo.getRow(2).getCell(1).getCellStyle().getFillPattern());
+            assertEquals(org.apache.poi.ss.usermodel.IndexedColors.ROSE.getIndex(),
+                    historico.getRow(2).getCell(1).getCellStyle().getFillForegroundColor());
+            assertNull(historico.getRow(3));
+            assertTrue(resumo.getRow(4).getCell(0).getStringCellValue()
+                    .contains("Esse registro é de um aluno que já saiu da turma."));
+        }
+    }
+
+    @Test
+    void pdfPreservaNotasDeQuemSaiuComLegendaSemAdicionarSessoes() throws IOException {
+        aluno = new AlunoTurmaDTO(alunoId, "Aluno que saiu", null, "2024001", false);
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+
+        byte[] arquivo = relatorioService.gerarPdfTurma(turmaId, tutorId, apenasNotas);
+        PdfReader reader = new PdfReader(arquivo);
+        try {
+            PdfTextExtractor extractor = new PdfTextExtractor(reader);
+            assertTrue(extractor.getTextFromPage(1).contains("Aluno que saiu"));
+            assertTrue(extractor.getTextFromPage(1).contains("8,50"));
+            assertTrue(extractor.getTextFromPage(1).contains("Esse registro é de um aluno que já saiu da turma."));
+            assertTrue(extractor.getTextFromPage(2).contains("2024001"));
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
+    void relatorioDeProblemaNovoOmiteQuemSaiuSemParticipacao() throws IOException {
+        aluno = new AlunoTurmaDTO(alunoId, "Aluno que saiu", null, "2024001", false);
+        prepararAlunoDaTurma();
+        var resumoVazio = new ResumoNotasResponseDTO(0, 0, null, null, null, null, null, false);
+        when(notaService.buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId))
+                .thenReturn(new NotasResponseDTO(resumoVazio, List.of()));
+
+        byte[] arquivo = relatorioService.gerarPlanilhaProblema(turmaId, problemaId, tutorId, todasOptions);
+        try (XSSFWorkbook workbook = abrirWorkbook(arquivo)) {
+            assertEquals(0, workbook.getSheetAt(0).getLastRowNum());
+            assertEquals(0, workbook.getSheetAt(1).getLastRowNum());
+        }
+        verify(frequenciaService, never()).buscarFrequenciaDoProblema(any(), any(), any());
+    }
+
     private void prepararAlunoDaTurma() {
-        when(inscricaoService.listarAlunosDaTurma(eq(turmaId), eq(tutorId), any(Pageable.class)))
+        when(inscricaoService.listarAlunosDaTurma(eq(turmaId), eq(tutorId), any(Pageable.class), eq(true)))
                 .thenReturn(new PageImpl<>(List.of(aluno)));
     }
 
@@ -552,7 +613,7 @@ class RelatorioServiceTest {
     }
 
     private void prepararFrequenciaDaTurma() {
-        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId))
+        when(frequenciaService.buscarFrequenciaDaTurma(turmaId, alunoId, tutorId))
                 .thenReturn(frequencia);
     }
 
@@ -562,7 +623,7 @@ class RelatorioServiceTest {
     }
 
     private void prepararFrequenciaDoProblema() {
-        when(frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId))
+        when(frequenciaService.buscarFrequenciaDoProblema(problemaId, alunoId, tutorId))
                 .thenReturn(frequencia);
     }
 

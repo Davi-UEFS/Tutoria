@@ -47,6 +47,7 @@ export default function AlunoCard({
 
     const papeis = contarPapeisDoAluno ? contarPapeisDoAluno(aluno) : null;
     const frequencia = taxaFrequencia ? taxaFrequencia(aluno) : null;
+    const saiuDaTurma = aluno.inscricaoAtiva === false;
 
     const fecharMenu = () => {
         setMenuAnchor(null);
@@ -58,7 +59,17 @@ export default function AlunoCard({
     };
 
     return (
-        <Card variant="outlined" sx={{ borderRadius: 3, width: "100%" }}>
+        <Card
+            variant="outlined"
+            sx={{
+                borderRadius: 3,
+                width: '100%',
+                ...(saiuDaTurma && {
+                    borderColor: 'error.light',
+                    bgcolor: '#FFF5F5',
+                }),
+            }}
+        >
             <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
                 <Stack direction="row" alignItems="center" spacing={1.5}>
                     <Avatar
@@ -79,7 +90,9 @@ export default function AlunoCard({
                         </Typography>
                     </Box>
 
-                    {removerAluno && (
+                    {saiuDaTurma && <Chip label="Saiu" size="small" variant="outlined" color="error" />}
+
+                    {removerAluno && !saiuDaTurma && (
                         <>
                             <IconButton
                                 aria-label={`Opções de ${aluno.nome}`}

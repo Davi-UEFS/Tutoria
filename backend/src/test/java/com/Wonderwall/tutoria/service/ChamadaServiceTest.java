@@ -216,7 +216,7 @@ public class ChamadaServiceTest {
         participacao.setObservacaoIndividual("Boa participação");
 
         preparaSessao();
-        when(inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId))
+        when(inscricaoRepository.findByTurma_Id(turmaId))
                 .thenReturn(List.of(inscricaoBruno, inscricaoAna));
         when(participacaoRepository.findBySessao_Id(sessaoId))
                 .thenReturn(List.of(participacao));
@@ -276,6 +276,37 @@ public class ChamadaServiceTest {
 
     private void preparaSessao() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+    }
+
+    @Test
+    void chamadaPreservaParticipanteQueSaiuMasNaoOAdicionaEmSessaoNova() {
+        Usuario aluno = usuario(alunoId, "Aluno", Role.ALUNO);
+        Inscricao saiu = inscricao(aluno);
+        saiu.setAtiva(false);
+        ParticipacaoSessao anterior = new ParticipacaoSessao();
+        anterior.setId(UUID.randomUUID());
+        anterior.setAluno(aluno);
+        anterior.setPresente(true);
+        preparaSessao();
+        when(inscricaoRepository.findByTurma_Id(turmaId)).thenReturn(List.of(saiu));
+        when(participacaoRepository.findBySessao_Id(sessaoId)).thenReturn(List.of(anterior), List.of());
+
+        var historica = chamadaService.obterChamada(sessaoId, tutorId);
+        assertEquals(1, historica.participacoes().size());
+        assertTrue(historica.participacoes().getFirst().presente());
+        assertFalse(historica.participacoes().getFirst().inscricaoAtiva());
+        assertEquals(anterior.getId(), historica.participacoes().getFirst().participacaoId());
+        assertTrue(chamadaService.obterChamada(sessaoId, tutorId).participacoes().isEmpty());
+    }
+
+    @Test
+    void sessaoConcluidaNaoGeraAusenciaParaAtivoSemParticipacao() {
+        preparaSessao();
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        when(inscricaoRepository.findByTurma_Id(turmaId))
+                .thenReturn(List.of(inscricao(usuario(alunoId, "Aluno", Role.ALUNO))));
+
+        assertTrue(chamadaService.obterChamada(sessaoId, tutorId).participacoes().isEmpty());
     }
 
     private RegistrarChamadaRequestDTO chamadaComItens(ItemChamadaRequestDTO... itens) {

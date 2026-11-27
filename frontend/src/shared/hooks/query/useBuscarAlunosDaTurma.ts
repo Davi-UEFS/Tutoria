@@ -5,9 +5,10 @@ export function useBuscarAlunosDaTurma(
     turmaId: string,
     page = 0,
     size = 20,
+    incluirHistorico = false,
 ) {
     return useQuery({
-        queryKey: ['alunos', 'listas', 'turma', turmaId, 'paginada', { page, size }],
-        queryFn: () => inscricaoService.listarAlunosDaTurma(turmaId, page, size)
+        queryKey: ['alunos', 'listas', 'turma', turmaId, 'paginada', { page, size, incluirHistorico }],
+        queryFn: () => inscricaoService.listarAlunosDaTurma(turmaId, page, size, incluirHistorico)
     });
 }

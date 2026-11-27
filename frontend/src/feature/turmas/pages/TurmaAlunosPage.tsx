@@ -99,7 +99,7 @@ export default function TurmaAlunosPage() {
     const [paginaAtual, setPaginaAtual] = useState(0);
     const [tamanhoPagina] = useState(10);
 
-    const { data: alunosData, isLoading: carregandoAlunos, error: erroAlunos } = useBuscarAlunosDaTurma(turmaId || '', paginaAtual, tamanhoPagina);
+    const { data: alunosData, isLoading: carregandoAlunos, error: erroAlunos } = useBuscarAlunosDaTurma(turmaId || '', paginaAtual, tamanhoPagina, true);
     const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
     const { data: problemas, isLoading: carregandoProblemas, error: erroProblemas } = useBuscarProblemasDaTurma(turmaId || '');
     const { data: criterios, isLoading: carregandoCriterios, error: erroCriterios } = useBuscarConfiguracaoAvaliacao(turmaId || '');
@@ -151,7 +151,7 @@ export default function TurmaAlunosPage() {
         return Object.fromEntries(
             alunos.map((aluno) => {
                 const participacoes = Object.values(chamadasPorSessao)
-                    .map((chamada) => chamada.participacoes.find((item) => item.alunoId === aluno.id))
+                    .map((chamada) => chamada.participacoes.find((item) => item.alunoId === aluno.id && item.participacaoId))
                     .filter((item): item is ItemChamadaResponse => item !== undefined);
 
                 const papeis = participacoes.reduce<Record<string, number>>(
@@ -188,7 +188,7 @@ export default function TurmaAlunosPage() {
             .map((sessao) => {
                 const chamada = chamadasPorSessao[sessao.id];
                 const participacao = chamada?.participacoes.find((item) => item.alunoId === alunoId);
-                if (!participacao) return null;
+                if (!participacao?.participacaoId) return null;
 
                 const problema = problemasPorId[sessao.problemaId];
                 const avaliacao = avaliacoesPorSessao[sessao.id] ?? null;
@@ -357,6 +357,11 @@ export default function TurmaAlunosPage() {
                                     </Button>
                                 </Stack>
 
+                                {alunos.some(aluno => aluno.inscricaoAtiva === false) && (
+                                    <Typography variant="caption" sx={{ display: 'block', mb: 2 }}>
+                                        Cards destacados indicam alunos que já saíram da turma.
+                                    </Typography>
+                                )}
                                 {alunos.length === 0 ? (
                                     <Alert severity="info">Nenhum aluno está inscrito nesta turma.</Alert>
                                 ) : (

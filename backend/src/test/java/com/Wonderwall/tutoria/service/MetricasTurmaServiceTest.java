@@ -114,7 +114,7 @@ class MetricasTurmaServiceTest {
         assertThat(metricas.sessoesPlanejadas()).isEqualTo(1);
         assertThat(metricas.sessoesTotais()).isEqualTo(6);
         assertThat(metricas.alunos()).isEqualTo(2);
-        assertThat(metricas.mediasPorAluno()).containsExactly(new BigDecimal("5.00"));
+        assertThat(metricas.mediasPorAluno()).containsExactlyInAnyOrder(new BigDecimal("5.00"), new BigDecimal("0.00"));
         assertThat(metricas.evolucao()).hasSize(2);
         var primeiroPonto = metricas.evolucao().getFirst();
         assertThat(primeiroPonto.problemaId()).isEqualTo(primeiro.getId());

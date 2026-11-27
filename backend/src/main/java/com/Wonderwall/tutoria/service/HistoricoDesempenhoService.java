@@ -50,10 +50,10 @@ public class HistoricoDesempenhoService {
         Map<UUID, List<ParticipacaoSessao>> porAluno = participacoes.stream()
                 .collect(Collectors.groupingBy(p -> p.getAluno().getId()));
         List<HistoricoDesempenhoTurmaResponseDTO.AlunoHistoricoDesempenhoDTO> alunos =
-                inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId).stream()
-                        .map(Inscricao::getAluno)
-                        .map(aluno -> montarHistoricoDoAluno(aluno, problemas,
-                                porAluno.getOrDefault(aluno.getId(), List.of())))
+                inscricaoRepository.findByTurma_Id(turmaId).stream()
+                        .filter(i -> Boolean.TRUE.equals(i.getAtiva()) || porAluno.containsKey(i.getAluno().getId()))
+                        .map(inscricao -> montarHistoricoDoAluno(inscricao, problemas,
+                                porAluno.getOrDefault(inscricao.getAluno().getId(), List.of())))
                         .toList();
 
         return new HistoricoDesempenhoTurmaResponseDTO(
@@ -64,14 +64,16 @@ public class HistoricoDesempenhoService {
     }
 
     private HistoricoDesempenhoTurmaResponseDTO.AlunoHistoricoDesempenhoDTO montarHistoricoDoAluno(
-            Usuario aluno,
+            Inscricao inscricao,
             List<Problema> problemas,
             List<ParticipacaoSessao> participacoes
     ) {
+        Usuario aluno = inscricao.getAluno();
         NotasResponseDTO notasDaTurma = notaService.montarNotasDaTurma(participacoes);
         Map<UUID, List<ParticipacaoSessao>> porProblema = participacoes.stream()
                 .collect(Collectors.groupingBy(p -> p.getSessao().getProblema().getId()));
         List<HistoricoDesempenhoTurmaResponseDTO.NotasPorProblemaDTO> notasPorProblema = problemas.stream()
+                .filter(problema -> Boolean.TRUE.equals(inscricao.getAtiva()) || porProblema.containsKey(problema.getId()))
                 .map(problema -> new HistoricoDesempenhoTurmaResponseDTO.NotasPorProblemaDTO(
                         problema.getId(),
                         problema.getTitulo(),
@@ -83,6 +85,7 @@ public class HistoricoDesempenhoService {
                 aluno.getId(),
                 aluno.getNome(),
                 aluno.getMatricula(),
+                Boolean.TRUE.equals(inscricao.getAtiva()),
                 notasDaTurma,
                 notasPorProblema
         );

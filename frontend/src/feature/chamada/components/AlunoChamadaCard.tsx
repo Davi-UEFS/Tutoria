@@ -12,8 +12,10 @@ import {
 } from '@mui/material';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import CheckIcon from '@mui/icons-material/Check';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { TagsAluno } from './TagsAluno';
 export interface AlunoChamada {
+  inscricaoAtiva: boolean;
   id: string;
   participacaoId?: string | null;
   nome: string;
@@ -46,6 +48,8 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
   // Estado do Menu de Cargos
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const openMenu = Boolean(anchorEl);
+  const somenteLeitura = aluno.inscricaoAtiva === false;
+  const podeAlterarCargo = aluno.presente && !somenteLeitura;
 
   const handleTogglePresenca = () => {
     const novoPresente = !aluno.presente;
@@ -94,7 +98,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
         border: aluno.presente ? '1px solid #E0E0E0' : '1px solid #E2E8F0',
         mb: 2,
         backgroundColor: aluno.presente ? '#FFFFFF' : '#F8FAFC',
-        opacity: aluno.presente ? 1 : 0.72,
+        opacity: aluno.presente || somenteLeitura ? 1 : 0.72,
         transition: 'all 0.2s ease-in-out',
       }}
     >
@@ -128,17 +132,19 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
               alignItems="center"
               gap={0.5}
               onClick={(e) => {
-                if (aluno.presente) {
+                if (podeAlterarCargo) {
                   setAnchorEl(e.currentTarget);
                 }
               }}
               title={
-                !aluno.presente
-                  ? 'Não é possível atribuir cargo para um aluno ausente'
-                  : 'Clique para alterar o cargo'
+                somenteLeitura
+                  ? 'Não é possível editar o cargo porque este aluno já saiu da turma'
+                  : !aluno.presente
+                    ? 'Não é possível atribuir cargo para um aluno ausente'
+                    : 'Clique para alterar o cargo'
               }
               sx={{
-                cursor: aluno.presente ? 'pointer' : 'not-allowed',
+                cursor: podeAlterarCargo ? 'pointer' : 'default',
                 userSelect: 'none',
                 opacity: aluno.presente ? 1 : 0.6,
               }}
@@ -146,7 +152,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                 Cargo: <strong>{aluno.cargo}</strong>
               </Typography>
-              {aluno.presente && (
+              {podeAlterarCargo && (
                 <KeyboardArrowDownIcon fontSize="small" sx={{ color: '#888' }} />
               )}
             </Box>
@@ -154,7 +160,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
             {/* Menu de Seleção de Cargo */}
             <Menu
               anchorEl={anchorEl}
-              open={openMenu && aluno.presente}
+              open={openMenu && podeAlterarCargo}
               onClose={() => setAnchorEl(null)}
               PaperProps={{
                 elevation: 3,
@@ -196,25 +202,33 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 ? 'Ausente (justificada)'
                 : 'Ausente'
           }
-          onClick={handleTogglePresenca}
+          onClick={somenteLeitura ? undefined : handleTogglePresenca}
           sx={{
             backgroundColor: aluno.presente ? '#DCFCE7' : '#FEE2E2',
             color: aluno.presente ? '#15803D' : '#B91C1C',
             fontWeight: 700,
             fontSize: '12px',
             borderRadius: '8px',
-            cursor: 'pointer',
+            cursor: somenteLeitura ? 'default' : 'pointer',
             px: 1,
           }}
         />
       </Box>
+      {somenteLeitura && (
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, mt: 1.5, color: 'text.secondary' }}>
+          <LockOutlinedIcon fontSize="small" />
+          <Typography variant="body2">
+            Este aluno já saiu da turma. Presença, justificativa de falta e cargo não podem ser editados.
+          </Typography>
+        </Box>
+      )}
       {/* Checkbox de Falta Justificada */}
       <FormControlLabel
         control={
           <Checkbox
             size="small"
             checked={aluno.faltaJustificada}
-            disabled={aluno.presente}
+            disabled={aluno.presente || somenteLeitura}
             inputProps={{
               'aria-label': 'Marcar falta como justificada',
             }}
@@ -250,7 +264,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 label={tag}
                 size="small"
                 onDelete={
-                  aluno.presente
+                  aluno.presente && !somenteLeitura
                     ? () => handleRemoveTag(tag)
                     : undefined
                 }

@@ -45,6 +45,9 @@ class AvaliacaoParServiceTest {
     @Mock
     private CalculoNotaService calculoNotaService;
 
+    @Mock
+    private FotoService fotoService;
+
     @InjectMocks
     private AvaliacaoParService avaliacaoParService;
 
@@ -61,6 +64,8 @@ class AvaliacaoParServiceTest {
         colega1 = criarUsuario(Role.ALUNO);
         colega2 = criarUsuario(Role.ALUNO);
         sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        org.mockito.Mockito.lenient().when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                aluno.getId(), sessao.getProblema().getTurma().getId())).thenReturn(true);
     }
 
     // =====================================================================
@@ -393,6 +398,55 @@ class AvaliacaoParServiceTest {
     // =====================================================================
     // Helpers
     // =====================================================================
+
+    @Test
+    void alunoQueSaiuNaoPodeAlterarAutoavaliacaoMesmoTendoParticipado() {
+        prepararSessao();
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
+                .thenReturn(Optional.of(criarParticipacao(aluno, true)));
+        when(userRepository.findById(aluno.getId())).thenReturn(Optional.of(aluno));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                aluno.getId(), sessao.getProblema().getTurma().getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(sessao.getId(), aluno.getId(),
+                new AutoavaliacaoRequestDTO(BigDecimal.TEN, null))).isInstanceOf(AutorizacaoInvalidaException.class);
+        verifyNoInteractions(avaliacaoParRepository, calculoNotaService);
+    }
+
+    @Test
+    void alunoQueSaiuNaoPodeConsultarAutoavaliacaoOuAvaliacoesDaSessao() {
+        prepararSessao();
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                aluno.getId(), sessao.getProblema().getTurma().getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> avaliacaoParService.consultarAutoavaliacao(sessao.getId(), aluno.getId()))
+                .isInstanceOf(AutorizacaoInvalidaException.class);
+        assertThatThrownBy(() -> avaliacaoParService.consultarMinhasAvaliacoes(sessao.getId(), aluno.getId()))
+                .isInstanceOf(AutorizacaoInvalidaException.class);
+        verifyNoInteractions(avaliacaoParRepository);
+    }
+
+    @Test
+    void consultaDeParesIncluiColegaQueSaiuQuandoEleParticipouDaSessao() {
+        prepararSessao();
+        colega1.setNome("Colega que saiu");
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
+                .thenReturn(Optional.of(criarParticipacao(aluno, true)));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId()))
+                .thenReturn(List.of(criarParticipacao(aluno, true), criarParticipacao(colega1, true),
+                        criarParticipacao(colega2, false)));
+        when(avaliacaoParRepository.findColegasPendentes(sessao.getId(), aluno.getId()))
+                .thenReturn(List.of(colega1.getId()));
+
+        var resposta = avaliacaoParService.consultarMinhasAvaliacoes(sessao.getId(), aluno.getId());
+
+        assertThat(resposta.colegas()).hasSize(1);
+        assertThat(resposta.colegas().getFirst().id()).isEqualTo(colega1.getId());
+        assertThat(resposta.colegas().getFirst().inscricaoAtiva()).isFalse();
+        assertThat(resposta.colegas().getFirst().matricula()).isNull();
+        assertThat(resposta.colegasPendentes()).containsExactly(colega1.getId());
+        assertThat(resposta.paresEditavel()).isTrue();
+    }
 
     private void prepararSessao() {
         when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));

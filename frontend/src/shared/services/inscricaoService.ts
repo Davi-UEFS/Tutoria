@@ -14,6 +14,7 @@ export interface InscricaoResponse {
 }
 
 export interface AlunoTurmaResponse {
+    inscricaoAtiva: boolean;
     id: string;
     nome: string;
     fotoPerfilUrl: string | null;
@@ -86,10 +87,11 @@ export const inscricaoService = {
         turmaId: string,
         page = 0,
         size = 20,
+        incluirHistorico = false,
     ): Promise<Pagina<AlunoTurmaResponse>> {
         const response = await api.get<Pagina<AlunoTurmaResponse>>(
             `/api/turmas/${turmaId}/alunos`,
-            { params: { page, size } },
+            { params: { page, size, incluirHistorico } },
         );
 
         return response.data;

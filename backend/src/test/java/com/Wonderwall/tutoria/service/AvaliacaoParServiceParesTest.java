@@ -52,6 +52,9 @@ class AvaliacaoParServiceParesTest {
     @Mock
     private CalculoNotaService calculoNotaService;
 
+    @Mock
+    private FotoService fotoService;
+
     @InjectMocks
     private AvaliacaoParService avaliacaoParService;
 
@@ -68,13 +71,15 @@ class AvaliacaoParServiceParesTest {
         colega1 = criarUsuario(Role.ALUNO);
         colega2 = criarUsuario(Role.ALUNO);
         sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        org.mockito.Mockito.lenient().when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                aluno.getId(), sessao.getProblema().getTurma().getId())).thenReturn(true);
     }
 
     // ------------------------------------------------------------------ sucesso
 
     @Test
     @DisplayName("Deve criar avaliações de pares e recalcular a média dos avaliados")
-    void deveSubmeter_quandoDadosValidos() {
+    void avaliadorAtivoPodeAvaliarColegasPresentesMesmoQueTenhamSaido() {
         ParticipacaoSessao p1 = criarParticipacao(colega1, true);
         ParticipacaoSessao p2 = criarParticipacao(colega2, true);
         AvaliacaoParesLoteRequestDTO dto = lote(
@@ -263,6 +268,21 @@ class AvaliacaoParServiceParesTest {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    @Test
+    void avaliadorQueSaiuNaoPodeEnviarParesMesmoTendoEstadoPresente() {
+        prepararSessao();
+        prepararPresentes(aluno, colega1);
+        prepararAvaliador();
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                aluno.getId(), sessao.getProblema().getTurma().getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(sessao.getId(), aluno.getId(),
+                lote(item(colega1, "8.00", null))))
+                .isInstanceOf(com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException.class);
+        verify(avaliacaoParRepository, never()).saveAll(anyList());
+        verify(calculoNotaService, never()).recalcularNotaSessao(any());
+    }
 
     private void prepararSessao() {
         when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
