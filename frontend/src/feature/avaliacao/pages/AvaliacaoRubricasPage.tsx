@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type TouchEvent as ReactTouchEvent, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AlertTitle,
@@ -23,6 +23,7 @@ import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlin
 import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
+import './AvaliacaoPage.css';
 
 import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
@@ -56,6 +57,8 @@ export default function AvaliacaoPage() {
   const chaveRascunho = sessaoId ? `@avaliacoes_rascunho_${sessaoId}` : '';
 
   const [indiceAluno, setIndiceAluno] = useState(0);
+  const [direcaoNavegacao, setDirecaoNavegacao] = useState<1 | -1>(1);
+  const [animarTrocaAluno, setAnimarTrocaAluno] = useState(false);
   const [avaliacoes, setAvaliacoes] = useState<Record<string, Record<string, number>>>(() => {
     if (!sessaoId) return {};
     try {
@@ -72,6 +75,9 @@ export default function AvaliacaoPage() {
   const [carregandoAvaliacoes, setCarregandoAvaliacoes] = useState(true);
   const [erroCarregarAvaliacoes, setErroCarregarAvaliacoes] = useState(false);
   const salvandoRef = useRef(false);
+  const toqueInicialRef = useRef<{ x: number; y: number } | null>(null);
+  const cabecalhoAlunoRef = useRef<HTMLDivElement>(null);
+  const primeiroCriterioRef = useRef<HTMLDivElement>(null);
 
   const {
     data: criterios = [],
@@ -137,6 +143,11 @@ export default function AvaliacaoPage() {
   const alunoAtual = alunosPresentes[indiceAluno];
   const alunoAtualId = alunoAtual?.id;
   const alunoAtualPresente = alunoAtual?.presente ?? false;
+  const classeTransicaoAluno = animarTrocaAluno
+    ? direcaoNavegacao === 1
+      ? 'avaliacao-aluno-transicao avaliacao-aluno-transicao--proximo'
+      : 'avaliacao-aluno-transicao avaliacao-aluno-transicao--anterior'
+    : '';
 
   const { data: tagsDaParticipacao = [] } = useBuscarTagsDaParticipacao(
     alunoAtual?.participacaoId || '',
@@ -370,8 +381,61 @@ export default function AvaliacaoPage() {
     return () => clearTimeout(timer);
   }, [textoFeedbackAtual, sessaoId, alunoAtualId, alunoAtualPresente, chamada]);
 
+  const rolarParaPrimeiroCriterio = () => {
+    window.requestAnimationFrame(() => {
+      const cabecalho = cabecalhoAlunoRef.current;
+      const primeiroCriterio = primeiroCriterioRef.current;
+      if (!cabecalho || !primeiroCriterio) return;
+
+      const topoSticky = Number.parseFloat(window.getComputedStyle(cabecalho).top) || 0;
+      const alturaCabecalho = cabecalho.getBoundingClientRect().height;
+      const topoCriterio = primeiroCriterio.getBoundingClientRect().top;
+      const topoAlvo = window.scrollY + topoCriterio - topoSticky - alturaCabecalho - 16;
+      window.scrollTo({ top: Math.max(0, topoAlvo), behavior: 'smooth' });
+    });
+  };
+
+  const selecionarAluno = (indice: number) => {
+    if (indice === indiceAluno) return;
+    setDirecaoNavegacao(indice > indiceAluno ? 1 : -1);
+    setAnimarTrocaAluno(true);
+    setIndiceAluno(indice);
+    rolarParaPrimeiroCriterio();
+  };
+
   const navegarAluno = (direcao: -1 | 1) => {
+    if (alunosPresentes.length < 2) return;
+    setDirecaoNavegacao(direcao);
+    setAnimarTrocaAluno(true);
     setIndiceAluno((atual) => (atual + direcao + alunosPresentes.length) % alunosPresentes.length);
+    rolarParaPrimeiroCriterio();
+  };
+
+  const iniciarDeslizeAluno = (event: ReactTouchEvent<HTMLDivElement>) => {
+    toqueInicialRef.current = null;
+    if (event.touches.length !== 1) return;
+
+    const alvo = event.target;
+    if (
+      alvo instanceof Element &&
+      alvo.closest('button, input, textarea, select, [role="combobox"], [contenteditable="true"]')
+    ) return;
+
+    const toque = event.touches[0];
+    if (toque) toqueInicialRef.current = { x: toque.clientX, y: toque.clientY };
+  };
+
+  const finalizarDeslizeAluno = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const inicio = toqueInicialRef.current;
+    toqueInicialRef.current = null;
+    if (!inicio || event.changedTouches.length !== 1) return;
+
+    const toque = event.changedTouches[0];
+    if (!toque) return;
+    const deslocamentoX = toque.clientX - inicio.x;
+    const deslocamentoY = toque.clientY - inicio.y;
+    if (Math.abs(deslocamentoX) < 56 || Math.abs(deslocamentoX) <= Math.abs(deslocamentoY) * 1.2) return;
+    navegarAluno(deslocamentoX < 0 ? 1 : -1);
   };
 
   const carregandoGeral = carregandoCriterios || carregandoChamada || carregandoSessao;
@@ -381,7 +445,15 @@ export default function AvaliacaoPage() {
     criteriosAvaliaveis.some((criterio) => criterio.rubricas.length === 0);
 
   return (
-    <Container maxWidth="md" sx={{ py: 3 }}>
+    <Container
+      maxWidth="md"
+      role="region"
+      aria-label={alunoAtual ? `Avaliação de ${alunoAtual.nome}` : 'Avaliação da sessão'}
+      onTouchStart={iniciarDeslizeAluno}
+      onTouchEnd={finalizarDeslizeAluno}
+      onTouchCancel={() => { toqueInicialRef.current = null; }}
+      sx={{ py: 3, touchAction: { xs: 'pan-y', sm: 'auto' } }}
+    >
       <AppScreenHeader
         title={nomeTurma || 'Avaliação da sessão'}
         onBack={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/chamada`)}
@@ -465,7 +537,7 @@ export default function AvaliacaoPage() {
             <Alert severity="warning" sx={{ mb: 2 }}>
               Há alterações de rubricas ainda não salvas. Complete e salve a avaliação de cada aluno antes de continuar.
               {alunosPendentes.map((aluno) => (
-                <Button key={aluno.id} onClick={() => setIndiceAluno(alunosPresentes.findIndex((a) => a.id === aluno.id))}>
+                <Button key={aluno.id} onClick={() => selecionarAluno(alunosPresentes.findIndex((a) => a.id === aluno.id))}>
                   {aluno.nome}
                 </Button>
               ))}
@@ -491,6 +563,7 @@ export default function AvaliacaoPage() {
 
           {/* BLOCO DO ALUNO FIXADO NO TOPO AO ROLAR */}
           <Box
+            ref={cabecalhoAlunoRef}
             sx={{
               position: 'sticky',
               top: { xs: 65, sm: 73 },
@@ -504,6 +577,8 @@ export default function AvaliacaoPage() {
             }}
           >
             <Paper
+              key={`cabecalho-${alunoAtual.id}`}
+              className={classeTransicaoAluno}
               variant="outlined"
               sx={{
                 position: 'relative',
@@ -607,14 +682,58 @@ export default function AvaliacaoPage() {
               </Button>
             </Paper>
 
-            <Stack direction="row" justifyContent="center" alignItems="center" spacing={1}>
+            <Box
+              role="progressbar"
+              aria-label="Progresso da avaliação por aluno"
+              aria-valuemin={1}
+              aria-valuemax={alunosPresentes.length}
+              aria-valuenow={indiceAluno + 1}
+              aria-valuetext={`Aluno ${indiceAluno + 1} de ${alunosPresentes.length}`}
+              sx={{ display: { xs: 'block', sm: 'none' }, px: 0.25 }}
+            >
+              <Stack direction="row" spacing={0.5}>
+                {alunosPresentes.map((aluno, indice) => (
+                  <Box
+                    key={aluno.id}
+                    sx={{
+                      flex: 1,
+                      height: 4,
+                      borderRadius: 2,
+                      bgcolor: indice === indiceAluno
+                        ? 'primary.main'
+                        : resultados[aluno.id]?.itens.length
+                          ? 'success.main'
+                          : 'action.disabledBackground',
+                      transition: 'background-color 180ms ease',
+                    }}
+                  />
+                ))}
+              </Stack>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 0.75 }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                  {indiceAluno + 1} de {alunosPresentes.length}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Deslize para trocar de aluno
+                </Typography>
+              </Stack>
+            </Box>
+
+            <Stack
+              direction="row"
+              justifyContent="center"
+              alignItems="center"
+              spacing={1}
+              sx={{ display: { xs: 'none', sm: 'flex' } }}
+            >
               {alunosPresentes.map((aluno, indice) => {
                 const jaSalvo = Boolean(resultados[aluno.id]?.itens.length);
                 return (
                   <Button
                     key={aluno.id}
                     aria-label={`Selecionar ${aluno.nome}`}
-                    onClick={() => setIndiceAluno(indice)}
+                    aria-current={indice === indiceAluno ? 'step' : undefined}
+                    onClick={() => selecionarAluno(indice)}
                     sx={{
                       minWidth: 10,
                       width: indice === indiceAluno ? 20 : 10,
@@ -653,6 +772,9 @@ export default function AvaliacaoPage() {
             </Alert>
           ) : (
             <Paper
+              key={`criterios-${alunoAtual.id}`}
+              className={classeTransicaoAluno}
+              ref={primeiroCriterioRef}
               variant="outlined"
               sx={{
                 p: { xs: 2, sm: 3 },
