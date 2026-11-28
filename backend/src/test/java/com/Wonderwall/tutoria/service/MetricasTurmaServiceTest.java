@@ -151,6 +151,43 @@ class MetricasTurmaServiceTest {
     }
 
     @Test
+    void montaEvolucaoPorSessaoEmOrdemCronologicaComMediaDosAlunosAvaliados() {
+        cadastrarTurma();
+        Problema problema = problema("Problema 1", LocalDate.of(2026, 11, 3));
+        Sessao segundaSessao = sessaoConcluida(problema);
+        segundaSessao.setDataPlanejada(LocalDate.of(2026, 11, 5));
+        Sessao primeiraSessao = sessaoConcluida(problema);
+        primeiraSessao.setDataPlanejada(LocalDate.of(2026, 11, 3));
+
+        ParticipacaoSessao faltaJustificada = participacao(segundaSessao, usuario(), false, "10", null);
+        faltaJustificada.setFaltaJustificada(true);
+        when(participacaoRepository
+                .findBySessao_Problema_Turma_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                        turmaId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of(
+                        participacao(segundaSessao, usuario(), true, "6", "6"),
+                        faltaJustificada,
+                        participacao(primeiraSessao, usuario(), true, "8", "8"),
+                        participacao(primeiraSessao, usuario(), true, "10", "10")
+                ));
+        when(problemaRepository.findByTurmaIdAndAtivoTrue(turmaId)).thenReturn(List.of(problema));
+        when(inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId)).thenReturn(List.of());
+        when(sessaoRepository.contarPorStatusNaTurma(turmaId, StatusSessao.ARQUIVADA)).thenReturn(List.of());
+        when(notaCriterioRepository.buscarMediasPorCriterioDaTurma(turmaId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of());
+
+        var metricas = service.buscarMetricas(turmaId, tutor.getId());
+
+        assertThat(metricas.evolucaoPorSessao()).hasSize(2);
+        assertThat(metricas.evolucaoPorSessao().getFirst().sessaoId()).isEqualTo(primeiraSessao.getId());
+        assertThat(metricas.evolucaoPorSessao().getFirst().nota()).isEqualByComparingTo("9.00");
+        assertThat(metricas.evolucaoPorSessao().getFirst().alunosComNota()).isEqualTo(2);
+        assertThat(metricas.evolucaoPorSessao().getLast().sessaoId()).isEqualTo(segundaSessao.getId());
+        assertThat(metricas.evolucaoPorSessao().getLast().nota()).isEqualByComparingTo("6.00");
+        assertThat(metricas.evolucaoPorSessao().getLast().alunosComNota()).isEqualTo(1);
+    }
+
+    @Test
     void recusaTutorDeOutraTurmaAntesDeConsultarMetricas() {
         cadastrarTurma();
 
@@ -190,6 +227,7 @@ class MetricasTurmaServiceTest {
         Sessao sessao = new Sessao();
         sessao.setId(UUID.randomUUID());
         sessao.setProblema(problema);
+        sessao.setDataPlanejada(problema.getDataInicio());
         sessao.setStatus(StatusSessao.CONCLUIDA);
         sessao.setHorarioChamadaRealizada(problema.getDataInicio().atStartOfDay());
         return sessao;
