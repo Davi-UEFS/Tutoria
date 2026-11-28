@@ -24,5 +24,7 @@ public interface NotaMapper {
     @Mapping(target = "pesoNotaAutoavaliacao", source = "participacao.sessao.pesoAutoavaliacao")
     @Mapping(target = "pesoNotaAvaliacaoPares", source = "participacao.sessao.pesoAvaliacaoPares")
     @Mapping(target = "notaTutorComPapel", source = "notaTutorComPapel")
+    @Mapping(target = "excluirAutoavaliacao", source = "participacao.excluirAutoavaliacao")
+    @Mapping(target = "excluirAvaliacaoPares", source = "participacao.excluirAvaliacaoPares")
     ItemNotaResponseDTO toResponse(ParticipacaoSessao participacao, BigDecimal notaTutorComPapel);
 }

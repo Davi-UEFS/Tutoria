@@ -336,6 +336,8 @@ class NotaServiceTest {
         assertEquals(sessaoId, notaSessao.sessaoId());
         assertEquals(problemaId, notaSessao.problemaId());
         assertEquals("Problema da participação", notaSessao.problemaNome());
+        assertFalse(notaSessao.excluirAutoavaliacao());
+        assertFalse(notaSessao.excluirAvaliacaoPares());
         assertEquals(notaSessao, notasProblema.historico().getFirst());
         assertEquals(new BigDecimal("8.40"), notasProblema.resumo().mediaTutorComPapel());
         assertEquals(new BigDecimal("8.00"), notasProblema.resumo().mediaTutor());

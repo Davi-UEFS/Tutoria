@@ -38,6 +38,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -328,7 +329,8 @@ class RelatorioServiceTest {
 
         ItemNotaResponseDTO itemNotaSemData = new ItemNotaResponseDTO(
                 sessaoId, problemaId, "Problema Teste", null, BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0),
-                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0)
+                BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0),
+                false, false
         );
 
         NotasResponseDTO notasSemData = new NotasResponseDTO(notas.resumo(), List.of(itemNotaSemData));
@@ -564,7 +566,7 @@ class RelatorioServiceTest {
                 new BigDecimal("9.00"), new BigDecimal("8.50"), notaAjustada, possuiAjuste);
         var item = new ItemNotaResponseDTO(sessaoId, problemaId, "Problema Teste", LocalDate.of(2026, 3, 10),
                 new BigDecimal("8.50"), notaOriginal, new BigDecimal("9.00"), new BigDecimal("8.50"),
-                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, notaAjustada);
+                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, notaAjustada, false, false);
         return new NotasResponseDTO(resumo, List.of(item));
     }
 
@@ -608,7 +610,7 @@ class RelatorioServiceTest {
             assertEquals(org.apache.poi.ss.usermodel.IndexedColors.ROSE.getIndex(),
                     historico.getRow(2).getCell(1).getCellStyle().getFillForegroundColor());
             assertNull(historico.getRow(3));
-            assertTrue(resumo.getRow(4).getCell(0).getStringCellValue()
+            assertTrue(resumo.getRow(4).getCell(1).getStringCellValue()
                     .contains("Esse registro é de um aluno que já saiu da turma."));
         }
     }
@@ -646,6 +648,94 @@ class RelatorioServiceTest {
             assertEquals(0, workbook.getSheetAt(1).getLastRowNum());
         }
         verify(frequenciaService, never()).buscarFrequenciaDoProblema(any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "false, false, 8.00, false", "true, false, 7.60, false",
+            "false, true, 8.40, false", "true, true, 8.00, false",
+            "false, false, 8.00, true", "true, false, 7.60, true",
+            "false, true, 8.40, true", "true, true, 8.00, true"
+    })
+    void destacaNotasDesconsideradasSemAlterarNotasEMediasHistoricas(
+            boolean excluirAuto, boolean excluirPares, String notaFinal, boolean porProblema) throws IOException {
+        CalculoNotaService calculo = new CalculoNotaService(mock(ParticipacaoSessaoRepository.class),
+                mock(NotaFinalProblemaRepository.class), mock(AvaliacaoParRepository.class),
+                mock(NotaCriterioSessaoRepository.class));
+        NotaService notasReais = new NotaService(mock(ParticipacaoSessaoRepository.class), mock(TurmaRepository.class),
+                mock(ProblemaRepository.class), mock(SessaoRepository.class), mock(InscricaoRepository.class),
+                Mappers.getMapper(NotaMapper.class), calculo);
+        ParticipacaoSessao participacao = participacao(problemaId, "8");
+        participacao.getSessao().setModeloAvaliacao(ModeloAvaliacao.DIRETA);
+        participacao.setNotaAutoavaliacao(new BigDecimal("10"));
+        participacao.setNotaAvaliacaoPares(new BigDecimal("6"));
+        participacao.setNotaSessaoFinal(new BigDecimal(notaFinal));
+        participacao.setExcluirAutoavaliacao(excluirAuto);
+        participacao.setExcluirAvaliacaoPares(excluirPares);
+        notas = porProblema
+                ? notasReais.montarNotasDoProblema(List.of(participacao))
+                : notasReais.montarNotasDaTurma(List.of(participacao));
+        prepararAlunoDaTurma();
+        if (porProblema) prepararNotasDoProblema();
+        else prepararNotasDaTurma();
+        byte[] excel = porProblema
+                ? relatorioService.gerarPlanilhaProblema(turmaId, problemaId, tutorId, semPresenca)
+                : relatorioService.gerarPlanilhaTurma(turmaId, tutorId, semPresenca);
+        byte[] pdf = porProblema
+                ? relatorioService.gerarPdfProblema(turmaId, problemaId, tutorId, semPresenca)
+                : relatorioService.gerarPdfTurma(turmaId, tutorId, semPresenca);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(excel); PdfReader reader = new PdfReader(pdf)) {
+            PdfTextExtractor extractor = new PdfTextExtractor(reader);
+            for (int aba = 0; aba < 2; aba++) {
+                var sheet = workbook.getSheetAt(aba);
+                var linha = sheet.getRow(1);
+                assertEquals(10.0, linha.getCell(5).getNumericCellValue());
+                assertEquals(6.0, linha.getCell(6).getNumericCellValue());
+                assertEquals(new BigDecimal(notaFinal).doubleValue(), linha.getCell(7).getNumericCellValue());
+                boolean[] excluidas = {excluirAuto, excluirPares};
+                for (int coluna = 5; coluna <= 6; coluna++) {
+                    var estilo = (org.apache.poi.xssf.usermodel.XSSFCellStyle) linha.getCell(coluna).getCellStyle();
+                    if (excluidas[coluna - 5]) {
+                        assertEquals(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND, estilo.getFillPattern());
+                        assertArrayEquals(new byte[]{(byte) 255, (byte) 247, (byte) 214}, estilo.getFillForegroundXSSFColor().getRGB());
+                    } else {
+                        assertEquals(org.apache.poi.ss.usermodel.FillPatternType.NO_FILL, estilo.getFillPattern());
+                    }
+                }
+                assertEquals(org.apache.poi.ss.usermodel.FillPatternType.NO_FILL,
+                        linha.getCell(7).getCellStyle().getFillPattern());
+                String textoPdf = extractor.getTextFromPage(aba + 1).replaceAll("\\s+", " ");
+                assertEquals(excluirAuto || excluirPares, textoPdf.contains("Nota desconsiderada pelo tutor"));
+                assertTrue(textoPdf.contains("10,00"), textoPdf);
+                assertTrue(textoPdf.contains("6,00"), textoPdf);
+                assertFalse(textoPdf.contains("* Nota do tutor ajustada pelo papel"));
+                if (excluirAuto || excluirPares) {
+                    var legenda = sheet.getRow(sheet.getLastRowNum());
+                    assertTrue(legenda.getCell(1).getStringCellValue().contains("preservadas no cálculo da média histórica"));
+                    assertEquals(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND,
+                            legenda.getCell(0).getCellStyle().getFillPattern());
+                }
+            }
+        }
+    }
+
+    @Test
+    void naoMostraLegendaDeNotasDesconsideradasQuandoDetalhesEstaoOcultos() throws IOException {
+        var item = notas.historico().getFirst();
+        notas = new NotasResponseDTO(notas.resumo(), List.of(new ItemNotaResponseDTO(
+                item.sessaoId(), item.problemaId(), item.problemaNome(), item.sessaoData(), item.notaFinal(),
+                item.notaTutor(), item.notaAuto(), item.notaPares(), item.pesoNotaTutor(),
+                item.pesoNotaAutoavaliacao(), item.pesoNotaAvaliacaoPares(), item.notaTutorComPapel(), true, true)));
+        prepararAlunoDaTurma();
+        prepararNotasDaTurma();
+        try (XSSFWorkbook workbook = abrirWorkbook(relatorioService.gerarPlanilhaTurma(turmaId, tutorId, apenasNotas));
+             PdfReader reader = new PdfReader(relatorioService.gerarPdfTurma(turmaId, tutorId, apenasNotas))) {
+            for (int aba = 0; aba < 2; aba++) {
+                assertEquals(1, workbook.getSheetAt(aba).getLastRowNum());
+                assertFalse(new PdfTextExtractor(reader).getTextFromPage(aba + 1).contains("Nota desconsiderada pelo tutor"));
+            }
+        }
     }
 
     private void prepararAlunoDaTurma() {
@@ -687,7 +777,8 @@ class RelatorioServiceTest {
         ItemNotaResponseDTO item = new ItemNotaResponseDTO(
                 sessaoId, problemaId, "Problema Teste", LocalDate.of(2026, 3, 10),
                 BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0), BigDecimal.valueOf(9.0),
-                BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0)
+                BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0),
+                false, false
         );
 
         return new NotasResponseDTO(resumo, List.of(item));

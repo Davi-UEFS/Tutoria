@@ -18,6 +18,8 @@ public record ItemNotaResponseDTO(
         BigDecimal pesoNotaTutor,
         BigDecimal pesoNotaAutoavaliacao,
         BigDecimal pesoNotaAvaliacaoPares,
-        BigDecimal notaTutorComPapel
+        BigDecimal notaTutorComPapel,
+        boolean excluirAutoavaliacao,
+        boolean excluirAvaliacaoPares
 ) {
 }
