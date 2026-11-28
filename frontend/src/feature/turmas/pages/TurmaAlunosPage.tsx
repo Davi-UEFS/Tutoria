@@ -239,6 +239,7 @@ export default function TurmaAlunosPage() {
                                         aluno={alunoSelecionado}
                                         frequencia={taxaFrequencia(alunoSelecionado)}
                                         media={mediaGeral}
+                                        todasSessoes={sessoes ?? []}
                                         grupos={desempenhoPorProblema}
                                         criterios={criterios ?? []}
                                         carregando={carregandoHistorico}

@@ -8,7 +8,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { CamposSessao } from "../components/CamposSessao";
 
@@ -22,8 +22,10 @@ import { useBuscarConfiguracaoAvaliacao } from "../../../shared/hooks/query/useB
 import { useBuscarProblemasDaTurma } from "../../../shared/hooks/query/useBuscarProblemasDaTurma";
 import { useBuscarSessoesDaTurma } from "../../../shared/hooks/query/useBuscarSessoesDaTurma";
 import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
+import { useBuscarTodasSessoesDaTurma } from "../../../shared/hooks/query/useBuscarTodasSessoesDaTurma";
 import { useBuscarChamada } from "../../../shared/hooks/query/useBuscarChamada";
 import { useBuscarAvaliacaoAluno } from "../../../shared/hooks/query/useBuscarAvaliacaoAluno";
+import { obterNumeroSessaoNaTurma } from "../../../shared/utils/numeroSessao";
 
 import { useCriarSessao } from "../../../shared/hooks/create/useCriarSessao";
 import { useAtualizarSessao } from "../../../shared/hooks/update/useAtualizarSessao";
@@ -306,6 +308,7 @@ function AvaliacaoParticipante({
 export default function SessoesPage() {
     const navigate = useNavigate();
     const { turmaId } = useParams<{ turmaId: string }>();
+    const [searchParams, setSearchParams] = useSearchParams();
     const currentTurmaId = turmaId || '';
 
     const [paginaAtual, setPaginaAtual] = useState<number>(0);
@@ -316,6 +319,11 @@ export default function SessoesPage() {
     const { data: turma } = useBuscarTurmaPorId(currentTurmaId);
     const { data: criteriosDetalhes = [] } = useBuscarConfiguracaoAvaliacao(currentTurmaId);
     const { data: problemas = [], isLoading: carregandoProblemas } = useBuscarProblemasDaTurma(currentTurmaId);
+    const {
+        data: todasSessoes = [],
+        isLoading: carregandoTodasSessoes,
+        error: erroTodasSessoes,
+    } = useBuscarTodasSessoesDaTurma(currentTurmaId);
 
     const { data: paginaSessoesTurma, isLoading: carregandoSessoesTurma } = useBuscarSessoesDaTurma(currentTurmaId, paginaAtual, tamanhoPagina, undefined, !filtroProblema);
     const { data: paginaSessoesProblema, isLoading: carregandoSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema));
@@ -323,7 +331,7 @@ export default function SessoesPage() {
     const paginaAtiva = filtroProblema ? paginaSessoesProblema : paginaSessoesTurma;
     const sessoes = paginaAtiva?.content || [];
     const totalPaginas = paginaAtiva?.totalPages || 0;
-    const carregando = carregandoSessoesTurma || carregandoSessoesProblema || carregandoProblemas;
+    const carregando = carregandoSessoesTurma || carregandoSessoesProblema || carregandoProblemas || carregandoTodasSessoes;
 
     const criarSessaoMutation = useCriarSessao();
     const atualizarSessaoMutation = useAtualizarSessao();
@@ -337,6 +345,23 @@ export default function SessoesPage() {
 
     const sessaoIdDetalhe = sessaoDetalhes?.id || '';
     const { data: chamadaDetalhes, isLoading: carregandoChamada, error: erroChamada } = useBuscarChamada(sessaoIdDetalhe, Boolean(sessaoIdDetalhe));
+
+    useEffect(() => {
+        const sessaoIdSolicitada = searchParams.get('detalhes');
+        if (!sessaoIdSolicitada || carregandoTodasSessoes || erroTodasSessoes) return;
+
+        const sessaoSolicitada = todasSessoes.find(sessao => sessao.id === sessaoIdSolicitada);
+        if (sessaoSolicitada) {
+            setSessaoDetalhes(sessaoSolicitada);
+        } else {
+            setFeedback('Não foi possível encontrar a sessão solicitada.');
+        }
+
+        setSearchParams(params => {
+            params.delete('detalhes');
+            return params;
+        }, { replace: true });
+    }, [searchParams, setSearchParams, carregandoTodasSessoes, erroTodasSessoes, todasSessoes]);
 
     const [notaSessao, setNotaSessao] = useState<number | null>(null);
 
@@ -530,6 +555,10 @@ export default function SessoesPage() {
                         <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
                             <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
                         </Box>
+                    ) : erroTodasSessoes ? (
+                        <Alert severity="error">
+                            {erroTodasSessoes instanceof Error ? erroTodasSessoes.message : 'Não foi possível calcular a numeração das sessões.'}
+                        </Alert>
                     ) : sessoes.length === 0 ? (
                         <Paper
                             variant="outlined"
@@ -564,18 +593,21 @@ export default function SessoesPage() {
                                 width: "100%",
                                 justifyItems: "center"
                             }}>
-                                {sessoes.map((sessao, index) => (
-                                    <SessaoCard
-                                        key={sessao.id}
-                                        sessao={sessao}
-                                        titulo={`Sessão ${String(paginaAtual * tamanhoPagina + index + 1).padStart(2, "0")}`}
-                                        nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
-                                        mostrarModelo
-                                        onEdit={abrirEdicao}
-                                        onDelete={setSessaoArquivamento}
-                                        onDetails={() => setSessaoDetalhes(sessao)}
-                                    />
-                                ))}
+                                {sessoes.map((sessao) => {
+                                    const numero = obterNumeroSessaoNaTurma(todasSessoes, sessao.id);
+                                    return (
+                                        <SessaoCard
+                                            key={sessao.id}
+                                            sessao={sessao}
+                                            titulo={numero === null ? 'Sessão' : `Sessão ${String(numero).padStart(2, "0")}`}
+                                            nomeProblema={problemas.find(p => p.id === sessao.problemaId)?.titulo ?? "Problema"}
+                                            mostrarModelo
+                                            onEdit={abrirEdicao}
+                                            onDelete={setSessaoArquivamento}
+                                            onDetails={() => setSessaoDetalhes(sessao)}
+                                        />
+                                    );
+                                })}
                             </Box>
                             <PaginationComponent
                                 paginaAtual={paginaAtual}
