@@ -61,6 +61,11 @@ jobs:
       - name: Executar suíte e2e
         run: npm test
         working-directory: e2e
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          BUCKET_NAME_TEST: ${{ secrets.BUCKET_NAME_TEST }}
 
       - name: Encerrar banco e2e
         if: always()

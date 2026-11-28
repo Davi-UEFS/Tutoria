@@ -3,11 +3,18 @@ import { access, mkdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
 
 const e2eDir = fileURLToPath(new URL('..', import.meta.url));
 const repoDir = dirname(e2eDir);
 const lockDir = join(e2eDir, '.runner-lock');
 const composeArgs = ['compose', '-f', join(e2eDir, 'docker-compose.e2e.yml')];
+try {
+  process.loadEnvFile(join(e2eDir, '.env'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+process.env.E2E_RUN_ID = randomUUID();
 let child;
 let childIsPlaywright = false;
 let interrupted;
@@ -71,13 +78,13 @@ try {
 
   await access(join(repoDir, 'frontend/node_modules/.bin/vite'));
   await access(join(e2eDir, 'node_modules/@playwright/test/cli.js'));
-  await Promise.all([8082, 5174, 5435].map(checkPort));
+  await Promise.all([8082, 5174, 5435, 8026].map(checkPort));
   await requireSuccess('docker', ['info', '--format', '{{.ServerVersion}}']);
   await mkdir(join(e2eDir, '.logs'), { recursive: true });
   if (interrupted) throw new Error('Execução interrompida.');
 
   databaseOwned = true;
-  console.log('Preparando banco exclusivo do Playwright...');
+  console.log('Preparando banco e captura de e-mails exclusivos do Playwright...');
   await requireSuccess('docker', [...composeArgs, 'down']);
   await requireSuccess('docker', [...composeArgs, 'up', '-d', '--wait']);
 
@@ -92,7 +99,7 @@ try {
   process.exitCode = 1;
 } finally {
   if (databaseOwned) {
-    console.log('Encerrando banco exclusivo do Playwright...');
+    console.log('Encerrando banco e captura de e-mails do Playwright...');
     try {
       const code = await run('docker', [...composeArgs, 'down']);
       if (code !== 0) process.exitCode = 1;
