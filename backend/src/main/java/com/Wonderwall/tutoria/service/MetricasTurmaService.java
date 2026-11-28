@@ -3,9 +3,11 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.response.turma.MetricasTurmaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.turma.MetricasTurmaResponseDTO.MediaCriterioDTO;
 import com.Wonderwall.tutoria.dto.response.turma.MetricasTurmaResponseDTO.PontoEvolucaoDTO;
+import com.Wonderwall.tutoria.dto.response.turma.MetricasTurmaResponseDTO.PontoSessaoDTO;
 import com.Wonderwall.tutoria.entity.Inscricao;
 import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
 import com.Wonderwall.tutoria.entity.Problema;
+import com.Wonderwall.tutoria.entity.Sessao;
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
@@ -72,6 +74,7 @@ public class MetricasTurmaService {
                 sessoesPorStatus.values().stream().mapToLong(Long::longValue).sum(),
                 inscricoesAtivas.size(),
                 montarEvolucao(turmaId, participacoes),
+                montarEvolucaoPorSessao(participacoes),
                 calcularMediasPorAluno(participacoes),
                 criterios
         );
@@ -91,6 +94,31 @@ public class MetricasTurmaService {
                             resumo.mediaFinal(), resumo.sessoesComNota());
                 })
                 .filter(ponto -> ponto.nota() != null)
+                .toList();
+    }
+
+    private List<PontoSessaoDTO> montarEvolucaoPorSessao(List<ParticipacaoSessao> participacoes) {
+        Map<UUID, List<ParticipacaoSessao>> porSessao = participacoes.stream()
+                .collect(Collectors.groupingBy(p -> p.getSessao().getId()));
+        return porSessao.values().stream()
+                .map(itens -> {
+                    Sessao sessao = itens.getFirst().getSessao();
+                    BigDecimal nota = calculoNotaService.calcularMediaGeralDaSessao(itens);
+                    int alunosComNota = (int) itens.stream()
+                            .filter(p -> !p.isFaltaJustificada())
+                            .filter(p -> p.getNotaSessaoFinal() != null)
+                            .count();
+                    return new PontoSessaoDTO(
+                            sessao.getId(),
+                            sessao.getDataPlanejada(),
+                            sessao.getProblema().getTitulo(),
+                            nota,
+                            alunosComNota
+                    );
+                })
+                .filter(ponto -> ponto.nota() != null)
+                .sorted(Comparator.comparing(PontoSessaoDTO::dataPlanejada)
+                        .thenComparing(PontoSessaoDTO::sessaoId))
                 .toList();
     }
 
