@@ -1,16 +1,20 @@
 import { useState, useEffect } from "react";
 import {
     Alert, Box, Button, Typography, Dialog, DialogActions, DialogContent, DialogTitle, DialogContentText,
-    Stack, CircularProgress, Select, MenuItem, Avatar, Chip, Paper
+    Stack, CircularProgress, Select, MenuItem, Avatar, Chip, Paper, Divider, Collapse
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import ExpandLessRoundedIcon from '@mui/icons-material/ExpandLessRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { useNavigate, useParams } from "react-router-dom";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { CamposSessao } from "../components/CamposSessao";
 
 import type { Sessao } from "../../../shared/services/sessaoService";
+import type { ItemChamadaResponse } from "../../../shared/services/chamadaService";
+import type { CriterioConfigurado } from "../../../shared/services/turmaService";
 
 // Hooks do TanStack Query
 import { useBuscarTurmaPorId } from "../../../shared/hooks/query/useBuscarTurmaPorId";
@@ -29,8 +33,275 @@ import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from "../../turmas/components/TurmaNavegacao";
 import { FeedbackSnackbar } from '../../../shared/components/FeedbackSnackbar';
 import { rolarParaInicio } from '../../../shared/utils/ui';
+import { formatarDataPlanejada, formatarHorarioLocal } from '../../../shared/utils/dataHora';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 import { obterNotaDaSessao } from "../../../shared/services/sessaoService";
+
+const formatarNota = (nota: number | null | undefined) => nota == null
+    ? "—"
+    : nota.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+interface AvaliacaoParticipanteProps {
+    sessaoId: string;
+    participante: ItemChamadaResponse;
+    criteriosDetalhes: CriterioConfigurado[];
+    modeloAvaliacao: Sessao['modeloAvaliacao'];
+    detalhesAbertos: boolean;
+    onToggleDetalhes: () => void;
+}
+
+function AvaliacaoParticipante({
+    sessaoId,
+    participante,
+    criteriosDetalhes,
+    modeloAvaliacao,
+    detalhesAbertos,
+    onToggleDetalhes,
+}: AvaliacaoParticipanteProps) {
+    const { data: avaliacao, isLoading, isError } = useBuscarAvaliacaoAluno(
+        sessaoId,
+        participante.alunoId,
+        participante.presente,
+    );
+    const faltaJustificada = !participante.presente && participante.faltaJustificada;
+    const notasResumo = avaliacao
+        ? [
+            { rotulo: modeloAvaliacao === 'DIRETA' ? 'Nota do tutor' : 'Rubricas', valor: avaliacao.notaTutorSessao },
+            ...(modeloAvaliacao !== 'DIRETA' &&
+                avaliacao.notaComPapel != null &&
+                avaliacao.notaComPapel !== avaliacao.notaTutorSessao
+                ? [{ rotulo: 'Nota com papel', valor: avaliacao.notaComPapel }]
+                : []),
+            { rotulo: 'Nota final', valor: avaliacao.notaSessaoFinal },
+        ]
+        : [];
+    const estadoPresenca = participante.presente
+        ? { texto: 'Presente', cor: '#15803D', fundo: '#DCFCE7' }
+        : faltaJustificada
+            ? { texto: 'Falta justificada', cor: '#946200', fundo: '#FEF3C7' }
+            : { texto: 'Ausente', cor: '#B91C1C', fundo: '#FEE2E2' };
+
+    return (
+        <Paper
+            elevation={0}
+            sx={{
+                p: { xs: 1.25, sm: 1.5 },
+                borderRadius: '12px',
+                border: '1px solid #E0E0E0',
+                backgroundColor: participante.presente ? '#FFFFFF' : '#F8FAFC',
+            }}
+        >
+            <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} spacing={1}>
+                <Stack direction="row" spacing={1.25} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
+                    <Avatar
+                        src={participante.fotoPerfilUrl ?? undefined}
+                        alt={participante.nome}
+                        sx={{ width: 42, height: 42, flexShrink: 0 }}
+                    >
+                        {participante.nome.charAt(0)}
+                    </Avatar>
+                    <Box sx={{ minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 700, color: participante.presente ? '#1B2A4A' : '#64748B' }}>
+                            {participante.nome}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                            {participante.papelNome ?? 'Sem papel atribuído'}
+                        </Typography>
+                    </Box>
+                </Stack>
+
+                <Box
+                    sx={{
+                        display: 'grid',
+                        gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+                        alignItems: 'center',
+                        columnGap: 0.5,
+                        width: { xs: '100%', sm: '50%' },
+                    }}
+                >
+                    <Chip
+                        size="small"
+                        label={estadoPresenca.texto}
+                        sx={{
+                            justifySelf: 'start',
+                            maxWidth: '100%',
+                            backgroundColor: estadoPresenca.fundo,
+                            color: estadoPresenca.cor,
+                            borderRadius: '8px',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                        }}
+                    />
+                    <Box sx={{ minWidth: participante.presente ? 58 : 0, justifySelf: 'center', textAlign: 'center' }}>
+                        {participante.presente && (
+                            <>
+                                <Typography variant="caption" color="text.secondary" display="block">
+                                    Nota final
+                                </Typography>
+                                <Typography variant="subtitle2" fontWeight={800} color="primary.main">
+                                    {isLoading ? '…' : isError ? '—' : formatarNota(avaliacao?.notaSessaoFinal)}
+                                    {!isLoading && !isError && avaliacao?.notaSessaoFinal != null && (
+                                        <Box component="span" sx={{ ml: 0.25, fontSize: 11, fontWeight: 500, color: '#3F4850' }}>
+                                            /10
+                                        </Box>
+                                    )}
+                                </Typography>
+                            </>
+                        )}
+                    </Box>
+                    <Button
+                        size="small"
+                        onClick={onToggleDetalhes}
+                        aria-expanded={detalhesAbertos}
+                        aria-controls={`detalhes-participante-${sessaoId}-${participante.alunoId}`}
+                        endIcon={detalhesAbertos ? <ExpandLessRoundedIcon /> : <ExpandMoreRoundedIcon />}
+                        sx={{
+                            justifySelf: 'end',
+                            minWidth: 'auto',
+                            px: 0.75,
+                            whiteSpace: 'nowrap',
+                            textTransform: 'none',
+                            fontWeight: 700,
+                        }}
+                    >
+                        {detalhesAbertos ? 'Ocultar' : 'Detalhes'}
+                    </Button>
+                </Box>
+            </Stack>
+
+            <Collapse
+                in={detalhesAbertos}
+                timeout="auto"
+                unmountOnExit
+                id={`detalhes-participante-${sessaoId}-${participante.alunoId}`}
+            >
+                <Divider sx={{ my: 1.25 }} />
+                <Stack spacing={1.25}>
+                    <Box>
+                        <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                            Observações
+                        </Typography>
+                        <Typography variant="body2">
+                            {participante.observacaoIndividual?.trim() || 'Nenhuma observação registrada.'}
+                        </Typography>
+                    </Box>
+
+                    {!participante.presente ? (
+                        <Typography variant="body2" color="text.secondary">
+                            {faltaJustificada
+                                ? 'A falta foi justificada; não há avaliação individual nesta sessão.'
+                                : 'Aluno ausente; não há avaliação individual nesta sessão.'}
+                        </Typography>
+                    ) : isLoading ? (
+                        <Typography variant="body2" color="text.secondary">
+                            Carregando avaliação...
+                        </Typography>
+                    ) : isError ? (
+                        <Typography variant="body2" color="error">
+                            Não foi possível carregar a avaliação.
+                        </Typography>
+                    ) : !avaliacao || (
+                        modeloAvaliacao === 'DIRETA'
+                            ? avaliacao.notaTutorSessao == null
+                            : avaliacao.itens.length === 0
+                    ) ? (
+                        <Typography variant="body2" color="text.secondary">
+                            Avaliação ainda não registrada.
+                        </Typography>
+                    ) : (
+                        <>
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: `repeat(${notasResumo.length}, minmax(0, 1fr))` },
+                                    gap: 1,
+                                    p: 1.25,
+                                    borderRadius: 2,
+                                    backgroundColor: '#F2F2F2',
+                                }}
+                            >
+                                {notasResumo.map(nota => (
+                                    <Box key={nota.rotulo}>
+                                        <Typography variant="caption" color="text.secondary" display="block">
+                                            {nota.rotulo}
+                                        </Typography>
+                                        <Typography variant="body2" fontWeight={700} color="#0B1C30">
+                                            {formatarNota(nota.valor)} / 10
+                                        </Typography>
+                                    </Box>
+                                ))}
+                            </Box>
+
+                            {modeloAvaliacao !== 'DIRETA' && (
+                                <Box>
+                                    <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                                        Critérios avaliados
+                                    </Typography>
+                                    <Stack spacing={0}>
+                                        {avaliacao.itens.map(item => (
+                                            <Stack
+                                                key={item.criterioModeloId}
+                                                direction={{ xs: 'column', sm: 'row' }}
+                                                justifyContent="space-between"
+                                                spacing={{ xs: 0, sm: 1 }}
+                                                sx={{
+                                                    py: 0.75,
+                                                    borderBottom: '1px solid #E6E8EB',
+                                                    '&:last-child': { borderBottom: 0 },
+                                                }}
+                                            >
+                                                <Typography variant="body2" fontWeight={600}>
+                                                    {criteriosDetalhes.find(
+                                                        criterio => criterio.criterioModeloId === item.criterioModeloId
+                                                    )?.nome ?? 'Critério'}
+                                                </Typography>
+                                                <Stack direction="row" spacing={1} alignItems="center">
+                                                    <Typography variant="caption" color="text.secondary">
+                                                        Nível {item.nivelOrdem} · {item.percentual}%
+                                                    </Typography>
+                                                    <Typography variant="body2" fontWeight={700} color="primary.main">
+                                                        {formatarNota(item.valorCalculado)} pts
+                                                    </Typography>
+                                                </Stack>
+                                            </Stack>
+                                        ))}
+                                    </Stack>
+                                </Box>
+                            )}
+
+                            {avaliacao.papelNome && (
+                                <Box
+                                    sx={{
+                                        py: 0.75,
+                                        pl: 1.25,
+                                        borderLeft: '3px solid #006194',
+                                        backgroundColor: '#F8FAFC',
+                                        borderRadius: '0 8px 8px 0',
+                                    }}
+                                >
+                                    <Typography variant="body2" fontWeight={700} color="#0B1C30">
+                                        Avaliação do papel · {avaliacao.papelNome}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary">
+                                        {avaliacao.nivelAvaliacaoPapel != null
+                                            ? `Nível ${avaliacao.nivelAvaliacaoPapel} · ${avaliacao.percentualAvaliacaoPapel ?? 0}%`
+                                            : 'Avaliação não registrada'}
+                                        {' · '}Bônus +{formatarNota(avaliacao.bonusPapel)} de {formatarNota(avaliacao.bonusPapelMaximo)}
+                                    </Typography>
+                                    {avaliacao.descricaoAvaliacaoPapel && (
+                                        <Typography variant="body2" sx={{ mt: 0.5 }}>
+                                            {avaliacao.descricaoAvaliacaoPapel}
+                                        </Typography>
+                                    )}
+                                </Box>
+                            )}
+                        </>
+                    )}
+                </Stack>
+            </Collapse>
+        </Paper>
+    );
+}
 
 export default function SessoesPage() {
     const navigate = useNavigate();
@@ -62,6 +333,7 @@ export default function SessoesPage() {
     const [sessaoEdicao, setSessaoEdicao] = useState<Sessao | null>(null);
     const [sessaoArquivamento, setSessaoArquivamento] = useState<Sessao | null>(null);
     const [sessaoDetalhes, setSessaoDetalhes] = useState<Sessao | null>(null);
+    const [detalhesParticipantesAbertos, setDetalhesParticipantesAbertos] = useState<Record<string, boolean>>({});
 
     const sessaoIdDetalhe = sessaoDetalhes?.id || '';
     const { data: chamadaDetalhes, isLoading: carregandoChamada, error: erroChamada } = useBuscarChamada(sessaoIdDetalhe, Boolean(sessaoIdDetalhe));
@@ -78,119 +350,6 @@ export default function SessoesPage() {
     const [sucesso, setSucesso] = useState("");
     const [erroFormulario, setErroFormulario] = useState<string | null>(null);
     const [feedback, setFeedback] = useState<string | null>(null);
-
-    interface AvaliacaoParticipanteProps {
-        sessaoId: string;
-        alunoId: string;
-        criteriosDetalhes: typeof criteriosDetalhes;
-        modeloAvaliacao: Sessao['modeloAvaliacao'];
-    }
-
-    function AvaliacaoParticipante({
-        sessaoId,
-        alunoId,
-        criteriosDetalhes,
-        modeloAvaliacao
-    }: AvaliacaoParticipanteProps) {
-        const {
-            data: avaliacao,
-            isLoading,
-            isError
-        } = useBuscarAvaliacaoAluno(sessaoId, alunoId);
-
-        if (isLoading) {
-            return (
-                <Typography variant="body2" color="text.secondary">
-                    Carregando avaliação...
-                </Typography>
-            );
-        }
-
-        if (isError) {
-            return (
-                <Typography variant="body2" color="error">
-                    Erro ao carregar avaliação.
-                </Typography>
-            );
-        }
-
-        if (modeloAvaliacao === 'DIRETA' && avaliacao?.notaTutorSessao != null) {
-            return <Stack spacing={0.5}>
-                <Typography variant="body2">Nota do tutor: {formatarNota(avaliacao.notaTutorSessao)} / 10</Typography>
-                <Typography variant="body2">Nota final da sessão: {formatarNota(avaliacao.notaSessaoFinal)} / 10</Typography>
-            </Stack>;
-        }
-
-        if (!avaliacao?.itens.length) {
-            return (
-                <Typography variant="body2" color="text.secondary">
-                    Avaliação ainda não registrada.
-                </Typography>
-            );
-        }
-
-        return (
-            <Stack spacing={1.25} sx={{ mb: 1 }}>
-                <Stack spacing={0.5}>
-                    {avaliacao.itens.map(item => (
-                        <Typography variant="body2" key={item.criterioModeloId}>
-                            {criteriosDetalhes.find(
-                                c => c.criterioModeloId === item.criterioModeloId
-                            )?.nome ?? "Critério"}:
-                            {" "}nível {item.nivelOrdem} ({item.percentual}%) —{" "}
-                            {item.valorCalculado.toLocaleString("pt-BR", {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2
-                            })}
-                        </Typography>
-                    ))}
-                </Stack>
-
-                {avaliacao.papelNome && (
-                    <Paper
-                        variant="outlined"
-                        sx={{ p: 1.5, borderRadius: 2, borderColor: 'divider', bgcolor: 'background.paper' }}
-                    >
-                        <Stack
-                            direction={{ xs: 'column', sm: 'row' }}
-                            justifyContent="space-between"
-                            alignItems={{ xs: 'flex-start', sm: 'center' }}
-                            spacing={1}
-                        >
-                            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
-                                Avaliação do papel · {avaliacao.papelNome}
-                            </Typography>
-                            {avaliacao.nivelAvaliacaoPapel != null && (
-                                <Chip
-                                    size="small"
-                                    color="primary"
-                                    variant="outlined"
-                                    label={`Nível ${avaliacao.nivelAvaliacaoPapel} · ${avaliacao.percentualAvaliacaoPapel ?? 0}%`}
-                                />
-                            )}
-                        </Stack>
-                        {avaliacao.descricaoAvaliacaoPapel ? (
-                            <Typography variant="body2" sx={{ mt: 1 }}>
-                                {avaliacao.descricaoAvaliacaoPapel}
-                            </Typography>
-                        ) : (
-                            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                                Avaliação do papel ainda não registrada.
-                            </Typography>
-                        )}
-                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.25, sm: 2 }} sx={{ mt: 1 }}>
-                            <Typography variant="body2">
-                                <strong>Bônus:</strong> +{formatarNota(avaliacao.bonusPapel)} de {formatarNota(avaliacao.bonusPapelMaximo)}
-                            </Typography>
-                            <Typography variant="body2">
-                                <strong>Nota do tutor com papel:</strong> {formatarNota(avaliacao.notaComPapel)} / 10
-                            </Typography>
-                        </Stack>
-                    </Paper>
-                )}
-            </Stack>
-        );
-    }
 
     useEffect(() => {
         if (!sessaoIdDetalhe || !chamadaDetalhes) return;
@@ -305,9 +464,22 @@ export default function SessoesPage() {
         }
     };
 
-    const formatarNota = (nota: number | null | undefined) => nota == null
-        ? "—"
-        : nota.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const problemaDetalhes = problemas.find(problema => problema.id === sessaoDetalhes?.problemaId);
+    const dataPlanejadaDetalhes = sessaoDetalhes?.dataPlanejada
+        ? formatarDataPlanejada(sessaoDetalhes.dataPlanejada)
+        : null;
+    const horarioChamadaDetalhes = formatarHorarioLocal(chamadaDetalhes?.horarioChamadaRealizada);
+    const participacoesDetalhes = chamadaDetalhes?.participacoes ?? [];
+    const totalPresentesDetalhes = participacoesDetalhes.filter(participacao => participacao.presente).length;
+    const totalAusentesDetalhes = participacoesDetalhes.length - totalPresentesDetalhes;
+    const statusSessaoDetalhes = sessaoDetalhes?.status ?? '';
+    const rotuloStatusDetalhes = ({
+        PLANEJADA: 'Planejada',
+        EM_ANDAMENTO: 'Em andamento',
+        CONCLUIDA: 'Concluída',
+        ARQUIVADA: 'Arquivada',
+    } as Record<string, string>)[statusSessaoDetalhes] ?? statusSessaoDetalhes;
+    const sessaoConcluida = statusSessaoDetalhes === 'CONCLUIDA';
 
     return (
         <div className="sala">
@@ -436,83 +608,158 @@ export default function SessoesPage() {
                         onClose={() => setSessaoDetalhes(null)}
                         fullWidth
                         maxWidth="md"
+                        sx={{
+                            '& .MuiDialog-paper': {
+                                m: { xs: 1, sm: 3 },
+                                maxHeight: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 64px)' },
+                                borderRadius: '12px',
+                            },
+                        }}
                     >
-                        <DialogTitle sx={{ fontWeight: "bold" }}>
-                            Detalhes da sessão
+                        <DialogTitle sx={{ px: { xs: 2, sm: 2.5 }, pt: 2, pb: 1.25 }}>
+                            <Stack spacing={0.75}>
+                                <Stack
+                                    direction={{ xs: 'column', sm: 'row' }}
+                                    justifyContent="space-between"
+                                    alignItems={{ xs: 'flex-start', sm: 'center' }}
+                                    spacing={0.75}
+                                >
+                                    <Box minWidth={0}>
+                                        <Typography variant="h6" fontWeight={700} color="#0B1C30">
+                                            Detalhes da sessão
+                                        </Typography>
+                                        <Typography variant="body2" color="#3F4850">
+                                            {problemaDetalhes?.titulo ?? 'Sessão da turma'}
+                                        </Typography>
+                                    </Box>
+                                    {rotuloStatusDetalhes && (
+                                        <Box
+                                            sx={{
+                                                px: 1,
+                                                py: 0.25,
+                                                borderRadius: '9999px',
+                                                backgroundColor: sessaoConcluida ? '#DCE9FF' : '#FFDBCA',
+                                            }}
+                                        >
+                                            <Typography
+                                                sx={{
+                                                    fontWeight: 700,
+                                                    fontSize: '12px',
+                                                    color: sessaoConcluida ? '#006947' : '#341100',
+                                                    letterSpacing: '0.5px',
+                                                    textTransform: 'uppercase',
+                                                }}
+                                            >
+                                                {rotuloStatusDetalhes}
+                                            </Typography>
+                                        </Box>
+                                    )}
+                                </Stack>
+                                <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1.25}>
+                                    {dataPlanejadaDetalhes && (
+                                        <Stack direction="row" spacing={0.5} alignItems="center">
+                                            <CalendarMonthIcon sx={{ fontSize: 16, color: '#006194' }} />
+                                            <Typography variant="caption" color="#3F4850">
+                                                {dataPlanejadaDetalhes}
+                                            </Typography>
+                                        </Stack>
+                                    )}
+                                    {horarioChamadaDetalhes && (
+                                        <Typography variant="caption" color="#3F4850">
+                                            Chamada {horarioChamadaDetalhes}
+                                        </Typography>
+                                    )}
+                                    {sessaoDetalhes?.modeloAvaliacao && (
+                                        <Typography variant="caption" color="#3F4850">
+                                            {sessaoDetalhes.modeloAvaliacao === 'DIRETA' ? 'Nota direta' : 'Avaliação por rubricas'}
+                                        </Typography>
+                                    )}
+                                    {sessaoDetalhes?.autoavaliacao && (
+                                        <Typography variant="caption" color="#3F4850">Autoavaliação</Typography>
+                                    )}
+                                    {sessaoDetalhes?.avaliacaoPares && (
+                                        <Typography variant="caption" color="#3F4850">Avaliação por pares</Typography>
+                                    )}
+                                </Stack>
+                            </Stack>
                         </DialogTitle>
-                        <DialogContent dividers>
+                        <DialogContent dividers sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5 }}>
                             {carregandoChamada ? (
-                                <Stack direction="row" justifyContent="center" alignItems="center" spacing={2} sx={{ py: 5 }}>
+                                <Stack direction="row" justifyContent="center" alignItems="center" spacing={1.5} sx={{ py: 3 }}>
                                     <CircularProgress size={26} />
                                     <Typography>Carregando participantes e notas...</Typography>
                                 </Stack>
                             ) : erroChamada ? (
                                 <Alert severity="error">Erro ao carregar chamada da sessão.</Alert>
                             ) : chamadaDetalhes ? (
-                                <Stack spacing={2}>
+                                <Stack spacing={1.5}>
                                     <Paper
-                                        component="section"
-                                        aria-label="Média geral da sessão"
-                                        variant="outlined"
-                                        sx={{ p: 2, borderRadius: 2, bgcolor: '#EFF7FF', borderColor: '#C9E2F5' }}
+                                        elevation={0}
+                                        sx={{ p: 1.25, borderRadius: '12px', backgroundColor: '#F2F2F2' }}
                                     >
-                                        <Typography sx={{ fontWeight: 700, color: '#0B1C30' }}>
-                                            Média geral da sessão
-                                        </Typography>
-                                        <Typography sx={{ fontSize: 30, fontWeight: 800, color: 'primary.main', my: 0.5 }}>
-                                            {formatarNota(notaSessao)}
-                                            {notaSessao !== null && (
-                                                <Box component="span" sx={{ fontSize: 16, fontWeight: 500 }}>
-                                                    {" / 10"}
-                                                </Box>
-                                            )}
-                                        </Typography>
+                                        <Box
+                                            sx={{
+                                                display: 'grid',
+                                                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                                gap: 1,
+                                            }}
+                                        >
+                                            <Box>
+                                                <Typography variant="caption" color="#3F4850" display="block">
+                                                    Média geral
+                                                </Typography>
+                                                <Typography variant="subtitle1" fontWeight={700} color="#0B1C30">
+                                                    {formatarNota(notaSessao)} <Box component="span" sx={{ fontSize: 12, fontWeight: 400 }}>/ 10</Box>
+                                                </Typography>
+                                            </Box>
+                                            <Box>
+                                                <Typography variant="caption" color="#3F4850" display="block">
+                                                    Presença
+                                                </Typography>
+                                                <Typography variant="subtitle1" fontWeight={700} color="#0B1C30">
+                                                    {totalPresentesDetalhes} de {participacoesDetalhes.length} presentes
+                                                </Typography>
+                                                <Typography variant="caption" color="#3F4850">
+                                                    {totalAusentesDetalhes} ausentes
+                                                </Typography>
+                                            </Box>
+                                        </Box>
                                     </Paper>
-                                    {chamadaDetalhes.participacoes.map(participacao => {
-                                        return (
-                                            <Paper key={participacao.alunoId} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                                                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
-                                                    <Avatar src={participacao.fotoPerfilUrl ?? undefined} alt={participacao.nome}>
-                                                        {participacao.nome.charAt(0)}
-                                                    </Avatar>
-                                                    <Typography sx={{ flexGrow: 1, fontWeight: 700, color: "#0B1C30" }}>
-                                                        {participacao.nome}
-                                                    </Typography>
-                                                    <Chip
-                                                        size="small"
-                                                        label={participacao.presente ? "Presente" : "Ausente"}
-                                                        color={participacao.presente ? "success" : "default"}
+
+                                    <Box component="section" aria-label="Participantes da sessão">
+                                        <Stack
+                                            direction="row"
+                                            justifyContent="space-between"
+                                            alignItems="center"
+                                            sx={{ mb: 0.75 }}
+                                        >
+                                            <Typography variant="subtitle1" fontWeight={700} color="#0B1C30">
+                                                Participantes
+                                            </Typography>
+                                            <Typography variant="caption" color="#3F4850">
+                                                {participacoesDetalhes.length} alunos
+                                            </Typography>
+                                        </Stack>
+                                        <Stack spacing={1}>
+                                            {sessaoDetalhes && participacoesDetalhes.map(participacao => {
+                                                const chaveDetalhe = `${sessaoDetalhes.id}-${participacao.alunoId}`;
+                                                return (
+                                                    <AvaliacaoParticipante
+                                                        key={participacao.alunoId}
+                                                        sessaoId={sessaoDetalhes.id}
+                                                        participante={participacao}
+                                                        criteriosDetalhes={criteriosDetalhes}
+                                                        modeloAvaliacao={sessaoDetalhes.modeloAvaliacao}
+                                                        detalhesAbertos={Boolean(detalhesParticipantesAbertos[chaveDetalhe])}
+                                                        onToggleDetalhes={() => setDetalhesParticipantesAbertos(atual => ({
+                                                            ...atual,
+                                                            [chaveDetalhe]: !atual[chaveDetalhe],
+                                                        }))}
                                                     />
-                                                </Stack>
-
-                                                <Stack spacing={0.5} sx={{ mt: 1.5 }}>
-                                                    <Typography variant="body2">
-                                                        <strong>Papel:</strong> {participacao.papelNome ?? "Sem papel atribuído"}
-                                                    </Typography>
-                                                    <Typography variant="body2" sx={{ whiteSpace: "pre-wrap" }}>
-                                                        <strong>Observações:</strong> {participacao.observacaoIndividual?.trim() || "Nenhuma observação registrada."}
-                                                    </Typography>
-                                                </Stack>
-
-                                                {participacao.presente && (
-                                                    <Box sx={{ mt: 1.5 }}>
-                                                        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
-                                                            Notas
-                                                        </Typography>
-
-                                                        {sessaoDetalhes && (
-                                                            <AvaliacaoParticipante
-                                                                sessaoId={sessaoDetalhes.id}
-                                                                alunoId={participacao.alunoId}
-                                                                criteriosDetalhes={criteriosDetalhes}
-                                                                modeloAvaliacao={sessaoDetalhes.modeloAvaliacao}
-                                                            />
-                                                        )}
-                                                    </Box>
-                                                )}
-                                            </Paper>
-                                        );
-                                    })}
+                                                );
+                                            })}
+                                        </Stack>
+                                    </Box>
                                 </Stack>
                             ) : null}
                         </DialogContent>

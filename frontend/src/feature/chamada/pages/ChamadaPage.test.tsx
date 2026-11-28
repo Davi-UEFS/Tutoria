@@ -91,4 +91,25 @@ describe('ChamadaPage', () => {
         expect(screen.queryByRole('button', { name: 'Avaliações' })).not.toBeInTheDocument();
     });
 
+    it('permite revisar notas ao editar a chamada de uma sessão concluída', async () => {
+        vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([{ ...sessao, status: 'CONCLUIDA' }]);
+
+        renderWithQueryClient(
+            <MemoryRouter initialEntries={['/turmas/t1/sessoes/s1/chamada']}>
+                <Routes>
+                    <Route path="/turmas/:turmaId/sessoes/:sessaoId/chamada" element={<ChamadaPage />} />
+                    <Route
+                        path="/turmas/:turmaId/sessoes/:sessaoId/revisao"
+                        element={<div>Revisão de notas da sessão</div>}
+                    />
+                </Routes>
+            </MemoryRouter>
+        );
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Encerrar avaliação e revisar notas' }));
+
+        expect(await screen.findByText('Revisão de notas da sessão')).toBeInTheDocument();
+        expect(chamadaService.salvarChamada).toHaveBeenCalledWith({ sessaoId: 's1', participacoes: [] });
+    });
+
 });
