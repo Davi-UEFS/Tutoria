@@ -159,7 +159,7 @@ test.describe('C04 - Tags e feedback individual', () => {
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
     await page.reload();
-    await expect(card(page, cenario.alunos[0].nome)).toContainText('E2E Participação');
+    await expect(card(page, cenario.alunos[0].nome)).toContainText('e2e participação');
 
     await page.goto(`http://127.0.0.1:5174/turmas/${cenario.turmaId}/sessoes/${cenario.sessaoId}/revisao`);
     await page.getByLabel('Feedback individual').fill('Feedback individual determinístico');
