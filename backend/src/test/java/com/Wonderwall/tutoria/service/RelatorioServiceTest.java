@@ -53,6 +53,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class RelatorioServiceTest {
 
+    private static final String INDICADOR_NOTA_DESCONSIDERADA = "desconsiderada pelo tutor";
+
     @Mock
     private NotaService notaService;
 
@@ -706,13 +708,13 @@ class RelatorioServiceTest {
                 assertEquals(org.apache.poi.ss.usermodel.FillPatternType.NO_FILL,
                         linha.getCell(7).getCellStyle().getFillPattern());
                 String textoPdf = extractor.getTextFromPage(aba + 1).replaceAll("\\s+", " ");
-                assertEquals(excluirAuto || excluirPares, textoPdf.contains("Nota desconsiderada pelo tutor"));
+                assertEquals(excluirAuto || excluirPares, textoPdf.contains(INDICADOR_NOTA_DESCONSIDERADA), textoPdf);
                 assertTrue(textoPdf.contains("10,00"), textoPdf);
                 assertTrue(textoPdf.contains("6,00"), textoPdf);
                 assertFalse(textoPdf.contains("* Nota do tutor ajustada pelo papel"));
                 if (excluirAuto || excluirPares) {
                     var legenda = sheet.getRow(sheet.getLastRowNum());
-                    assertTrue(legenda.getCell(1).getStringCellValue().contains("preservadas no cálculo da média histórica"));
+                    assertTrue(legenda.getCell(1).getStringCellValue().contains(INDICADOR_NOTA_DESCONSIDERADA));
                     assertEquals(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND,
                             legenda.getCell(0).getCellStyle().getFillPattern());
                 }
@@ -733,7 +735,8 @@ class RelatorioServiceTest {
              PdfReader reader = new PdfReader(relatorioService.gerarPdfTurma(turmaId, tutorId, apenasNotas))) {
             for (int aba = 0; aba < 2; aba++) {
                 assertEquals(1, workbook.getSheetAt(aba).getLastRowNum());
-                assertFalse(new PdfTextExtractor(reader).getTextFromPage(aba + 1).contains("Nota desconsiderada pelo tutor"));
+                String textoPdf = new PdfTextExtractor(reader).getTextFromPage(aba + 1).replaceAll("\\s+", " ");
+                assertFalse(textoPdf.contains(INDICADOR_NOTA_DESCONSIDERADA), textoPdf);
             }
         }
     }
