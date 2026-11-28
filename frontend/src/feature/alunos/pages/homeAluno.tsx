@@ -285,6 +285,7 @@ export default function HomeAlunoPage() {
                                     }}
                                 >
                                     <Typography
+                                        data-tutorial="aluno-minhas-turmas"
                                         variant="h6"
                                         component="h2"
                                         sx={{
@@ -337,6 +338,7 @@ export default function HomeAlunoPage() {
                                     }}
                                 >
                                     <Typography
+                                        data-tutorial="aluno-minhas-turmas"
                                         variant="h6"
                                         component="h2"
                                         sx={{
@@ -379,6 +381,7 @@ export default function HomeAlunoPage() {
                                     }}
                                 >
                                     <Typography
+                                        data-tutorial="aluno-minhas-turmas"
                                         variant="h6"
                                         component="h2"
                                         sx={{
@@ -495,6 +498,7 @@ export default function HomeAlunoPage() {
             {/* Botão flutuante para adicionar turma */}
             {activeTab === 'turmas' && (
                 <Fab
+                    data-tutorial="aluno-adicionar-turma"
                     color="secondary"
                     aria-label="Adicionar turma"
                     onClick={() =>

@@ -50,6 +50,7 @@ export default function PrimeiroAcessoView({
 
         {/* Texto explicativo */}
         <Typography
+          data-tutorial="aluno-minhas-turmas"
           variant="body1"
           sx={{
             color: '#64748B',
@@ -63,7 +64,10 @@ export default function PrimeiroAcessoView({
         </Typography>
 
         {/* Campo com botão embutido */}
-        <Box sx={{ width: '100%', maxWidth: 360 }}>
+        <Box
+          data-tutorial="aluno-adicionar-turma"
+          sx={{ width: '100%', maxWidth: 360 }}
+        >
           <SalaCodeInput
             placeholder="Ex: AFF36B"
             buttonText="Entrar"

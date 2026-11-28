@@ -120,6 +120,7 @@ export const HomeTutorPage: React.FC = () => {
 
             <Grid size={{ xs: 12, md: 6 }}>
               <Typography
+                data-tutorial="tutor-boas-vindas"
                 variant="h3"
                 sx={{
                   color: '#0066B3',
@@ -137,6 +138,7 @@ export const HomeTutorPage: React.FC = () => {
               </Typography>
 
               <Button
+                data-tutorial="tutor-criar-turma"
                 variant="contained"
                 endIcon={<ArrowForwardIcon />}
                 onClick={handleCriarTurma}
@@ -155,6 +157,7 @@ export const HomeTutorPage: React.FC = () => {
               </Button>
 
               <Paper
+                data-tutorial="tutor-minhas-turmas"
                 variant="outlined"
                 sx={{
                   p: { xs: 2, sm: 2.5 },
@@ -208,6 +211,7 @@ export const HomeTutorPage: React.FC = () => {
           >
             <Box>
               <Typography
+                data-tutorial="tutor-boas-vindas"
                 variant="h4"
                 sx={{
                   mb: 1,
@@ -248,6 +252,7 @@ export const HomeTutorPage: React.FC = () => {
 
           {/* Título da Seção */}
           <Typography
+            data-tutorial="tutor-minhas-turmas"
             sx={{
               color: '#1B2A4A',
               mb: { xs: 2, sm: 3 },
@@ -260,7 +265,11 @@ export const HomeTutorPage: React.FC = () => {
           </Typography>
 
           {/* Grid de Turmas */}
-          <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ minWidth: 0 }}>
+          <Grid
+            container
+            spacing={{ xs: 2, sm: 3 }}
+            sx={{ minWidth: 0 }}
+          >
             {turmas?.map((turma) => (
               <Grid size={{ xs: 12, sm: 6, md: 4 }} key={turma.id}>
                 <TurmaCardComponent turma={turma} onVerSala={handleVerSala} />

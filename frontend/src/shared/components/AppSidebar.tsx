@@ -19,6 +19,7 @@ import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
+import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
 import { funcionalidadesNavegacao } from '../config/navegacao';
 
 export type SidebarTab = 'turmas' | 'desempenho' | 'notificacoes' | 'perfil' | 'modelos';
@@ -29,6 +30,7 @@ export interface AppSidebarProps {
   activeTab?: SidebarTab;
   onSelectTab?: (tab: SidebarTab) => void;
   onAddTurma?: () => void;
+  onStartTutorial?: () => void;
   userName?: string;
   userRole?: string;
   userAvatarUrl?: string;
@@ -40,6 +42,7 @@ export default function AppSidebar({
   activeTab = 'turmas',
   onSelectTab,
   onAddTurma,
+  onStartTutorial,
   userName = 'João Silva',
   userRole = 'Estudante',
   userAvatarUrl,
@@ -269,6 +272,34 @@ export default function AppSidebar({
 
         {/* Botão Adicionar Turma */}
         <Box sx={{ mb: 'auto', mt: 1 }}>
+          {userRole !== 'Administrador' && (
+            <Button
+              fullWidth
+              onClick={() => {
+                onStartTutorial?.();
+                onClose();
+              }}
+              startIcon={<HelpOutlineRoundedIcon />}
+              sx={{
+                mb: 1.5,
+                color: '#FFFFFF',
+                borderRadius: '14px',
+                py: 1.2,
+                px: 2,
+                fontSize: '0.95rem',
+                fontWeight: 600,
+                textTransform: 'none',
+                fontFamily: 'Poppins, sans-serif',
+                justifyContent: 'center',
+                border: '1px solid rgba(255, 255, 255, 0.35)',
+                '&:hover': {
+                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                },
+              }}
+            >
+              Tutorial do sistema
+            </Button>
+          )}
           <Button
             fullWidth
             onClick={handleAddClick}

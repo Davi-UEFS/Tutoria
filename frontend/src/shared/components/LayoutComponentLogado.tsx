@@ -1,5 +1,5 @@
 import Footer from './Footer';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     AppBar,
     Toolbar,
@@ -13,6 +13,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 
 import AppSidebar, { type SidebarTab } from './AppSidebar';
+import TutorialGuiado from './TutorialGuiado';
 import { funcionalidadesNavegacao } from '../config/navegacao';
 
 import logoSvg from '../../assets/vertical_logo.svg';
@@ -35,6 +36,8 @@ export default function LayoutComponentLogado() {
         location.pathname === '/redefinir-senha';
 
     const [drawerOpen, setDrawerOpen] = useState(false);
+    const [tutorialAberto, setTutorialAberto] = useState(false);
+    const [tutorialPendente, setTutorialPendente] = useState(false);
 
     // Busca o perfil utilizando o cache do TanStack Query.
     // O mesmo cache é compartilhado com a PerfilPage.
@@ -90,6 +93,25 @@ export default function LayoutComponentLogado() {
     const homePath = isTutor
         ? '/professor/turmas'
         : '/aluno/turmas';
+    const identificadorUsuario =
+        usuarioLocal?.id ?? usuarioLocal?.email ?? usuarioLocal?.nome ?? 'usuario';
+    const chaveTutorial = `@tutorial-tutore:${usuario.papel}:${identificadorUsuario}`;
+
+    useEffect(() => {
+        if (location.pathname !== homePath || localStorage.getItem(chaveTutorial)) {
+            return;
+        }
+
+        const timer = window.setTimeout(() => setTutorialAberto(true), 400);
+        return () => window.clearTimeout(timer);
+    }, [chaveTutorial, homePath, location.pathname]);
+
+    useEffect(() => {
+        if (tutorialPendente && location.pathname === homePath) {
+            setTutorialPendente(false);
+            setTutorialAberto(true);
+        }
+    }, [homePath, location.pathname, tutorialPendente]);
 
     const caminhos: Record<SidebarTab, string> = {
         turmas: isTutor
@@ -164,6 +186,21 @@ export default function LayoutComponentLogado() {
     const handleNavigate = (path: string) => {
         navigate(path);
         setDrawerOpen(false);
+    };
+
+    const handleIniciarTutorial = () => {
+        setDrawerOpen(false);
+        if (location.pathname !== homePath) {
+            setTutorialPendente(true);
+            navigate(homePath);
+            return;
+        }
+        setTutorialAberto(true);
+    };
+
+    const handleFecharTutorial = () => {
+        localStorage.setItem(chaveTutorial, 'concluido');
+        setTutorialAberto(false);
     };
 
     return (
@@ -374,6 +411,7 @@ export default function LayoutComponentLogado() {
                 userName={usuario.nome}
                 userRole={isTutor ? 'Professor' : 'Estudante'}
                 userAvatarUrl={usuario.fotoUrl}
+                onStartTutorial={handleIniciarTutorial}
             />
 
             {/* CONTEÚDO PRINCIPAL */}
@@ -418,6 +456,11 @@ export default function LayoutComponentLogado() {
                     <Outlet />
                 </Container>
             </Box>
+            <TutorialGuiado
+                aberto={tutorialAberto}
+                papel={usuario.papel}
+                onFechar={handleFecharTutorial}
+            />
             <Footer />
         </Box>
     );
