@@ -155,3 +155,4 @@ e2e/.runner-lock/
 # MCP Playwright
 
 /.ai/mcp/mcp.json
+/.playwright-mcp/
