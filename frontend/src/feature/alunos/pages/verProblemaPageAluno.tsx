@@ -7,6 +7,8 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
 import { useBuscarProblemaPorId } from "../../../shared/hooks/query/useBuscarProblemaPorId";
 import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
+import { useBuscarTodasSessoesDaTurma } from "../../../shared/hooks/query/useBuscarTodasSessoesDaTurma";
+import { obterNumeroSessaoNaTurma } from "../../../shared/utils/numeroSessao";
 import { feedbackColetivoService, type FeedbackColetivo } from "../../../shared/services/feedbackColetivoService";
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das Abas
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno";
@@ -19,9 +21,10 @@ export const SalaVerProblemaAluno: React.FC = () => {
 
     const { data: problema, isLoading: carregandoProblema, error: erroProblema } = useBuscarProblemaPorId(id || '');
     const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarSessoesDoProblema(id || '', 0, 8);
-    const erro = erroProblema || erroSessoes;
+    const { data: todasSessoes = [], isLoading: carregandoTodasSessoes, error: erroTodasSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
+    const erro = erroProblema || erroSessoes || erroTodasSessoes;
     const [loadingFeedback, setLoadingFeedback] = useState(true);
-    const loading = carregandoProblema || carregandoSessoes || loadingFeedback;
+    const loading = carregandoProblema || carregandoSessoes || carregandoTodasSessoes || loadingFeedback;
     const [feedback, setFeedback] = useState<FeedbackColetivo | null>(null);
 
     useEffect(() => {
@@ -188,8 +191,9 @@ export const SalaVerProblemaAluno: React.FC = () => {
 
                     <Stack spacing={"10px"} sx={{ width: "100%", alignItems: "stretch" }}>
 
-                        {sessoes?.content.map((sessao, index) => {
-                            const tituloSessao = `Sessão ${(index + 1).toString().padStart(2, '0')}`;
+                        {sessoes?.content.map((sessao) => {
+                            const numeroSessao = obterNumeroSessaoNaTurma(todasSessoes, sessao.id);
+                            const tituloSessao = numeroSessao === null ? 'Sessão' : `Sessão ${String(numeroSessao).padStart(2, '0')}`;
                             return (
                                 <SessaoCard
                                     key={sessao.id}

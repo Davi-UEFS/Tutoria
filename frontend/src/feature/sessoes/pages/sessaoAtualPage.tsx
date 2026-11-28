@@ -39,6 +39,7 @@ import { inscricaoService } from '../../../shared/services/inscricaoService';
 
 import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
+import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 
 const obterDataAtual = () => {
     const agora = new Date();
@@ -126,15 +127,7 @@ export default function VerSessaoPage() {
             if (atual) {
                 setSessao(atual);
 
-                const sessoesDoProblema = sessoesTurma
-                    .filter(s => s.problemaId === atual.problemaId)
-                    .sort((a, b) =>
-                        a.dataPlanejada.localeCompare(b.dataPlanejada)
-                    );
-
-                setNumeroSessao(
-                    sessoesDoProblema.findIndex(s => s.id === atual.id) + 1
-                );
+                setNumeroSessao(obterNumeroSessaoNaTurma(sessoesTurma, atual.id) ?? 0);
 
                 setPlanejada(null);
             } else {

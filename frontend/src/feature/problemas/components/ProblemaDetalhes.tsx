@@ -8,12 +8,14 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom';
 // Hooks do TanStack Query
 import { useBuscarProblemaPorId } from '../../../shared/hooks/query/useBuscarProblemaPorId';
 import { useBuscarSessoesDoProblema } from '../../../shared/hooks/query/useBuscarSessoesDoProblema';
+import { useBuscarTodasSessoesDaTurma } from '../../../shared/hooks/query/useBuscarTodasSessoesDaTurma';
 import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
 import { useBuscarFeedbackColetivo } from '../../../shared/hooks/query/useBuscarFeedbackColetivo';
 import { useRegistrarFeedbackColetivo } from '../../../shared/hooks/create/useRegistrarFeedbackColetivo';
 
 import { detalhesProblemaService, type IndicadoresProblema } from '../../../shared/services/detalhesProblemaService';
 import { SessaoCard } from '../../../shared/components/SessaoCard';
+import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 import '../../turmas/pages/SalaGeralPage.css';
 import './ProblemaDetalhes.css';
@@ -33,6 +35,7 @@ export default function ProblemaDetalhes() {
   // Consultas reativas com TanStack Query
   const { data: problema, isLoading: carregandoProblema, error: erroProblema } = useBuscarProblemaPorId(id || '');
   const { data: sessoesPaginadas, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarSessoesDoProblema(id || '', paginaAtual, tamanhoPagina, Boolean(id));
+  const { data: todasSessoes = [], isLoading: carregandoTodasSessoes, error: erroTodasSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
   const { data: turma, isLoading: carregandoTurma, error: erroTurma } = useBuscarTurmaPorId(turmaId || '');
   const { data: feedback, isLoading: carregandoFeedback, error: erroFeedbackQuery } = useBuscarFeedbackColetivo(id || '');
 
@@ -75,11 +78,11 @@ export default function ProblemaDetalhes() {
 
   const erro = erroProblema || (!carregandoProblema && !problema)
     ? 'Problema não encontrado ou ocorreu um erro na requisição.'
-    : erroSessoes || erroTurma || erroFeedbackQuery;
-  const carregando = carregandoProblema || carregandoSessoes || carregandoTurma;
+    : erroSessoes || erroTodasSessoes || erroTurma || erroFeedbackQuery;
+  const carregando = carregandoProblema || carregandoSessoes || carregandoTodasSessoes || carregandoTurma;
 
   function abrirSessao(sessaoId: string) {
-    navigate(`${base}/sessoes/${sessaoId}/avaliacao`);
+    navigate(`${base}/sessoes?detalhes=${encodeURIComponent(sessaoId)}`);
   }
 
   async function salvarFeedback() {
@@ -187,13 +190,13 @@ export default function ProblemaDetalhes() {
                 ) : (
                   <>
                     <div className="problema-detalhes__sessoes">
-                      {sessoes.map((sessao, indice) => {
-                        const numeroSessao = String(paginaAtual * tamanhoPagina + indice + 1).padStart(2, '0');
+                      {sessoes.map((sessao) => {
+                        const numeroSessao = obterNumeroSessaoNaTurma(todasSessoes, sessao.id);
                         return (
                           <SessaoCard
                             key={sessao.id}
                             sessao={sessao}
-                            titulo={`Sessão ${numeroSessao}`}
+                            titulo={numeroSessao === null ? 'Sessão' : `Sessão ${String(numeroSessao).padStart(2, '0')}`}
                             nomeProblema={problema.titulo}
                             onDetails={abrirSessao}
                           />

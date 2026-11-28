@@ -5,6 +5,7 @@ import VerifiedOutlinedIcon from '@mui/icons-material/VerifiedOutlined';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import type { AlunoTurmaResponse } from '../../../shared/services/inscricaoService';
 import type { Sessao } from '../../../shared/services/sessaoService';
+import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 import type { ItemChamadaResponse } from '../../../shared/services/chamadaService';
 import type { AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
 import type { CriterioConfigurado } from '../../../shared/services/turmaService';
@@ -28,6 +29,7 @@ interface Props {
   aluno: AlunoTurmaResponse;
   frequencia: number | null;
   media: number | null;
+  todasSessoes: Sessao[];
   grupos: GrupoHistoricoAluno[];
   criterios: CriterioConfigurado[];
   carregando: boolean;
@@ -36,9 +38,8 @@ interface Props {
 }
 const nota = (valor: number | null | undefined) => valor == null ? '—' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function HistoricoAluno({ aluno, frequencia, media, grupos, criterios, carregando, erro, onEditar }: Props) {
+export default function HistoricoAluno({ aluno, frequencia, media, todasSessoes, grupos, criterios, carregando, erro, onEditar }: Props) {
   const [editando, setEditando] = useState(false);
-  let numeroSessao = 0;
   return (
     <section className="historico" aria-label="Histórico de desempenho do aluno">
       <div className="historico__perfil">
@@ -56,11 +57,11 @@ export default function HistoricoAluno({ aluno, frequencia, media, grupos, crite
             return <article className="historico__problema" key={problemaId}>
               <header><h3><span className="historico__ponto" style={{ background: indice % 2 ? '#a44900' : '#006b99' }} />{nome}</h3><span className="historico__status">Sessões concluídas</span><strong className="historico__nota-problema">{nota(mediaFinal)}</strong></header>
               {sessoes.map(({ sessao, participacao, notaConsolidada, avaliacao, carregandoAvaliacao, erroAvaliacao }) => {
-                numeroSessao += 1;
+                const numeroSessao = obterNumeroSessaoNaTurma(todasSessoes, sessao.id);
                 const papel = participacao.presente ? participacao.papelNome ?? 'Membro' : participacao.faltaJustificada ? 'Ausente (Justificado)' : 'Ausente';
                 const destaque = !participacao.presente || /coord/i.test(papel);
                 return <div className="historico__sessao" key={sessao.id}>
-                  <div className="historico__linha"><span>Sessão {String(numeroSessao).padStart(2, '0')}</span><span className={`historico__papel${destaque ? ' historico__papel--destaque' : ''}`}>{papel}</span><time dateTime={sessao.dataPlanejada}>{sessao.dataPlanejada.slice(5, 10).split('-').reverse().join('/')}</time>{!participacao.presente && participacao.faltaJustificada ? <span className="historico__desconsiderada">Nota desconsiderada</span> : <strong className="historico__nota" title="Nota final da sessão">{nota(notaConsolidada.notaFinal)}</strong>}</div>
+                  <div className="historico__linha"><span>Sessão {numeroSessao === null ? '—' : String(numeroSessao).padStart(2, '0')}</span><span className={`historico__papel${destaque ? ' historico__papel--destaque' : ''}`}>{papel}</span><time dateTime={sessao.dataPlanejada}>{sessao.dataPlanejada.slice(5, 10).split('-').reverse().join('/')}</time>{!participacao.presente && participacao.faltaJustificada ? <span className="historico__desconsiderada">Nota desconsiderada</span> : <strong className="historico__nota" title="Nota final da sessão">{nota(notaConsolidada.notaFinal)}</strong>}</div>
                   <details open={editando || undefined}>
                     <summary>Detalhes e edição</summary>
                     {participacao.observacaoIndividual && <p>{participacao.observacaoIndividual}</p>}

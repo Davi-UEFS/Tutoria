@@ -33,6 +33,7 @@ import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaP
 import { useBuscarProblemasDaTurma } from '../../../shared/hooks/query/useBuscarProblemasDaTurma';
 import { useBuscarTodasSessoesDaTurma } from '../../../shared/hooks/query/useBuscarTodasSessoesDaTurma';
 import { useHistoricoSessoesDaTurma } from '../../../shared/hooks/query/useHistoricoSessoesDaTurma';
+import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 
 import { useCriarSessao } from '../../../shared/hooks/create/useCriarSessao';
 import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSessao';
@@ -190,11 +191,7 @@ export const ChamadaPage: React.FC = () => {
 
   const numeroSessao = useMemo(() => {
     if (!sessaoSelecionada) return 0;
-    const sessoesDoProblema = sessoesTurma
-      .filter((s) => s.problemaId === sessaoSelecionada.problemaId)
-      .sort((a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime());
-    const indice = sessoesDoProblema.findIndex((s) => s.id === sessaoSelecionada.id);
-    return indice >= 0 ? indice + 1 : 0;
+    return obterNumeroSessaoNaTurma(sessoesTurma, sessaoSelecionada.id) ?? 0;
   }, [sessoesTurma, sessaoSelecionada]);
 
   const cargosDisponiveis: CargoDisponivel[] = useMemo(() => [
