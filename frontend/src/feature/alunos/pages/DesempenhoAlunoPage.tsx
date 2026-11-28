@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
     Alert,
     Box,
@@ -8,11 +8,13 @@ import {
     CardActionArea,
     CardContent,
     CircularProgress,
+    IconButton,
     LinearProgress,
     Stack,
     Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 
 import ResultadosAlunoDialog from '../components/ResultadosAlunoDialog';
 import {
@@ -423,6 +425,7 @@ function CardModuloAnterior({
 }
 
 export default function DesempenhoAlunoPage() {
+    const navigate = useNavigate();
     const [turmas, setTurmas] = useState<TurmaDesempenho[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState('');
@@ -498,16 +501,26 @@ export default function DesempenhoAlunoPage() {
                 spacing={1}
                 sx={{ mb: 2 }}
             >
-                <Typography
-                    component="h1"
-                    sx={{
-                        color: 'primary.main',
-                        fontWeight: 800,
-                        fontSize: 22,
-                    }}
-                >
-                    Desempenho
-                </Typography>
+                <Stack direction="row" spacing={0.5} alignItems="center">
+                    <IconButton
+                        aria-label="Voltar"
+                        onClick={() => navigate(-1)}
+                        color="primary"
+                        size="small"
+                    >
+                        <ArrowBackRoundedIcon />
+                    </IconButton>
+                    <Typography
+                        component="h1"
+                        sx={{
+                            color: 'primary.main',
+                            fontWeight: 800,
+                            fontSize: 22,
+                        }}
+                    >
+                        Desempenho
+                    </Typography>
+                </Stack>
 
                 <Button
                     disabled={carregando}
