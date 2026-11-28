@@ -19,10 +19,11 @@ public class EmailService {
     public EmailService(
             @Value("${brevo.api-key}") String apiKey,
             @Value("${brevo.from}") String remetente,
-            @Value("${brevo.sender-name:Tutoria}") String nomeRemetente
+            @Value("${brevo.sender-name:Tutoria}") String nomeRemetente,
+            @Value("${brevo.base-url:https://api.brevo.com/v3}") String baseUrl
     ) {
         this.restClient = RestClient.builder()
-                .baseUrl("https://api.brevo.com/v3")
+                .baseUrl(baseUrl)
                 .build();
 
         this.apiKey = apiKey;

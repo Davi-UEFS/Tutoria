@@ -26,6 +26,9 @@ public class FotoService {
     @Value("${cloudflare.r2.bucket-name}")
     private String bucketName;
 
+    @Value("${cloudflare.r2.key-prefix:alunos/}")
+    private String keyPrefix = "alunos/";
+
     public FotoService(S3Client s3Client, S3Presigner s3Presigner) {
         this.s3Client = s3Client;
         this.s3Presigner = s3Presigner;
@@ -46,7 +49,7 @@ public class FotoService {
         }
 
         // Gera um nome unico de arquivo para evitar colisoes no bucket
-        String chaveArquivo = "alunos/" + UUID.randomUUID() + "-" + arquivo.getOriginalFilename();
+        String chaveArquivo = keyPrefix + UUID.randomUUID() + "-" + arquivo.getOriginalFilename();
 
         try {
             PutObjectRequest putObjectRequest = PutObjectRequest.builder()
