@@ -16,8 +16,7 @@ describe('ProblemaCard', () => {
         render(<ProblemaCard problema={mockData} sessoesConcluidas={1} sessoesTotais={3} />);
 
         expect(screen.getByText('Problema de Teste')).toBeInTheDocument();
-        expect(screen.getByText('2023-10-01')).toBeInTheDocument();
-        expect(screen.getByText('2023-10-15')).toBeInTheDocument();
+        expect(screen.getByText('01/10/2023 – 15/10/2023')).toBeInTheDocument();
         expect(screen.getByText('1/3 sessões concluídas')).toBeInTheDocument();
     });
 
@@ -38,14 +37,23 @@ describe('ProblemaCard', () => {
         const handleDelete = vi.fn();
         const user = userEvent.setup();
         
-        // Alterado de 'data' para 'problema'
         render(<ProblemaCard problema={mockData} onDelete={handleDelete} />);
-        
-        const btnDelete = document.getElementById('delete-problem-button');
-        if (btnDelete) {
-            await user.click(btnDelete);
-        }
-        
+
+        await user.click(screen.getByRole('button', { name: 'Abrir ações' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Excluir problema' }));
+
         expect(handleDelete).toHaveBeenCalledWith('123');
+    });
+
+    it('chama onEdit pelo menu de ações do problema', async () => {
+        const handleEdit = vi.fn();
+        const user = userEvent.setup();
+
+        render(<ProblemaCard problema={mockData} onEdit={handleEdit} />);
+
+        await user.click(screen.getByRole('button', { name: 'Abrir ações' }));
+        await user.click(await screen.findByRole('menuitem', { name: 'Editar problema' }));
+
+        expect(handleEdit).toHaveBeenCalledWith('123');
     });
 });

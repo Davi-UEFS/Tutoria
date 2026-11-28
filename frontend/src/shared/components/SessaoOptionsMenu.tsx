@@ -7,11 +7,15 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 interface SessaoOptionsMenuProps {
   onEdit?: () => void;
   onDelete?: () => void;
+  editLabel?: string;
+  deleteLabel?: string;
 }
 
 export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
   onEdit,
-  onDelete
+  onDelete,
+  editLabel = 'Editar sessão',
+  deleteLabel = 'Arquivar sessão',
 }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
@@ -39,6 +43,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
       <IconButton
         onClick={handleClick}
         size="small"
+        aria-label="Abrir ações"
         sx={{ color: '#3F4850' }}
       >
         <MoreVertIcon />
@@ -53,7 +58,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
         slotProps={{
           paper: {
             sx: {
-              width: '160px',
+              width: '190px',
               mt: '4px',
               borderRadius: '12px',
               border: '1px solid #E2E8F0',
@@ -66,6 +71,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
               padding: '6px',
               display: 'flex',
               flexDirection: 'column',
+              alignItems: 'stretch',
               gap: '4px'
             }
           }
@@ -75,9 +81,13 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
           <MenuItem
             onClick={handleEdit}
             sx={{
+              width: '100%',
+              minHeight: 40,
               borderRadius: '8px',
               padding: '8px 12px',
               gap: '10px',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
               color: '#3F4850',
               '&:hover': {
                 backgroundColor: '#F7FAFC'
@@ -91,7 +101,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
               fontSize: '13px',
               lineHeight: '20px'
             }}>
-              Editar sessão
+              {editLabel}
             </Typography>
           </MenuItem>
         )}
@@ -104,9 +114,13 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
           <MenuItem
             onClick={handleDelete}
             sx={{
+              width: '100%',
+              minHeight: 40,
               borderRadius: '8px',
               padding: '8px 12px',
               gap: '10px',
+              justifyContent: 'center',
+              boxSizing: 'border-box',
               color: '#DC2626',
               '&:hover': {
                 backgroundColor: '#FEF2F2'
@@ -120,7 +134,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
               fontSize: '13px',
               lineHeight: '20px'
             }}>
-              Arquivar sessão
+              {deleteLabel}
             </Typography>
           </MenuItem>
         )}

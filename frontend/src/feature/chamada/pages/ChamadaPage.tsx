@@ -111,6 +111,12 @@ export const ChamadaPage: React.FC = () => {
   const sessaoEmAndamento = useMemo(() => {
     return sessoesTurma.find((s) => s.status === 'EM_ANDAMENTO');
   }, [sessoesTurma]);
+  const sessaoSelecionada = useMemo(() => {
+    if (sessaoIdDaRota) {
+      return sessoesTurma.find((sessao) => sessao.id === sessaoIdDaRota);
+    }
+    return sessaoEmAndamento;
+  }, [sessaoIdDaRota, sessoesTurma, sessaoEmAndamento]);
   const sessaoAtivaId = sessaoIdDaRota || sessaoEmAndamento?.id || '';
 
   const { data: dadosChamada, isLoading: carregandoChamada } = useBuscarChamada(
@@ -183,13 +189,13 @@ export const ChamadaPage: React.FC = () => {
   }, [sessoesTurma, dataAtual]);
 
   const numeroSessao = useMemo(() => {
-    if (!sessaoEmAndamento) return 0;
+    if (!sessaoSelecionada) return 0;
     const sessoesDoProblema = sessoesTurma
-      .filter((s) => s.problemaId === sessaoEmAndamento.problemaId)
+      .filter((s) => s.problemaId === sessaoSelecionada.problemaId)
       .sort((a, b) => new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime());
-    const indice = sessoesDoProblema.findIndex((s) => s.id === sessaoEmAndamento.id);
+    const indice = sessoesDoProblema.findIndex((s) => s.id === sessaoSelecionada.id);
     return indice >= 0 ? indice + 1 : 0;
-  }, [sessoesTurma, sessaoEmAndamento]);
+  }, [sessoesTurma, sessaoSelecionada]);
 
   const cargosDisponiveis: CargoDisponivel[] = useMemo(() => [
     { id: null, nome: 'Nenhum' },
@@ -513,8 +519,8 @@ export const ChamadaPage: React.FC = () => {
                   <Typography variant="caption" color="text.secondary">
                     {dataHoraFormatada}
                   </Typography>
-                  {sessaoEmAndamento && <Typography variant="body2" color="text.secondary">
-                    Modelo de avaliação: {sessaoEmAndamento.modeloAvaliacao === 'DIRETA' ? 'Avaliação direta' : 'Avaliação por rubricas'}
+                  {sessaoSelecionada && <Typography variant="body2" color="text.secondary">
+                    Modelo de avaliação: {sessaoSelecionada.modeloAvaliacao === 'DIRETA' ? 'Avaliação direta' : 'Avaliação por rubricas'}
                   </Typography>}
                   {statusSalvamento !== 'ocioso' && (
                     <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }}>
@@ -618,7 +624,10 @@ export const ChamadaPage: React.FC = () => {
                 </Alert>
               )}
 
-              {sessaoEmAndamento && (
+              {sessaoSelecionada && (
+                sessaoSelecionada.status === 'EM_ANDAMENTO' ||
+                sessaoEstaConcluida(sessaoSelecionada.status)
+              ) && (
                 <Button
                   fullWidth
                   variant="contained"

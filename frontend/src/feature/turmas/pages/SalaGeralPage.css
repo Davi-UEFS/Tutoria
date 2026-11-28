@@ -398,6 +398,21 @@
   color: var(--azul);
 }
 
+.indicador-grafico__seletor {
+  color: #14263d !important;
+  font-family: var(--fonte) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+
+.indicador-grafico__seletor .MuiSelect-select {
+  padding: 2px 25px 2px 0 !important;
+}
+
+.indicador-grafico__seletor .MuiSelect-icon {
+  color: var(--azul);
+}
+
 .indicador-card__ponto {
   width: 9px;
   height: 9px;
@@ -493,7 +508,7 @@
   font-size: 10px;
 }
 
-.indicador-problemas {
+.indicador-pontos {
   margin: 4px 0 0;
   padding: 0;
   display: grid;
@@ -502,7 +517,7 @@
   list-style: none;
 }
 
-.indicador-problemas li {
+.indicador-pontos li {
   min-width: 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -511,19 +526,19 @@
   font-size: 11px;
 }
 
-.indicador-problemas li > span {
+.indicador-pontos li > span {
   color: var(--azul);
   font-weight: 700;
 }
 
-.indicador-problemas li > strong {
+.indicador-pontos li > strong {
   overflow: hidden;
   color: #44536a;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.indicador-problemas li > small {
+.indicador-pontos li > small {
   grid-column: 2;
   color: #8a97a8;
   font-size: 10px;
@@ -952,10 +967,30 @@
 
   .indicador-card__cabecalho {
     align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .indicador-card__cabecalho > div {
+    width: 100%;
+    min-width: 0;
   }
 
   .indicador-card__titulo {
+    min-width: 0;
     font-size: 14px !important;
+  }
+
+  .indicador-grafico__seletor {
+    max-width: 100%;
+    font-size: 14px !important;
+  }
+
+  .indicador-selo {
+    flex: 0 1 auto;
+    max-width: 100%;
+    margin-left: auto;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .indicador-grafico {
@@ -1052,7 +1087,7 @@
     text-align: center;
   }
 
-  .indicador-problemas {
+  .indicador-pontos {
     grid-template-columns: minmax(0, 1fr);
   }
 

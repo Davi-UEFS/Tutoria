@@ -13,6 +13,8 @@ import {
   CardContent,
   Collapse,
   LinearProgress,
+  MenuItem,
+  Select,
   Stack,
   Typography,
   useMediaQuery,
@@ -43,12 +45,45 @@ function formatarSessoesComNota(quantidade: number): string {
   return `${quantidade} ${quantidade === 1 ? 'sessão' : 'sessões'} com nota`;
 }
 
-function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
-  const pontos = metricas.evolucao;
+type TipoGrafico = 'problema' | 'sessao';
+
+interface PontoGrafico {
+  id: string;
+  descricao: string;
+  rotuloEixo: string;
+  nota: number;
+  amostra: string;
+}
+
+function formatarData(dataIso: string): string {
+  const [ano, mes, dia] = dataIso.split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+function Evolucao({ metricas }: SalaGeralIndicadoresProps) {
   const alunosAvaliados = metricas.mediasPorAluno.length;
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const [problemaSelecionadoId, setProblemaSelecionadoId] = useState<string | null>(null);
+  const [tipoGrafico, setTipoGrafico] = useState<TipoGrafico>('problema');
+  const [pontoSelecionadoId, setPontoSelecionadoId] = useState<string | null>(null);
+  const evolucaoPorSessao = metricas.evolucaoPorSessao ?? [];
+  const dadosPorSessaoDisponiveis = metricas.evolucaoPorSessao !== undefined
+    && metricas.evolucaoPorSessao !== null;
+  const pontos: PontoGrafico[] = tipoGrafico === 'problema'
+    ? metricas.evolucao.map((ponto, indice) => ({
+      id: ponto.problemaId,
+      descricao: ponto.rotulo,
+      rotuloEixo: `P${indice + 1}`,
+      nota: ponto.nota,
+      amostra: formatarSessoesComNota(ponto.sessoesComNota),
+    }))
+    : evolucaoPorSessao.map((ponto, indice) => ({
+      id: ponto.sessaoId,
+      descricao: `${formatarData(ponto.dataPlanejada)} · ${ponto.problemaTitulo}`,
+      rotuloEixo: `S${indice + 1}`,
+      nota: ponto.nota,
+      amostra: `${ponto.alunosComNota} ${ponto.alunosComNota === 1 ? 'aluno' : 'alunos'} com nota`,
+    }));
   const largura = mobile ? Math.max(340, 60 + pontos.length * 88) : 640;
   const altura = mobile ? 220 : 190;
   const topo = mobile ? 24 : 18;
@@ -56,7 +91,9 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
   const esquerda = 42;
   const direita = largura - 20;
   const marcasEixo = mobile ? [0, 5, 10] : [0, 2, 4, 6, 8, 10];
-  const problemaSelecionado = pontos.find(ponto => ponto.problemaId === problemaSelecionadoId);
+  const entidadeGrafico = tipoGrafico === 'problema' ? 'problema' : 'sessão';
+  const entidadesGrafico = tipoGrafico === 'problema' ? 'problemas' : 'sessões';
+  const pontoSelecionado = pontos.find(ponto => ponto.id === pontoSelecionadoId);
   const coordenadas = pontos.map((ponto, indice) => ({
     ...ponto,
     x: pontos.length === 1
@@ -70,12 +107,25 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
       <CardContent>
         <div className="indicador-card__cabecalho">
           <div>
-            <Typography component="h2" className="indicador-card__titulo">
+            <div className="indicador-card__titulo">
               <span className="indicador-card__ponto" />
-              Evolução por problema
-            </Typography>
+              <Select<TipoGrafico>
+                className="indicador-grafico__seletor"
+                inputProps={{ 'aria-label': 'Tipo de gráfico' }}
+                value={tipoGrafico}
+                variant="standard"
+                disableUnderline
+                onChange={evento => {
+                  setTipoGrafico(evento.target.value);
+                  setPontoSelecionadoId(null);
+                }}
+              >
+                <MenuItem value="problema">Evolução por problema</MenuItem>
+                <MenuItem value="sessao">Evolução por sessão</MenuItem>
+              </Select>
+            </div>
             <Typography className="indicador-card__subtitulo">
-              Nota final média por problema · escala de 0 a 10
+              Nota final média por {tipoGrafico === 'problema' ? 'problema' : 'sessão'} · escala de 0 a 10
             </Typography>
           </div>
           <span className="indicador-selo">
@@ -85,7 +135,11 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
 
         {pontos.length === 0 ? (
           <Typography className="indicador-vazio">
-            Ainda não há avaliações concluídas para comparar os problemas.
+            {tipoGrafico === 'problema'
+              ? 'Ainda não há avaliações concluídas para comparar os problemas.'
+              : dadosPorSessaoDisponiveis
+                ? 'Ainda não há avaliações concluídas para comparar as sessões.'
+                : 'Os dados deste gráfico não estão disponíveis no momento. Tente novamente mais tarde.'}
           </Typography>
         ) : (
           <>
@@ -94,7 +148,7 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                 viewBox={`0 0 ${largura} ${altura}`}
                 style={{ minWidth: mobile ? largura : undefined }}
                 role="img"
-                aria-label={`Evolução das notas médias em ${pontos.length} problemas`}
+                aria-label={`Evolução das notas médias por ${entidadeGrafico} em ${pontos.length} ${pontos.length === 1 ? entidadeGrafico : entidadesGrafico}`}
               >
                 {marcasEixo.map(nota => {
                   const y = topo + ((10 - nota) / 10) * (base - topo);
@@ -113,20 +167,20 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                     className="indicador-grafico__linha"
                   />
                 )}
-                {coordenadas.map((ponto, indice) => (
+                {coordenadas.map(ponto => (
                   <g
-                    key={ponto.problemaId}
+                    key={ponto.id}
                     className={mobile ? 'indicador-grafico__alvo' : undefined}
                     role={mobile ? 'button' : undefined}
                     tabIndex={mobile ? 0 : undefined}
                     aria-label={mobile
-                      ? `Ver detalhes de ${ponto.rotulo}, nota média ${formatarNota(ponto.nota)}`
+                      ? `Ver detalhes de ${ponto.rotuloEixo}, nota média ${formatarNota(ponto.nota)}`
                       : undefined}
-                    onClick={() => mobile && setProblemaSelecionadoId(ponto.problemaId)}
+                    onClick={() => mobile && setPontoSelecionadoId(ponto.id)}
                     onKeyDown={(event) => {
                       if (mobile && (event.key === 'Enter' || event.key === ' ')) {
                         event.preventDefault();
-                        setProblemaSelecionadoId(ponto.problemaId);
+                        setPontoSelecionadoId(ponto.id);
                       }
                     }}
                   >
@@ -134,9 +188,9 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                       cx={ponto.x}
                       cy={ponto.y}
                       r={mobile ? 7 : 5}
-                      className={`indicador-grafico__ponto${problemaSelecionadoId === ponto.problemaId ? ' indicador-grafico__ponto--selecionado' : ''}`}
+                      className={`indicador-grafico__ponto${pontoSelecionadoId === ponto.id ? ' indicador-grafico__ponto--selecionado' : ''}`}
                     >
-                      <title>{`${ponto.rotulo}: nota média ${formatarNota(ponto.nota)} em ${formatarSessoesComNota(ponto.sessoesComNota)}`}</title>
+                      <title>{`${ponto.rotuloEixo} · ${ponto.descricao}: nota média ${formatarNota(ponto.nota)} · ${ponto.amostra}`}</title>
                     </circle>
                     <text
                       x={ponto.x}
@@ -147,7 +201,7 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
                       {formatarNota(ponto.nota)}
                     </text>
                     <text x={ponto.x} y={base + 22} textAnchor="middle" className="indicador-grafico__eixo">
-                      P{indice + 1}
+                      {ponto.rotuloEixo}
                     </text>
                   </g>
                 ))}
@@ -155,26 +209,29 @@ function EvolucaoPorProblema({ metricas }: SalaGeralIndicadoresProps) {
             </Box>
             {mobile && pontos.length > 3 && (
               <Typography className="indicador-grafico__dica">
-                Deslize para ver mais problemas
+                Deslize para ver mais {tipoGrafico === 'problema' ? 'problemas' : 'sessões'}
               </Typography>
             )}
-            {mobile && problemaSelecionado && (
+            {mobile && pontoSelecionado && (
               <Box className="indicador-grafico__detalhe" aria-live="polite">
-                <span>P{pontos.findIndex(ponto => ponto.problemaId === problemaSelecionado.problemaId) + 1}</span>
+                <span>{pontoSelecionado.rotuloEixo}</span>
                 <div>
-                  <strong>{problemaSelecionado.rotulo}</strong>
+                  <strong>{pontoSelecionado.descricao}</strong>
                   <small>
-                    Média {formatarNota(problemaSelecionado.nota)} · {formatarSessoesComNota(problemaSelecionado.sessoesComNota)}
+                    Média {formatarNota(pontoSelecionado.nota)} · {pontoSelecionado.amostra}
                   </small>
                 </div>
               </Box>
             )}
-            <ol className="indicador-problemas" aria-label="Problemas exibidos no gráfico">
-              {pontos.map((ponto, indice) => (
-                <li key={ponto.problemaId}>
-                  <span>P{indice + 1}</span>
-                  <strong title={ponto.rotulo}>{ponto.rotulo}</strong>
-                  <small>{formatarSessoesComNota(ponto.sessoesComNota)}</small>
+            <ol
+              className="indicador-pontos"
+              aria-label={`${entidadesGrafico} exibidos no gráfico`}
+            >
+              {pontos.map(ponto => (
+                <li key={ponto.id}>
+                  <span>{ponto.rotuloEixo}</span>
+                  <strong title={ponto.descricao}>{ponto.descricao}</strong>
+                  <small>{ponto.amostra}</small>
                 </li>
               ))}
             </ol>
@@ -315,7 +372,7 @@ export default function SalaGeralIndicadores({ metricas }: SalaGeralIndicadoresP
       </div>
 
       <div className="indicador-grade">
-        <EvolucaoPorProblema metricas={metricas} />
+        <Evolucao metricas={metricas} />
       </div>
 
       {mobile && (
