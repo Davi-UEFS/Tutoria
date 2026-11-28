@@ -165,9 +165,10 @@ export default function RevisaoNotasSessaoPage() {
                     {sessao.data?.modeloAvaliacao !== 'DIRETA' && <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar rubricas</Button>}
                 </Paper>;
             })}</Stack>
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%', mt: 3 }}>
                 <Button
                     variant="contained"
+                    sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 320 }, px: { sm: 4 }, py: 1.15 }}
                     disabled={salvando || semNota || Object.values(feedbackPendente).some(Boolean) || Boolean(erro) || chamada.isError || sessao.isError}
                     onClick={() => void concluir()}
                 >
