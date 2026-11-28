@@ -17,6 +17,14 @@ export interface PontoEvolucao {
   nota: number;
 }
 
+export interface PontoEvolucaoSessao {
+  sessaoId: string;
+  dataPlanejada: string;
+  problemaTitulo: string;
+  nota: number;
+  alunosComNota: number;
+}
+
 export interface MetricasSala {
   mediaTurma: number | null;
   presenca: number | null;
@@ -28,6 +36,7 @@ export interface MetricasSala {
   sessoesTotais: number;
   alunos: number;
   evolucao: PontoEvolucao[];
+  evolucaoPorSessao?: PontoEvolucaoSessao[];
   mediasPorAluno: number[];
   criterios: {
     criterioModeloId: string;

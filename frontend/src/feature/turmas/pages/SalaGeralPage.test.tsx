@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -10,6 +10,7 @@ import RevisaoNotasSessaoPage from '../../avaliacao/pages/RevisaoNotasSessaoPage
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { buscarMetricasDaTurma } from '../services/metricasTurmaService';
 import type { MetricasSala } from '../types/salaGeral';
+import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
 import { ChamadaPage } from '../../chamada/pages/ChamadaPage';
 import SalaGeralPage from './SalaGeralPage';
 
@@ -59,6 +60,13 @@ const metricasIniciais: MetricasSala = {
   sessoesTotais: 2,
   alunos: 1,
   evolucao: [{ problemaId: 'p1', rotulo: 'Problema 1', nota: 8, sessoesComNota: 1 }],
+  evolucaoPorSessao: [{
+    sessaoId: 's1',
+    dataPlanejada: '2026-10-17',
+    problemaTitulo: 'Problema 1',
+    nota: 8,
+    alunosComNota: 1,
+  }],
   mediasPorAluno: [8],
   criterios: [],
 };
@@ -90,6 +98,29 @@ describe('SalaGeralPage (navegação)', () => {
       vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([sessaoAnterior, atualizada]);
       return atualizada;
     });
+  });
+
+  it('permite alternar do gráfico por problema para o gráfico por sessão', async () => {
+    const user = userEvent.setup();
+    render(<SalaGeralIndicadores metricas={metricasIniciais} />);
+
+    expect(screen.getByRole('img', { name: /por problema em 1 problema/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: 'Tipo de gráfico' }));
+    await user.click(await screen.findByRole('option', { name: 'Evolução por sessão' }));
+    expect(screen.getByRole('img', { name: /por sessão em 1 sessão/ })).toBeInTheDocument();
+  });
+
+  it('mantém o cartão visível quando a API ainda não envia métricas por sessão', async () => {
+    const user = userEvent.setup();
+    const metricasSemSerie: MetricasSala = { ...metricasIniciais };
+    delete metricasSemSerie.evolucaoPorSessao;
+    render(<SalaGeralIndicadores metricas={metricasSemSerie} />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Tipo de gráfico' }));
+    await user.click(await screen.findByRole('option', { name: 'Evolução por sessão' }));
+
+    expect(screen.getByText(/Os dados deste gráfico não estão disponíveis no momento/)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Tipo de gráfico' })).toBeInTheDocument();
   });
 
   it('reutiliza o cache ao voltar à sala e atualiza as métricas após finalizar uma sessão', async () => {
