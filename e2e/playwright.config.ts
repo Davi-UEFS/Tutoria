@@ -2,6 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { API_URL, FRONTEND_URL } from './support/ambiente.js';
 
+const mavenWrapper = process.platform === 'win32'
+    ? 'mvnw.cmd'
+    : './mvnw';
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -25,7 +29,7 @@ export default defineConfig({
   webServer: [
     {
       name: 'Backend e2e',
-      command: './mvnw -B spring-boot:run -Dspring-boot.run.profiles=e2e > ../e2e/.logs/backend.log 2>&1',
+      command: `${mavenWrapper} -B spring-boot:run -Dspring-boot.run.profiles=e2e > ../e2e/.logs/backend.log 2>&1`,
       cwd: fileURLToPath(new URL('../backend', import.meta.url)),
       url: `${API_URL}/actuator/health/readiness`,
       timeout: 180_000,

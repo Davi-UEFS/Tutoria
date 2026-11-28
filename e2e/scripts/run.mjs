@@ -29,7 +29,7 @@ function run(command, args) {
       cwd: e2eDir,
       stdio: 'inherit',
       // O runner encaminha sinais ao Playwright, evitando Ctrl+C duplicado.
-      detached: childIsPlaywright,
+      detached: childIsPlaywright && process.platform !== 'win32',
     });
     child.once('error', reject);
     child.once('exit', (code, signal) => {
