@@ -188,7 +188,7 @@ export default function GerarRelatorioDialog({
             fullWidth
             maxWidth="xs"
             aria-labelledby="relatorio-titulo"
-            aria-describedby="relatorio-descricao"
+            aria-describedby={vazio ? 'relatorio-descricao' : undefined}
         >
             {vazio ? (
                 <Box sx={{ textAlign: 'center', px: { xs: 2.5, sm: 3 }, py: 3 }}>
@@ -386,17 +386,6 @@ export default function GerarRelatorioDialog({
                                     />
                                 ))}
                         </Stack>
-
-                        <Typography
-                            id="relatorio-descricao"
-                            sx={{
-                                fontSize: 11,
-                                color: '#71839d',
-                                mt: 2,
-                            }}
-                        >
-                            A funcionalidade de incluir cargos será implementada em breve.
-                        </Typography>
 
                         {gerando && (
                             <Typography

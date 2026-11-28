@@ -7,6 +7,7 @@ import java.util.UUID;
 public record ItemNotaResponseDTO(
         UUID sessaoId,
         UUID problemaId,
+        String problemaNome,
         LocalDate sessaoData,
 
         BigDecimal notaFinal,
@@ -17,6 +18,8 @@ public record ItemNotaResponseDTO(
         BigDecimal pesoNotaTutor,
         BigDecimal pesoNotaAutoavaliacao,
         BigDecimal pesoNotaAvaliacaoPares,
-        BigDecimal notaTutorComPapel
+        BigDecimal notaTutorComPapel,
+        boolean excluirAutoavaliacao,
+        boolean excluirAvaliacaoPares
 ) {
 }

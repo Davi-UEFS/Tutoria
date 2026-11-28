@@ -11,6 +11,8 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.openpdf.text.*;
 import org.openpdf.text.Font;
@@ -43,6 +45,11 @@ public class RelatorioService {
     private static final String LEGENDA_AJUSTE_PAPEL =
             "* Nota do tutor ajustada pelo papel. Na média, indica sessões com ajuste.";
 
+    private static final Color COR_NOTA_DESCONSIDERADA = new Color(255, 247, 214);
+    private static final String LEGENDA_NOTA_DESCONSIDERADA =
+            "Nota foi desconsiderada pelo tutor. Nas médias, indica a presença de uma ou mais notas "
+                    + "desconsideradas no cálculo.";
+
     private final NotaService notaService;
     private final FrequenciaService frequenciaService;
     private final InscricaoService inscricaoService;
@@ -54,6 +61,11 @@ public class RelatorioService {
         private LocalDate data() {
             if (nota != null && nota.sessaoData() != null) return nota.sessaoData();
             return frequencia != null ? frequencia.sessaoData() : null;
+        }
+
+        private String problemaNome() {
+            if (nota != null && nota.problemaNome() != null) return nota.problemaNome();
+            return frequencia != null ? frequencia.problemaNome() : "—";
         }
     }
 
@@ -154,15 +166,16 @@ public class RelatorioService {
             CellStyle celula = criarEstiloCelula(workbook);
             CellStyle nota = criarEstiloNumerico(workbook, celula, "0.00");
             CellStyle notaAjustada = criarEstiloNumerico(workbook, celula, "0.00\\*");
+            CellStyle notaDesconsiderada = criarEstiloNotaDesconsiderada(workbook, nota);
             CellStyle percentual = criarEstiloNumerico(workbook, celula, "0.00\"%\"");
 
             // Aba de resumo geral
             Sheet resumo = workbook.createSheet(nomeAbaResumo);
-            criarResumoExcel(resumo, dados, cabecalho, celula, nota, notaAjustada, percentual, options);
+            criarResumoExcel(resumo, dados, cabecalho, celula, nota, notaAjustada, notaDesconsiderada, percentual, options);
 
             // Aba de historico detalhado
             Sheet historico = workbook.createSheet("Histórico Detalhado");
-            criarHistoricoExcel(historico, dados, cabecalho, celula, nota, notaAjustada, options);
+            criarHistoricoExcel(historico, dados, cabecalho, celula, nota, notaAjustada, notaDesconsiderada, options);
 
             // Organizacao
             configurarPlanilha(resumo, criarTitulosResumo(options).size());
@@ -186,7 +199,7 @@ public class RelatorioService {
      */
     private void criarResumoExcel(Sheet sheet, Map<UUID, DadosAlunoRelatorio> dados,
                                   CellStyle cabecalho, CellStyle celula, CellStyle nota, CellStyle notaAjustada,
-                                  CellStyle percentual, RelatorioOptions options) {
+                                  CellStyle notaDesconsiderada, CellStyle percentual, RelatorioOptions options) {
 
         List<String> titulos = criarTitulosResumo(options);
 
@@ -224,14 +237,17 @@ public class RelatorioService {
                         d.notas().resumo().possuiAjustePapel(),
                         "Média calculada com notas do tutor ajustadas pelo papel em uma ou mais sessões.",
                         nota, notaAjustada, celula);
-                criarCelulaNota(row, coluna++, d.notas().resumo().mediaAuto(), nota, celula);
-                criarCelulaNota(row, coluna++, d.notas().resumo().mediaPares(), nota, celula);
+                criarCelulaNota(row, coluna++, d.notas().resumo().mediaAuto(),
+                        possuiAutoDesconsiderada(d) ? notaDesconsiderada : nota, celula);
+                criarCelulaNota(row, coluna++, d.notas().resumo().mediaPares(),
+                        possuiParesDesconsiderados(d) ? notaDesconsiderada : nota, celula);
             }
             criarCelulaNota(row, coluna, d.notas().resumo().mediaFinal(), nota, celula);
 
             row.setHeightInPoints(24);
         }
-        adicionarLegendaExcel(sheet, titulos.size(), dados.values().stream().anyMatch(d -> !d.aluno().inscricaoAtiva()));
+        adicionarLegendaExcel(sheet, titulos.size(), dados.values().stream().anyMatch(d -> !d.aluno().inscricaoAtiva()),
+                options.incluirDetalhes() && dados.values().stream().anyMatch(this::possuiNotasDesconsideradas));
     }
 
     /** Cria a aba de Histórico Detalhado da planilha. Não retorna nada, apenas cria a planilha na sheet por referência.
@@ -246,7 +262,7 @@ public class RelatorioService {
      */
     private void criarHistoricoExcel(Sheet sheet, Map<UUID, DadosAlunoRelatorio> dados,
                                      CellStyle cabecalho, CellStyle celula, CellStyle nota, CellStyle notaAjustada,
-                                     RelatorioOptions options) {
+                                     CellStyle notaDesconsiderada, RelatorioOptions options) {
 
         List<String> titulos = criarTitulosHistorico(options);
 
@@ -269,7 +285,7 @@ public class RelatorioService {
                 criarCelulaTexto(row, coluna++, d.aluno().matricula(),
                     d.aluno().inscricaoAtiva() ? celula : matriculaSaiu);
                 criarCelulaTexto(row, coluna++, s.data() == null ? "—" : s.data().toString(), celula);
-                criarCelulaTexto(row, coluna++, f == null ? "—" : f.problemaNome(), celula);
+                criarCelulaTexto(row, coluna++, s.problemaNome(), celula);
                 if(options.incluirPresenca()) {
                     criarCelulaTexto(row, coluna++, f == null ? "—" : f.presente() ? "Sim" : "Não", celula);
                     criarCelulaTexto(row, coluna++, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", celula);
@@ -280,14 +296,17 @@ public class RelatorioService {
                             n == null ? "" : "Nota do tutor: " + formatarNota(n.notaTutor())
                                     + ". Nota ajustada pelo papel: " + formatarNota(n.notaTutorComPapel()) + ".",
                             nota, notaAjustada, celula);
-                    criarCelulaNota(row, coluna++, n == null ? null : n.notaAuto(), nota, celula);
-                    criarCelulaNota(row, coluna++, n == null ? null : n.notaPares(), nota, celula);
+                    criarCelulaNota(row, coluna++, n == null ? null : n.notaAuto(),
+                            notaAutoFoiDesconsiderada(n) ? notaDesconsiderada : nota, celula);
+                    criarCelulaNota(row, coluna++, n == null ? null : n.notaPares(),
+                            notaParesFoiDesconsiderada(n) ? notaDesconsiderada : nota, celula);
                 }
                 criarCelulaNota(row, coluna, n == null ? null : n.notaFinal(), nota, celula);
                 row.setHeightInPoints(24);
             }
         }
-        adicionarLegendaExcel(sheet, titulos.size(), dados.values().stream().anyMatch(d -> !d.aluno().inscricaoAtiva()));
+        adicionarLegendaExcel(sheet, titulos.size(), dados.values().stream().anyMatch(d -> !d.aluno().inscricaoAtiva()),
+                options.incluirDetalhes() && dados.values().stream().anyMatch(this::possuiNotasDesconsideradas));
     }
 
     private List<DadosSessaoRelatorio> obterSessoesOrdenadas(DadosAlunoRelatorio dados) {
@@ -366,6 +385,14 @@ public class RelatorioService {
         return estilo;
     }
 
+    private CellStyle criarEstiloNotaDesconsiderada(Workbook workbook, CellStyle base) {
+        XSSFCellStyle estilo = (XSSFCellStyle) workbook.createCellStyle();
+        estilo.cloneStyleFrom(base);
+        estilo.setFillForegroundColor(new XSSFColor(COR_NOTA_DESCONSIDERADA, null));
+        estilo.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        return estilo;
+    }
+
     private void criarCelulaTexto(Row row, int coluna, String valor, CellStyle estilo) {
         Cell cell = row.createCell(coluna);
         cell.setCellValue(valor == null ? "—" : valor);
@@ -414,17 +441,41 @@ public class RelatorioService {
         row.getCell(coluna).setCellComment(comentario);
     }
 
-    private void adicionarLegendaExcel(Sheet sheet, int colunas, boolean possuiSaida) {
-        List<String> legendas = new ArrayList<>();
-        if (!sheet.getCellComments().isEmpty()) legendas.add(LEGENDA_AJUSTE_PAPEL);
-        if (possuiSaida) legendas.add("Matrícula em vermelho: " + LEGENDA_SAIDA);
+    private void adicionarLegendaExcel(Sheet sheet, int colunas, boolean possuiSaida, boolean possuiNotaDesconsiderada) {
         int linha = sheet.getLastRowNum() + 2;
-        for (String legenda : legendas) {
+        if (!sheet.getCellComments().isEmpty()) {
             Row row = sheet.createRow(linha);
-            row.createCell(0).setCellValue(legenda);
+            row.createCell(0).setCellValue(LEGENDA_AJUSTE_PAPEL);
             sheet.addMergedRegion(new CellRangeAddress(linha, linha, 0, colunas - 1));
             linha++;
         }
+        Workbook workbook = sheet.getWorkbook();
+        CellStyle base = criarEstiloCelula(workbook);
+        if (possuiSaida) {
+            adicionarLegendaColoridaExcel(sheet, linha++, colunas, "Matrícula em vermelho: " + LEGENDA_SAIDA,
+                    criarEstiloMatriculaSaiu(workbook, base));
+        }
+        if (possuiNotaDesconsiderada) {
+            adicionarLegendaColoridaExcel(sheet, linha, colunas, LEGENDA_NOTA_DESCONSIDERADA,
+                    criarEstiloNotaDesconsiderada(workbook, base));
+        }
+    }
+
+    private void adicionarLegendaColoridaExcel(Sheet sheet, int linha, int colunas, String texto, CellStyle cor) {
+        Row row = sheet.createRow(linha);
+        row.createCell(0).setCellStyle(cor);
+        Cell descricao = row.createCell(1);
+        descricao.setCellValue(texto);
+        CellStyle estilo = sheet.getWorkbook().createCellStyle();
+        estilo.setWrapText(true);
+        estilo.setVerticalAlignment(VerticalAlignment.CENTER);
+        org.apache.poi.ss.usermodel.Font fonte = sheet.getWorkbook().createFont();
+        fonte.setFontHeightInPoints((short) 10);
+        fonte.setColor(IndexedColors.GREY_80_PERCENT.getIndex());
+        estilo.setFont(fonte);
+        descricao.setCellStyle(estilo);
+        sheet.addMergedRegion(new CellRangeAddress(linha, linha, 1, colunas - 1));
+        row.setHeightInPoints(36);
     }
 
     private void configurarPlanilha(Sheet sheet, int colunas) {
@@ -470,6 +521,7 @@ public class RelatorioService {
                 documento.add(data);
                 documento.add(criarTabelaResumoPdf(dados, options));
                 adicionarLegendaSaidaPdf(documento, fonteNormal, dados);
+                adicionarLegendaNotasDesconsideradasPdf(documento, fonteNormal, dados, options);
                 if (options.incluirDetalhes() && dados.values().stream()
                         .anyMatch(d -> d.notas().resumo().possuiAjustePapel())) {
                     adicionarLegendaPdf(documento, fonteNormal);
@@ -482,6 +534,7 @@ public class RelatorioService {
                 documento.add(historicoTitulo);
                 documento.add(criarTabelaHistoricoPdf(dados, options));
                 adicionarLegendaSaidaPdf(documento, fonteNormal, dados);
+                adicionarLegendaNotasDesconsideradasPdf(documento, fonteNormal, dados, options);
                 if (options.incluirDetalhes() && dados.values().stream()
                         .flatMap(d -> d.notas().historico().stream()).anyMatch(this::notaTutorFoiAjustada)) {
                     adicionarLegendaPdf(documento, fonteNormal);
@@ -538,8 +591,8 @@ public class RelatorioService {
             if (options.incluirDetalhes()) {
                 adicionarCelulaPdf(tabela, formatarNotaComIndicador(d.notas().resumo().mediaTutorComPapel(),
                         d.notas().resumo().possuiAjustePapel()), false);
-                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaAuto()), false);
-                adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaPares()), false);
+                adicionarCelulaNotaPdf(tabela, d.notas().resumo().mediaAuto(), possuiAutoDesconsiderada(d));
+                adicionarCelulaNotaPdf(tabela, d.notas().resumo().mediaPares(), possuiParesDesconsiderados(d));
             }
             adicionarCelulaPdf(tabela, formatarNota(d.notas().resumo().mediaFinal()), false);
 
@@ -569,7 +622,7 @@ public class RelatorioService {
                 adicionarCelulaPdf(tabela, d.aluno().nome(), false);
                 adicionarMatriculaPdf(tabela, d.aluno());
                 adicionarCelulaPdf(tabela, s.data() == null ? "—" : s.data().format(formatoData), false);
-                adicionarCelulaPdf(tabela, f == null ? "—" : f.problemaNome(), false);
+                adicionarCelulaPdf(tabela, s.problemaNome(), false);
                 if(options.incluirPresenca()) {
                     adicionarCelulaPdf(tabela, f == null ? "—" : f.presente() ? "Sim" : "Não", false);
                     adicionarCelulaPdf(tabela, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", false);
@@ -577,8 +630,8 @@ public class RelatorioService {
                 if (options.incluirDetalhes()) {
                     adicionarCelulaPdf(tabela, formatarNotaComIndicador(n == null ? null : n.notaTutorComPapel(),
                             notaTutorFoiAjustada(n)), false);
-                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaAuto()), false);
-                    adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaPares()), false);
+                    adicionarCelulaNotaPdf(tabela, n == null ? null : n.notaAuto(), notaAutoFoiDesconsiderada(n));
+                    adicionarCelulaNotaPdf(tabela, n == null ? null : n.notaPares(), notaParesFoiDesconsiderada(n));
                 }
                 adicionarCelulaPdf(tabela, formatarNota(n == null ? null : n.notaFinal()), false);
             }
@@ -591,6 +644,15 @@ public class RelatorioService {
     }
 
     private void adicionarCelulaPdf(PdfPTable tabela, String texto, boolean cabecalho) {
+        adicionarCelulaPdf(tabela, texto, cabecalho, Color.WHITE);
+    }
+
+    private void adicionarCelulaNotaPdf(PdfPTable tabela, BigDecimal valor, boolean desconsiderada) {
+        adicionarCelulaPdf(tabela, formatarNota(valor), false,
+                desconsiderada && valor != null ? COR_NOTA_DESCONSIDERADA : Color.WHITE);
+    }
+
+    private void adicionarCelulaPdf(PdfPTable tabela, String texto, boolean cabecalho, Color fundo) {
         Color azul = new Color(31, 78, 121);
         Font fonte = cabecalho ? new Font(Font.HELVETICA, 7, Font.BOLD, Color.WHITE)
                 : new Font(Font.HELVETICA, 7, Font.NORMAL, Color.BLACK);
@@ -598,7 +660,7 @@ public class RelatorioService {
         celula.setHorizontalAlignment(Element.ALIGN_CENTER);
         celula.setVerticalAlignment(Element.ALIGN_MIDDLE);
         celula.setPadding(5);
-        celula.setBackgroundColor(cabecalho ? azul : Color.WHITE);
+        celula.setBackgroundColor(cabecalho ? azul : fundo);
         celula.setBorderColor(new Color(220, 220, 220));
         tabela.addCell(celula);
     }
@@ -621,8 +683,33 @@ public class RelatorioService {
     private void adicionarLegendaSaidaPdf(Document documento, Font fonte,
                                            Map<UUID, DadosAlunoRelatorio> dados) throws DocumentException {
         if (dados.values().stream().noneMatch(d -> !d.aluno().inscricaoAtiva())) return;
-        Paragraph legenda = new Paragraph("Matrícula em vermelho: " + LEGENDA_SAIDA, fonte);
+        adicionarLegendaColoridaPdf(documento, fonte, "Matrícula em vermelho: " + LEGENDA_SAIDA,
+                new Color(253, 236, 236));
+    }
+
+    private void adicionarLegendaNotasDesconsideradasPdf(Document documento, Font fonte,
+            Map<UUID, DadosAlunoRelatorio> dados, RelatorioOptions options) throws DocumentException {
+        if (options.incluirDetalhes() && dados.values().stream().anyMatch(this::possuiNotasDesconsideradas)) {
+            adicionarLegendaColoridaPdf(documento, fonte, LEGENDA_NOTA_DESCONSIDERADA, COR_NOTA_DESCONSIDERADA);
+        }
+    }
+
+    private void adicionarLegendaColoridaPdf(Document documento, Font fonte, String texto, Color cor)
+            throws DocumentException {
+        PdfPTable legenda = new PdfPTable(new float[]{14, 780});
+        legenda.setWidthPercentage(100);
         legenda.setSpacingBefore(8);
+        legenda.setKeepTogether(true);
+        PdfPCell amostra = new PdfPCell();
+        amostra.setBackgroundColor(cor);
+        amostra.setBorderColor(new Color(220, 220, 220));
+        amostra.setMinimumHeight(14);
+        legenda.addCell(amostra);
+        PdfPCell descricao = new PdfPCell(new Phrase(texto, fonte));
+        descricao.setBorder(Rectangle.NO_BORDER);
+        descricao.setPaddingLeft(8);
+        descricao.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        legenda.addCell(descricao);
         documento.add(legenda);
     }
 
@@ -636,6 +723,26 @@ public class RelatorioService {
         return nota != null && nota.notaTutor() != null && nota.notaTutorComPapel() != null
                 && nota.notaTutor().setScale(2, RoundingMode.HALF_UP)
                 .compareTo(nota.notaTutorComPapel().setScale(2, RoundingMode.HALF_UP)) != 0;
+    }
+
+    private boolean notaAutoFoiDesconsiderada(ItemNotaResponseDTO nota) {
+        return nota != null && nota.excluirAutoavaliacao() && nota.notaAuto() != null;
+    }
+
+    private boolean notaParesFoiDesconsiderada(ItemNotaResponseDTO nota) {
+        return nota != null && nota.excluirAvaliacaoPares() && nota.notaPares() != null;
+    }
+
+    private boolean possuiAutoDesconsiderada(DadosAlunoRelatorio dados) {
+        return dados.notas().historico().stream().anyMatch(this::notaAutoFoiDesconsiderada);
+    }
+
+    private boolean possuiParesDesconsiderados(DadosAlunoRelatorio dados) {
+        return dados.notas().historico().stream().anyMatch(this::notaParesFoiDesconsiderada);
+    }
+
+    private boolean possuiNotasDesconsideradas(DadosAlunoRelatorio dados) {
+        return possuiAutoDesconsiderada(dados) || possuiParesDesconsiderados(dados);
     }
 
     private String formatarNotaComIndicador(BigDecimal valor, boolean ajustada) {

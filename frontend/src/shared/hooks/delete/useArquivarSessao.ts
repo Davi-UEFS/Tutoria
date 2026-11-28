@@ -14,6 +14,7 @@ export function useArquivarSessao() {
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'feedback', id] }),
                 queryClient.invalidateQueries({ queryKey: ['problemas', 'feedback'] }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'historico-desempenho'] }),
             ]);
         },
     });

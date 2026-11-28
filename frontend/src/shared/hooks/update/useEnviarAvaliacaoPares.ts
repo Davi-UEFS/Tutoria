@@ -17,6 +17,7 @@ export function useEnviarAvaliacaoPares() {
                 queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'minhas'] }),
                 queryClient.invalidateQueries({ queryKey: ['sessoes', 'feedback', sessaoId] }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'historico-desempenho'] }),
             ]);
         },
     });
