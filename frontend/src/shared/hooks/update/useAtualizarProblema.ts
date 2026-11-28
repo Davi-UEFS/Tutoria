@@ -13,6 +13,7 @@ export function useAtualizarProblema() {
                 queryClient.invalidateQueries({ queryKey: ['problemas', 'detalhes', id] }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'listas', 'aluno'] }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'historico-desempenho'] }),
             ]);
         },
     });

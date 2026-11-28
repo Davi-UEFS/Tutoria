@@ -26,6 +26,7 @@ export function useAvaliarAluno() {
                     queryKey: ['sessoes', 'feedback', avaliacao.sessaoId, avaliacao.alunoId],
                 }),
                 queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas'] }),
+                queryClient.invalidateQueries({ queryKey: ['turmas', 'historico-desempenho'] }),
             ]);
         },
     });
