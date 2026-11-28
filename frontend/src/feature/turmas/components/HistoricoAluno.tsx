@@ -8,24 +8,33 @@ import type { Sessao } from '../../../shared/services/sessaoService';
 import type { ItemChamadaResponse } from '../../../shared/services/chamadaService';
 import type { AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
 import type { CriterioConfigurado } from '../../../shared/services/turmaService';
+import type { NotaHistoricoSessao } from '../services/historicoDesempenhoService';
 
-interface Desempenho {
+export interface DesempenhoSessaoAluno {
   sessao: Sessao;
-  problemaNome: string;
   participacao: ItemChamadaResponse;
+  notaConsolidada: NotaHistoricoSessao;
   avaliacao: AvaliacaoAlunoResponse | null;
+  carregandoAvaliacao: boolean;
+  erroAvaliacao: boolean;
+}
+export interface GrupoHistoricoAluno {
+  problemaId: string;
+  nome: string;
+  mediaFinal: number | null;
+  sessoes: DesempenhoSessaoAluno[];
 }
 interface Props {
   aluno: AlunoTurmaResponse;
   frequencia: number | null;
   media: number | null;
-  grupos: [string, Desempenho[]][];
+  grupos: GrupoHistoricoAluno[];
   criterios: CriterioConfigurado[];
   carregando: boolean;
   erro: string;
   onEditar: (sessaoId: string) => void;
 }
-const nota = (valor: number | null | undefined) => valor == null ? '—' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nota = (valor: number | null | undefined) => valor == null ? '—' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function HistoricoAluno({ aluno, frequencia, media, grupos, criterios, carregando, erro, onEditar }: Props) {
   const [editando, setEditando] = useState(false);
@@ -43,26 +52,27 @@ export default function HistoricoAluno({ aluno, frequencia, media, grupos, crite
       <div className="historico__titulo"><h2><AssessmentOutlinedIcon /> Desempenho por problema</h2><Button disabled={carregando || !!erro || !grupos.length} onClick={() => setEditando(!editando)}>{editando ? 'Fechar edição' : 'Editar Notas'}</Button></div>
       {carregando ? <div className="historico__estado"><CircularProgress size={26} aria-label="Carregando histórico" /></div> : erro ? <Alert severity="error">{erro}</Alert> : !grupos.length ? <Alert severity="info">Ainda não há sessões concluídas com participação registrada para este aluno.</Alert> : (
         <div id="historico-problemas" className="historico__problemas">
-          {grupos.map(([nome, sessoes], indice) => {
-            const notas = sessoes.map(item => item.avaliacao?.notaComPapel).filter((valor): valor is number => valor != null);
-            const mediaProblema = notas.length ? notas.reduce((total, valor) => total + valor, 0) / notas.length : null;
-            return <article className="historico__problema" key={sessoes[0].sessao.problemaId}>
-              <header><h3><span className="historico__ponto" style={{ background: indice % 2 ? '#a44900' : '#006b99' }} />{nome}</h3><span className="historico__status">Sessões concluídas</span><strong className="historico__nota-problema">{nota(mediaProblema)}</strong></header>
-              {sessoes.map(({ sessao, participacao, avaliacao }) => {
+          {grupos.map(({ problemaId, nome, mediaFinal, sessoes }, indice) => {
+            return <article className="historico__problema" key={problemaId}>
+              <header><h3><span className="historico__ponto" style={{ background: indice % 2 ? '#a44900' : '#006b99' }} />{nome}</h3><span className="historico__status">Sessões concluídas</span><strong className="historico__nota-problema">{nota(mediaFinal)}</strong></header>
+              {sessoes.map(({ sessao, participacao, notaConsolidada, avaliacao, carregandoAvaliacao, erroAvaliacao }) => {
                 numeroSessao += 1;
                 const papel = participacao.presente ? participacao.papelNome ?? 'Membro' : participacao.faltaJustificada ? 'Ausente (Justificado)' : 'Ausente';
                 const destaque = !participacao.presente || /coord/i.test(papel);
                 return <div className="historico__sessao" key={sessao.id}>
-                  <div className="historico__linha"><span>Sessão {String(numeroSessao).padStart(2, '0')}</span><span className={`historico__papel${destaque ? ' historico__papel--destaque' : ''}`}>{papel}</span><time dateTime={sessao.dataPlanejada}>{sessao.dataPlanejada.slice(5, 10).split('-').reverse().join('/')}</time>{!participacao.presente && participacao.faltaJustificada ? <span className="historico__desconsiderada">Nota desconsiderada</span> : <strong className="historico__nota">{nota(avaliacao?.notaComPapel)}</strong>}</div>
+                  <div className="historico__linha"><span>Sessão {String(numeroSessao).padStart(2, '0')}</span><span className={`historico__papel${destaque ? ' historico__papel--destaque' : ''}`}>{papel}</span><time dateTime={sessao.dataPlanejada}>{sessao.dataPlanejada.slice(5, 10).split('-').reverse().join('/')}</time>{!participacao.presente && participacao.faltaJustificada ? <span className="historico__desconsiderada">Nota desconsiderada</span> : <strong className="historico__nota" title="Nota final da sessão">{nota(notaConsolidada.notaFinal)}</strong>}</div>
                   <details open={editando || undefined}>
                     <summary>Detalhes e edição</summary>
                     {participacao.observacaoIndividual && <p>{participacao.observacaoIndividual}</p>}
+                    {participacao.presente && <p>Nota do tutor: {nota(notaConsolidada.notaTutorComPapel)} / 10</p>}
+                    {carregandoAvaliacao && <p role="status">Carregando detalhes da avaliação...</p>}
+                    {erroAvaliacao && <Alert severity="warning">Não foi possível carregar os detalhes da avaliação.</Alert>}
                     {avaliacao?.itens.map(item => (
                       <p key={item.criterioModeloId}>
                         {criterios.find(criterio => criterio.criterioModeloId === item.criterioModeloId)?.nome ?? 'Critério'}: {nota(item.valorCalculado)}
                       </p>
                     ))}
-                    {avaliacao?.papelNome && (
+                    {sessao.modeloAvaliacao !== 'DIRETA' && avaliacao?.papelNome && (
                       <div className="historico__avaliacao-papel">
                         <strong>{avaliacao.papelNome}</strong>
                         {avaliacao.nivelAvaliacaoPapel != null ? (
@@ -80,7 +90,7 @@ export default function HistoricoAluno({ aluno, frequencia, media, grupos, crite
                         <p>Nota do tutor com papel: {nota(avaliacao.notaComPapel)} / 10</p>
                       </div>
                     )}
-                    <Button size="small" onClick={() => onEditar(sessao.id)}>Editar notas desta sessão</Button>
+                    <Button size="small" disabled={!participacao.presente} onClick={() => onEditar(sessao.id)}>Editar notas desta sessão</Button>
                   </details>
                 </div>;
               })}

@@ -16,80 +16,26 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 
 // Hooks do TanStack Query
 import { useBuscarAlunosDaTurma } from '../../../shared/hooks/query/useBuscarAlunosDaTurma';
 import { useExpulsarAluno } from '../../../shared/hooks/delete/useExpulsarAluno';
 import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
 import { useBuscarTodasSessoesDaTurma } from '../../../shared/hooks/query/useBuscarTodasSessoesDaTurma';
-import { useBuscarProblemasDaTurma } from '../../../shared/hooks/query/useBuscarProblemasDaTurma';
-import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
-import { useBuscarAvaliacaoAluno } from '../../../shared/hooks/query/useBuscarAvaliacaoAluno';
+import { useBuscarHistoricoDesempenho } from '../hooks/useBuscarHistoricoDesempenho';
 
-import { type Sessao } from '../../../shared/services/sessaoService';
 import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService';
-import { type ItemChamadaResponse, type ChamadaResponse } from '../../../shared/services/chamadaService';
-import { type AvaliacaoAlunoResponse } from '../../../shared/services/avaliacaoService';
+import { chamadaService, type ItemChamadaResponse } from '../../../shared/services/chamadaService';
+import { avaliacaoService } from '../../../shared/services/avaliacaoService';
 
-import HistoricoAluno from '../components/HistoricoAluno';
+import HistoricoAluno, { type DesempenhoSessaoAluno, type GrupoHistoricoAluno } from '../components/HistoricoAluno';
 import './SalaGeralPage.css';
 import '../components/HistoricoAluno.css';
 import { TurmaNavegacao } from '../components/TurmaNavegacao';
 import GerarRelatorioDialog from '../components/GerarRelatorioDialog';
 import AlunoCard from '../../../shared/components/AlunoCard';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
-
-interface DesempenhoSessaoAluno {
-    sessao: Sessao;
-    problemaNome: string;
-    participacao: ItemChamadaResponse;
-    avaliacao: AvaliacaoAlunoResponse | null;
-}
-
-// Subcomponente interno para buscar a chamada de uma sessão específica reativamente via hook
-function SessaoChamadaLoader({
-    sessaoId,
-    onLoaded,
-}: {
-    sessaoId: string;
-    onLoaded: (sessaoId: string, chamada: ChamadaResponse) => void;
-}) {
-    const { data: chamada } = useBuscarChamada(sessaoId, Boolean(sessaoId));
-
-    useMemo(() => {
-        if (chamada) {
-            onLoaded(sessaoId, chamada);
-        }
-    }, [chamada, sessaoId, onLoaded]);
-
-    return null;
-}
-
-// Subcomponente interno para carregar o histórico de avaliação do aluno selecionado via hook
-function AvaliacaoAlunoLoader({
-    sessaoId,
-    alunoId,
-    presente,
-    onLoaded,
-}: {
-    sessaoId: string;
-    alunoId: string;
-    presente: boolean;
-    onLoaded: (sessaoId: string, avaliacao: AvaliacaoAlunoResponse | null) => void;
-}) {
-    const { data: avaliacao } = useBuscarAvaliacaoAluno(sessaoId, alunoId, Boolean(sessaoId) && Boolean(alunoId) && presente);
-
-    useMemo(() => {
-        if (presente) {
-            onLoaded(sessaoId, avaliacao ?? null);
-        } else {
-            onLoaded(sessaoId, null);
-        }
-    }, [avaliacao, sessaoId, presente, onLoaded]);
-
-    return null;
-}
 
 export default function TurmaAlunosPage() {
     const { turmaId, alunoId } = useParams<{ turmaId: string; alunoId?: string }>();
@@ -100,14 +46,14 @@ export default function TurmaAlunosPage() {
     const [tamanhoPagina] = useState(10);
 
     const { data: alunosData, isLoading: carregandoAlunos, error: erroAlunos } = useBuscarAlunosDaTurma(turmaId || '', paginaAtual, tamanhoPagina, true);
-    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
-    const { data: problemas, isLoading: carregandoProblemas, error: erroProblemas } = useBuscarProblemasDaTurma(turmaId || '');
-    const { data: criterios, isLoading: carregandoCriterios, error: erroCriterios } = useBuscarConfiguracaoAvaliacao(turmaId || '');
+    const { data: sessoes, isLoading: carregandoSessoes, isFetching: atualizandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
+    const { data: criterios, error: erroCriterios } = useBuscarConfiguracaoAvaliacao(turmaId || '');
+    const historico = useBuscarHistoricoDesempenho(turmaId || '', Boolean(alunoId));
 
     const expulsarMutation = useExpulsarAluno();
 
-    const carregando = carregandoAlunos || carregandoSessoes || carregandoProblemas || carregandoCriterios;
-    const erroObj = erroAlunos || erroSessoes || erroProblemas || erroCriterios;
+    const carregando = carregandoAlunos || carregandoSessoes;
+    const erroObj = erroAlunos || erroSessoes;
     const erro = erroObj instanceof Error ? erroObj.message : erroObj ? 'Ocorreu um erro ao carregar os dados da turma.' : null;
 
     const totalPaginas = alunosData?.totalPages ?? 0;
@@ -118,13 +64,14 @@ export default function TurmaAlunosPage() {
         return sessoes?.filter((sessao) => sessao.status === 'CONCLUIDA') || [];
     }, [sessoes]);
 
-    const problemasPorId = useMemo(() => {
-        return Object.fromEntries(problemas?.map((problema) => [problema.id, problema]) || []);
-    }, [problemas]);
-
-    // Estados locais para controle de cache reativo das chamadas e avaliações carregadas pelos hooks
-    const [chamadasPorSessao, setChamadasPorSessao] = useState<Record<string, ChamadaResponse>>({});
-    const [avaliacoesPorSessao, setAvaliacoesPorSessao] = useState<Record<string, AvaliacaoAlunoResponse | null>>({});
+    const chamadas = useQueries({
+        queries: sessoesConcluidas.map(sessao => ({
+            queryKey: ['chamadas', 'detalhes', sessao.id],
+            queryFn: () => chamadaService.obterChamada(sessao.id),
+        })),
+    });
+    const chamadasPorSessao = Object.fromEntries(chamadas.flatMap((consulta, indice) =>
+        consulta.data ? [[sessoesConcluidas[indice].id, consulta.data] as const] : []));
 
     const [alunoParaRemover, setAlunoParaRemover] = useState<AlunoTurmaResponse | null>(null);
     const [relatorioAberto, setRelatorioAberto] = useState(false);
@@ -134,24 +81,12 @@ export default function TurmaAlunosPage() {
         severidade: 'success' | 'info' | 'error';
     } | null>(null);
 
-    const handleChamadaCarregada = useMemo(() => {
-        return (sessaoId: string, chamada: ChamadaResponse) => {
-            setChamadasPorSessao((prev) => ({ ...prev, [sessaoId]: chamada }));
-        };
-    }, []);
-
-    const handleAvaliacaoCarregada = useMemo(() => {
-        return (sessaoId: string, avaliacao: AvaliacaoAlunoResponse | null) => {
-            setAvaliacoesPorSessao((prev) => ({ ...prev, [sessaoId]: avaliacao }));
-        };
-    }, []);
-
     // Cálculo reativo dos resumos dos alunos baseado nos dados de chamada do TanStack Query
     const resumosAlunos = useMemo(() => {
         return Object.fromEntries(
-            alunos.map((aluno) => {
+            [...new Set([...alunos.map(aluno => aluno.id), ...(alunoId ? [alunoId] : [])])].map((id) => {
                 const participacoes = Object.values(chamadasPorSessao)
-                    .map((chamada) => chamada.participacoes.find((item) => item.alunoId === aluno.id && item.participacaoId))
+                    .map((chamada) => chamada.participacoes.find((item) => item.alunoId === id && item.participacaoId))
                     .filter((item): item is ItemChamadaResponse => item !== undefined);
 
                 const papeis = participacoes.reduce<Record<string, number>>(
@@ -165,7 +100,7 @@ export default function TurmaAlunosPage() {
                 );
 
                 return [
-                    aluno.id,
+                    id,
                     {
                         presencas: participacoes.filter((p) => p.presente).length,
                         sessoesConsideradas: participacoes.length,
@@ -174,57 +109,60 @@ export default function TurmaAlunosPage() {
                 ];
             })
         );
-    }, [alunos, chamadasPorSessao]);
+    }, [alunos, alunoId, chamadasPorSessao]);
 
-    const alunoSelecionado = alunoId
-        ? alunos.find((aluno) => aluno.id === alunoId)
-        : undefined;
-
-    // Cálculo do desempenho detalhado do aluno selecionado utilizando os dados reativos
-    const desempenhoAluno = useMemo((): DesempenhoSessaoAluno[] => {
-        if (!alunoId) return [];
-
-        return sessoesConcluidas
-            .map((sessao) => {
-                const chamada = chamadasPorSessao[sessao.id];
-                const participacao = chamada?.participacoes.find((item) => item.alunoId === alunoId);
-                if (!participacao?.participacaoId) return null;
-
-                const problema = problemasPorId[sessao.problemaId];
-                const avaliacao = avaliacoesPorSessao[sessao.id] ?? null;
-
-                return {
-                    sessao,
-                    problemaNome: problema?.titulo ?? 'Problema',
-                    participacao,
-                    avaliacao,
-                };
-            })
-            .filter((item): item is DesempenhoSessaoAluno => item !== null)
-            .sort((a, b) => a.sessao.dataPlanejada.localeCompare(b.sessao.dataPlanejada));
-    }, [alunoId, sessoesConcluidas, chamadasPorSessao, problemasPorId, avaliacoesPorSessao]);
+    const historicoAluno = historico.data?.alunos.find(aluno => aluno.alunoId === alunoId);
+    const participacaoAluno = Object.values(chamadasPorSessao)
+        .flatMap(chamada => chamada.participacoes).find(item => item.alunoId === alunoId);
+    const alunoSelecionado = alunos.find(aluno => aluno.id === alunoId) ?? (historicoAluno ? {
+        id: historicoAluno.alunoId,
+        nome: historicoAluno.nome,
+        matricula: historicoAluno.matricula,
+        inscricaoAtiva: historicoAluno.inscricaoAtiva,
+        fotoPerfilUrl: participacaoAluno?.fotoPerfilUrl ?? null,
+    } : undefined);
+    const notasPorSessao = new Map(historicoAluno?.notasDaTurma.historico.map(nota => [nota.sessaoId, nota]));
+    const sessoesDoAluno = sessoesConcluidas.flatMap(sessao => {
+        const participacao = chamadasPorSessao[sessao.id]?.participacoes.find(item => item.alunoId === alunoId);
+        const notaConsolidada = notasPorSessao.get(sessao.id);
+        return participacao?.participacaoId && notaConsolidada ? [{ sessao, participacao, notaConsolidada }] : [];
+    }).sort((a, b) => a.sessao.dataPlanejada.localeCompare(b.sessao.dataPlanejada));
+    const sessoesPresentes = sessoesDoAluno.filter(item => item.participacao.presente);
+    const avaliacoes = useQueries({
+        queries: sessoesPresentes.map(({ sessao }) => ({
+            queryKey: ['avaliacoes', 'detalhes', 'sessao', sessao.id, 'aluno', alunoId],
+            queryFn: () => avaliacaoService.obterAvaliacao(sessao.id, alunoId || ''),
+            staleTime: 0,
+        })),
+    });
+    const avaliacoesPorSessao = new Map(sessoesPresentes.map(({ sessao }, indice) => [sessao.id, avaliacoes[indice]]));
+    const desempenhoAluno: DesempenhoSessaoAluno[] = sessoesDoAluno.map(item => {
+        const consulta = avaliacoesPorSessao.get(item.sessao.id);
+        return {
+            ...item,
+            avaliacao: consulta?.data ?? null,
+            carregandoAvaliacao: consulta?.isPending ?? false,
+            erroAvaliacao: item.participacao.presente && Boolean(consulta?.isError || erroCriterios),
+        };
+    });
 
     const taxaFrequencia = (aluno: AlunoTurmaResponse): number | null => {
         const resumo = resumosAlunos[aluno.id];
-        return resumo && resumo.sessoesConsideradas > 0
+        return !erroResumo && !carregandoResumo && resumo && resumo.sessoesConsideradas > 0
             ? Math.round((resumo.presencas / resumo.sessoesConsideradas) * 100)
             : null;
     };
 
-    const desempenhoPorProblema: [string, DesempenhoSessaoAluno[]][] = Object.values(
-        desempenhoAluno.reduce<Record<string, DesempenhoSessaoAluno[]>>((grupos, desempenho) => {
-            (grupos[desempenho.sessao.problemaId] ??= []).push(desempenho);
-            return grupos;
-        }, {})
-    ).map((sessoes) => [sessoes[0].problemaNome, sessoes]);
-
-    const notasFinais = desempenhoAluno
-        .map((item) => item.avaliacao?.notaComPapel)
-        .filter((nota): nota is number => nota != null);
-    
-    const mediaGeral = notasFinais.length > 0
-        ? notasFinais.reduce((total, nota) => total + nota, 0) / notasFinais.length
-        : null;
+    const desempenhoPorProblema: GrupoHistoricoAluno[] = historicoAluno?.problemas.flatMap(problema => {
+        const sessoes = desempenhoAluno.filter(item => item.sessao.problemaId === problema.problemaId);
+        return sessoes.length ? [{
+            problemaId: problema.problemaId,
+            nome: problema.tituloProblema,
+            mediaFinal: problema.notas.resumo.mediaFinal,
+            sessoes,
+        }] : [];
+    }).sort((a, b) => a.sessoes[0].sessao.dataPlanejada.localeCompare(b.sessoes[0].sessao.dataPlanejada)) ?? [];
+    const mediaGeral = historicoAluno?.notasDaTurma.resumo.mediaFinal ?? null;
 
     const contarPapeisDoAluno = (aluno: AlunoTurmaResponse): string[] => {
         const papeis = resumosAlunos[aluno.id]?.papeis ?? {};
@@ -256,32 +194,21 @@ export default function TurmaAlunosPage() {
         }
     };
 
-    const carregandoResumo = sessoesConcluidas.some((s) => !chamadasPorSessao[s.id]);
+    const carregandoResumo = chamadas.some(consulta => consulta.isPending || consulta.isFetching);
+    const erroResumo = chamadas.some(consulta => consulta.isError)
+        ? 'Não foi possível carregar a presença e as funções dos alunos.' : undefined;
+    const carregandoHistorico = historico.isPending || historico.isFetching || atualizandoSessoes || carregandoResumo;
+    const historicoIncompleto = historicoAluno?.notasDaTurma.historico.some(
+        nota => !sessoesDoAluno.some(item => item.sessao.id === nota.sessaoId),
+    );
+    const erroHistorico = historico.isError
+        ? 'Não foi possível carregar as notas do histórico. Tente novamente.'
+        : erroResumo ?? (historicoIncompleto ? 'Não foi possível carregar todas as sessões do histórico. Atualize a página.' : '');
 
     return (
         <div className="sala">
             <div className="sala__conteudo">
                 <TurmaNavegacao turmaId={turmaId} />
-
-                {/* Renderiza os loaders reativos de chamadas para cada sessão concluída */}
-                {sessoesConcluidas.map((sessao) => (
-                    <SessaoChamadaLoader
-                        key={sessao.id}
-                        sessaoId={sessao.id}
-                        onLoaded={handleChamadaCarregada}
-                    />
-                ))}
-
-                {/* Se houver aluno selecionado, carrega as avaliações de suas participações de forma reativa */}
-                {alunoId && desempenhoAluno.map((item) => (
-                    <AvaliacaoAlunoLoader
-                        key={`av-${item.sessao.id}`}
-                        sessaoId={item.sessao.id}
-                        alunoId={alunoId}
-                        presente={item.participacao.presente}
-                        onLoaded={handleAvaliacaoCarregada}
-                    />
-                ))}
 
                 {carregando && (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
@@ -314,12 +241,14 @@ export default function TurmaAlunosPage() {
                                         media={mediaGeral}
                                         grupos={desempenhoPorProblema}
                                         criterios={criterios ?? []}
-                                        carregando={carregandoResumo}
-                                        erro={''}
-                                        onEditar={(sessaoId) => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)}
+                                        carregando={carregandoHistorico}
+                                        erro={erroHistorico}
+                                        onEditar={(sessaoId) => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(alunoId)}`)}
                                     />
+                                ) : carregandoHistorico ? (
+                                    <CircularProgress aria-label="Carregando histórico" />
                                 ) : (
-                                    <Alert severity="info">O aluno não está mais inscrito nesta turma.</Alert>
+                                    <Alert severity={erroHistorico ? 'error' : 'info'}>{erroHistorico || 'Aluno não encontrado nesta turma.'}</Alert>
                                 )}
                             </Box>
                         ) : (
@@ -378,7 +307,7 @@ export default function TurmaAlunosPage() {
                                                     key={aluno.id}
                                                     aluno={aluno}
                                                     carregandoResumo={carregandoResumo}
-                                                    erroResumo={undefined}
+                                                    erroResumo={erroResumo}
                                                     contarPapeisDoAluno={contarPapeisDoAluno}
                                                     taxaFrequencia={taxaFrequencia}
                                                     abrirDetalhes={abrirDetalhes}

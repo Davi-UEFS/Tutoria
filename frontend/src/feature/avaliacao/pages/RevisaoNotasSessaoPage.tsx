@@ -7,12 +7,14 @@ import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessa
 import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSessao';
 import { avaliacaoService, type DecisaoNotas } from '../../../shared/services/avaliacaoService';
 import { salvarFeedback } from '../../../shared/services/feedbackIndividualService';
+import { useQueryClient } from '@tanstack/react-query';
 
 const formatar = (n: number | null) => n == null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function RevisaoNotasSessaoPage() {
     const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const chamada = useBuscarChamada(sessaoId || '', Boolean(sessaoId));
     const sessao = useBuscarSessaoPorId(sessaoId || '');
     const atualizarSessao = useAtualizarSessao();
@@ -48,6 +50,12 @@ export default function RevisaoNotasSessaoPage() {
         return () => { Object.values(timers).forEach(clearTimeout); };
     }, []);
 
+    const invalidarNotas = (alunoId: string) => Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['turmas', 'historico-desempenho', turmaId] }),
+        queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas', turmaId] }),
+        queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'aluno', alunoId] }),
+    ]);
+
     const salvarNota = async (alunoId: string) => {
         if (!sessaoId) return;
         const texto = (entradas[alunoId] ?? '').trim();
@@ -57,6 +65,7 @@ export default function RevisaoNotasSessaoPage() {
         setSalvandoNotas(atual => ({ ...atual, [alunoId]: true }));
         try {
             await avaliacaoService.salvarNotaDireta(sessaoId, alunoId, Number(texto.replace(',', '.')));
+            await invalidarNotas(alunoId);
             const resultado = await avaliacaoService.obterDecisaoNotas(sessaoId, alunoId);
             setNotas(atual => ({ ...atual, [alunoId]: resultado }));
             setErro('');
@@ -89,6 +98,7 @@ export default function RevisaoNotasSessaoPage() {
                 excluirAvaliacaoPares: campo === 'excluirAvaliacaoPares' ? valor : anterior.excluirAvaliacaoPares,
             });
             setNotas(atual => ({ ...atual, [alunoId]: resultado }));
+            await invalidarNotas(alunoId);
         } catch { setErro('Não foi possível salvar a decisão. Tente novamente.'); }
         finally { setSalvando(false); }
     };
