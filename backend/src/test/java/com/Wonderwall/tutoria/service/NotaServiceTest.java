@@ -314,6 +314,7 @@ class NotaServiceTest {
 
     @Test
     void consultaDaSessaoEHistorico_expoemNotaComPapelPreservandoCamposAntigos() {
+        problema.setTitulo("Problema da participação");
         Papel papel = new Papel();
         papel.setNome("Coordenador");
         papel.setNotaFixa(new BigDecimal("2.00"));
@@ -334,6 +335,7 @@ class NotaServiceTest {
         assertEquals(new BigDecimal("8.5"), notaSessao.notaFinal());
         assertEquals(sessaoId, notaSessao.sessaoId());
         assertEquals(problemaId, notaSessao.problemaId());
+        assertEquals("Problema da participação", notaSessao.problemaNome());
         assertEquals(notaSessao, notasProblema.historico().getFirst());
         assertEquals(new BigDecimal("8.40"), notasProblema.resumo().mediaTutorComPapel());
         assertEquals(new BigDecimal("8.00"), notasProblema.resumo().mediaTutor());

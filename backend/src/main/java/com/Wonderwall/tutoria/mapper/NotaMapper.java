@@ -14,6 +14,7 @@ public interface NotaMapper {
 
     @Mapping(target = "sessaoId", source = "participacao.sessao.id")
     @Mapping(target = "problemaId", source = "participacao.sessao.problema.id")
+    @Mapping(target = "problemaNome", source = "participacao.sessao.problema.titulo")
     @Mapping(target = "sessaoData", source = "participacao.sessao.dataPlanejada")
     @Mapping(target = "notaFinal", source = "participacao.notaSessaoFinal")
     @Mapping(target = "notaTutor", source = "participacao.notaTutorSessao")

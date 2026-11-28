@@ -327,7 +327,7 @@ class RelatorioServiceTest {
         LocalDate dataDaFrequencia = LocalDate.of(2026, 4, 20);
 
         ItemNotaResponseDTO itemNotaSemData = new ItemNotaResponseDTO(
-                sessaoId, problemaId, null, BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0),
+                sessaoId, problemaId, "Problema Teste", null, BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0),
                 BigDecimal.valueOf(9.0), BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0)
         );
 
@@ -373,6 +373,52 @@ class RelatorioServiceTest {
             assertEquals("—", resumo.getRow(1).getCell(5).getStringCellValue());
             assertEquals("—", historico.getRow(1).getCell(4).getStringCellValue());
             assertEquals("—", historico.getRow(1).getCell(5).getStringCellValue());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, true", "true, false", "false, true", "false, false"})
+    void deveExportarProblemaDaParticipacaoEmExcelEPdfIndependentementeDaPresenca(
+            boolean presenca, boolean porProblema) throws IOException {
+        CalculoNotaService calculo = new CalculoNotaService(mock(ParticipacaoSessaoRepository.class),
+                mock(NotaFinalProblemaRepository.class), mock(AvaliacaoParRepository.class),
+                mock(NotaCriterioSessaoRepository.class));
+        NotaService notasReais = new NotaService(mock(ParticipacaoSessaoRepository.class), mock(TurmaRepository.class),
+                mock(ProblemaRepository.class), mock(SessaoRepository.class), mock(InscricaoRepository.class),
+                Mappers.getMapper(NotaMapper.class), calculo);
+        ParticipacaoSessao participacao = participacao(problemaId, "8.5");
+        participacao.getSessao().setId(sessaoId);
+        participacao.getSessao().setDataPlanejada(LocalDate.of(2026, 3, 10));
+        participacao.getSessao().getProblema().setTitulo("Problema da participação");
+        notas = porProblema
+                ? notasReais.montarNotasDoProblema(List.of(participacao))
+                : notasReais.montarNotasDaTurma(List.of(participacao));
+        prepararAlunoDaTurma();
+        if (porProblema) {
+            prepararNotasDoProblema();
+            if (presenca) prepararFrequenciaDoProblema();
+        } else {
+            prepararNotasDaTurma();
+            if (presenca) prepararFrequenciaDaTurma();
+        }
+        RelatorioOptions options = new RelatorioOptions(presenca, true, false);
+        byte[] excel = porProblema
+                ? relatorioService.gerarPlanilhaProblema(turmaId, problemaId, tutorId, options)
+                : relatorioService.gerarPlanilhaTurma(turmaId, tutorId, options);
+        byte[] pdf = porProblema
+                ? relatorioService.gerarPdfProblema(turmaId, problemaId, tutorId, options)
+                : relatorioService.gerarPdfTurma(turmaId, tutorId, options);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(excel); PdfReader reader = new PdfReader(pdf)) {
+            var historico = workbook.getSheet("Histórico Detalhado");
+            assertEquals("Problema da participação", historico.getRow(1).getCell(3).getStringCellValue());
+            assertEquals(8.5, historico.getRow(1).getCell(presenca ? 9 : 7).getNumericCellValue());
+            String textoPdf = new PdfTextExtractor(reader).getTextFromPage(2).replaceAll("\\s+", " ");
+            assertTrue(textoPdf.contains("Problema da participação"), textoPdf);
+        }
+        if (!presenca) {
+            verify(frequenciaService, never()).buscarFrequenciaDaTurma(any(), any(), any());
+            verify(frequenciaService, never()).buscarFrequenciaDoProblema(any(), any(), any());
         }
     }
 
@@ -516,7 +562,7 @@ class RelatorioServiceTest {
         BigDecimal notaAjustada = ajustada == null ? null : new BigDecimal(ajustada);
         var resumo = new ResumoNotasResponseDTO(1, 1, new BigDecimal("8.50"), notaOriginal,
                 new BigDecimal("9.00"), new BigDecimal("8.50"), notaAjustada, possuiAjuste);
-        var item = new ItemNotaResponseDTO(sessaoId, problemaId, LocalDate.of(2026, 3, 10),
+        var item = new ItemNotaResponseDTO(sessaoId, problemaId, "Problema Teste", LocalDate.of(2026, 3, 10),
                 new BigDecimal("8.50"), notaOriginal, new BigDecimal("9.00"), new BigDecimal("8.50"),
                 BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, notaAjustada);
         return new NotasResponseDTO(resumo, List.of(item));
@@ -639,7 +685,7 @@ class RelatorioServiceTest {
         );
 
         ItemNotaResponseDTO item = new ItemNotaResponseDTO(
-                sessaoId, problemaId, LocalDate.of(2026, 3, 10),
+                sessaoId, problemaId, "Problema Teste", LocalDate.of(2026, 3, 10),
                 BigDecimal.valueOf(8.5), BigDecimal.valueOf(8.0), BigDecimal.valueOf(9.0),
                 BigDecimal.valueOf(8.5), BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.valueOf(8.0)
         );

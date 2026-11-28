@@ -55,6 +55,11 @@ public class RelatorioService {
             if (nota != null && nota.sessaoData() != null) return nota.sessaoData();
             return frequencia != null ? frequencia.sessaoData() : null;
         }
+
+        private String problemaNome() {
+            if (nota != null && nota.problemaNome() != null) return nota.problemaNome();
+            return frequencia != null ? frequencia.problemaNome() : "—";
+        }
     }
 
     // Entradas públicas: Excel
@@ -269,7 +274,7 @@ public class RelatorioService {
                 criarCelulaTexto(row, coluna++, d.aluno().matricula(),
                     d.aluno().inscricaoAtiva() ? celula : matriculaSaiu);
                 criarCelulaTexto(row, coluna++, s.data() == null ? "—" : s.data().toString(), celula);
-                criarCelulaTexto(row, coluna++, f == null ? "—" : f.problemaNome(), celula);
+                criarCelulaTexto(row, coluna++, s.problemaNome(), celula);
                 if(options.incluirPresenca()) {
                     criarCelulaTexto(row, coluna++, f == null ? "—" : f.presente() ? "Sim" : "Não", celula);
                     criarCelulaTexto(row, coluna++, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", celula);
@@ -569,7 +574,7 @@ public class RelatorioService {
                 adicionarCelulaPdf(tabela, d.aluno().nome(), false);
                 adicionarMatriculaPdf(tabela, d.aluno());
                 adicionarCelulaPdf(tabela, s.data() == null ? "—" : s.data().format(formatoData), false);
-                adicionarCelulaPdf(tabela, f == null ? "—" : f.problemaNome(), false);
+                adicionarCelulaPdf(tabela, s.problemaNome(), false);
                 if(options.incluirPresenca()) {
                     adicionarCelulaPdf(tabela, f == null ? "—" : f.presente() ? "Sim" : "Não", false);
                     adicionarCelulaPdf(tabela, f == null ? "—" : f.faltaJustificada() ? "Sim" : "Não", false);

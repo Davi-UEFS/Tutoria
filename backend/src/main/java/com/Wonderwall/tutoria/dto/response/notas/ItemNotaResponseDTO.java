@@ -7,6 +7,7 @@ import java.util.UUID;
 public record ItemNotaResponseDTO(
         UUID sessaoId,
         UUID problemaId,
+        String problemaNome,
         LocalDate sessaoData,
 
         BigDecimal notaFinal,
