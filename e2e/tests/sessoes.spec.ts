@@ -572,12 +572,12 @@ test.describe('B05 - Criação e edição de sessões planejadas', () => {
 
     const primeiroCard = localizarCardSessaoPlanejada(
         page,
-        'Sessão 02'
+        'Sessão 01'
     );
 
     const segundoCard = localizarCardSessaoPlanejada(
         page,
-        'Sessão 01'
+        'Sessão 02'
     );
 
     await verificarDataCardSessao(
@@ -593,7 +593,7 @@ test.describe('B05 - Criação e edição de sessões planejadas', () => {
     // Act
     const modal = await abrirFormularioEdicaoSessao(
         page,
-        'Sessão 01'
+        'Sessão 02'
     );
 
     await expect(

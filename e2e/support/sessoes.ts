@@ -304,21 +304,22 @@ export async function verificarDataCardSessao(
     card: Locator,
     dataPlanejada: string
 ): Promise<void> {
-  const data = new Date(
-      `${dataPlanejada}T00:00:00Z`
-  );
+  const data = new Date(`${dataPlanejada}T00:00:00Z`);
 
-  const mes = data.toLocaleString('pt-BR', {
-    month: 'short',
-    timeZone: 'UTC',
-  }).toUpperCase();
+  const meses = [
+    'JAN', 'FEV', 'MAR', 'ABR',
+    'MAI', 'JUN', 'JUL', 'AGO',
+    'SET', 'OUT', 'NOV', 'DEZ',
+  ];
+
+  const mes = meses[data.getUTCMonth()];
 
   const dia = data.getUTCDate()
       .toString()
       .padStart(2, '0');
 
   await expect(
-      card.getByText(mes, { exact: true })
+      card.getByText(new RegExp(`^${mes}\\.?$`, 'i'))
   ).toBeVisible();
 
   await expect(

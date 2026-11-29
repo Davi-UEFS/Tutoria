@@ -298,14 +298,18 @@ test.describe('B06 - Arquivamento', () => {
     expect(antes.notaSessaoFinal).toBe(6.5);
     expect((await buscarAvaliacaoAluno(request, c.tutor.token, primeira.id, alunos[0].id)).notaSessaoFinal).toBe(8.5);
     for (const aluno of alunos) await verificarMedias(request, c, aluno.token, 7.5, [primeira.id, segunda.id]);
+
     await realizarLogin(page, c.tutor);
     await abrirPaginaSessoes(page, c.turma.id);
-    await verificarDataCardSessao(localizarCardSessaoPlanejada(page, 'Sessão 01'), segunda.dataPlanejada);
-    await arquivarSessaoPelaInterface(page, 'Sessão 01', segunda.id);
+    await verificarDataCardSessao(localizarCardSessaoPlanejada(page, 'Sessão 02'), segunda.dataPlanejada);
+    await arquivarSessaoPelaInterface(page, 'Sessão 02', segunda.id);
+
     expect(await buscarSessao(request, c.tutor.token, segunda.id)).toEqual({ ...segunda, status: 'ARQUIVADA' });
     expect(await listarSessoesDoProblema(request, c.tutor.token, c.problema.id)).toEqual([primeira]);
     expect(await buscarAvaliacaoAluno(request, c.tutor.token, segunda.id, alunos[0].id)).toEqual(antes);
+
     for (const aluno of alunos) await verificarMedias(request, c, aluno.token, 8.5, [primeira.id]);
+
     await page.reload({ waitUntil: 'domcontentloaded' });
     await verificarDataCardSessao(localizarCardSessaoPlanejada(page, 'Sessão 01'), primeira.dataPlanejada);
     await expect(page.getByText('Sessão 02', { exact: true })).toHaveCount(0);
