@@ -1,0 +1,132 @@
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { API_URL } from '../support/ambiente.js';
+import {
+  avaliarTodosDireto,
+  concluirSessao,
+  configurarComponentes,
+  criarCenario,
+  criarUsuario,
+  login,
+  registrarChamada,
+  type Cenario,
+  type UsuarioTest,
+} from '../support/cenarios.js';
+
+function botaoEnviar(page: Page) {
+  return page.getByRole('button', { name: 'Enviar avaliação', exact: true });
+}
+
+async function abrirAvaliacao(page: Page, aluno: UsuarioTest, cenario: Cenario) {
+  await login(page, aluno);
+  await page.goto(`/aluno/turmas/${cenario.turmaId}/sessoes/${cenario.sessaoId}/avaliar`);
+}
+
+async function conferirSemAutoavaliacoes(request: APIRequestContext, cenario: Cenario) {
+  const resposta = await request.get(
+    `${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/autoavaliacao/todas`,
+    { headers: { Authorization: `Bearer ${cenario.tutor.token}` } },
+  );
+  await expect(resposta).toBeOK();
+  expect((await resposta.json()).autoavaliacoes).toEqual([]);
+}
+
+test.describe('D03 - Bloqueios de avaliação do aluno', () => {
+  test('impede o envio em sessão planejada', async ({ page, request }) => {
+    const cenario = await criarCenario(request, 1);
+    await registrarChamada(request, cenario);
+    const resposta = await request.put(`${API_URL}/api/sessoes`, {
+      headers: { Authorization: `Bearer ${cenario.tutor.token}` },
+      data: {
+        sessao: cenario.sessaoId,
+        problema: cenario.problemaId,
+        dataPlanejada: cenario.dataPlanejada,
+        status: 'PLANEJADA',
+        autoavaliacao: true,
+        avaliacaoPares: true,
+        modeloAvaliacao: cenario.modeloAvaliacao,
+      },
+    });
+    await expect(resposta).toBeOK();
+
+    await abrirAvaliacao(page, cenario.alunos[0], cenario);
+    await expect(page.getByText(/Esta sessão não está em andamento/)).toBeVisible();
+    await expect(botaoEnviar(page)).toHaveCount(0);
+    await conferirSemAutoavaliacoes(request, cenario);
+  });
+
+  test('impede o envio ao abrir uma sessão já concluída', async ({ page, request }) => {
+    const cenario = await criarCenario(request, 1, 'DIRETA');
+    await registrarChamada(request, cenario);
+    await avaliarTodosDireto(request, cenario);
+    await concluirSessao(request, cenario);
+
+    await abrirAvaliacao(page, cenario.alunos[0], cenario);
+    await expect(page.getByText(/Esta sessão não está em andamento/)).toBeVisible();
+    await expect(botaoEnviar(page)).toHaveCount(0);
+    await conferirSemAutoavaliacoes(request, cenario);
+  });
+
+  test('impede o envio com autoavaliação e pares desabilitados', async ({ page, request }) => {
+    const cenario = await criarCenario(request, 2);
+    await configurarComponentes(request, cenario, false, false, cenario.modeloAvaliacao);
+    await registrarChamada(request, cenario);
+
+    await abrirAvaliacao(page, cenario.alunos[0], cenario);
+    await expect(page.getByText('A sessão não permite autoavaliação ou avaliação em pares.')).toBeVisible();
+    await expect(botaoEnviar(page)).toHaveCount(0);
+    await conferirSemAutoavaliacoes(request, cenario);
+  });
+
+  test('impede o envio de aluno ausente na chamada', async ({ page, request }) => {
+    const cenario = await criarCenario(request, 1);
+    await registrarChamada(request, cenario, [{ presente: false }]);
+
+    await abrirAvaliacao(page, cenario.alunos[0], cenario);
+    await expect(page.getByText(/Você consta como ausente nesta sessão/)).toBeVisible();
+    await expect(botaoEnviar(page)).toHaveCount(0);
+    await conferirSemAutoavaliacoes(request, cenario);
+  });
+
+  test('impede que aluno sem inscrição abra o formulário', async ({ page, request }) => {
+    const cenario = await criarCenario(request, 1);
+    await registrarChamada(request, cenario);
+    const alunoExterno = await criarUsuario(request, 'aluno');
+
+    await abrirAvaliacao(page, alunoExterno, cenario);
+    await expect(page.getByRole('alert')).toHaveText(/não pertence à esta turma|não possui inscrição ativa/);
+    await expect(botaoEnviar(page)).toHaveCount(0);
+    await conferirSemAutoavaliacoes(request, cenario);
+  });
+
+  test('recusa o envio quando o tutor conclui a sessão com o formulário aberto', async ({ page, request, browser }) => {
+    test.setTimeout(60_000);
+    const cenario = await criarCenario(request, 1, 'DIRETA');
+    await configurarComponentes(request, cenario, true, false, 'DIRETA');
+    await registrarChamada(request, cenario);
+    await avaliarTodosDireto(request, cenario);
+    await abrirAvaliacao(page, cenario.alunos[0], cenario);
+
+    await page.getByRole('slider').press('End');
+    await expect(botaoEnviar(page)).toBeEnabled();
+
+    const contextoTutor = await browser.newContext();
+    try {
+      const tutor = await contextoTutor.newPage();
+      await login(tutor, cenario.tutor);
+      await tutor.goto(`/turmas/${cenario.turmaId}/sessoes/${cenario.sessaoId}/revisao`);
+      await tutor.getByRole('button', { name: 'Confirmar notas e concluir sessão' }).click();
+      await expect(tutor).toHaveURL(`/turmas/${cenario.turmaId}/sessoes`);
+    } finally {
+      await contextoTutor.close();
+    }
+
+    const rota = `${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/autoavaliacao`;
+    const [resposta] = await Promise.all([
+      page.waitForResponse(response => response.url() === rota && response.request().method() === 'PUT'),
+      botaoEnviar(page).click(),
+    ]);
+    expect(resposta.status()).toBe(409);
+    await expect(page.getByText('A sessão não está em andamento', { exact: true })).toBeVisible();
+    await conferirSemAutoavaliacoes(request, cenario);
+  });
+});
