@@ -9,6 +9,7 @@ import {
   preencherPesosCriterios,
 } from '../support/turmas.js';
 
+
 import { criarUsuario } from '../support/usuarios.js';
 import { inscreverAluno } from '../support/inscricoes.js';
 
@@ -21,6 +22,7 @@ import {
 import {
   criarSessao,
   concluirSessao,
+  alterarStatusSessao,
 } from '../support/sessoes.js';
 
 import {
@@ -143,6 +145,20 @@ test.describe('B03 - Alteração da configuração de avaliação', () => {
 
     expect(avaliacaoAntiga.notaTutorSessao).toBe(10);
     expect(avaliacaoAntiga.notaSessaoFinal).toBe(8.5);
+
+    // Cria uma sessão antes da edição, mas ainda sem avaliações.
+    const sessaoPlanejadaAntiga = await criarSessao(
+        request,
+        tutor.token,
+        {
+          problema: problema.id,
+          dataPlanejada: adicionarDias(turma.dataInicioPeriodo, 10),
+          status: 'PLANEJADA',
+          autoavaliacao: true,
+          avaliacaoPares: true,
+          modeloAvaliacao: 'RUBRICAS',
+        }
+    );
 
     await realizarLogin(page, tutor);
 
@@ -380,6 +396,40 @@ test.describe('B03 - Alteração da configuração de avaliação', () => {
             expect.objectContaining({
               criterioModeloId: criterio.id,
               pesoCriterioMomento: pesosNovos[criterio.nome],
+            }),
+          ])
+      );
+    }
+
+    // Avalia, após a edição, uma sessão criada com os pesos antigos.
+    const sessaoIniciada = await alterarStatusSessao(
+        request,
+        tutor.token,
+        sessaoPlanejadaAntiga,
+        'EM_ANDAMENTO'
+    );
+
+    await realizarAvaliacoes(sessaoIniciada.id);
+
+    await concluirSessao(request, tutor.token, sessaoIniciada);
+
+    const avaliacaoPosterior = await buscarAvaliacaoAluno(
+        request,
+        tutor.token,
+        sessaoIniciada.id,
+        alunoId
+    );
+
+// Mesmo avaliada depois da edição, deve utilizar os pesos antigos.
+    expect(avaliacaoPosterior.notaTutorSessao).toBe(10);
+    expect(avaliacaoPosterior.notaSessaoFinal).toBe(8.5);
+
+    for (const criterio of modelo.criterios) {
+      expect(avaliacaoPosterior.itens).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              criterioModeloId: criterio.id,
+              pesoCriterioMomento: pesosAntigos[criterio.nome],
             }),
           ])
       );
