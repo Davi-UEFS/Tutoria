@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { test as base, expect, type Page } from '@playwright/test';
 import { test } from '../support/fixtures.js';
-import { criarFotoLocal } from '../support/cenarios.js';
+import { criarFotoLocal } from '../support/cenarios-caso1.js';
 import { vigiarEnviosInvalidos } from '../support/interface.js';
 
 async function preencherAluno(page: Page, foto = true, termos = true) {

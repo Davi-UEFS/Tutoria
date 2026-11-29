@@ -2,7 +2,7 @@ import type { APIRequestContext } from '@playwright/test';
 import { test, expect } from '../support/fixtures.js';
 import { API_URL } from '../support/ambiente.js';
 import { fazerLogin } from '../support/autenticacao.js';
-import { criarModelo, criarTurma, inscreverAluno } from '../support/cenarios.js';
+import { criarModelo, criarTurma, inscreverAluno } from '../support/cenarios-caso1.js';
 import {
   abrirDesativacaoNoPerfil, abrirExclusaoTutor, conferirLoginInativo, conferirSessaoEncerrada,
   conferirSoftDelete, desativarPeloPerfil, excluirTutorPelaInterface,

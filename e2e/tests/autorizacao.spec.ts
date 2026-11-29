@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect } from '../support/fixtures.js';
 import { API_URL } from '../support/ambiente.js';
 import { criarAdmin, criarTutor, autorizacao } from '../support/usuarios.js';
-import { criarDadosModelo, criarModelo, criarTurma, inscreverAluno } from '../support/cenarios.js';
+import { criarDadosModelo, criarModelo, criarTurma, inscreverAluno } from '../support/cenarios-caso1.js';
 import { esperarResposta } from '../support/interface.js';
 
 const areas = {

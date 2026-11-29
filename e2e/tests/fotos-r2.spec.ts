@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { test, expect } from '../support/fixtures.js';
 import { fazerLogin } from '../support/autenticacao.js';
-import { criarFotoLocal } from '../support/cenarios.js';
+import { criarFotoLocal } from '../support/cenarios-caso1.js';
 import { esperarResposta } from '../support/interface.js';
 import { conferirFoto, conferirImagemNaTela, prepararR2, statusFoto } from '../support/r2.js';
 

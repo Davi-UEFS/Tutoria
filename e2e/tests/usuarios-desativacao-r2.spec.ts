@@ -1,6 +1,6 @@
 import { test, expect } from '../support/fixtures.js';
 import { API_URL } from '../support/ambiente.js';
-import { criarFotoLocal } from '../support/cenarios.js';
+import { criarFotoLocal } from '../support/cenarios-caso1.js';
 import { conferirSoftDelete, desativarPeloPerfil, excluirTutorPelaInterface } from '../support/desativacao.js';
 import { conferirFoto, prepararR2, statusFoto } from '../support/r2.js';
 import { autorizacao, criarAdmin, criarTutor } from '../support/usuarios.js';

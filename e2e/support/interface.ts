@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { API_URL } from './ambiente.js';
-import type { DadosModeloTeste } from './cenarios.js';
+import type { DadosModeloTeste } from './cenarios-caso1.js';
 
 export function esperarResposta(page: Page, caminho: string, metodo: string) {
   return page.waitForResponse(resposta => {

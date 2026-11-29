@@ -14,6 +14,14 @@ e tanto Voltar quanto abrir diretamente a área protegida devem exigir novo logi
 function casoSessao(perfil: PerfilUsuario) {
   test(`A01: ${perfil} entra, recarrega, sai e perde acesso protegido`, async ({ page, request }) => {
     test.setTimeout(45_000);
+    if (perfil !== 'admin') {
+      // O tutorial abre após o primeiro acesso e pode surgir durante o clique
+      // no avatar ou em Sair. Feche-o pela UI quando ele interceptar a interação.
+      await page.addLocatorHandler(
+        page.getByRole('button', { name: 'Fechar tutorial', exact: true }),
+        async fechar => { await fechar.click(); },
+      );
+    }
     const usuario = await criarUsuario(request, perfil);
     await fazerLogin(page, usuario);
     await page.reload({ waitUntil: 'domcontentloaded' });

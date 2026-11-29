@@ -11,21 +11,11 @@ Todos os bancos de teste usam PostgreSQL 18. Newman e Playwright têm instância
 | API / Newman | `postman-tests/docker-compose.api.yml` / `tutoria-api-tests` | `tutoria_api` | 5434 | `api` | 8081 | `tmpfs` |
 | Playwright | `e2e/docker-compose.e2e.yml` / `tutoria-playwright` | `tutoria_playwright` | 5435 | `e2e` | 8082 | `tmpfs` |
 
-Os novos bancos e APIs escutam somente em `127.0.0.1`. Os perfis `api` e `e2e` importam configurações fictícias de serviços externos de `application-test-support.properties` e desabilitam o Docker Compose automático do Spring. Isso evita que o Spring descubra o Compose de desenvolvimento e forneça uma conexão com aquele banco (veja a [documentação de serviços de desenvolvimento do Spring Boot](https://docs.spring.io/spring-boot/reference/features/dev-services.html)). Os ITs também desabilitam essa descoberta e mantêm o `@ServiceConnection` do Testcontainers.
+Os novos bancos e APIs escutam somente em `127.0.0.1`. Os perfis `api` e `e2e` importam configurações fictícias de serviços externos de `application-test-support.properties` e desabilitam o Docker Compose automático do Spring. Isso evita que o Spring descubra o Compose de desenvolvimento e forneça uma conexão com aquele banco. Os ITs também desabilitam essa descoberta e mantêm o `@ServiceConnection` do Testcontainers.
 
 Os perfis definem URLs JDBC locais explícitas, sem interpolar `DATABASE_URL`. Não use variáveis `SPRING_DATASOURCE_*`, argumentos de linha de comando de datasource nem múltiplos perfis simultâneos para sobrescrever essas configurações. Execute cada backend com um único perfil de teste. Os valores fictícios não simulam respostas de Brevo/R2: testes que enviem emails ou arquivos precisarão de mocks próprios.
 
 Flyway e a política de criação do schema foram preservados: Flyway desligado e Hibernate com `ddl-auto=update`.
-
-## Inventário observado em 26/11/2026
-
-- `tutoria-db`: ativo, PostgreSQL 18, porta 5433, bancos `tutoria` e `postgres` (administrativo), volume persistente `backend_postgres_data`.
-- `tutoria-db-e2e`: parado, PostgreSQL 18, porta configurada 5434, banco antigo `tutoria_e2e`, `tmpfs`. Pertencia ao projeto Compose `postman-tests`, do caminho antigo `/home/davi/Documents/Java/Tutoria/`. É o ambiente que o Newman reutilizava.
-- `postgres-schema-audit`: parado, PostgreSQL 18.6, porta configurada 55432 e volume anônimo. Container auxiliar sem vínculo Compose; finalidade exata não confirmada. Não faz parte dos runners atuais.
-- Três volumes anônimos presentes; um está vinculado ao container de auditoria. A origem dos demais não foi confirmada; não são referenciados pelos Composes atuais de teste.
-- Nenhum container de Testcontainers estava presente no momento do inventário; ele é criado durante os ITs.
-
-Nenhum desses containers antigos ou volumes foi removido. O novo projeto `tutoria-api-tests` não adota o container antigo `tutoria-db-e2e`. Se o antigo for iniciado, ele disputa a porta 5434 com o novo banco Newman. Deixe-o parado; a eventual remoção deve ser feita pelo nome exato, após confirmar que não é mais necessário. Não use `docker system prune` para esta reorganização.
 
 ## IT e Newman
 
@@ -37,25 +27,6 @@ Os ITs continuam independentes, a partir de `backend/`:
 ```
 
 Para Newman, siga o [README de testes de API](../postman-tests/README.md). O CI já usa o novo perfil `api`.
-
-## Instalação do Playwright
-
-Pré-requisitos: Linux com Docker Compose v2+, Java 21 e Node 22+. O Maven Wrapper do backend deve estar executável. As dependências e o lockfile do Playwright ficam nesta pasta, separados do frontend.
-
-Na raiz do repositório:
-
-```bash
-npm ci --prefix frontend
-npm ci --prefix e2e
-```
-
-Dentro de `e2e/`, instale o navegador:
-
-```bash
-npx playwright install chromium
-```
-
-Se faltarem bibliotecas do sistema, use `npx playwright install --with-deps chromium` (pode exigir privilégios de administrador). O CI usa essa opção.
 
 ## Execução
 
@@ -92,7 +63,7 @@ Não execute `npx playwright test` diretamente: isso pula a preparação e a lim
 
 ## Cenários, logs e CI
 
-Os cenários ficam em `tests/*.spec.ts`; os endereços locais são compartilhados por `support/ambiente.ts`. O cenário inicial cria um tutor exclusivo pelo helper, consulta seu perfil e faz login pela interface. Ele verifica o carregamento real das turmas na API `8082`, incluindo autenticação e CORS, sem operações de email ou R2.
+Os cenários ficam em `tests/*.spec.ts`; os endereços locais são compartilhados por `support/ambiente.ts`. O smoke prepara administrador, tutor e aluno exclusivos, cria um modelo e uma turma pelas APIs normais e inscreve o aluno. Depois consulta o perfil e faz login como tutor pela interface, conferindo o carregamento real da turma preparada na API `8082`, incluindo autenticação e CORS, sem operações de e-mail ou R2.
 
 Cada novo cenário deve preparar seus próprios dados. Não limpe o banco inteiro entre testes: outros workers podem estar usando a mesma instância. O banco começa vazio a cada execução completa, e o `DataInitializer` adiciona os dados iniciais do perfil `e2e`.
 
@@ -111,22 +82,51 @@ rm -rf e2e/.runner-lock
 
 Faça essa recuperação somente após confirmar que não há suíte e2e ativa. O `tmpfs` perde os dados ao parar o container. Os comandos não removem o banco de desenvolvimento nem o Newman.
 
-## Validação do runner Playwright
+## Helpers de preparação
 
-- Verificação de tipos (`npm run check`) e listagem do cenário passaram.
-- O cenário de login e carregamento das turmas passou no Chromium com backend e banco reais.
-- Falha de inicialização, porta ocupada e segunda execução simultânea foram verificadas; o runner devolveu erro e liberou seus recursos.
-- Interrupções por `SIGINT` e `SIGTERM` encerraram os servidores e removeram o banco e o lock.
-- O workflow passou no `actionlint`; sua execução no GitHub depende do próximo PR ou disparo manual.
+Os helpers TypeScript ficam em `support/`; não fazem parte do código da SPA e usam somente o ambiente e2e definido em `ambiente.ts`.
 
-O helper de usuário tem uma inconsistência preexistente: inverte `email` e `matricula` na resposta. O cenário consulta `/api/usuarios/me` com o token do helper para obter o email persistido antes de fazer login. Essa implementação do backend não foi alterada nesta etapa.
+| Módulo | Funções |
+| --- | --- |
+| `usuarios.ts` | `criarUsuario(request, perfil)`, atalhos `criarAluno`/`criarTutor`/`criarAdmin`, `buscarMeuPerfil` e `autorizacao` para os headers de cada chamada. |
+| `autenticacao.ts` | `fazerLogin(page, usuario)` pela interface, `autenticarPorApi` para preparo e `criarContextoAutenticado` para uma sessão de navegador isolada. |
+| `cenarios.ts` | `criarDadosModelo` para preencher formulários, `criarModelo`, `criarTurma`, `inscreverAluno` e `criarFotoLocal`. |
 
-## Validação da reorganização dos bancos (etapa anterior)
+`criarAdmin` chama `POST /api/test-support/admin`: não recebe corpo e retorna HTTP 200 com `UsuarioTestDTO`, incluindo credenciais e token de uma conta nova, ativa, sem foto e com matrícula nula. Esse endpoint acompanha os perfis `dev`, `api` e `e2e` do controller existente. Não envia e-mail.
 
-- `./mvnw test`: 537 testes passaram.
-- IT `TutoriaApplicationIT`: passou; Testcontainers usou seu próprio PostgreSQL na porta aleatória 32769 nesta execução.
-- Ambos os bancos e backends de teste subiram simultaneamente, com readiness `UP` e URLs JDBC distintas.
-- Um usuário criado pelo helper da API Newman foi encontrado somente em `tutoria_api`, não em `tutoria_playwright`.
-- Encerrar o Compose Playwright manteve o Newman disponível.
-- Newman: 9 coleções, 212 requisições e 348 assertivas, sem falhas e sem requisições para a API de desenvolvimento. `tutoria-avaliacao` e `tutoria-chamada` ainda não contêm assertivas; sucesso de execução dessas duas não comprova cobertura funcional.
-- Recursos criados para validar esta alteração foram encerrados/removidos; containers e volumes preexistentes foram preservados.
+Exemplo de preparo, também usado pelo smoke:
+
+```ts
+import { criarAdmin, criarAluno, criarTutor } from '../support/usuarios.js';
+import { criarModelo, criarTurma, inscreverAluno } from '../support/cenarios.js';
+import { fazerLogin } from '../support/autenticacao.js';
+
+const admin = await criarAdmin(request);
+const tutor = await criarTutor(request);
+const aluno = await criarAluno(request);
+const modelo = await criarModelo(request, admin);
+const turma = await criarTurma(request, tutor, modelo);
+await inscreverAluno(request, aluno, turma.codigoConvite);
+await fazerLogin(page, tutor);
+```
+
+Os usuários são criados pelos endpoints test-support; modelo, turma e inscrição usam as APIs normais com a identidade indicada. O modelo padrão tem um critério de peso 100 e os cinco níveis de rubrica. A turma tem período de 15 dias antes/depois da data de execução, carga de 60 horas, pesos 50/25/25 e auto/pares habilitados. `criarDadosModelo`, `criarModelo` e `criarTurma` aceitam alterações explícitas dos dados padrão; nomes e códigos são exclusivos por chamada.
+
+`fazerLogin` espera uma página sem sessão e só atende login válido; casos de rejeição devem manipular o formulário diretamente. `criarContextoAutenticado(browser, request, usuario, opcoes?)` faz login real pela API e inicia um novo contexto com a sessão em `storageState`. As opções permitem, por exemplo, configurar viewport móvel. A sessão não é reinserida após logout. Quem cria o contexto deve fechá-lo em `finally`:
+
+```ts
+import { criarContextoAutenticado } from '../support/autenticacao.js';
+
+const contexto = await criarContextoAutenticado(browser, request, aluno);
+try {
+  const paginaAluno = await contexto.newPage();
+  await paginaAluno.goto('/aluno/turmas');
+} finally {
+  await contexto.close();
+}
+```
+
+Para selecionar uma imagem local em formulário, use `await page.locator('input[type="file"]').setInputFiles(criarFotoLocal())`. O PNG de 1×1 é gerado a partir de bytes em memória e não acessa R2. Nenhum helper executa limpeza global do banco ou registra tokens em log.
+
+Exclusão de usuário e preparo de contas inativas ficam pendentes de definição do fluxo correto. `DELETE /api/usuarios/me` não deve ser usado como representação da exclusão do sistema nem como preparo desses cenários. O helper de desativação foi removido; os demais helpers preparam contas ativas.
+
