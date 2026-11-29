@@ -1,7 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type APIRequestContext } from '@playwright/test';
 import type { UsuarioTeste } from './usuarios.js';
 import { API_URL } from './ambiente.js';
-import type { APIRequestContext } from '@playwright/test';
 
 export async function realizarLogin(
     page: Page,
@@ -23,8 +22,23 @@ export async function realizarLogin(
       .click();
 
   await expect(page).not.toHaveURL(/\/login\/?$/);
-}
 
+  // Fecha o tutorial do Tutoré quando apresentado.
+  const fecharTutorial = page.getByRole('button', {
+    name: 'Fechar tutorial',
+    exact: true,
+  });
+
+  const tutorialAberto = await fecharTutorial
+      .waitFor({ state: 'visible', timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+
+  if (tutorialAberto) {
+    await fecharTutorial.click();
+    await expect(fecharTutorial).toBeHidden();
+  }
+}
 
 export async function autenticarAdmin(
     request: APIRequestContext
