@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { API_URL } from '../support/ambiente.js';
+import { API_URL, FRONTEND_URL } from '../support/ambiente.js';
+
+import { realizarLogin } from '../support/autenticacao.js';
+
+import { criarUsuario } from '../support/usuarios.js';
+import { verificarInscricao } from '../support/inscricoes.js';
 
 import {
+  prepararTurma,
   prepararCenarioTurma,
   prepararFormularioValido,
   preencherDadosBasicosTurma,
@@ -400,5 +406,193 @@ test.describe('B02 - Validações de criação de turma', () => {
         tutor.token,
         0
     );
+  });
+});
+
+test.describe('B03 - Convite da turma', () => {
+
+  test('tutor copia o código e o link de convite', async ({
+                                                            page,
+                                                            request,
+                                                            context,
+                                                          }) => {
+    test.setTimeout(60_000);
+
+    // Arrange: prepara os recursos necessários.
+    const { tutor, turma } = await prepararTurma(request, 'B03');
+
+    const consulta = await request.get(
+        `${API_URL}/api/turmas/${turma.id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${tutor.token}`,
+          },
+        }
+    );
+
+    await expect(consulta).toBeOK();
+
+    const turmaPersistida = await consulta.json();
+
+    const codigoEsperado = turmaPersistida.codigoConvite;
+    const linkEsperado = turmaPersistida.linkAcesso;
+
+    expect(codigoEsperado).toBeTruthy();
+    expect(linkEsperado).toBeTruthy();
+
+    await context.grantPermissions([
+      'clipboard-read',
+      'clipboard-write',
+    ]);
+
+    await realizarLogin(page, tutor);
+
+    await page.goto(`/turmas/${turma.id}`);
+
+    await expect(
+        page.getByText(turma.nome, { exact: true })
+    ).toBeVisible();
+
+    await expect(
+        page.getByText(codigoEsperado, { exact: true })
+    ).toBeVisible();
+
+    // Act: copia o código.
+    await page.getByRole('button', {
+      name: 'Copiar',
+      exact: true,
+    }).click();
+
+    // Assert: verifica a mensagem e o conteúdo copiado.
+    await expect(
+        page.getByText('Código copiado!', { exact: true })
+    ).toBeVisible();
+
+    await expect.poll(async () => {
+      return await page.evaluate(
+          () => navigator.clipboard.readText()
+      );
+    }).toBe(codigoEsperado);
+
+    // Act: copia o link.
+    await page.getByRole('button', {
+      name: 'Copiar link de acesso da turma',
+      exact: true,
+    }).click();
+
+    // Assert: verifica a mensagem e o link copiado.
+    await expect(
+        page.getByText('Link de acesso copiado!', { exact: true })
+    ).toBeVisible();
+
+    await expect.poll(async () => {
+      return await page.evaluate(
+          () => navigator.clipboard.readText()
+      );
+    }).toBe(linkEsperado);
+
+    // Verifica se o convite permanece disponível após recarregar.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await expect(
+        page.getByText(codigoEsperado, { exact: true })
+    ).toBeVisible();
+
+    await expect(
+        page.getByRole('button', {
+          name: 'Copiar link de acesso da turma',
+          exact: true,
+        })
+    ).toBeEnabled();
+
+    // Limpa o clipboard para não validar um valor antigo.
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await page.getByRole('button', {
+      name: 'Copiar link de acesso da turma',
+      exact: true,
+    }).click();
+    await expect.poll(() => page.evaluate(
+        () => navigator.clipboard.readText()
+    )).toBe(linkEsperado);
+  });
+
+  test('aluno autenticado acessa o convite e ingressa na turma', async ({
+                                                                          page, request,
+                                                                        }) => {
+    test.setTimeout(60_000);
+    const { turma } = await prepararTurma(request, 'B03');
+    const aluno = await criarUsuario(request, 'aluno');
+    expect(turma.linkAcesso).toBe(`${FRONTEND_URL}/entrar/${turma.codigoConvite}`);
+    await verificarInscricao(request, aluno.token, turma.id, 0);
+
+    await realizarLogin(page, aluno);
+    await expect(page).toHaveURL('/aluno/turmas');
+    await page.goto(turma.linkAcesso);
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole('heading', { name: 'Entrar em sala', exact: true })).toBeVisible();
+    await expect(modal.getByPlaceholder('Ex: AFF36B')).toHaveValue(turma.codigoConvite);
+    await verificarInscricao(request, aluno.token, turma.id, 0);
+
+    const respostaInscricao = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.origin === API_URL && url.pathname === '/api/turmas/inscricao'
+          && response.request().method() === 'POST';
+    });
+    await modal.getByRole('button', { name: 'Entrar', exact: true }).click();
+    const resposta = await respostaInscricao;
+    expect(resposta.ok()).toBe(true);
+    expect((await resposta.json()).turma_id).toBe(turma.id);
+    await expect(page).toHaveURL('/aluno/turmas');
+    await expect(modal).not.toBeVisible();
+    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
+    await verificarInscricao(request, aluno.token, turma.id, 1);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
+  });
+
+  test('visitante precisa se autenticar antes de ingressar pelo convite', async ({
+                                                                                   page, request,
+                                                                                 }) => {
+    test.setTimeout(60_000);
+    const { tutor, turma } = await prepararTurma(request, 'B03');
+    const aluno = await criarUsuario(request, 'aluno');
+    expect(turma.linkAcesso).toBe(`${FRONTEND_URL}/entrar/${turma.codigoConvite}`);
+
+    await page.goto(turma.linkAcesso);
+    await expect(page).toHaveURL('/login');
+    await expect(page.getByPlaceholder('nome@exemplo.com')).toBeVisible();
+    await expect(page.getByRole('dialog')).not.toBeVisible();
+    const consultaAlunos = await request.get(`${API_URL}/api/turmas/${turma.id}/alunos`, {
+      headers: { Authorization: `Bearer ${tutor.token}` },
+    });
+    await expect(consultaAlunos).toBeOK();
+    expect((await consultaAlunos.json()).totalElements).toBe(0);
+
+    await page.getByPlaceholder('nome@exemplo.com').fill(aluno.email);
+    await page.getByPlaceholder('Digite sua senha').fill(aluno.senha);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).not.toHaveURL('/login');
+    await verificarInscricao(request, aluno.token, turma.id, 0);
+
+    // O fluxo atual não preserva automaticamente o convite após o login.
+    await page.goto(turma.linkAcesso);
+    const modal = page.getByRole('dialog');
+    await expect(modal).toBeVisible();
+    await expect(modal.getByPlaceholder('Ex: AFF36B')).toHaveValue(turma.codigoConvite);
+    const respostaInscricao = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.origin === API_URL && url.pathname === '/api/turmas/inscricao'
+          && response.request().method() === 'POST';
+    });
+    await modal.getByRole('button', { name: 'Entrar', exact: true }).click();
+    const resposta = await respostaInscricao;
+    expect(resposta.ok()).toBe(true);
+    expect((await resposta.json()).turma_id).toBe(turma.id);
+    await expect(page).toHaveURL('/aluno/turmas');
+    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
+    await verificarInscricao(request, aluno.token, turma.id, 1);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
   });
 });
