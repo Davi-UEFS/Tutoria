@@ -118,8 +118,30 @@ export async function listarModelos(
 
 export const modeloService = {
     async listarModelos(): Promise<ModeloEstruturalResponse[]> {
-        const resposta = await api.get<Pagina<ModeloEstruturalResponse>>('/api/modelos');
-        return resposta.data.content || [];
+        const modelos: ModeloEstruturalResponse[] = [];
+
+        let pagina = 0;
+        let totalPaginas = 1;
+
+        do {
+            const resposta = await api.get<
+                Pagina<ModeloEstruturalResponse>
+            >('/api/modelos', {
+                params: {
+                    page: pagina,
+                    size: 100,
+                    sort: 'id,asc',
+                },
+            });
+
+            modelos.push(...resposta.data.content);
+
+            totalPaginas = resposta.data.totalPages;
+
+            pagina++;
+        } while (pagina < totalPaginas);
+
+        return modelos;
     },
 };
 
