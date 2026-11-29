@@ -1,10 +1,10 @@
-import { inflateRawSync } from 'node:zlib';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL } from '../support/ambiente.js';
 import {
   avaliarDireto, concluirSessao, configurarComponentes, criarCenario, criarUsuario,
   login, registrarChamada, type Cenario, type UsuarioTest,
 } from '../support/cenarios.js';
+import { lerEntradaXlsx } from '../support/xlsx.js';
 
 const autenticado = (usuario: UsuarioTest) => ({ headers: { Authorization: `Bearer ${usuario.token}` } });
 
@@ -105,28 +105,6 @@ async function conferirNotasPersistidas(request: APIRequestContext, resultado: R
   );
 }
 
-// O XLSX é um ZIP. Lemos apenas as duas entradas XML usadas no resumo do relatório.
-function lerEntradaXlsx(arquivo: Buffer, nome: string): string {
-  const fim = arquivo.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
-  if (fim < 0) throw new Error('O relatório recebido não é um XLSX');
-  let registro = arquivo.readUInt32LE(fim + 16);
-  for (let i = 0; i < arquivo.readUInt16LE(fim + 10); i++) {
-    const tamanhoNome = arquivo.readUInt16LE(registro + 28);
-    const entrada = arquivo.toString('utf8', registro + 46, registro + 46 + tamanhoNome);
-    if (entrada === nome) {
-      const local = arquivo.readUInt32LE(registro + 42);
-      const inicio = local + 30 + arquivo.readUInt16LE(local + 26) + arquivo.readUInt16LE(local + 28);
-      const conteudo = arquivo.subarray(inicio, inicio + arquivo.readUInt32LE(registro + 20));
-      const compressao = arquivo.readUInt16LE(registro + 10);
-      if (compressao === 0) return conteudo.toString('utf8');
-      if (compressao === 8) return inflateRawSync(conteudo).toString('utf8');
-      throw new Error(`Compressão XLSX inesperada em ${nome}`);
-    }
-    registro += 46 + tamanhoNome + arquivo.readUInt16LE(registro + 30) + arquivo.readUInt16LE(registro + 32);
-  }
-  throw new Error(`Entrada ${nome} ausente no relatório`);
-}
-
 async function conferirResumoExcel(
   request: APIRequestContext, rota: string, resultado: Resultado, media: number,
 ) {
@@ -170,12 +148,14 @@ test('D05 - consulta, edita e exporta o histórico sem misturar os alunos', asyn
   await conferirNotasPersistidas(request, resultado, 8);
 
   await login(page, aluno);
+  await expect(page).toHaveURL('/aluno/turmas');
   await page.goto('/aluno/desempenho');
   await conferirDesempenho(page, '5', '50%', ['4,0', '6,0']);
 
   const paginaTutor = await browser.newPage();
   try {
     await login(paginaTutor, cenario.tutor);
+    await expect(paginaTutor).toHaveURL('/professor/turmas');
     const raizHistorico = `/turmas/${cenario.turmaId}/turma/alunos`;
     await paginaTutor.goto(`${raizHistorico}/${aluno.id}`);
     const historico = paginaTutor.getByRole('region', { name: 'Histórico de desempenho do aluno' });
