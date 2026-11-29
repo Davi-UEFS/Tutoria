@@ -31,10 +31,14 @@ interface SessaoItemProps {
 
 function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluate, onSelectFeedback }: SessaoItemProps) {
     // Cada card gerencia sua própria query de feedback em cache de forma isolada e declarativa
-    const { data: presenca, error: erroFeedback } = useBuscarMeuFeedback(sessao.id, userId);
-
     const concluida = sessao.status === 'CONCLUIDA';
-    const podeAbrir = concluida && presenca?.presente;
+    const {
+        data: presenca,
+        error: erroFeedback,
+    } = useBuscarMeuFeedback(sessao.id, userId, concluida);
+
+    const temFeedback = Boolean(presenca?.feedbackIndividual?.trim());
+    const podeAbrir = concluida && presenca?.presente && temFeedback;
 
     const card = (
         <SessaoCard
@@ -42,9 +46,13 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
             titulo={`Sessão ${numero}`}
             nomeProblema={problemaNome}
             resultadoAluno={presenca}
-            complementoPresenca={presenca?.presente
-                ? 'Presente · Clique para ver seu feedback'
-                : 'Ausente'}
+            complementoPresenca={
+                presenca?.presente
+                    ? temFeedback
+                        ? 'Presente · Clique para ver seu feedback'
+                        : 'Presente'
+                    : 'Ausente'
+            }
             onEvaluate={onEvaluate} 
         />
     );

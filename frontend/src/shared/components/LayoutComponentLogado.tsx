@@ -165,10 +165,6 @@ export default function LayoutComponentLogado() {
                 path: caminhos.turmas,
             },
             {
-                label: 'Desempenho',
-                path: caminhos.desempenho,
-            },
-            {
                 label: 'Notificações',
                 path: caminhos.notificacoes,
             },
