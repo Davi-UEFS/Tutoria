@@ -2,10 +2,17 @@ import { expect, type APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { API_URL } from './ambiente.js';
 
+export interface CriterioModeloTeste {
+  id: string;
+  nome: string;
+  pesoPadrao: number;
+}
+
 export interface ModeloTeste {
   id: string;
   nome: string;
   codigoDisciplina: string;
+  criterios: CriterioModeloTeste[];
 }
 
 export async function criarModelo(

@@ -246,3 +246,84 @@ export async function verificarCampoObrigatorio(
 
   expect(campoAusente).toBe(true);
 }
+
+export interface TurmaTeste {
+  id: string;
+  nome: string;
+  nomeDisciplina: string;
+  codigoConvite: string;
+  linkAcesso: string;
+  dataInicioPeriodo: string;
+  dataFimPeriodo: string;
+  ativa: boolean;
+}
+
+export async function criarTurma(
+    request: APIRequestContext,
+    tokenTutor: string,
+    modelo: ModeloTeste,
+    dados: DadosTurma
+): Promise<TurmaTeste> {
+  const resposta = await request.post(`${API_URL}/api/turmas`, {
+    headers: {
+      Authorization: `Bearer ${tokenTutor}`,
+    },
+    data: {
+      nome: dados.nome,
+      nomeDisciplina: dados.disciplina,
+      dataInicioPeriodo: dados.dataInicio,
+      dataFimPeriodo: dados.dataFim,
+      cargaHoraria: Number(dados.cargaHoraria),
+      professorId: null,
+      modeloEstruturalId: modelo.id,
+
+      criteriosConfigurados: modelo.criterios.map(criterio => ({
+        criterioModeloId: criterio.id,
+        peso: criterio.pesoPadrao,
+        ehBonus: false,
+      })),
+
+      pesoTutor: 50,
+      pesoAutovaliacao: 25,
+      pesoAvaliacaoPares: 25,
+      bonusPapelMaximo: 1.5,
+      autoavaliacao: true,
+      avaliacaoPares: true,
+    },
+  });
+
+  expect(resposta.status()).toBe(201);
+
+  const turma: TurmaTeste = await resposta.json();
+
+  expect(turma.id).toBeTruthy();
+
+  return turma;
+}
+
+export async function prepararTurma(
+    request: APIRequestContext,
+    cenario: string
+) {
+  const tutor = await criarUsuario(request, 'tutor');
+
+  const tokenAdmin = await autenticarAdmin(request);
+
+  const modelo = await criarModelo(request, tokenAdmin);
+
+  const dados = gerarDadosTurma(cenario);
+
+  const turma = await criarTurma(
+      request,
+      tutor.token,
+      modelo,
+      dados
+  );
+
+  return {
+    tutor,
+    modelo,
+    dados,
+    turma,
+  };
+}
