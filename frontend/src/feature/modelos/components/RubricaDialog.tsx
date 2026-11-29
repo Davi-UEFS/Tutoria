@@ -70,7 +70,7 @@ export default function RubricaDialog({
             maxWidth="xs"
         >
             <DialogTitle sx={{ textAlign: 'center', pb: 0.5 }}>
-                <Typography variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
+                <Typography component="span" variant="h6" color="primary" sx={{ fontWeight: 'bold' }}>
                     Rubrica
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
