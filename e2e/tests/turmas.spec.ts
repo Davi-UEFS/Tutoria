@@ -450,7 +450,10 @@ test.describe('B03 - Convite da turma', () => {
     await page.goto(`/turmas/${turma.id}`);
 
     await expect(
-        page.getByText(turma.nome, { exact: true })
+        page.getByRole('heading', {
+          name: turma.nome,
+          exact: true,
+        })
     ).toBeVisible();
 
     await expect(
@@ -545,11 +548,19 @@ test.describe('B03 - Convite da turma', () => {
     expect((await resposta.json()).turma_id).toBe(turma.id);
     await expect(page).toHaveURL('/aluno/turmas');
     await expect(modal).not.toBeVisible();
-    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
-    await verificarInscricao(request, aluno.token, turma.id, 1);
+    await expect(
+        page.getByRole('heading', {
+          name: turma.nome,
+          exact: true,
+        })
+    ).toBeVisible();    await verificarInscricao(request, aluno.token, turma.id, 1);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
-  });
+    await expect(
+        page.getByRole('heading', {
+          name: turma.nome,
+          exact: true,
+        })
+    ).toBeVisible();  });
 
   test('visitante precisa se autenticar antes de ingressar pelo convite', async ({
                                                                                    page, request,
@@ -590,9 +601,17 @@ test.describe('B03 - Convite da turma', () => {
     expect(resposta.ok()).toBe(true);
     expect((await resposta.json()).turma_id).toBe(turma.id);
     await expect(page).toHaveURL('/aluno/turmas');
-    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
-    await verificarInscricao(request, aluno.token, turma.id, 1);
+    await expect(
+        page.getByRole('heading', {
+          name: turma.nome,
+          exact: true,
+        })
+    ).toBeVisible();    await verificarInscricao(request, aluno.token, turma.id, 1);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByText(turma.nome, { exact: true })).toBeVisible();
-  });
+    await expect(
+        page.getByRole('heading', {
+          name: turma.nome,
+          exact: true,
+        })
+    ).toBeVisible();  });
 });
