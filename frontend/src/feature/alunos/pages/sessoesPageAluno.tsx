@@ -7,6 +7,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { SessaoCard } from "../../../shared/components/SessaoCard";
 import { useBuscarSessoesDaTurma } from "../../../shared/hooks/query/useBuscarSessoesDaTurma";
 import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
+import { useBuscarTodasSessoesDaTurma } from "../../../shared/hooks/query/useBuscarTodasSessoesDaTurma";
 import { useBuscarProblemasDaTurma } from "../../../shared/hooks/query/useBuscarProblemasDaTurma";
 import { useBuscarTurmaPorId } from "../../../shared/hooks/query/useBuscarTurmaPorId";
 import { useBuscarMeuFeedback } from "../../../shared/hooks/query/useBuscarMeuFeedback";
@@ -15,6 +16,7 @@ import '../../turmas/pages/SalaGeralPage.css'; // Estilo das abas
 import { TurmaNavegacao } from "../components/TurmaNavegacaoAluno";
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 import type { Sessao } from "../../../shared/services/sessaoService";
+import { obterNumeroSessaoNaTurma } from "../../../shared/utils/numeroSessao";
 
 // Sub-componente para isolar o hook de feedback de cada sessão individualmente de forma reativa
 interface SessaoItemProps {
@@ -29,10 +31,14 @@ interface SessaoItemProps {
 
 function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluate, onSelectFeedback }: SessaoItemProps) {
     // Cada card gerencia sua própria query de feedback em cache de forma isolada e declarativa
-    const { data: presenca, error: erroFeedback } = useBuscarMeuFeedback(sessao.id, userId);
-
     const concluida = sessao.status === 'CONCLUIDA';
-    const podeAbrir = concluida && presenca?.presente;
+    const {
+        data: presenca,
+        error: erroFeedback,
+    } = useBuscarMeuFeedback(sessao.id, userId, concluida);
+
+    const temFeedback = Boolean(presenca?.feedbackIndividual?.trim());
+    const podeAbrir = concluida && presenca?.presente && temFeedback;
 
     const card = (
         <SessaoCard
@@ -40,9 +46,13 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
             titulo={`Sessão ${numero}`}
             nomeProblema={problemaNome}
             resultadoAluno={presenca}
-            complementoPresenca={presenca?.presente
-                ? 'Presente · Clique para ver seu feedback'
-                : 'Ausente'}
+            complementoPresenca={
+                presenca?.presente
+                    ? temFeedback
+                        ? 'Presente · Clique para ver seu feedback'
+                        : 'Presente'
+                    : 'Ausente'
+            }
             onEvaluate={onEvaluate} 
         />
     );
@@ -111,15 +121,20 @@ export default function SalaSessoesPageAluno() {
 
     const { data: sessoesTurma, isLoading: carregandoSessoesTurma, error: erroSessoesTurma } = useBuscarSessoesDaTurma(turmaId || '', paginaAtual, tamanhoPagina);
     const { data: sessoesProblema, isLoading: carregandoSessoesProblema, error: erroSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema));
+    const {
+        data: todasSessoes = [],
+        isLoading: carregandoTodasSessoes,
+        error: erroTodasSessoes,
+    } = useBuscarTodasSessoesDaTurma(turmaId || '');
 
     const sessoes = filtroProblema ? sessoesProblema?.content || [] : sessoesTurma?.content || [];
     const totalPaginas = filtroProblema ? sessoesProblema?.totalPages || 0 : sessoesTurma?.totalPages || 0;
 
     const nomeTutor = turma?.professorNome || 'Tutor(a)';
 
-    const erroObj = erroTurma || erroProblemas || erroSessoesTurma || erroSessoesProblema;
+    const erroObj = erroTurma || erroProblemas || erroSessoesTurma || erroSessoesProblema || erroTodasSessoes;
     const erro = erroObj instanceof Error ? erroObj.message : erroObj ? 'Ocorreu um erro ao carregar os dados.' : null;
-    const carregando = carregandoTurma || carregandoProblemas || carregandoSessoesTurma || carregandoSessoesProblema;
+    const carregando = carregandoTurma || carregandoProblemas || carregandoSessoesTurma || carregandoSessoesProblema || carregandoTodasSessoes;
 
     const [feedbackSelecionado, setFeedbackSelecionado] = useState<FeedbackSelecionado | null>(null);
 
@@ -170,10 +185,9 @@ export default function SalaSessoesPageAluno() {
                                 width: "100%",
                                 justifyContent: "center"
                             }}>
-                                {sessoes.map((sessao, index) => {
-                                    const numero = String(
-                                        paginaAtual * tamanhoPagina + index + 1
-                                    ).padStart(2, '0');
+                                {sessoes.map((sessao) => {
+                                    const numeroSessao = obterNumeroSessaoNaTurma(todasSessoes, sessao.id);
+                                    const numero = numeroSessao === null ? '' : String(numeroSessao).padStart(2, '0');
                                     const problemaNome = problemas?.find(p => p.id === sessao.problemaId)?.titulo ?? 'Problema';
 
                                     return (

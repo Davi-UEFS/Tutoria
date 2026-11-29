@@ -12,7 +12,6 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { Sessao } from '../../../shared/services/sessaoService';
 import { 
     AutoavaliacaoApiError,
     type AvaliacaoParResponseDTO,
@@ -24,11 +23,12 @@ import {
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno';
 import { rolarParaInicio } from '../../../shared/utils/ui';
+import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 
 // Importação dos novos hooks do TanStack Query criados pela equipe
 import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
-import { useBuscarTodasSessoesDoProblema } from '../../../shared/hooks/query/useBuscarTodasSessoesDoProblema';
+import { useBuscarTodasSessoesDaTurma } from '../../../shared/hooks/query/useBuscarTodasSessoesDaTurma';
 import { useBuscarMinhasAvaliacoes } from '../../../shared/hooks/query/useBuscarMinhasAvaliacoes';
 import { useEnviarAutoavaliacao } from '../../../shared/hooks/update/useEnviarAutoavaliacao';
 import { useEnviarAvaliacaoPares } from '../../../shared/hooks/update/useEnviarAvaliacaoPares';
@@ -44,10 +44,6 @@ interface AvaliacaoColega {
     aluno: AlunoTurma;
     nota: number | null;
     justificativa: string;
-}
-
-function compararData(a: Sessao, b: Sessao): number {
-    return new Date(a.dataPlanejada).getTime() - new Date(b.dataPlanejada).getTime();
 }
 
 function formatarData(data?: string): string {
@@ -95,7 +91,11 @@ export default function AutoavaliacaoPage() {
 
     const { data: turma, isLoading: loadingTurma } = useBuscarTurmaPorId(turmaId!);
     const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!);
-    const { data: sessoes = [] } = useBuscarTodasSessoesDoProblema(sessao?.problemaId!);
+    const {
+        data: sessoesTurma = [],
+        isLoading: loadingSessoesTurma,
+        error: erroSessoesTurma,
+    } = useBuscarTodasSessoesDaTurma(turmaId ?? '');
     const { data: usuario, isLoading: loadingUsuario } = useBuscarMeuPerfil();
 
     const enviarAutoavaliacao = useEnviarAutoavaliacao();
@@ -151,7 +151,7 @@ export default function AutoavaliacaoPage() {
 
     const alunoAusente = Boolean(erroAvaliacoes && ehErroAlunoAusente(erroAvaliacoes));
 
-    const loading = loadingTurma || loadingSessao || loadingAvaliacoes || loadingUsuario;
+    const loading = loadingTurma || loadingSessao || loadingSessoesTurma || loadingAvaliacoes || loadingUsuario;
 
     const nomeTurma = turma?.nome ?? '';
     const fazAuto = Boolean(sessao?.autoavaliacao);
@@ -164,11 +164,9 @@ export default function AutoavaliacaoPage() {
         : null;
 
     const numeroSessao = useMemo(() => {
-        if (!sessao || sessoes.length === 0) return null;
-        const ordenadas = [...sessoes].sort(compararData);
-        const indice = ordenadas.findIndex((item) => item.id === sessao.id);
-        return indice >= 0 ? indice + 1 : null;
-    }, [sessao, sessoes]);
+        if (!sessao) return null;
+        return obterNumeroSessaoNaTurma(sessoesTurma, sessao.id);
+    }, [sessao, sessoesTurma]);
 
     const handleNotaAutoChange: NonNullable<SliderProps['onChange']> = (_event, value) => {
         if (typeof value === 'number') setNotaAuto(value);
@@ -286,6 +284,23 @@ export default function AutoavaliacaoPage() {
                 <div className="sala__conteudo">
                     <Alert severity="error" sx={{ mt: 4 }}>
                         Você consta como ausente nesta sessão. Não concorda? Verifique a situação com seu tutor.
+                    </Alert>
+                    <Stack sx={{ alignItems: 'center', mt: 2 }}>
+                        <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
+                            Voltar
+                        </Button>
+                    </Stack>
+                </div>
+            </div>
+        );
+    }
+
+    if (erroSessoesTurma) {
+        return (
+            <div className="sala">
+                <div className="sala__conteudo">
+                    <Alert severity="error" sx={{ mt: 4 }}>
+                        {erroSessoesTurma instanceof Error ? erroSessoesTurma.message : 'Não foi possível calcular a numeração da sessão.'}
                     </Alert>
                     <Stack sx={{ alignItems: 'center', mt: 2 }}>
                         <Button variant="outlined" startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>

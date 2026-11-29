@@ -5,7 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { VerProblemaPage } from './verProblemaPage';
 import * as problemasService from '../../../shared/services/problemasService';
 import { turmaService } from '../../../shared/services/turmaService';
-import { listarSessoesPorProblema } from '../../../shared/services/sessaoService';
+import { listarSessoesPorProblema, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
 import { feedbackColetivoService } from '../../../shared/services/feedbackColetivoService';
 
 vi.mock('../../../shared/services/feedbackColetivoService');
@@ -23,6 +23,7 @@ vi.mock('../../../shared/services/turmaService', () => ({
 // Simula o arquivo do serviço de sessão
 vi.mock('../../../shared/services/sessaoService', () => ({
     listarSessoesPorProblema: vi.fn(),
+    listarTodasSessoesPorTurma: vi.fn(),
 }));
 
 const renderPagina = (turmaId = 'turma-1', id = 'problema-123') => {
@@ -62,6 +63,7 @@ describe('VerProblemaPage', () => {
             last: true,
             empty: true,
         });
+        vi.mocked(listarTodasSessoesPorTurma).mockResolvedValue([]);
     });
 
     it('exibe loader enquanto busca dados e depois renderiza informações do problema', async () => {

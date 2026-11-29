@@ -20,7 +20,7 @@ export default function SaudacaoUsuario({
   const primeiroNome = nome.trim().split(' ')[0] || 'João';
 
   return (
-    <Box sx={{ textAlign: align, ...sx }}>
+    <Box data-tutorial="aluno-boas-vindas" sx={{ textAlign: align, ...sx }}>
       <Typography
         variant="h1"
         component="h1"

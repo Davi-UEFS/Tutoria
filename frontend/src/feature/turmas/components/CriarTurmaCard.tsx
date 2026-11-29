@@ -39,7 +39,11 @@ export const CriarTurmaCard: React.FC<CriarTurmaCardProps> = ({ onCriar }) => {
           <AddIcon fontSize="medium" />
         </IconButton>
 
-        <Typography variant="h6" sx={{ color: 'text.primary', mb: 1, fontWeight: 'bold' }}>
+        <Typography
+          data-tutorial="tutor-criar-turma"
+          variant="h6"
+          sx={{ color: 'text.primary', mb: 1, fontWeight: 'bold' }}
+        >
           Criar Nova Turma
         </Typography>
 
