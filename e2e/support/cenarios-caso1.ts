@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext } from '@playwright/test';
 import { API_URL } from './ambiente.js';
-import { autorizacao, type UsuarioTeste } from './usuarios.js';
+import { autorizacao, type UsuarioTeste } from './usuarios-caso1.js';
 
 export interface RubricaTeste {
   p0: string;

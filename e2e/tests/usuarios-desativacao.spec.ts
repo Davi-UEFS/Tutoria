@@ -1,13 +1,13 @@
 import type { APIRequestContext } from '@playwright/test';
 import { test, expect } from '../support/fixtures.js';
 import { API_URL } from '../support/ambiente.js';
-import { fazerLogin } from '../support/autenticacao.js';
+import { fazerLogin } from '../support/autenticacao-caso1.js';
 import { criarModelo, criarTurma, inscreverAluno } from '../support/cenarios-caso1.js';
 import {
   abrirDesativacaoNoPerfil, abrirExclusaoTutor, conferirLoginInativo, conferirSessaoEncerrada,
   conferirSoftDelete, desativarPeloPerfil, excluirTutorPelaInterface,
 } from '../support/desativacao.js';
-import { autorizacao, buscarMeuPerfil, criarAdmin, criarAluno, criarTutor, type UsuarioTeste } from '../support/usuarios.js';
+import { autorizacao, buscarMeuPerfil, criarAdmin, criarAluno, criarTutor, type UsuarioTeste } from '../support/usuarios-caso1.js';
 
 async function consultar(request: APIRequestContext, usuario: UsuarioTeste, caminho: string) {
   const resposta = await request.get(`${API_URL}${caminho}`, { headers: autorizacao(usuario) });

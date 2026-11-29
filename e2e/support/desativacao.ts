@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { API_URL } from './ambiente.js';
 import { esperarResposta } from './interface.js';
-import { autorizacao, type UsuarioTeste } from './usuarios.js';
+import { autorizacao, type UsuarioTeste } from './usuarios-caso1.js';
 
 export async function abrirDesativacaoNoPerfil(page: Page): Promise<void> {
   await page.goto('/perfil', { waitUntil: 'domcontentloaded' });

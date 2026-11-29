@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '../support/fixtures.js';
-import { criarUsuario, buscarMeuPerfil } from '../support/usuarios.js';
-import { autenticarPorApi, fazerLogin } from '../support/autenticacao.js';
+import { criarUsuario, buscarMeuPerfil } from '../support/usuarios-caso1.js';
+import { autenticarPorApi, fazerLogin } from '../support/autenticacao-caso1.js';
 import { esperarResposta } from '../support/interface.js';
 
 for (const perfil of ['tutor', 'aluno'] as const) {

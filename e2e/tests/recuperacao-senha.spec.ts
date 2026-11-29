@@ -1,7 +1,7 @@
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
 import { API_URL } from '../support/ambiente.js';
-import { criarUsuario, type UsuarioTeste } from '../support/usuarios.js';
-import { autenticarPorApi, fazerLogin } from '../support/autenticacao.js';
+import { criarUsuario, type UsuarioTeste } from '../support/usuarios-caso1.js';
+import { autenticarPorApi, fazerLogin } from '../support/autenticacao-caso1.js';
 import { aguardarEmail, extrairCodigo } from '../support/email.js';
 import { esperarResposta } from '../support/interface.js';
 

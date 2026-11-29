@@ -1,7 +1,7 @@
 import { test, expect, devices } from '@playwright/test';
 import { API_URL } from '../support/ambiente.js';
-import { fazerLogin } from '../support/autenticacao.js';
-import { criarUsuario, type PerfilUsuario } from '../support/usuarios.js';
+import { fazerLogin } from '../support/autenticacao-caso1.js';
+import { criarUsuario, type PerfilUsuario } from '../support/usuarios-caso1.js';
 
 const rotas = { tutor: '/professor/turmas', aluno: '/aluno/turmas', admin: '/admin/tutores' };
 

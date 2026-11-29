@@ -1,7 +1,7 @@
 import { test, expect } from '../support/fixtures.js';
 import { API_URL } from '../support/ambiente.js';
-import { criarContextoAutenticado } from '../support/autenticacao.js';
-import { autorizacao, criarTutor } from '../support/usuarios.js';
+import { criarContextoAutenticado } from '../support/autenticacao-caso1.js';
+import { autorizacao, criarTutor } from '../support/usuarios-caso1.js';
 import { criarDadosModelo, criarModelo, type DadosModeloTeste } from '../support/cenarios-caso1.js';
 import { esperarResposta, preencherModelo, vigiarEnviosInvalidos } from '../support/interface.js';
 

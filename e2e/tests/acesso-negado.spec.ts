@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
-import { criarUsuario } from '../support/usuarios.js';
+import { criarUsuario } from '../support/usuarios-caso1.js';
 import { esperarResposta } from '../support/interface.js';
 
 /*

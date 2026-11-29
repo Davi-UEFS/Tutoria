@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { API_URL, FRONTEND_URL } from './support/ambiente.js';
 
-const mavenWrapper = process.platform === 'win32' ? 'mvnw.cmd' : './mvnw';
+const mavenWrapper = process.platform === 'win32'
+    ? 'mvnw.cmd'
+    : './mvnw';
 
 export default defineConfig({
   testDir: './tests',
@@ -12,7 +14,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
   timeout: 30_000,
-  globalTimeout: process.env.CI ? 15 * 60_000 : undefined,
+  globalTimeout: process.env.CI ? 40 * 60_000 : undefined,
   expect: { timeout: 10_000 },
   reporter: [
     [process.env.CI ? 'github' : 'list'],
@@ -24,7 +26,16 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+    },
+  ],
   webServer: [
     {
       name: 'Backend e2e',

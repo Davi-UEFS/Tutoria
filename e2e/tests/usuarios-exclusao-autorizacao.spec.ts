@@ -1,6 +1,6 @@
 import { test, expect } from '../support/fixtures.js';
 import { API_URL } from '../support/ambiente.js';
-import { autorizacao, buscarMeuPerfil, criarUsuario } from '../support/usuarios.js';
+import { autorizacao, buscarMeuPerfil, criarUsuario } from '../support/usuarios-caso1.js';
 
 test.describe('Limites de exclusão pelo administrador', () => {
   test.use({ perfil: 'admin' });

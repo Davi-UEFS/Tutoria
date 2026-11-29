@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { API_URL } from '../support/ambiente.js';
-import { fazerLogin } from '../support/autenticacao.js';
+import { fazerLogin } from '../support/autenticacao-caso1.js';
 import { criarModelo, criarTurma, inscreverAluno } from '../support/cenarios-caso1.js';
-import { buscarMeuPerfil, criarAdmin, criarAluno, criarTutor } from '../support/usuarios.js';
+import { buscarMeuPerfil, criarAdmin, criarAluno, criarTutor } from '../support/usuarios-caso1.js';
 
 /*
 ESTE TESTE TESTA A US06 NO FLUXO INICIAL DO TUTOR.

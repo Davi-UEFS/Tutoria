@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import { criarContextoAutenticado } from './autenticacao.js';
-import { criarUsuario, type PerfilUsuario, type UsuarioTeste } from './usuarios.js';
+import { criarContextoAutenticado } from './autenticacao-caso1.js';
+import { criarUsuario, type PerfilUsuario, type UsuarioTeste } from './usuarios-caso1.js';
 
 export const test = base.extend<{
   perfil: PerfilUsuario;
