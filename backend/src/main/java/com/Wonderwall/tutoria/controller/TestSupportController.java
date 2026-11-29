@@ -42,6 +42,11 @@ public class TestSupportController {
 
     }
 
+    @PostMapping("/admin")
+    public ResponseEntity<UsuarioTestDTO> criarAdmin() {
+        return ResponseEntity.ok(testSupportService.criarUsuario(Role.ADMIN));
+    }
+
     @PostMapping("/turma2problemas2sessoes")
     public ResponseEntity<CenarioTurmaDTO> criarTurmaSemAlunos(){
 

@@ -8,6 +8,7 @@ const mavenWrapper = process.platform === 'win32'
 
 export default defineConfig({
   testDir: './tests',
+  globalTeardown: './support/limpar-fotos.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

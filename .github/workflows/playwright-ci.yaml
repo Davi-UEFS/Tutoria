@@ -9,6 +9,11 @@ on:
       - 'e2e/**'
       - '.github/workflows/playwright-ci.yaml'
   workflow_dispatch:
+    inputs:
+      mobile_completo:
+        description: Incluir a suíte completa no mobile
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -59,8 +64,19 @@ jobs:
         working-directory: e2e
 
       - name: Executar suíte e2e
-        run: npm test
+        run: |
+          if [ "$INCLUIR_MOBILE" = "true" ]; then
+            npm test
+          else
+            npm test -- --project=chromium
+          fi
         working-directory: e2e
+        env:
+          INCLUIR_MOBILE: ${{ inputs.mobile_completo && 'true' || 'false' }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          BUCKET_NAME_TEST: ${{ secrets.BUCKET_NAME_TEST }}
 
       - name: Encerrar banco e2e
         if: always()

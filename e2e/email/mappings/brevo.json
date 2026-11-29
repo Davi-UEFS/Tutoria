@@ -1,0 +1,19 @@
+{
+  "name": "Captura de e-mails no contrato HTTP do Brevo",
+  "request": {
+    "method": "POST",
+    "urlPath": "/v3/smtp/email",
+    "headers": { "api-key": { "equalTo": "test-api-key" } },
+    "bodyPatterns": [
+      { "matchesJsonPath": "$.sender.email" },
+      { "matchesJsonPath": "$.to[0].email" },
+      { "matchesJsonPath": "$.subject" },
+      { "matchesJsonPath": "$.htmlContent" }
+    ]
+  },
+  "response": {
+    "status": 201,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "messageId": "e2e-email-capturado" }
+  }
+}

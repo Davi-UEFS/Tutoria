@@ -3,6 +3,7 @@ package com.Wonderwall.tutoria.config;
 import com.Wonderwall.tutoria.entity.Papel;
 import com.Wonderwall.tutoria.repository.PapelRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
+@Profile({"dev", "api", "e2e"})
 public class PapelDataInitializer implements CommandLineRunner {
 
     private final PapelRepository papelRepository;

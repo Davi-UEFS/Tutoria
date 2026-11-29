@@ -58,6 +58,19 @@ class FotoServiceTest {
     ////////////////////////////////////////////////////////////////////////////
 
     @Test
+    void deveRespeitarOPrefixoConfiguradoParaIsolarUploadsE2e() {
+        String prefixo = "e2e/11111111-1111-4111-8111-111111111111/";
+        ReflectionTestUtils.setField(fotoService, "keyPrefix", prefixo);
+        var arquivo = new MockMultipartFile("foto", "teste.png", "image/png", new byte[]{1, 2, 3});
+        String chave = fotoService.uploadFoto(arquivo);
+        assertTrue(chave.startsWith(prefixo));
+        var captor = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(s3Client).putObject(captor.capture(), any(RequestBody.class));
+        assertEquals(chave, captor.getValue().key());
+        assertEquals(BUCKET, captor.getValue().bucket());
+    }
+
+    @Test
     void naoDeveFazerUploadQuandoArquivoNulo() {
         var exception = assertThrows(RegraDeNegocioException.class, () -> fotoService.uploadFoto(null));
 

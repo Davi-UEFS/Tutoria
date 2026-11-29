@@ -7,12 +7,18 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -75,6 +81,31 @@ class PapelDataInitializerTest {
         papelDataInitializer.run();
 
         verify(papelRepository, never()).saveAll(org.mockito.ArgumentMatchers.<Iterable<Papel>>any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"dev", "api", "e2e"})
+    void registraInicializadorNosPerfisDeDesenvolvimentoETestes(String perfil) {
+        assertTrue(inicializadorAtivo(perfil));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"prod", "test"})
+    void naoRegistraInicializadorForaDosPerfisPermitidos(String perfil) {
+        assertFalse(inicializadorAtivo(perfil));
+    }
+
+    private boolean inicializadorAtivo(String perfil) {
+        try (var contexto = new AnnotationConfigApplicationContext()) {
+            if (perfil != null) {
+                contexto.getEnvironment().setActiveProfiles(perfil);
+            }
+            contexto.registerBean(PapelRepository.class, () -> papelRepository);
+            contexto.register(PapelDataInitializer.class);
+            contexto.refresh();
+            return !contexto.getBeansOfType(PapelDataInitializer.class).isEmpty();
+        }
     }
 
     private Papel papel(String nome) {

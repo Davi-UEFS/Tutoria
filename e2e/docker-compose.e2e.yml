@@ -1,6 +1,20 @@
 name: tutoria-playwright
 
 services:
+  email:
+    image: wiremock/wiremock:3.13.2
+    # Evita falhas de upgrade h2c com o corpo enviado pelo cliente HTTP Java.
+    command: ["--disable-http2-plain"]
+    ports:
+      - "127.0.0.1:8026:8080"
+    volumes:
+      - ./email/mappings:/home/wiremock/mappings:ro
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/__admin/mappings"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
   postgres:
     image: postgres:18
     environment:

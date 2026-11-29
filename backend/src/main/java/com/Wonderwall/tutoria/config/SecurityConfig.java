@@ -92,6 +92,10 @@ public class SecurityConfig {
                         // Rotas de operacoes sobre qualquer usuario para admin
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
 
+                        // Consulta de modelos para autenticados; manutencao apenas para admin
+                        .requestMatchers(HttpMethod.GET, "/api/modelos", "/api/modelos/**").authenticated()
+                        .requestMatchers("/api/modelos", "/api/modelos/**").hasRole("ADMIN")
+
                         // Rota de check de health
                         .requestMatchers("/actuator/health/**").permitAll()
 

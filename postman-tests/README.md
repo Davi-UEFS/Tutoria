@@ -88,6 +88,10 @@ Cria um aluno e retorna um response com os dados E O TOKEN PARA AUTENTICAÇÃO. 
 
 Cria um tutor e retorna um response com os dados E O TOKEN PARA AUTENTICAÇÃO. Não é necessário fazer login. Apenas pegue o token criado e utilize como Auth nas requisições seguintes.
 
+### ```POST /api/test-support/admin```
+
+Cria um administrador exclusivo, ativo, sem foto e com matrícula nula. Não recebe corpo e retorna HTTP 200 com o mesmo `UsuarioTestDTO` dos helpers de aluno/tutor, incluindo senha fictícia e token. Não envia e-mail. Está disponível apenas nos perfis `dev`, `api` e `e2e`.
+
 ### ```/api/test-support/turma2problema2sessao```
 
 Cria uma turma com dois problemas e duas sessões para cada. Um modelo padrão é criado e vinculado à turma, já configurando os critérios e rubricas. É necessário fornecer o token do professor a ser o dono da turma (pode usar o endpoint anterior para criar).
