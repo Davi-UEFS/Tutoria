@@ -51,3 +51,23 @@ export async function verificarInscricao(
 
   expect(inscricoesDaTurma).toHaveLength(quantidadeEsperada);
 }
+
+export async function inscreverAluno(
+    request: APIRequestContext,
+    tokenAluno: string,
+    codigoConvite: string
+): Promise<InscricaoTeste> {
+  const resposta = await request.post(
+      `${API_URL}/api/turmas/inscricao`,
+      {
+        headers: {
+          Authorization: `Bearer ${tokenAluno}`,
+        },
+        data: { codigoConvite },
+      }
+  );
+
+  await expect(resposta).toBeOK();
+
+  return resposta.json();
+}
