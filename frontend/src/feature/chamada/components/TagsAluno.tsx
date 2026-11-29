@@ -75,7 +75,7 @@ export function TagsAluno({
         data: tagsAluno = [], 
         isLoading: carregandoTagsAluno, 
         error: erroTagsAluno 
-    } = useBuscarTagsDaParticipacao(participacaoId || '', Boolean(participacaoId) && aberto);
+    } = useBuscarTagsDaParticipacao(participacaoId || '', Boolean(participacaoId));
 
     // 2. Hook para buscar o catálogo de tags do tutor paginado
     const { 
