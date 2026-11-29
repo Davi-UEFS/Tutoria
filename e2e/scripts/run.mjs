@@ -8,6 +8,7 @@ const e2eDir = fileURLToPath(new URL('..', import.meta.url));
 const repoDir = dirname(e2eDir);
 const lockDir = join(e2eDir, '.runner-lock');
 const composeArgs = ['compose', '-f', join(e2eDir, 'docker-compose.e2e.yml')];
+const windows = process.platform === 'win32';
 let child;
 let childIsPlaywright = false;
 let interrupted;
@@ -18,6 +19,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
     interrupted ??= signal;
     // O Playwright encerra os webServers antes de devolver o controle ao runner.
+    if (windows && childIsPlaywright && signal === 'SIGINT') return;
     child?.kill(childIsPlaywright ? 'SIGINT' : signal);
   });
 }
@@ -28,8 +30,8 @@ function run(command, args) {
     child = spawn(command, args, {
       cwd: e2eDir,
       stdio: 'inherit',
-      // O runner encaminha sinais ao Playwright, evitando Ctrl+C duplicado.
-      detached: childIsPlaywright && process.platform !== 'win32',
+      // No Windows, o Playwright compartilha a saída e o Ctrl+C do terminal.
+      detached: childIsPlaywright && !windows,
     });
     child.once('error', reject);
     child.once('exit', (code, signal) => {
