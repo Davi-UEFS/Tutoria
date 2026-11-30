@@ -159,6 +159,12 @@ export default function RevisaoNotasSessaoPage() {
                     </Typography>}
                     {sessao.data?.autoavaliacao && <FormControlLabel control={<Checkbox checked={!nota.excluirAutoavaliacao} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />} label={`Considerar autoavaliação: ${formatar(nota.notaAutoavaliacao)}`} />}
                     {sessao.data?.avaliacaoPares && <FormControlLabel control={<Checkbox checked={!nota.excluirAvaliacaoPares} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />} label={`Considerar avaliação em pares: ${formatar(nota.notaAvaliacaoPares)}`} />}
+                    {sessao.data?.autoavaliacao && <Box sx={{ mt: 1 }}>
+                        <Typography variant="subtitle2">Justificativa da autoavaliação</Typography>
+                        <Typography color="text.secondary">
+                            {nota.justificativaAutoavaliacao?.trim() || 'Sem justificativa informada.'}
+                        </Typography>
+                    </Box>}
                     {sessao.data?.modeloAvaliacao === 'DIRETA' && <TextField fullWidth multiline minRows={2} maxRows={4} size="small" label="Feedback individual" sx={{ mt: 1 }}
                         value={feedbacks[aluno.alunoId] ?? ''} onChange={e => alterarFeedback(aluno.alunoId, e.target.value)}
                         placeholder="Registre um comentário sobre o desempenho deste aluno." />}
