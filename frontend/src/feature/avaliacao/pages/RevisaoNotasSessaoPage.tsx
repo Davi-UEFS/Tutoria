@@ -160,11 +160,9 @@ export default function RevisaoNotasSessaoPage() {
                     </Typography>}
                     {sessao.data?.autoavaliacao && <FormControlLabel
                         sx={{
-                            width: '100%', m: 0, px: 1, py: 0.5, border: '1px solid',
-                            borderColor: !nota.excluirAutoavaliacao ? 'primary.main' : 'divider',
-                            borderRadius: 2,
+                            width: '100%', m: 0, px: 1, py: 0.5,
                             bgcolor: !nota.excluirAutoavaliacao ? 'action.selected' : 'background.paper',
-                            transition: 'background-color 150ms ease, border-color 150ms ease',
+                            transition: 'background-color 150ms ease',
                             '&:hover': { bgcolor: 'action.hover' },
                         }}
                         control={<Checkbox size="small" checked={!nota.excluirAutoavaliacao} disabled={salvando} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />}
@@ -174,11 +172,9 @@ export default function RevisaoNotasSessaoPage() {
                     />}
                     {sessao.data?.avaliacaoPares && <FormControlLabel
                         sx={{
-                            width: '100%', m: 0, px: 1, py: 0.5, border: '1px solid',
-                            borderColor: !nota.excluirAvaliacaoPares ? 'primary.main' : 'divider',
-                            borderRadius: 2,
+                            width: '100%', m: 0, px: 1, py: 0.5,
                             bgcolor: !nota.excluirAvaliacaoPares ? 'action.selected' : 'background.paper',
-                            transition: 'background-color 150ms ease, border-color 150ms ease',
+                            transition: 'background-color 150ms ease',
                             '&:hover': { bgcolor: 'action.hover' },
                         }}
                         control={<Checkbox size="small" checked={!nota.excluirAvaliacaoPares} disabled={salvando} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />}
