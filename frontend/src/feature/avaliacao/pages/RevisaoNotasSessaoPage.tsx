@@ -158,8 +158,34 @@ export default function RevisaoNotasSessaoPage() {
                         {nota.papelNome && <> · {nota.papelNome}: +{formatar(nota.bonusPapel)} de {formatar(nota.bonusPapelMaximo)}</>}
                         {' '}· Nota final: {formatar(nota.notaSessaoFinal)}
                     </Typography>}
-                    {sessao.data?.autoavaliacao && <FormControlLabel control={<Checkbox checked={!nota.excluirAutoavaliacao} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />} label={`Considerar autoavaliação: ${formatar(nota.notaAutoavaliacao)}`} />}
-                    {sessao.data?.avaliacaoPares && <FormControlLabel control={<Checkbox checked={!nota.excluirAvaliacaoPares} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />} label={`Considerar avaliação em pares: ${formatar(nota.notaAvaliacaoPares)}`} />}
+                    {sessao.data?.autoavaliacao && <FormControlLabel
+                        sx={{
+                            width: '100%', m: 0, px: 1, py: 0.5, border: '1px solid',
+                            borderColor: !nota.excluirAutoavaliacao ? 'primary.main' : 'divider',
+                            borderRadius: 2,
+                            bgcolor: !nota.excluirAutoavaliacao ? 'action.selected' : 'background.paper',
+                            transition: 'background-color 150ms ease, border-color 150ms ease',
+                            '&:hover': { bgcolor: 'action.hover' },
+                        }}
+                        control={<Checkbox size="small" checked={!nota.excluirAutoavaliacao} disabled={salvando} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />}
+                        label={<Typography variant="body2" sx={{ fontWeight: !nota.excluirAutoavaliacao ? 600 : 400 }}>
+                            Considerar autoavaliação: {formatar(nota.notaAutoavaliacao)}
+                        </Typography>}
+                    />}
+                    {sessao.data?.avaliacaoPares && <FormControlLabel
+                        sx={{
+                            width: '100%', m: 0, px: 1, py: 0.5, border: '1px solid',
+                            borderColor: !nota.excluirAvaliacaoPares ? 'primary.main' : 'divider',
+                            borderRadius: 2,
+                            bgcolor: !nota.excluirAvaliacaoPares ? 'action.selected' : 'background.paper',
+                            transition: 'background-color 150ms ease, border-color 150ms ease',
+                            '&:hover': { bgcolor: 'action.hover' },
+                        }}
+                        control={<Checkbox size="small" checked={!nota.excluirAvaliacaoPares} disabled={salvando} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />}
+                        label={<Typography variant="body2" sx={{ fontWeight: !nota.excluirAvaliacaoPares ? 600 : 400 }}>
+                            Considerar avaliação em pares: {formatar(nota.notaAvaliacaoPares)}
+                        </Typography>}
+                    />}
                     {sessao.data?.autoavaliacao && <Box sx={{ mt: 1 }}>
                         <Typography variant="subtitle2">Justificativa da autoavaliação</Typography>
                         <Box sx={{ mt: 0.75, p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
