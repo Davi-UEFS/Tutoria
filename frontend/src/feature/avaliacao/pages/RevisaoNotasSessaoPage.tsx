@@ -138,6 +138,7 @@ export default function RevisaoNotasSessaoPage() {
                 const nota = notas[aluno.alunoId];
                 if (!nota) return null;
                 return <Paper key={aluno.alunoId} variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+                    <Stack spacing={1.5}>
                     <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
                         <Avatar src={aluno.fotoPerfilUrl || undefined} sx={{ width: 52, height: 52 }}>{aluno.nome.charAt(0)}</Avatar>
                         <Typography variant="h6">{aluno.nome}</Typography>
@@ -161,14 +162,17 @@ export default function RevisaoNotasSessaoPage() {
                     {sessao.data?.avaliacaoPares && <FormControlLabel control={<Checkbox checked={!nota.excluirAvaliacaoPares} disabled={salvando} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />} label={`Considerar avaliação em pares: ${formatar(nota.notaAvaliacaoPares)}`} />}
                     {sessao.data?.autoavaliacao && <Box sx={{ mt: 1 }}>
                         <Typography variant="subtitle2">Justificativa da autoavaliação</Typography>
-                        <Typography color="text.secondary">
-                            {nota.justificativaAutoavaliacao?.trim() || 'Sem justificativa informada.'}
-                        </Typography>
+                        <Box sx={{ mt: 0.75, p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
+                            <Typography color="text.secondary" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                                {nota.justificativaAutoavaliacao?.trim() || 'Sem justificativa informada.'}
+                            </Typography>
+                        </Box>
                     </Box>}
                     {sessao.data?.modeloAvaliacao === 'DIRETA' && <TextField fullWidth multiline minRows={2} maxRows={4} size="small" label="Feedback individual" sx={{ mt: 1 }}
                         value={feedbacks[aluno.alunoId] ?? ''} onChange={e => alterarFeedback(aluno.alunoId, e.target.value)}
                         placeholder="Registre um comentário sobre o desempenho deste aluno." />}
                     {sessao.data?.modeloAvaliacao !== 'DIRETA' && <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar rubricas</Button>}
+                    </Stack>
                 </Paper>;
             })}</Stack>
             <Box sx={{ display: 'flex', justifyContent: 'center', width: '100%', mt: 3 }}>
