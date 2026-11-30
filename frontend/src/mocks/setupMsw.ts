@@ -5,12 +5,18 @@ import {
 } from 'vitest';
 
 import '@testing-library/jest-dom';
-import { File as NodeFile } from 'node:buffer';
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer';
 
 import { server } from '../mocks/server';
 
 Object.defineProperty(globalThis, 'File', {
     value: NodeFile,
+    writable: true,
+    configurable: true,
+});
+
+Object.defineProperty(globalThis, 'Blob', {
+    value: NodeBlob,
     writable: true,
     configurable: true,
 });

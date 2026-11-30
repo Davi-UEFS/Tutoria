@@ -31,9 +31,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
         if (id && turmaId) {
             const carregarDados = async () => {
                 try {
-                    const [feedbackData] = await Promise.all([
-                        feedbackColetivoService.consultar(id),
-                    ]);
+                    const feedbackData = await feedbackColetivoService.consultar(id);
                     setFeedback(feedbackData);
                 } catch (error) {
                     console.error("Erro ao buscar feedback coletivo: ", error);

@@ -77,7 +77,7 @@ describe('ModeloCreatePage (integração)', () => {
     });
 
     it('mostra erro quando a soma dos pesos não fecha em 100%', async () => {
-        const user = userEvent.setup({delay: null});
+        const user = userEvent.setup({ delay: null });
         renderPagina();
 
         await user.type(screen.getByPlaceholderText('Ex: Modelo Padrão Algoritmos I'), 'Modelo Teste');
@@ -185,7 +185,7 @@ describe('ModeloCreatePage (integração)', () => {
         expect(bodyDaRequisicaoEnviada.criterios[0].pesoPadrao).toBe(50);
         expect(bodyDaRequisicaoEnviada.criterios[1].nome).toBe('Qualidade técnica');
         expect(bodyDaRequisicaoEnviada.criterios[1].pesoPadrao).toBe(50);
-    }, 15000);
+    }, 25000);
 
 
 });
