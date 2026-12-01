@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Tutoria",
+  "short_name": "Tutoria",
+  "description": "Apoio à avaliação de sessões de Problem Based Learning.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#056AB5",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/assets/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
