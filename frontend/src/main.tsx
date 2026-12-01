@@ -8,6 +8,14 @@ import { queryClient } from './lib/queryDefaultOptions';
 import App from './app/App';
 import theme from './app/theme';
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+            console.error('Não foi possível registrar o service worker do Tutoria.', error);
+        });
+    });
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
 
     <React.StrictMode>
