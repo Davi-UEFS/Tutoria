@@ -92,6 +92,7 @@ export interface DecisaoNotas {
   nivelAvaliacaoPapel: number | null;
   bonusPapel: number | null;
   notaTutorBase: number | null;
+  justificativaAutoavaliacao: string | null;
 }
 
 export const avaliacaoService = {

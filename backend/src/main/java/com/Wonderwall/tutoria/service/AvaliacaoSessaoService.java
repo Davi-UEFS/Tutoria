@@ -31,6 +31,7 @@ public class AvaliacaoSessaoService {
     private final NotaCriterioSessaoRepository notaCriterioSessaoRepository;
     private final CalculoNotaService calculoNotaService;
     private final AvaliacaoPapelService avaliacaoPapelService;
+    private final AvaliacaoParRepository avaliacaoParRepository;
 
     @Transactional
     public AvaliacaoAlunoResponseDTO avaliarDiretamente(UUID sessaoId, UUID alunoId, UUID tutorId, BigDecimal nota) {
@@ -86,12 +87,19 @@ public class AvaliacaoSessaoService {
     }
 
     private DecisaoNotasResponseDTO respostaDecisao(ParticipacaoSessao p) {
+        UUID sessaoId = p.getSessao().getId();
+        UUID alunoId = p.getAluno().getId();
+        String justificativaAutoavaliacao = avaliacaoParRepository
+                .findBySessao_IdAndAvaliador_IdAndAvaliado_Id(sessaoId, alunoId, alunoId)
+                .map(AvaliacaoPar::getJustificativaAluno)
+                .orElse(null);
+
         return new DecisaoNotasResponseDTO(p.getAluno().getId(), Boolean.TRUE.equals(p.getExcluirAutoavaliacao()),
                 Boolean.TRUE.equals(p.getExcluirAvaliacaoPares()), calculoNotaService.calcularNotaTutorComPapel(p),
                 p.getNotaAutoavaliacao(), p.getNotaAvaliacaoPares(), p.getNotaSessaoFinal(),
                 p.getPapel() != null ? p.getPapel().getNome() : null,
                 obterBonusPapelMaximo(p.getSessao()), p.getNivelAvaliacaoPapel(), p.getBonusPapel(),
-                p.getNotaTutorSessao());
+                p.getNotaTutorSessao(), justificativaAutoavaliacao);
     }
 
     @Transactional

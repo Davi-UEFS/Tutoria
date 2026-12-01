@@ -7,4 +7,4 @@ public record DecisaoNotasResponseDTO(UUID alunoId, boolean excluirAutoavaliacao
         boolean excluirAvaliacaoPares, BigDecimal notaTutor, BigDecimal notaAutoavaliacao,
         BigDecimal notaAvaliacaoPares, BigDecimal notaSessaoFinal, String papelNome,
         BigDecimal bonusPapelMaximo, Integer nivelAvaliacaoPapel, BigDecimal bonusPapel,
-        BigDecimal notaTutorBase) {}
+        BigDecimal notaTutorBase, String justificativaAutoavaliacao) {}

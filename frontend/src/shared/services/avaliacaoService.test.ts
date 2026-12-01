@@ -81,6 +81,7 @@ describe('avaliacaoService', () => {
             nivelAvaliacaoPapel: null,
             bonusPapel: null,
             notaTutorBase: 8,
+            justificativaAutoavaliacao: 'Contribuí com o grupo.',
         };
 
         let putBody: unknown = null;

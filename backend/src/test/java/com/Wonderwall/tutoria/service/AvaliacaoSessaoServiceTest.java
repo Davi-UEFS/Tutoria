@@ -68,7 +68,8 @@ public class AvaliacaoSessaoServiceTest {
                 avaliacaoParRepository, notaCriterioSessaoRepository);
         service = new AvaliacaoSessaoService(sessaoRepository, participacaoSessaoRepository,
                 turmaCriterioConfigRepository, sessaoCriterioConfigRepository,
-                notaCriterioSessaoRepository, calculoNotaService, new AvaliacaoPapelService());
+                notaCriterioSessaoRepository, calculoNotaService, new AvaliacaoPapelService(),
+                avaliacaoParRepository);
         sessaoId = UUID.randomUUID();
         tutorId = UUID.randomUUID();
         turmaId = UUID.randomUUID();
@@ -408,6 +409,17 @@ public class AvaliacaoSessaoServiceTest {
     }
 
     @Test
+    void deveRetornarJustificativaDaAutoavaliacao() {
+        AvaliacaoPar autoavaliacao = avaliacao(alunoId, alunoId, "9", "Contribuí com o grupo.");
+        when(avaliacaoParRepository.findBySessao_IdAndAvaliador_IdAndAvaliado_Id(sessaoId, alunoId, alunoId))
+                .thenReturn(Optional.of(autoavaliacao));
+
+        var resposta = service.obterDecisaoNotas(sessaoId, alunoId, tutorId);
+
+        assertEquals("Contribuí com o grupo.", resposta.justificativaAutoavaliacao());
+    }
+
+    @Test
     void naoDeveObterAvaliacaoQuandoTutorNaoEResponsavel() {
         assertThrows(AutorizacaoInvalidaException.class,
                 () -> service.obterAvaliacaoAluno(sessaoId, alunoId, UUID.randomUUID()));
@@ -491,6 +503,16 @@ public class AvaliacaoSessaoServiceTest {
         usuario.setNome(nome);
         usuario.setTipo(role);
         return usuario;
+    }
+
+    private AvaliacaoPar avaliacao(UUID avaliadorId, UUID avaliadoId, String nota, String justificativa) {
+        AvaliacaoPar avaliacao = new AvaliacaoPar();
+        avaliacao.setSessao(sessao);
+        avaliacao.setAvaliador(usuario(avaliadorId, "Avaliador", Role.ALUNO));
+        avaliacao.setAvaliado(usuario(avaliadoId, "Avaliado", Role.ALUNO));
+        avaliacao.setNota(new BigDecimal(nota));
+        avaliacao.setJustificativaAluno(justificativa);
+        return avaliacao;
     }
 
     private NotaCriterioSessao nota(TurmaCriterioConfig criterio, int nivel, String valor) {
