@@ -33,6 +33,7 @@ class AlunoServiceTest {
     @Mock PasswordEncoder passwordEncoder;
     @Mock
     FotoService fotoService;
+    @Mock EmailConfirmacaoService emailConfirmacaoService;
 
     // Injeta os mocks acima. Equivale a: new AlunoService(usuarioMapper, userRepository, passwordEncoder, fotoService)
     @InjectMocks
@@ -119,7 +120,8 @@ class AlunoServiceTest {
         assertNotEquals("senha123", entidade.getSenhaHash());
         assertEquals("chave-r2.png", entidade.getFotoPerfilUrl());
         assertEquals(Role.ALUNO, entidade.getTipo());
-        assertTrue(entidade.isAtivo());
+        assertFalse(entidade.isAtivo());
+        verify(emailConfirmacaoService).enviarCodigo(entidade);
         verify(fotoService, never()).deletarFoto(any());
     }
 

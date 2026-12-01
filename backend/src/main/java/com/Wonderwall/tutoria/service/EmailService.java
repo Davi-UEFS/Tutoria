@@ -173,6 +173,97 @@ public class EmailService {
         );
     }
 
+    public void enviarCodigoConfirmacao(String email, String codigo) {
+        String mensagem = """
+        <div style="
+            font-family:Arial,sans-serif;
+            max-width:520px;
+            margin:auto;
+            padding:32px;
+            background:#ffffff;
+            color:#334155;
+        ">
+
+            <div style="text-align:center; margin-bottom:28px;">
+                <img
+                    src="https://wonderwalltutoriav2.vercel.app/assets/vertical_logo.png"
+                    alt="Tutoria"
+                    width="200"
+                    style="
+                        display:block;
+                        margin:0 auto;
+                        max-width:100%%;
+                        height:auto;
+                    "
+                >
+            </div>
+
+            <h2 style="color:#0868B5;">
+                Confirme seu e-mail
+            </h2>
+
+            <p>Olá!</p>
+
+            <p style="line-height:1.6;">
+                Use o código abaixo para confirmar seu endereço de e-mail
+                e ativar sua conta na plataforma <b>Tutoria</b>.
+            </p>
+
+            <div style="
+                background:#F0F7FF;
+                border:1px solid #D7E9FF;
+                border-radius:12px;
+                text-align:center;
+                padding:24px;
+                margin:24px 0;
+            ">
+                <span style="
+                    font-size:34px;
+                    font-weight:bold;
+                    letter-spacing:6px;
+                    color:#FF5025;
+                ">
+                    %s
+                </span>
+
+                <p style="
+                    font-size:13px;
+                    color:#64748b;
+                    margin-bottom:0;
+                ">
+                    Válido por 5 minutos
+                </p>
+            </div>
+
+            <p style="font-size:14px;line-height:1.6;">
+                Por segurança, não compartilhe este código com ninguém.
+            </p>
+
+            <p style="font-size:13px;color:#64748b;">
+                Se você não solicitou a criação da conta, ignore este e-mail.
+            </p>
+
+            <hr style="
+                border:0;
+                border-top:1px solid #e2e8f0;
+                margin:28px 0;
+            ">
+
+            <p style="
+                font-size:12px;
+                color:#94a3b8;
+                text-align:center;
+            ">
+                Equipe Tutoria<br>
+                Este é um e-mail automático.
+            </p>
+
+        </div>
+        """.formatted(codigo);
+
+        enviarEmail(email, "Tutoria | Confirmação de e-mail", mensagem);
+    }
+
 
 
     public void enviarCredenciaisTutor(

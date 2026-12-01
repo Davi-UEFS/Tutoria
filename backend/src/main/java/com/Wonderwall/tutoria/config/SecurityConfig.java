@@ -78,6 +78,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/recuperacao-senha/redefinir").permitAll()
 
                         // Rotas de Cadastro liberadas pela equipe
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/usuarios/alunos/confirmar-email",
+                                "/api/usuarios/alunos/reenviar-codigo").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/alunos").permitAll()
 
                         // Rotas de Cadastro de tutores, get e delete para admin

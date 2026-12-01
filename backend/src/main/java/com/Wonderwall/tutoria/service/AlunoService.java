@@ -22,6 +22,7 @@ public class AlunoService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final FotoService fotoService;
+    private final EmailConfirmacaoService emailConfirmacaoService;
 
 
     // Recebe os dados de um aluno e cadastra ele no app
@@ -52,14 +53,15 @@ public class AlunoService {
             novoAluno.setSenhaHash(passwordEncoder.encode(dadosAluno.senha()));
             novoAluno.setFotoPerfilUrl(chaveArquivoR2);
             novoAluno.setTipo(Role.ALUNO);
-            novoAluno.setAtivo(true);
+            novoAluno.setAtivo(false);
 
             // 4. Persistência no banco
             var alunoSalvo = userRepository.save(novoAluno);
 
+            // 5. Confirma o endereço de email antes de liberar o acesso
+            emailConfirmacaoService.enviarCodigo(alunoSalvo);
 
-
-            // 5. Retorno do DTO de resposta
+            // 6. Retorno do DTO de resposta
             return usuarioMapper.toResponse(alunoSalvo, fotoService);
 
         } catch (Exception ex) {
