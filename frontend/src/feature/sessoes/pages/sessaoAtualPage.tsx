@@ -420,8 +420,8 @@ export default function VerSessaoPage() {
                     )}
 
                     {carregando ? (
-                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                            <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
+                            <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                         </Box>
                     ) : sessao ? (
                         <Box sx={{ width: '100%', alignItems: "center", justifyContent: "center" }}>
@@ -480,7 +480,7 @@ export default function VerSessaoPage() {
                                 sx={{
                                     margin: "48px 0 24px",
                                     textAlign: "center",
-                                    color: "#7c8a9c",
+                                    color: "var(--tutoria-texto-secundario, #7c8a9c)",
                                     fontFamily: "'Poppins', sans-serif"
                                 }}
                             >
@@ -521,11 +521,11 @@ export default function VerSessaoPage() {
                                         fontFamily: "'Poppins', sans-serif",
                                         fontWeight: 500,
                                         borderRadius: 1,
-                                        borderColor: '#056AB5',
-                                        color: '#056AB5',
+                                        borderColor: 'var(--tutoria-link, #056AB5)',
+                                        color: 'var(--tutoria-link, #056AB5)',
                                         '&:hover': {
                                             borderColor: '#034F88',
-                                            backgroundColor: '#F2F7FC'
+                                            backgroundColor: 'var(--tutoria-fundo-info, #F2F7FC)'
                                         }
                                     }}
                                 >
@@ -604,7 +604,7 @@ export default function VerSessaoPage() {
                                 sx={{
                                     py: 3,
                                     textAlign: 'center',
-                                    color: '#7c8a9c',
+                                    color: 'var(--tutoria-texto-secundario, #7c8a9c)',
                                     fontFamily: "'Poppins', sans-serif",
                                     fontSize: 14
                                 }}
@@ -633,10 +633,10 @@ export default function VerSessaoPage() {
                                             sx={{
                                                 borderRadius: 2,
                                                 mb: 1,
-                                                border: '1px solid #E0E5EA',
+                                                border: '1px solid var(--tutoria-borda, #E0E5EA)',
                                                 alignItems: 'center',
                                                 '&:hover': {
-                                                    backgroundColor: '#F2F7FC'
+                                                    backgroundColor: 'var(--tutoria-fundo-info, #F2F7FC)'
                                                 }
                                             }}
                                         >
@@ -647,7 +647,7 @@ export default function VerSessaoPage() {
                                                             fontFamily: "'Poppins', sans-serif",
                                                             fontWeight: 600,
                                                             fontSize: 14,
-                                                            color: '#0B1C30'
+                                                            color: 'var(--tutoria-texto, #0B1C30)'
                                                         }}
                                                     >
                                                         {formatarData(
@@ -660,7 +660,7 @@ export default function VerSessaoPage() {
                                                         sx={{
                                                             fontFamily: "'Poppins', sans-serif",
                                                             fontSize: 12,
-                                                            color: '#596773'
+                                                            color: 'var(--tutoria-texto-secundario, #596773)'
                                                         }}
                                                     >
                                                         {nomeProblema}
@@ -679,11 +679,11 @@ export default function VerSessaoPage() {
                                                         fontWeight: 600,
                                                         fontSize: 11,
                                                         backgroundColor: concluida
-                                                            ? '#DCE9FF'
-                                                            : '#FFDBCA',
+                                                            ? 'var(--tutoria-fundo-info, #DCE9FF)'
+                                                            : 'var(--tutoria-fundo-aviso, #FFDBCA)',
                                                         color: concluida
-                                                            ? '#006194'
-                                                            : '#341100'
+                                                            ? 'var(--tutoria-link, #006194)'
+                                                            : 'var(--tutoria-texto-aviso, #341100)'
                                                     }}
                                                 />
                                             )}

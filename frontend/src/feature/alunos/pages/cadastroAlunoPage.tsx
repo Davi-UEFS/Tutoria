@@ -50,6 +50,15 @@ export default function CadastroAlunoDesktopPage() {
   const [foto, setFoto] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [sucessoModalAberto, setSucessoModalAberto] = useState(false);
+  const [emailParaConfirmacao, setEmailParaConfirmacao] = useState(
+    () => sessionStorage.getItem('confirmacaoAlunoEmail') || '',
+  );
+  const [aguardandoConfirmacao, setAguardandoConfirmacao] = useState(
+    () => Boolean(sessionStorage.getItem('confirmacaoAlunoEmail')),
+  );
+  const [codigo, setCodigo] = useState('');
+  const [reenviando, setReenviando] = useState(false);
+  const [mensagemSucesso, setMensagemSucesso] = useState('');
   const [snackbarErro, setSnackbarErro] = useState<{
     open: boolean;
     message: string;
@@ -119,7 +128,9 @@ export default function CadastroAlunoDesktopPage() {
         fotoPerfil: foto,
       });
 
-      setSucessoModalAberto(true);
+      setEmailParaConfirmacao(formData.email);
+      sessionStorage.setItem('confirmacaoAlunoEmail', formData.email);
+      setAguardandoConfirmacao(true);
     } catch (error: any) {
       console.error('Erro na integração:', error);
       const mensagemErro =
@@ -132,18 +143,55 @@ export default function CadastroAlunoDesktopPage() {
     }
   };
 
+  const handleConfirmarEmail = async (e: FormEvent) => {
+    e.preventDefault();
+
+    if (!/^\d{6}$/.test(codigo)) {
+      mostrarErro('O código deve conter 6 números.');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await alunoService.confirmarEmail(emailParaConfirmacao, Number(codigo));
+      sessionStorage.removeItem('confirmacaoAlunoEmail');
+      setSucessoModalAberto(true);
+    } catch (error: any) {
+      const mensagemErro =
+        error.response?.data?.erro ||
+        error.response?.data?.message ||
+        'Código de confirmação inválido ou expirado.';
+      mostrarErro(mensagemErro);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReenviarCodigo = async () => {
+    try {
+      setReenviando(true);
+      setMensagemSucesso('');
+      await alunoService.reenviarCodigo(emailParaConfirmacao);
+      setMensagemSucesso('Se a conta estiver aguardando confirmação, enviaremos um novo código.');
+    } catch {
+      mostrarErro('Não foi possível reenviar o código. Tente novamente.');
+    } finally {
+      setReenviando(false);
+    }
+  };
+
   return (
     <Box
       sx={{
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: '#fff',
+        bgcolor: 'var(--tutoria-painel, #fff)',
         [DESKTOP]: {
             height: '100vh',
             overflowY: 'auto',
             flexDirection: 'row',
-            bgcolor: '#fff',
+            bgcolor: 'var(--tutoria-painel, #fff)',
           },
         }}
       >
@@ -196,7 +244,7 @@ export default function CadastroAlunoDesktopPage() {
           }}
         >
           <AppScreenHeader
-            title="Criar conta estudante"
+            title={aguardandoConfirmacao ? 'Confirmar e-mail' : 'Criar conta estudante'}
             onBack={() => navigate('/login')}
             sx={{
               py: 0,
@@ -214,9 +262,53 @@ export default function CadastroAlunoDesktopPage() {
             }}
           />
           <Typography sx={{ fontSize: '13px', color: 'text.secondary', mt: 0.5, mb: 3, [DESKTOP]: { mb: 2 } }}>
-            Preencha seus dados para habilitar o seu perfil nas salas PBL.
+            {aguardandoConfirmacao
+              ? `Digite o código de 6 dígitos enviado para ${emailParaConfirmacao} para ativar sua conta.`
+              : 'Preencha seus dados para habilitar o seu perfil nas salas PBL.'}
           </Typography>
 
+          {aguardandoConfirmacao ? (
+            <Box component="form" onSubmit={handleConfirmarEmail} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <CustomInput
+                type="text"
+                maxWidth="100%"
+                placeholder="123456"
+                question="Código de confirmação"
+                value={codigo}
+                onChange={(event) => setCodigo(event.target.value)}
+                required
+              />
+              {mensagemSucesso && <Alert severity="success">{mensagemSucesso}</Alert>}
+              <Button
+                type="submit"
+                variant="contained"
+                color="primary"
+                disabled={loading || reenviando}
+                disableElevation
+                sx={{
+                  width: '100%',
+                  fontFamily: "'Poppins', sans-serif",
+                  fontWeight: 600,
+                  fontSize: '14px',
+                  textTransform: 'none',
+                  height: '44px',
+                  borderRadius: '8px',
+                }}
+              >
+                {loading ? <CircularProgress size={24} color="inherit" /> : 'Confirmar e-mail'}
+              </Button>
+              <Button
+                type="button"
+                variant="outlined"
+                color="primary"
+                disabled={loading || reenviando}
+                onClick={handleReenviarCodigo}
+                sx={{ textTransform: 'none', borderRadius: '8px' }}
+              >
+                {reenviando ? <CircularProgress size={20} color="inherit" /> : 'Reenviar código'}
+              </Button>
+            </Box>
+          ) : (
           <form onSubmit={handleSubmit}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, [DESKTOP]: { gap: 1.5 } }}>
               <AppPhotoUpload value={foto} onChange={handleSelecionarFoto} required compact />
@@ -332,6 +424,7 @@ export default function CadastroAlunoDesktopPage() {
               </Button>
             </Box>
           </form>
+          )}
         </Paper>
       </Box>
 
@@ -351,11 +444,11 @@ export default function CadastroAlunoDesktopPage() {
           <CheckCircleOutlineRoundedIcon color="success" sx={{ fontSize: 56 }} />
         </Box>
         <DialogTitle sx={{ textAlign: 'center', pt: 1, pb: 1 }}>
-          Cadastro realizado com sucesso!
+          E-mail confirmado com sucesso!
         </DialogTitle>
         <DialogContent sx={{ pb: 1 }}>
           <DialogContentText sx={{ color: 'text.secondary', fontSize: '14px', textAlign: 'center' }}>
-            Sua conta foi criada com sucesso. Clique em OK para acessar a tela de login.
+            Sua conta está ativa. Clique em OK para acessar a tela de login.
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center', pb: 3, pt: 1 }}>

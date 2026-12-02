@@ -55,7 +55,7 @@ export default function HistoricoAluno({ aluno, frequencia, media, todasSessoes,
         <div id="historico-problemas" className="historico__problemas">
           {grupos.map(({ problemaId, nome, mediaFinal, sessoes }, indice) => {
             return <article className="historico__problema" key={problemaId}>
-              <header><h3><span className="historico__ponto" style={{ background: indice % 2 ? '#a44900' : '#006b99' }} />{nome}</h3><span className="historico__status">Sessões concluídas</span><strong className="historico__nota-problema">{nota(mediaFinal)}</strong></header>
+              <header><h3><span className="historico__ponto" style={{ background: indice % 2 ? '#a44900' : 'var(--tutoria-botao-primario, #006b99)' }} />{nome}</h3><span className="historico__status">Sessões concluídas</span><strong className="historico__nota-problema">{nota(mediaFinal)}</strong></header>
               {sessoes.map(({ sessao, participacao, notaConsolidada, avaliacao, carregandoAvaliacao, erroAvaliacao }) => {
                 const numeroSessao = obterNumeroSessaoNaTurma(todasSessoes, sessao.id);
                 const papel = participacao.presente ? participacao.papelNome ?? 'Membro' : participacao.faltaJustificada ? 'Ausente (Justificado)' : 'Ausente';

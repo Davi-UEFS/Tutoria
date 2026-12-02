@@ -31,10 +31,10 @@ export const ProblemaDropdown: React.FC<ProblemaDropdownProps> = ({
                 fontFamily: "'Poppins', sans-serif",
                 fontWeight: 500,
                 fontSize: "14px",
-                color: "#3F4850",
-                backgroundColor: "#FFFFFF",
+                color: "var(--tutoria-texto-secundario, #3F4850)",
+                backgroundColor: "var(--tutoria-painel, #FFFFFF)",
                 '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: '#E2E8F0',
+                    borderColor: 'var(--tutoria-borda, #E2E8F0)',
                 },
             }}
             MenuProps={{
@@ -43,9 +43,9 @@ export const ProblemaDropdown: React.FC<ProblemaDropdownProps> = ({
                         sx: {
                             mt: '4px',
                             borderRadius: '12px',
-                            border: '1px solid #E2E8F0',
+                            border: '1px solid var(--tutoria-borda, #E2E8F0)',
                             boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.14902)',
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
                         }
                     },
                     list: {
@@ -60,7 +60,7 @@ export const ProblemaDropdown: React.FC<ProblemaDropdownProps> = ({
             renderValue={(selected) => {
                 if (!selected) {
                     return (
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: '#7E7E7E' }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: 'var(--tutoria-texto-secundario, #7E7E7E)' }}>
                             {placeholder}
                         </Typography>
                     );
@@ -82,10 +82,10 @@ export const ProblemaDropdown: React.FC<ProblemaDropdownProps> = ({
                         fontFamily: "'Poppins', sans-serif",
                         fontWeight: 500,
                         fontSize: '14px',
-                        color: '#3F4850',
+                        color: 'var(--tutoria-texto-secundario, #3F4850)',
                         // Cor de fundo leve ao passar o rato (opcional para manter a consistência)
                         '&:hover': {
-                            backgroundColor: '#F7FAFC'
+                            backgroundColor: 'var(--tutoria-superficie-sutil, #F7FAFC)'
                         }
                     }}
                 >
@@ -93,7 +93,7 @@ export const ProblemaDropdown: React.FC<ProblemaDropdownProps> = ({
                 </MenuItem>,
                 // Adiciona o divisor apenas se não for o último item da lista
                 index < problemas.length - 1 && (
-                    <Divider key={`div-${problema.id}`} sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
+                    <Divider key={`div-${problema.id}`} sx={{ m: '0 !important', borderColor: 'var(--tutoria-borda, #E2E8F0)' }} />
                 )
             ])}
         </Select>

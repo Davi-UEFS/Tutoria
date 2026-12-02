@@ -14,7 +14,7 @@ const HeroSection = () => {
       component="section"
       id="inicio"
       sx={{
-        backgroundColor: 'grey.50',
+        backgroundColor: 'var(--tutoria-painel, #FAFAFA)',
         scrollMarginTop: { xs: 56, md: 72 },
       }}
     >

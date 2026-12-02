@@ -95,9 +95,9 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
       sx={{
         p: 2.5,
         borderRadius: 3,
-        border: aluno.presente ? '1px solid #E0E0E0' : '1px solid #E2E8F0',
+        border: aluno.presente ? '1px solid var(--tutoria-borda, #E0E0E0)' : '1px solid var(--tutoria-borda, #E2E8F0)',
         mb: 2,
-        backgroundColor: aluno.presente ? '#FFFFFF' : '#F8FAFC',
+        backgroundColor: aluno.presente ? 'var(--tutoria-painel, #FFFFFF)' : 'var(--tutoria-superficie-sutil, #F8FAFC)',
         opacity: aluno.presente || somenteLeitura ? 1 : 0.72,
         transition: 'all 0.2s ease-in-out',
       }}
@@ -120,7 +120,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
               variant="subtitle1"
               sx={{
                 fontWeight: 700,
-                color: aluno.presente ? '#1B2A4A' : '#64748B',
+                color: aluno.presente ? 'var(--tutoria-texto, #1B2A4A)' : 'var(--tutoria-texto-secundario, #64748B)',
               }}
             >
               {aluno.nome}
@@ -153,7 +153,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 Cargo: <strong>{aluno.cargo}</strong>
               </Typography>
               {podeAlterarCargo && (
-                <KeyboardArrowDownIcon fontSize="small" sx={{ color: '#888' }} />
+                <KeyboardArrowDownIcon fontSize="small" sx={{ color: 'var(--tutoria-texto-secundario, #888)' }} />
               )}
             </Box>
 
@@ -185,7 +185,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 >
                   {cargoOption.nome}
                   {aluno.papelId === cargoOption.id && (
-                    <CheckIcon fontSize="small" sx={{ color: '#1B2A4A' }} />
+                    <CheckIcon fontSize="small" sx={{ color: 'var(--tutoria-texto, #1B2A4A)' }} />
                   )}
                 </MenuItem>
               ))}
@@ -204,8 +204,8 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
           }
           onClick={somenteLeitura ? undefined : handleTogglePresenca}
           sx={{
-            backgroundColor: aluno.presente ? '#DCFCE7' : '#FEE2E2',
-            color: aluno.presente ? '#15803D' : '#B91C1C',
+            backgroundColor: aluno.presente ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
+            color: aluno.presente ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
             fontWeight: 700,
             fontSize: '12px',
             borderRadius: '8px',
@@ -269,8 +269,8 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                     : undefined
                 }
                 sx={{
-                  backgroundColor: '#E8F1F8',
-                  color: '#0066B3',
+                  backgroundColor: 'var(--tutoria-fundo-info, #E8F1F8)',
+                  color: 'var(--tutoria-link, #0066B3)',
                   fontSize: 12,
                   maxWidth: '100%',
                 }}

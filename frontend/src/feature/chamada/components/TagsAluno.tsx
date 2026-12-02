@@ -44,13 +44,13 @@ const normalizar = (nome: string) =>
     nome.trim().replace(/\s+/g, ' ').toLowerCase();
 
 const estiloTag = {
-    backgroundColor: '#E8F1F8',
-    color: '#0066B3',
+    backgroundColor: 'var(--tutoria-fundo-info, #E8F1F8)',
+    color: 'var(--tutoria-link, #0066B3)',
     fontWeight: 500,
     maxWidth: '100%',
     '& .MuiChip-deleteIcon': {
         color: '#AACDE8',
-        '&:hover': { color: '#0066B3' },
+        '&:hover': { color: 'var(--tutoria-link, #0066B3)' },
     },
 };
 
@@ -230,9 +230,9 @@ export function TagsAluno({
                     disabled={!presente}
                     onClick={abrirModal}
                     sx={{
-                        border: '1px dashed #8BBCE0',
+                        border: '1px dashed var(--tutoria-borda-destaque, #8BBCE0)',
                         borderRadius: 2,
-                        color: '#0066B3',
+                        color: 'var(--tutoria-link, #0066B3)',
                         textTransform: 'none',
                         fontSize: 12,
                         py: 0.25,
@@ -261,7 +261,7 @@ export function TagsAluno({
                         width: 34,
                         height: 4,
                         borderRadius: 2,
-                        bgcolor: '#D9D9D9',
+                        bgcolor: 'var(--tutoria-superficie-sutil, #D9D9D9)',
                         mx: 'auto',
                         mt: 1.25,
                         flexShrink: 0,
@@ -274,7 +274,7 @@ export function TagsAluno({
                 >
                     <Avatar src={fotoUrl} alt={nome} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography id={tituloId} component="h2" sx={{ fontSize: 16, fontWeight: 700, color: '#172033' }}>
+                        <Typography id={tituloId} component="h2" sx={{ fontSize: 16, fontWeight: 700, color: 'var(--tutoria-texto, #172033)' }}>
                             Adicionar Tags
                         </Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
@@ -286,7 +286,7 @@ export function TagsAluno({
                         disabled={salvarTagsMutation.isPending}
                         onClick={fechar}
                         size="small"
-                        sx={{ bgcolor: '#F1F5F9', color: '#94A3B8' }}
+                        sx={{ bgcolor: 'var(--tutoria-superficie-sutil, #F1F5F9)', color: 'var(--tutoria-texto-secundario, #94A3B8)' }}
                     >
                         <CloseIcon fontSize="small" />
                     </IconButton>
@@ -307,7 +307,7 @@ export function TagsAluno({
                         </Box>
                     ) : (
                         <>
-                            <Typography sx={{ fontSize: 12, fontWeight: 700, color: '#64748B', mb: 1 }}>
+                            <Typography sx={{ fontSize: 12, fontWeight: 700, color: 'var(--tutoria-texto-secundario, #64748B)', mb: 1 }}>
                                 TAGS NESTE ALUNO
                             </Typography>
 
@@ -405,15 +405,15 @@ export function TagsAluno({
                                                             height: 28,
                                                             flexDirection: 'row-reverse',
                                                             justifyContent: 'space-between',
-                                                            bgcolor: marcada ? '#E8F1F8' : '#F0F0F0',
-                                                            color: marcada ? '#0066B3' : '#626262',
+                                                            bgcolor: marcada ? 'var(--tutoria-fundo-info, #E8F1F8)' : 'var(--tutoria-superficie-sutil, #F0F0F0)',
+                                                            color: marcada ? 'var(--tutoria-link, #0066B3)' : 'var(--tutoria-texto-secundario, #626262)',
                                                         }}
                                                     />
                                                     <IconButton
                                                         size="small"
                                                         disabled={salvarTagsMutation.isPending || selecaoPendente}
                                                         onClick={() => setTagParaExcluir(tag)}
-                                                        sx={{ width: 28, height: 28, color: '#64748B' }}
+                                                        sx={{ width: 28, height: 28, color: 'var(--tutoria-texto-secundario, #64748B)' }}
                                                     >
                                                         <DeleteOutlineIcon sx={{ fontSize: 18 }} />
                                                     </IconButton>

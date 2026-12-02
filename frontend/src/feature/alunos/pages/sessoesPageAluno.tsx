@@ -83,7 +83,7 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
                         background: 'none',
                         textAlign: 'left',
                         cursor: 'pointer',
-                        '&:focus-visible': { outline: '3px solid #fc5020', outlineOffset: 2 }
+                        '&:focus-visible': { outline: '3px solid var(--tutoria-destaque, #fc5020)', outlineOffset: 2 }
                     }}
                 >
                     {card}
@@ -154,7 +154,7 @@ export default function SalaSessoesPageAluno() {
 
                     <Stack direction="row" sx={{ width: "100%", justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "var(--tutoria-texto, #0B1C30)" }}>
                             Todas as Sessões
                         </Typography>
                     </Stack>
@@ -162,18 +162,18 @@ export default function SalaSessoesPageAluno() {
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
                         onChange={e => { setFiltroProblema(e.target.value); setPaginaAtual(0); }}
-                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
+                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "var(--tutoria-texto-secundario, #3F4850)", backgroundColor: "var(--tutoria-painel, #fff)" }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
                         {problemas?.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
                     </Select>
 
                     {carregando ? (
-                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                            <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
+                            <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                         </Box>
                     ) : sessoes.length === 0 ? (
-                        <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
+                        <Typography sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
                             Nenhuma sessão encontrada.
                         </Typography>
                     ) : (

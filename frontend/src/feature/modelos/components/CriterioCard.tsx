@@ -60,7 +60,7 @@ export default function CriterioCard({
             variant="outlined"
             sx={{
                 borderRadius: '12px',
-                borderColor: '#E5E7EB',
+                borderColor: 'var(--tutoria-borda, #E5E7EB)',
                 boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
             }}
         >
@@ -108,7 +108,7 @@ export default function CriterioCard({
                                 variant="caption"
                                 sx={{
                                     fontWeight: 'bold',
-                                    color: 'grey.700',
+                                    color: 'var(--tutoria-texto-secundario, #616161)',
                                     lineHeight: 1.5,
                                     whiteSpace: 'nowrap'
                                 }}
@@ -135,7 +135,7 @@ export default function CriterioCard({
                                 variant="caption"
                                 sx={{
                                     fontWeight: 'bold',
-                                    color: 'grey.700',
+                                    color: 'var(--tutoria-texto-secundario, #616161)',
                                     lineHeight: 1.5,
                                     whiteSpace: 'nowrap'
                                 }}
@@ -170,7 +170,7 @@ export default function CriterioCard({
 
                     {/* Descrição */}
                     <Stack spacing={0.5}>
-                        <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'grey.700' }}>
+                        <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'var(--tutoria-texto-secundario, #616161)' }}>
                             DESCRIÇÃO
                         </Typography>
                         <TextField

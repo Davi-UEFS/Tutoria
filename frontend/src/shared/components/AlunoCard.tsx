@@ -66,7 +66,7 @@ export default function AlunoCard({
                 width: '100%',
                 ...(saiuDaTurma && {
                     borderColor: 'error.light',
-                    bgcolor: '#FFF5F5',
+                    bgcolor: 'var(--tutoria-fundo-erro, #FFF5F5)',
                 }),
             }}
         >

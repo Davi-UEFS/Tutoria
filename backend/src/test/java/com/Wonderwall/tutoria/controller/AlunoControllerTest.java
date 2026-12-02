@@ -4,6 +4,7 @@ import com.Wonderwall.tutoria.dto.request.usuario.AlunoRequestDTO;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.AlunoService;
+import com.Wonderwall.tutoria.service.EmailConfirmacaoService;
 import com.Wonderwall.tutoria.service.TokenService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -41,6 +42,7 @@ class AlunoControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockitoBean AlunoService alunoService;
+    @MockitoBean EmailConfirmacaoService emailConfirmacaoService;
 
     // Precisa mockar essas dependencias por que o Bean do Security Filter sobe, mesmo no teste.
     @MockitoBean TokenService tokenService;

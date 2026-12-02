@@ -27,6 +27,8 @@ import type { Turma, Notificacao } from '../types';
 import { useEntrarEmTurma } from '../../../shared/hooks/create/useEntrarEmTurma';
 import { useMinhasTurmasAluno } from '../../../shared/hooks/query/useMinhasTurmasAluno';
 import { mapearInscricaoParaTurma } from '../../../shared/services/mapearInscricaoParaTurma';
+import { useNotificacoesAluno } from '../hooks/useNotificacoesAluno';
+import { useMarcarNotificacaoVisualizada } from '../hooks/useMarcarNotificacaoVisualizada';
 
 
 function obterMensagemErro(erro: unknown): string {
@@ -91,8 +93,12 @@ export default function HomeAlunoPage() {
                 ? 'notificacoes'
                 : 'turmas';
 
-    // Notificações temporárias, ainda sem integração com o backend
-    const [notificacoes] = useState<Notificacao[]>([]);
+    const {
+        data: notificacoes = [],
+        isLoading: carregandoNotificacoes,
+        error: erroNotificacoes,
+    } = useNotificacoesAluno(activeTab === 'notificacoes');
+    const marcarNotificacaoVisualizada = useMarcarNotificacaoVisualizada();
 
     const [snackbar, setSnackbar] = useState<{
         open: boolean;
@@ -238,14 +244,20 @@ export default function HomeAlunoPage() {
         navigate(`/aluno/turmas/${turma.id}`)
     };
 
-    // As ações das notificações também aguardam integração com o backend.
-    const handleNotificacaoAction = (
+    const handleNotificacaoAction = async (
         notificacao: Notificacao,
-    ) => {
-        mostrarSnackbar(
-            `A ação "${notificacao.acaoLabel}" ainda não está integrada.`,
-            'info',
-        );
+    ): Promise<void> => {
+        if (!notificacao.acaoUrl) {
+            mostrarSnackbar('Esta notificação não possui um destino disponível.', 'error');
+            return;
+        }
+
+        try {
+            await marcarNotificacaoVisualizada.mutateAsync(notificacao.id);
+            navigate(notificacao.acaoUrl);
+        } catch (erro) {
+            mostrarSnackbar(obterMensagemErro(erro), 'error');
+        }
     };
 
     return (
@@ -254,7 +266,7 @@ export default function HomeAlunoPage() {
                 width: '100%',
                 display: 'flex',
                 flexDirection: 'column',
-                backgroundColor: '#F8FAFC',
+                backgroundColor: 'var(--tutoria-fundo, #F8FAFC)',
             }}
         >
 
@@ -289,7 +301,7 @@ export default function HomeAlunoPage() {
                                         variant="h6"
                                         component="h2"
                                         sx={{
-                                            color: '#475569',
+                                            color: 'var(--tutoria-texto-secundario, #475569)',
                                             fontWeight: 600,
                                             fontSize: {
                                                 xs: '1rem',
@@ -310,12 +322,12 @@ export default function HomeAlunoPage() {
                                     sx={{ py: 8 }}
                                 >
                                     <CircularProgress
-                                        sx={{ color: '#056AB5' }}
+                                        sx={{ color: 'var(--tutoria-link, #056AB5)' }}
                                     />
 
                                     <Typography
                                         sx={{
-                                            color: '#64748B',
+                                            color: 'var(--tutoria-texto-secundario, #64748B)',
                                             fontFamily:
                                                 'Poppins, sans-serif',
                                         }}
@@ -342,7 +354,7 @@ export default function HomeAlunoPage() {
                                         variant="h6"
                                         component="h2"
                                         sx={{
-                                            color: '#475569',
+                                            color: 'var(--tutoria-texto-secundario, #475569)',
                                             fontWeight: 600,
                                             fontSize: {
                                                 xs: '1rem',
@@ -385,7 +397,7 @@ export default function HomeAlunoPage() {
                                         variant="h6"
                                         component="h2"
                                         sx={{
-                                            color: '#475569',
+                                            color: 'var(--tutoria-texto-secundario, #475569)',
                                             fontWeight: 600,
                                             fontSize: {
                                                 xs: '1rem',
@@ -424,7 +436,7 @@ export default function HomeAlunoPage() {
                                 variant="h5"
                                 component="h1"
                                 sx={{
-                                    color: '#056AB5',
+                                    color: 'var(--tutoria-link, #056AB5)',
                                     fontWeight: 800,
                                     fontSize: {
                                         xs: '1.35rem',
@@ -438,8 +450,16 @@ export default function HomeAlunoPage() {
                             </Typography>
 
                             <Stack spacing={2.5}>
-                                {notificacoes.length === 0 ? (
-                                    <Typography sx={{ color: '#64748B', py: 3 }}>
+                                {carregandoNotificacoes ? (
+                                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                        <CircularProgress sx={{ color: 'var(--tutoria-link, #056AB5)' }} />
+                                    </Box>
+                                ) : erroNotificacoes ? (
+                                    <Alert severity="error">
+                                        {obterMensagemErro(erroNotificacoes)}
+                                    </Alert>
+                                ) : notificacoes.length === 0 ? (
+                                    <Typography sx={{ color: 'var(--tutoria-texto-secundario, #64748B)', py: 3 }}>
                                         Você não possui notificações
                                     </Typography>
                                 ) : (
@@ -468,7 +488,7 @@ export default function HomeAlunoPage() {
                             <Typography
                                 variant="h5"
                                 sx={{
-                                    color: '#056AB5',
+                                    color: 'var(--tutoria-link, #056AB5)',
                                     fontWeight: 800,
                                     fontFamily:
                                         'Poppins, sans-serif',
@@ -479,7 +499,7 @@ export default function HomeAlunoPage() {
 
                             <Typography
                                 sx={{
-                                    color: '#64748B',
+                                    color: 'var(--tutoria-texto-secundario, #64748B)',
                                     maxWidth: 400,
                                     fontFamily:
                                         'Poppins, sans-serif',
@@ -510,11 +530,11 @@ export default function HomeAlunoPage() {
                         right: { xs: 20, sm: 32 },
                         width: 58,
                         height: 58,
-                        backgroundColor: '#FC5020',
+                        backgroundColor: 'var(--tutoria-botao-secundario, #FC5020)',
                         boxShadow:
                             '0 8px 24px rgba(252, 80, 32, 0.38)',
                         '&:hover': {
-                            backgroundColor: '#D93D13',
+                            backgroundColor: 'var(--tutoria-botao-secundario-hover, #D93D13)',
                         },
                     }}
                 >

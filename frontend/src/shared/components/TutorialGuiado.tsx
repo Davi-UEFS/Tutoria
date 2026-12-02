@@ -416,20 +416,20 @@ export default function TutorialGuiado({
             <Box sx={{ minWidth: 0, pr: 2 }}>
               <Typography
                 variant="overline"
-                sx={{ color: '#056AB5', fontWeight: 700, lineHeight: 1.4 }}
+                sx={{ color: 'var(--tutoria-link, #056AB5)', fontWeight: 700, lineHeight: 1.4 }}
               >
                 Tutoré · Etapa {indiceEtapa + 1} de {etapas.length}
               </Typography>
               <Typography
                 id="tutorial-tutore-titulo"
                 variant="h6"
-                sx={{ color: '#1B2A4A', fontWeight: 800, mb: 0.5 }}
+                sx={{ color: 'var(--tutoria-texto, #1B2A4A)', fontWeight: 800, mb: 0.5 }}
               >
                 {etapa.titulo}
               </Typography>
               <Typography
                 variant="body2"
-                sx={{ color: '#475569', lineHeight: 1.55 }}
+                sx={{ color: 'var(--tutoria-texto-secundario, #475569)', lineHeight: 1.55 }}
               >
                 {etapa.mensagem}
               </Typography>
@@ -445,7 +445,7 @@ export default function TutorialGuiado({
             <Button
               onClick={fecharTutorial}
               color="inherit"
-              sx={{ textTransform: 'none', color: '#64748B' }}
+              sx={{ textTransform: 'none', color: 'var(--tutoria-texto-secundario, #64748B)' }}
             >
               Sair do tutorial
             </Button>
@@ -462,10 +462,11 @@ export default function TutorialGuiado({
                 variant="contained"
                 onClick={avancar}
                 sx={{
-                  bgcolor: '#056AB5',
+                  bgcolor: 'var(--tutoria-botao-primario, #056AB5)',
+                  color: '#FFFFFF',
                   borderRadius: 2,
                   textTransform: 'none',
-                  '&:hover': { bgcolor: '#04538E' },
+                  '&:hover': { bgcolor: 'var(--tutoria-botao-primario-hover, #04538E)' },
                 }}
               >
                 {indiceEtapa === etapas.length - 1 ? 'Concluir' : 'Próximo'}

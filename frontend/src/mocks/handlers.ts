@@ -14,11 +14,19 @@ export const handlers = [
                 email: 'rafael@uefs.br',
                 matricula: '24159805',
                 fotoPerfilUrl: 'https://r2.exemplo.com/foto-assinada',
-                ativo: true,
+                ativo: false,
             },
             { status: 201 },
         );
     }),
+
+    http.post(`${API_BASE}/api/usuarios/alunos/confirmar-email`, () =>
+        new HttpResponse(null, { status: 204 }),
+    ),
+
+    http.post(`${API_BASE}/api/usuarios/alunos/reenviar-codigo`, () =>
+        new HttpResponse(null, { status: 204 }),
+    ),
 
     // Atualização com sucesso
     http.put(`${API_BASE}/api/usuarios/me`, async ({ params, request } ) => {

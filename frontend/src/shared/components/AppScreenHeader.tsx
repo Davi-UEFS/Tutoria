@@ -40,7 +40,7 @@ export default function AppScreenHeader({
         gap: 1,
         px: 0,
         py: 2.5,
-        backgroundColor: 'common.white',
+        backgroundColor: 'transparent',
         marginLeft: -1,
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,

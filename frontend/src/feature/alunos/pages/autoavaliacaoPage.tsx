@@ -267,11 +267,11 @@ export default function AutoavaliacaoPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: '#7c8a9c' }}>
+                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: 'var(--tutoria-texto-secundario, #7c8a9c)' }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
                             Carregando dados da sessão...
                         </Typography>
-                        <CircularProgress size={30} sx={{ color: '#7c8a9c' }} />
+                        <CircularProgress size={30} sx={{ color: 'var(--tutoria-texto-secundario, #7c8a9c)' }} />
                     </Box>
                 </div>
             </div>
@@ -363,7 +363,7 @@ export default function AutoavaliacaoPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Typography sx={{ margin: '48px 0', textAlign: 'center', color: '#c0341d', fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                    <Typography sx={{ margin: '48px 0', textAlign: 'center', color: 'var(--tutoria-texto-erro, #c0341d)', fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
                         A sessão não permite autoavaliação ou avaliação em pares.
                     </Typography>
                     <Stack sx={{ alignItems: 'center' }}>
@@ -391,7 +391,7 @@ export default function AutoavaliacaoPage() {
 
                 <Stack direction="row" sx={{ width: '100%', mt: 4, px: 1, alignItems: 'center' }}>
                     <Button variant="text" startIcon={<ArrowBackIcon fontSize="large" />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 20, color: '#0066B3' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 20, color: 'var(--tutoria-link, #0066B3)' }}>
                             Voltar
                         </Typography>
                     </Button>
@@ -399,29 +399,29 @@ export default function AutoavaliacaoPage() {
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '8px 20px', gap: '8px', width: '100%' }}>
                     <Box sx={{ textAlign: 'center' }}>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 20, lineHeight: '28px', color: '#0F172A', letterSpacing: '-0.5px' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 20, lineHeight: '28px', color: 'var(--tutoria-texto, #0F172A)', letterSpacing: '-0.5px' }}>
                             {numeroSessao ? `Sessão ${numeroSessao}` : 'Sessão'}
                         </Typography>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 12, lineHeight: '16px', color: '#0066B3' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 12, lineHeight: '16px', color: 'var(--tutoria-link, #0066B3)' }}>
                             {nomeTurma}
                         </Typography>
                     </Box>
 
                     <Stack direction="row" alignItems="center" gap={0.5}>
-                        <AccessTimeIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 12, lineHeight: '16px', color: '#64748B' }}>
+                        <AccessTimeIcon sx={{ fontSize: 14, color: 'var(--tutoria-texto-secundario, #94A3B8)' }} />
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 12, lineHeight: '16px', color: 'var(--tutoria-texto-secundario, #64748B)' }}>
                             {formatarData(sessao.dataPlanejada)}
                         </Typography>
                     </Stack>
                 </Box>
 
                 <Stack spacing={1.5} sx={{ width: '100%', px: 1 }}>
-                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 15, lineHeight: '23px', color: '#475569' }}>
+                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 15, lineHeight: '23px', color: 'var(--tutoria-texto-secundario, #475569)' }}>
                         Avalie a sua participação e o desempenho individual de cada colega da turma.
                     </Typography>
-                    <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '5px 10px', gap: '8px', backgroundColor: 'rgba(255, 251, 235, 0.9)', border: '1px solid rgba(253, 230, 138, 0.7)', borderRadius: '12px' }}>
-                        <WarningAmberIcon sx={{ color: '#D97706', fontSize: 25 }} />
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 15, lineHeight: '20px', color: '#78350F' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '5px 10px', gap: '8px', backgroundColor: 'var(--tutoria-fundo-aviso, rgba(255, 251, 235, 0.9))', border: '1px solid var(--tutoria-borda-aviso, rgba(253, 230, 138, 0.7))', borderRadius: '12px' }}>
+                        <WarningAmberIcon sx={{ color: 'var(--tutoria-texto-aviso, #D97706)', fontSize: 25 }} />
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 15, lineHeight: '20px', color: 'var(--tutoria-texto-aviso, #78350F)' }}>
                             Atente-se ao prazo para enviar a avaliação.
                         </Typography>
                     </Box>
@@ -437,7 +437,7 @@ export default function AutoavaliacaoPage() {
 
                 {fazAuto ? (
                     <Box sx={{ mt: 2 }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--tutoria-texto, #000000)', mb: 1 }}>
                             Sua autoavaliação
                         </Typography>
                         {alunoCard ? (
@@ -461,7 +461,7 @@ export default function AutoavaliacaoPage() {
 
                 {fazPares ? (
                     <Box sx={{ mt: 2 }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--tutoria-texto, #000000)', mb: 1 }}>
                             Avaliação de pares
                         </Typography>
                         <Stack spacing={1} sx={{ width: '100%', maxHeight: 600, overflowY: 'auto', pb: 1 }}>
@@ -496,7 +496,7 @@ export default function AutoavaliacaoPage() {
                         variant="contained"
                         onClick={() => void handleSubmit()}
                         disabled={enviando || !sessaoEmAndamento || !podeSubmeter}
-                        sx={{ height: 40, backgroundColor: '#056AB5', borderRadius: '15px', textTransform: 'none', fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 16, '&:hover': { backgroundColor: '#04528d' } }}
+                        sx={{ height: 40, color: '#FFFFFF', backgroundColor: 'var(--tutoria-botao-primario, #056AB5)', borderRadius: '15px', textTransform: 'none', fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 16, '&:hover': { backgroundColor: 'var(--tutoria-botao-primario-hover, #04528d)' } }}
                     >
                         {enviando ? 'Enviando...' : 'Enviar avaliação'}
                     </Button>

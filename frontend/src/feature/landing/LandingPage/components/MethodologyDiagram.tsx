@@ -193,7 +193,7 @@ const MethodologyDiagram = () => {
               component="p"
               sx={{
                 fontWeight: 700,
-                color: step.color,
+                color: `var(--tutoria-texto, ${step.color})`,
                 lineHeight: 1.25,
                 fontSize: { xs: '0.63rem', sm: '0.72rem', md: '0.8rem' },
               }}
@@ -251,7 +251,7 @@ const MethodologyDiagram = () => {
                 gap: 1.5,
                 p: 2,
                 border: '1px solid',
-                borderColor: 'grey.200',
+                borderColor: 'var(--tutoria-borda, #EEEEEE)',
                 borderRadius: 2,
                 backgroundColor: 'background.paper',
                 boxShadow: 1,

@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -54,6 +55,8 @@ class SessaoServiceTest {
     private TurmaCriterioConfigRepository turmaCriterioConfigRepository;
     @Mock
     private SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
+    @Mock
+    private NotificacaoService notificacaoService;
 
     @InjectMocks
     private SessaoService sessaoService;
@@ -99,6 +102,7 @@ class SessaoServiceTest {
         assertThat(entidade.getPesoNotaTutor()).isEqualTo(turma.getPesoTutor());
         assertThat(entidade.getPesoAutoavaliacao()).isEqualTo(turma.getPesoAutovaliacao());
         assertThat(entidade.getPesoAvaliacaoPares()).isEqualTo(turma.getPesoAvaliacaoPares());
+        verify(notificacaoService).registrarEvento(salva, TipoNotificacao.SESSAO_DISPONIVEL);
     }
 
     @Test
@@ -120,6 +124,8 @@ class SessaoServiceTest {
 
         assertThat(resultado).isSameAs(resposta);
         assertThat(entidade.getStatus()).isEqualTo(StatusSessao.EM_ANDAMENTO);
+        verify(notificacaoService).registrarEvento(salva, TipoNotificacao.SESSAO_DISPONIVEL);
+        verify(notificacaoService).registrarEvento(salva, TipoNotificacao.AVALIACAO_ABERTA);
     }
 
     @Test
@@ -481,6 +487,7 @@ class SessaoServiceTest {
         assertThat(sessao.isHabilitaAutoavaliacao()).isTrue();
         assertThat(sessao.isHabilitaAvaliacaoPares()).isFalse();
         assertThat(sessao.getProblema()).isSameAs(novoProblema);
+        verify(notificacaoService).registrarEvento(sessao, TipoNotificacao.AVALIACAO_ABERTA);
     }
 
     @Test
@@ -524,6 +531,7 @@ class SessaoServiceTest {
     @Test
     void deveConcluirSessaoQuandoTodosOsPapeisPresentesForamAvaliados() {
         Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setHorarioChamadaRealizada(LocalDateTime.now());
         sessao.setBonusPapelMaximo(BigDecimal.ONE);
         ParticipacaoSessao participacao = new ParticipacaoSessao();
         participacao.setPresente(true);
@@ -546,6 +554,7 @@ class SessaoServiceTest {
         assertThat(resultado).isSameAs(resposta);
         assertThat(sessao.getStatus()).isEqualTo(StatusSessao.CONCLUIDA);
         verify(sessaoRepository).save(sessao);
+        verify(notificacaoService).registrarEvento(sessao, TipoNotificacao.NOTAS_LANCADAS);
     }
 
     @Test

@@ -143,7 +143,7 @@ export const EditarAluno: React.FC = () => {
       sx={{
         minHeight: '100vh',
         width: '100%',
-        backgroundColor: '#F8FAFC',
+        backgroundColor: 'var(--tutoria-superficie-sutil, #F8FAFC)',
         py: { xs: 2, md: 4 },
         px: { xs: 2, sm: 3 },
       }}
@@ -154,8 +154,8 @@ export const EditarAluno: React.FC = () => {
           sx={{
             p: { xs: 2, md: 4 },
             borderRadius: 4,
-            border: '1px solid #E0E0E0',
-            backgroundColor: '#FFFFFF',
+            border: '1px solid var(--tutoria-borda, #E0E0E0)',
+            backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
             boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
           }}
         >
@@ -182,10 +182,10 @@ export const EditarAluno: React.FC = () => {
               <Paper
                 variant="outlined"
                 sx={{
-                  border: '2px dashed #90caf9',
+                  border: '2px dashed var(--tutoria-borda-destaque, #90caf9)',
                   borderRadius: '16px',
                   padding: '1rem 1.25rem',
-                  backgroundColor: '#f5faff',
+                  backgroundColor: 'var(--tutoria-superficie-sutil, #f5faff)',
                   mb: 3,
                   display: 'flex',
                   alignItems: 'center',
@@ -197,7 +197,7 @@ export const EditarAluno: React.FC = () => {
                   sx={{
                     width: 56,
                     height: 56,
-                    bgcolor: '#e3f2fd',
+                    bgcolor: 'var(--tutoria-fundo-info, #e3f2fd)',
                     flexShrink: 0,
                   }}
                 >
@@ -211,7 +211,7 @@ export const EditarAluno: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 0.5,
-                      color: '#222',
+                      color: 'var(--tutoria-texto, #222)',
                       fontWeight: 700,
                     }}
                   >
@@ -226,7 +226,7 @@ export const EditarAluno: React.FC = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '4px',
-                      color: '#007bff',
+                      color: 'var(--tutoria-link, #007bff)',
                       fontSize: '0.875rem',
                       fontWeight: 600,
                       marginTop: '4px',
@@ -283,12 +283,12 @@ export const EditarAluno: React.FC = () => {
                 sx={{ mb: 1, mt: 0.5 }}
               />
 
-              <Typography variant="body2" sx={{ mb: 3, color: '#555' }}>
+              <Typography variant="body2" sx={{ mb: 3, color: 'var(--tutoria-texto-secundario, #555)' }}>
                 Procurando por editar senha?{' '}
                 <Link
                   href="/recuperar-senha"
                   underline="hover"
-                  sx={{ fontWeight: 700, color: '#007bff' }}
+                  sx={{ fontWeight: 700, color: 'var(--tutoria-link, #007bff)' }}
                 >
                   Recuperar
                 </Link>
@@ -311,9 +311,10 @@ export const EditarAluno: React.FC = () => {
                   boxShadow: 'none',
                   height: '56px',
                   mt: 1,
-                  backgroundColor: '#0066B3',
+                  backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
+                  color: '#FFFFFF',
                   '&:hover': {
-                    backgroundColor: '#005290',
+                    backgroundColor: 'var(--tutoria-botao-primario-hover, #005290)',
                   },
                 }}
               >

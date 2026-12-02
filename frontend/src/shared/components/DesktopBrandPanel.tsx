@@ -23,7 +23,7 @@ export default function DesktopBrandPanel({
           boxSizing: 'border-box',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          bgcolor: 'primary.main',
+          bgcolor: 'var(--tutoria-menu-inicio, #056AB5)',
           color: '#fff',
           px: { md: 7, lg: 10 },
           py: { md: 6, lg: 7 },

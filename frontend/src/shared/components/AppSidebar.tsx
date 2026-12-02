@@ -8,6 +8,7 @@ import {
   ListItemText,
   Typography,
   Avatar,
+  Badge,
   Button,
   Stack,
 } from '@mui/material';
@@ -20,6 +21,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import CheckBoxOutlinedIcon from '@mui/icons-material/CheckBoxOutlined';
 import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded';
+import AlternarTema from './AlternarTema';
 import { funcionalidadesNavegacao } from '../config/navegacao';
 
 export type SidebarTab = 'turmas' | 'desempenho' | 'notificacoes' | 'perfil' | 'modelos';
@@ -34,6 +36,7 @@ export interface AppSidebarProps {
   userName?: string;
   userRole?: string;
   userAvatarUrl?: string;
+  notificationCount?: number;
 }
 
 export default function AppSidebar({
@@ -46,6 +49,7 @@ export default function AppSidebar({
   userName = 'João Silva',
   userRole = 'Estudante',
   userAvatarUrl,
+  notificationCount = 0,
 }: AppSidebarProps) {
   const handleTabClick = (tab: SidebarTab) => {
     if (onSelectTab) {
@@ -108,7 +112,7 @@ export default function AppSidebar({
         return funcionalidadesNavegacao.modelos;
       }
       if (item.tab === 'notificacoes') {
-        return funcionalidadesNavegacao.notificacoes;
+        return funcionalidadesNavegacao.notificacoes && userRole !== 'Professor';
       }
       return true;
     },
@@ -122,8 +126,8 @@ export default function AppSidebar({
       PaperProps={{
         sx: {
           width: { xs: 290, sm: 330 },
-          backgroundColor: '#056AB5',
-          backgroundImage: 'linear-gradient(180deg, #056AB5 0%, #04538E 100%)',
+          backgroundColor: 'var(--tutoria-menu-inicio, #056AB5)',
+          backgroundImage: 'linear-gradient(180deg, var(--tutoria-menu-inicio, #056AB5), var(--tutoria-menu-fim, #04538E))',
           color: '#FFFFFF',
           borderTopLeftRadius: { xs: 20, sm: 24 },
           borderBottomLeftRadius: { xs: 20, sm: 24 },
@@ -173,7 +177,8 @@ export default function AppSidebar({
               height: 84,
               border: '3.5px solid rgba(255, 255, 255, 0.45)',
               boxShadow: '0 4px 14px rgba(0, 0, 0, 0.18)',
-              bgcolor: 'primary.dark',
+              bgcolor: 'var(--tutoria-menu-fim, #04538E)',
+              color: '#FFFFFF',
               fontSize: '1.75rem',
               fontWeight: 700,
             }}
@@ -231,7 +236,7 @@ export default function AppSidebar({
                   px: 2,
                   color: '#FFFFFF',
                   backgroundColor: isActive
-                    ? '#0091FF'
+                    ? 'var(--tutoria-botao-primario, #0091FF)'
                     : 'transparent',
                   boxShadow: isActive
                     ? '0 4px 12px rgba(0, 145, 255, 0.35)'
@@ -239,7 +244,7 @@ export default function AppSidebar({
                   transition: 'all 0.2s ease-in-out',
                   '&:hover': {
                     backgroundColor: isActive
-                      ? '#0083E8'
+                      ? 'var(--tutoria-botao-primario-hover, #0083E8)'
                       : 'rgba(255, 255, 255, 0.12)',
                   },
                 }}
@@ -251,7 +256,15 @@ export default function AppSidebar({
                     '& svg': { fontSize: 22 },
                   }}
                 >
-                  {item.icon}
+                  {item.tab === 'notificacoes' && notificationCount > 0 ? (
+                    <Badge
+                      variant="dot"
+                      color="error"
+                      aria-label="Há notificações não visualizadas"
+                    >
+                      {item.icon}
+                    </Badge>
+                  ) : item.icon}
                 </ListItemIcon>
                 <ListItemText
                   primary={item.label}
@@ -328,8 +341,8 @@ export default function AppSidebar({
           </Button>
         </Box>
 
-        {/* Botão Sair */}
         <Box sx={{ pt: 3 }}>
+          <AlternarTema />
           <Button
             fullWidth
             onClick={handleLogout}

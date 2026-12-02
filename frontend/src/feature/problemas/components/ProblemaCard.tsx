@@ -40,7 +40,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                 flexDirection: 'column',
                 position: 'relative',
                 p: 2,
-                backgroundColor: '#F2F2F2',
+                backgroundColor: 'var(--tutoria-superficie-sutil, #F2F2F2)',
                 borderRadius: '12px',
                 boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.05)',
             }}
@@ -66,7 +66,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                         width: 44,
                         height: 44,
                         flexShrink: 0,
-                        backgroundColor: '#DCE9FF',
+                        backgroundColor: 'var(--tutoria-fundo-info, #DCE9FF)',
                         borderRadius: '12px',
                     }}
                 >
@@ -76,7 +76,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                             fontWeight: 700,
                             fontSize: '10px',
                             lineHeight: '10px',
-                            color: '#006194',
+                            color: 'var(--tutoria-link, #006194)',
                         }}
                     >
                         {MESES[mesInicio] ?? ''}
@@ -87,7 +87,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                             fontWeight: 700,
                             fontSize: '18px',
                             lineHeight: '18px',
-                            color: '#006194',
+                            color: 'var(--tutoria-link, #006194)',
                             mt: 0.5,
                         }}
                     >
@@ -101,19 +101,19 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                             fontFamily: FONTE,
                             fontWeight: 600,
                             fontSize: '16px',
-                            color: '#0B1C30',
+                            color: 'var(--tutoria-texto, #0B1C30)',
                             overflowWrap: 'anywhere',
                         }}
                     >
                         {problema.titulo}
                     </Typography>
-                    <Typography sx={{ fontFamily: FONTE, fontWeight: 400, fontSize: '13px', color: '#3F4850' }}>
+                    <Typography sx={{ fontFamily: FONTE, fontWeight: 400, fontSize: '13px', color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
                         {formatarDataPlanejada(problema.dataInicio)} – {formatarDataPlanejada(problema.dataFim)}
                     </Typography>
                 </Box>
             </Stack>
 
-            <Divider sx={{ mt: 'auto', mb: 1, borderColor: '#FFFFFF' }} />
+            <Divider sx={{ mt: 'auto', mb: 1, borderColor: 'var(--tutoria-painel, #FFFFFF)' }} />
 
             <Stack
                 direction="row"
@@ -124,13 +124,13 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                 gap={1}
             >
                 <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
-                    <AccessTimeIcon sx={{ color: '#3F4850', fontSize: 18, flexShrink: 0 }} />
+                    <AccessTimeIcon sx={{ color: 'var(--tutoria-texto-secundario, #3F4850)', fontSize: 18, flexShrink: 0 }} />
                     <Typography
                         sx={{
                             fontFamily: FONTE,
                             fontWeight: 600,
                             fontSize: '13px',
-                            color: '#3F4850',
+                            color: 'var(--tutoria-texto-secundario, #3F4850)',
                         }}
                     >
                         {sessoesConcluidas}/{sessoesTotais} sessões concluídas
@@ -142,7 +142,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                         size="small"
                         onClick={() => onDetails(problema.id)}
                         sx={{
-                            color: '#006194',
+                            color: 'var(--tutoria-link, #006194)',
                             textTransform: 'none',
                             fontFamily: FONTE,
                             fontWeight: 600,

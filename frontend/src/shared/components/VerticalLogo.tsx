@@ -17,7 +17,7 @@ export default function VerticalLogo({
       alt="Tutoria Logo Vertical"
       width={width}
       height={height}
-      className={className}
+      className={`tutoria-logo ${className}`.trim()}
       loading="eager"
       style={{
         display: 'block',

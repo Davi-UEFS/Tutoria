@@ -25,7 +25,7 @@ const PageHeaderCadastro = () => {
           backgroundColor: 'background.default',
           color: 'inherit',
           borderBottom: '1px solid',
-          borderColor: 'grey.100',
+          borderColor: 'var(--tutoria-borda, #F5F5F5)',
           zIndex: (theme) => theme.zIndex.appBar,
         }}
       >

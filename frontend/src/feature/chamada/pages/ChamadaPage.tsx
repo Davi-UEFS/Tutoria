@@ -504,7 +504,7 @@ export const ChamadaPage: React.FC = () => {
         <Box sx={{ mt: 3 }}>
           {carregandoGlobal ? (
             <Box display="flex" justifyContent="center" py={6}>
-              <CircularProgress sx={{ color: '#0066B3' }} />
+              <CircularProgress sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
             </Box>
           ) : sessaoAtivaId ? (
             <>
@@ -566,14 +566,14 @@ export const ChamadaPage: React.FC = () => {
                     onClick={handleSalvarChamada}
                     disabled={salvarChamadaMutation.isPending}
                     sx={{
-                      borderColor: '#0066B3',
-                      color: '#0066B3',
+                      borderColor: 'var(--tutoria-link, #0066B3)',
+                      color: 'var(--tutoria-link, #0066B3)',
                       textTransform: 'none',
                       fontWeight: 700,
                       borderRadius: 2.5,
                       px: 2.5,
                       py: 1.2,
-                      '&:hover': { borderColor: '#004C87', backgroundColor: '#F0F7FF' },
+                      '&:hover': { borderColor: 'var(--tutoria-link, #004C87)', backgroundColor: 'var(--tutoria-fundo-info, #F0F7FF)' },
                     }}
                   >
                     {salvarChamadaMutation.isPending
@@ -587,14 +587,15 @@ export const ChamadaPage: React.FC = () => {
                     onClick={handleIniciarAvaliacao}
                     disabled={salvarChamadaMutation.isPending}
                     sx={{
-                      backgroundColor: '#FF5722',
+                      backgroundColor: 'var(--tutoria-botao-secundario, #FF5722)',
+                      color: '#FFFFFF',
                       textTransform: 'none',
                       fontWeight: 700,
                       borderRadius: 2.5,
                       px: 2.5,
                       py: 1.2,
                       boxShadow: 'none',
-                      '&:hover': { backgroundColor: '#E64A19', boxShadow: 'none' },
+                      '&:hover': { backgroundColor: 'var(--tutoria-botao-secundario-hover, #E64A19)', boxShadow: 'none' },
                     }}
                   >
                     Avaliações
@@ -633,6 +634,7 @@ export const ChamadaPage: React.FC = () => {
                   sx={{
                     mt: 3,
                     backgroundColor: '#D32F2F',
+                    color: '#FFFFFF',
                     textTransform: 'none',
                     fontWeight: 700,
                     borderRadius: 2.5,
@@ -698,7 +700,7 @@ export const ChamadaPage: React.FC = () => {
               <Typography
                 sx={{
                   textAlign: 'center',
-                  color: '#7c8a9c',
+                  color: 'var(--tutoria-texto-secundario, #7c8a9c)',
                   fontFamily: "'Poppins', sans-serif",
                 }}
               >
@@ -758,6 +760,7 @@ export const ChamadaPage: React.FC = () => {
               disabled={atualizarSessaoMutation.isPending || salvarChamadaMutation.isPending}
               sx={{
                 backgroundColor: '#D32F2F',
+                color: '#FFFFFF',
                 '&:hover': { backgroundColor: '#B71C1C' },
               }}
             >
@@ -781,7 +784,7 @@ export const ChamadaPage: React.FC = () => {
 
             {carregandoHistorico ? (
               <Box display="flex" justifyContent="center" py={4}>
-                <CircularProgress sx={{ color: '#0066B3' }} />
+                <CircularProgress sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
               </Box>
             ) : (!historicoPaginado || historicoPaginado.content.length === 0) ? (
               <Alert severity="info">
@@ -823,7 +826,7 @@ export const ChamadaPage: React.FC = () => {
                             </Stack>
                           }
                         />
-                        {estaReabrindo && <CircularProgress size={22} sx={{ color: '#0066B3', ml: 2 }} />}
+                        {estaReabrindo && <CircularProgress size={22} sx={{ color: 'var(--tutoria-link, #0066B3)', ml: 2 }} />}
                       </ListItemButton>
                     );
                   })}

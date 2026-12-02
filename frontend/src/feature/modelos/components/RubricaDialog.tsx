@@ -86,7 +86,7 @@ export default function RubricaDialog({
                                 variant="caption"
                                 sx={{
                                     fontWeight: 'bold',
-                                    color: 'grey.700',
+                                    color: 'var(--tutoria-texto-secundario, #616161)',
                                     display: 'block',
                                     mb: 0.5
                                 }}

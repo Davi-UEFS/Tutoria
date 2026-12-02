@@ -75,21 +75,21 @@ export default function EvolucaoPorProblemaCard({ ordemProblemas, pontos }: Prop
         >
           <defs>
             <linearGradient id={idGradiente} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0568B4" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#0568B4" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--tutoria-link, #0568B4)" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="var(--tutoria-link, #0568B4)" stopOpacity="0" />
             </linearGradient>
           </defs>
 
           {[30, 52, 74].map((y) => (
-            <line key={y} x1="0" x2={LARGURA} y1={y} y2={y} stroke="#E8EEF5" strokeWidth="1" />
+            <line key={y} x1="0" x2={LARGURA} y1={y} y2={y} stroke="var(--tutoria-borda, #E8EEF5)" strokeWidth="1" />
           ))}
 
           {area && <path d={area} fill={`url(#${idGradiente})`} />}
-          {linha && <path d={linha} fill="none" stroke="#0568B4" strokeWidth="2" strokeLinecap="round" />}
+          {linha && <path d={linha} fill="none" stroke="var(--tutoria-link, #0568B4)" strokeWidth="2" strokeLinecap="round" />}
 
           {dados.map((p, i) => (
             <g key={p.rotulo}>
-              <circle cx={xs[i]} cy={ys[i]} r="3.6" fill="#fff" stroke="#0568B4" strokeWidth="2" />
+              <circle cx={xs[i]} cy={ys[i]} r="3.6" fill="var(--tutoria-painel, #fff)" stroke="var(--tutoria-link, #0568B4)" strokeWidth="2" />
               <text
                 x={xs[i]}
                 y={i === indiceMaior ? ys[i] - 9 : ys[i] + 16}

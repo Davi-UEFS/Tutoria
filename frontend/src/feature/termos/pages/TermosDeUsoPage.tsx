@@ -26,13 +26,13 @@ export default function TermosDeUsoPage() {
   }, []);
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: 'grey.50', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tutoria-painel, #FAFAFA)', display: 'flex', flexDirection: 'column' }}>
       <Box
         component="header"
         sx={{
           bgcolor: 'background.paper',
           borderBottom: 1,
-          borderColor: 'grey.100',
+          borderColor: 'var(--tutoria-borda, #F5F5F5)',
         }}
       >
         <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.25, sm: 1.5 } }}>
@@ -59,7 +59,7 @@ export default function TermosDeUsoPage() {
           sx={{
             p: { xs: 2, sm: 4, md: 5 },
             border: 1,
-            borderColor: 'grey.200',
+            borderColor: 'var(--tutoria-borda, #EEEEEE)',
             borderRadius: { xs: 2, sm: 3 },
           }}
         >
@@ -70,7 +70,7 @@ export default function TermosDeUsoPage() {
           <Typography color="text.secondary" sx={{ lineHeight: 1.75, mb: 3 }}>
             Conheça as condições de uso do Tutoria e como seus dados e sua foto de perfil são utilizados nas atividades acadêmicas.
           </Typography>
-          <Box component="nav" aria-label="Seções dos Termos de Uso" sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: 'grey.50', borderLeft: 3, borderColor: 'secondary.main', borderRadius: 1.5, mb: { xs: 3, sm: 4 } }}>
+          <Box component="nav" aria-label="Seções dos Termos de Uso" sx={{ p: { xs: 1.5, sm: 2 }, bgcolor: 'var(--tutoria-painel, #FAFAFA)', borderLeft: 3, borderColor: 'secondary.main', borderRadius: 1.5, mb: { xs: 3, sm: 4 } }}>
             <Typography variant="subtitle2" sx={{ color: 'text.primary', fontWeight: 700, mb: 0.5 }}>Nesta página</Typography>
             {secoes.map(({ id, titulo }) => <Link key={id} href={`#${id}`} display="block" sx={{ py: 0.45, lineHeight: 1.4 }}>{titulo}</Link>)}
           </Box>

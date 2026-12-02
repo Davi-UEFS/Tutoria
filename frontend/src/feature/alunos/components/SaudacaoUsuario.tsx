@@ -32,10 +32,10 @@ export default function SaudacaoUsuario({
           letterSpacing: '-0.5px',
         }}
       >
-        <Box component="span" sx={{ color: '#056AB5' }}>
+        <Box component="span" sx={{ color: 'var(--tutoria-link, #056AB5)' }}>
           Boas-vindas,{' '}
         </Box>
-        <Box component="span" sx={{ color: '#FC5020' }}>
+        <Box component="span" sx={{ color: 'var(--tutoria-destaque, #FC5020)' }}>
           {primeiroNome}!
         </Box>
       </Typography>

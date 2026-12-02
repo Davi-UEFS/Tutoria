@@ -37,6 +37,14 @@ export const alunoService = {
     return response.data;
   },
 
+  confirmarEmail: async (email: string, codigo: number): Promise<void> => {
+    await api.post('/api/usuarios/alunos/confirmar-email', { email, codigo });
+  },
+
+  reenviarCodigo: async (email: string): Promise<void> => {
+    await api.post('/api/usuarios/alunos/reenviar-codigo', { email });
+  },
+
   // Busca os dados do usuário logado (o backend identifica pelo token)
   buscarMeuPerfil: async (): Promise<PerfilUsuario> => {
     const response = await api.get('/api/usuarios/me');

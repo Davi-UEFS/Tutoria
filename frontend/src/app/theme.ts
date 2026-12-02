@@ -1,6 +1,34 @@
 import { createTheme } from '@mui/material/styles';
 
 const theme = createTheme({
+	cssVariables: { colorSchemeSelector: 'data-tema' },
+	colorSchemes: {
+		dark: {
+			palette: {
+				primary: {
+					main: '#84C6FF',
+					dark: '#63A9E5',
+					light: '#BAE0FF',
+					contrastText: '#0C2440',
+				},
+				secondary: {
+					main: '#FF9E7C',
+					dark: '#F58662',
+					light: '#FFC1A9',
+					contrastText: '#321408',
+				},
+				background: {
+					default: '#101927',
+					paper: '#192637',
+				},
+				text: {
+					primary: '#EAF2FB',
+					secondary: '#B0C1D5',
+				},
+				divider: '#34465D',
+			},
+		},
+	},
 	palette: {
 		primary: {
 			main: '#056AB5',
@@ -76,7 +104,7 @@ const theme = createTheme({
 					fontWeight: 700,
 					fontSize: '1.25rem',
 					padding: '24px 24px 12px',
-					color: '#0B1C30',
+					color: 'var(--tutoria-texto, #0B1C30)',
 					[t.breakpoints.down('sm')]: {
 						padding: '20px 16px 10px',
 						fontSize: '1.125rem',
@@ -89,10 +117,10 @@ const theme = createTheme({
 				root: ({ theme: t }) => ({
 					fontFamily: 'Poppins, sans-serif',
 					padding: '12px 24px 20px',
-					color: '#3F4850',
+					color: 'var(--tutoria-texto-secundario, #3F4850)',
 					'&.MuiDialogContent-dividers': {
 						padding: '16px 24px',
-						borderColor: '#E2E8F0',
+						borderColor: 'var(--tutoria-borda, #E2E8F0)',
 					},
 					[t.breakpoints.down('sm')]: {
 						padding: '10px 16px 16px',
@@ -107,7 +135,7 @@ const theme = createTheme({
 			styleOverrides: {
 				root: {
 					fontFamily: 'Poppins, sans-serif',
-					color: '#555555',
+					color: 'var(--tutoria-texto-secundario, #555555)',
 					fontSize: '0.925rem',
 					lineHeight: 1.5,
 				},

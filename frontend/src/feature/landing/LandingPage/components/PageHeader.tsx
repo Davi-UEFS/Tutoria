@@ -12,6 +12,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 
 import { useNavigate } from 'react-router-dom';
 
+import AlternarTema from '../../../../shared/components/AlternarTema';
 import Logo from '../../../../shared/components/VerticalLogo';
 import ActionButton from './ActionButton';
 import NavDrawer from './NavDrawer';
@@ -34,7 +35,7 @@ const PageHeader = () => {
           backgroundColor: 'background.default',
           color: 'inherit',
           borderBottom: '1px solid',
-          borderColor: 'grey.100',
+          borderColor: 'var(--tutoria-borda, #F5F5F5)',
           zIndex: (theme) => theme.zIndex.appBar,
         }}
       >
@@ -67,6 +68,7 @@ const PageHeader = () => {
               border: 0,
               background: 'none',
               cursor: 'pointer',
+              '& img': { width: { xs: 144, sm: 180 } },
             }}
           >
             <Logo
@@ -79,10 +81,12 @@ const PageHeader = () => {
           {/* AÇÕES */}
           <Stack
             direction="row"
-            spacing={2}
+            spacing={{ xs: 1, sm: 2 }}
             alignItems="center"
           >
             {/* BOTÕES DESKTOP */}
+            <AlternarTema variante="cabecalho" />
+
             <Stack
               direction="row"
               spacing={2}

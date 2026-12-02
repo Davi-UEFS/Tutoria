@@ -128,11 +128,11 @@ export default function TutorListPage() {
                 <Typography variant="overline" color="primary" sx={{ fontWeight: "bold" }}>
                     ADMINISTRADOR
                 </Typography>
-                <Typography variant="h5" sx={{ fontWeight: "bold", color: "common.black" }}>
+                <Typography variant="h5" sx={{ fontWeight: "bold", color: "var(--tutoria-texto, #000)" }}>
                     Bom dia!
                     {/*TODO: usar nome do usuário autenticado*/}
                 </Typography>
-                <Typography variant="body2" sx={{ color: "grey.600" }}>
+                <Typography variant="body2" sx={{ color: "text.secondary" }}>
                     Acompanhe a estrutura acadêmica e mantenha os modelos de avaliação claros e consistentes.
                 </Typography>
             </Stack>
@@ -178,7 +178,7 @@ export default function TutorListPage() {
 
             <Typography
                 component="h2"
-                sx={{ color: '#005FCC', fontWeight: 800, fontSize: 30 }}
+                sx={{ color: 'var(--tutoria-link, #005FCC)', fontWeight: 800, fontSize: 30 }}
             >
                 Professores
             </Typography>
