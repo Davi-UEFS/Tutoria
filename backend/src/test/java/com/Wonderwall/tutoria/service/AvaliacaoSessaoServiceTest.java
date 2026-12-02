@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,15 +52,8 @@ public class AvaliacaoSessaoServiceTest {
     @Mock
     private NotaFinalProblemaRepository notaFinalProblemaRepository;
 
-    @Spy
-    private AvaliacaoPapelService avaliacaoPapelService = new AvaliacaoPapelService();
-
-    @Spy
-    private CalculoNotaService calculoNotaService = new CalculoNotaService(
-            mock(ParticipacaoSessaoRepository.class), mock(NotaFinalProblemaRepository.class),
-            mock(AvaliacaoParRepository.class), mock(NotaCriterioSessaoRepository.class));
-
-    @InjectMocks
+    private AvaliacaoPapelService avaliacaoPapelService;
+    private CalculoNotaService calculoNotaService;
     private AvaliacaoSessaoService service;
 
     private UUID sessaoId;
@@ -79,6 +73,24 @@ public class AvaliacaoSessaoServiceTest {
         tutorId = UUID.randomUUID();
         turmaId = UUID.randomUUID();
         alunoId = UUID.randomUUID();
+
+        avaliacaoPapelService = new AvaliacaoPapelService();
+
+        calculoNotaService = spy(new CalculoNotaService(
+                participacaoSessaoRepository,
+                notaFinalProblemaRepository,
+                avaliacaoParRepository,
+                notaCriterioSessaoRepository));
+
+        service = new AvaliacaoSessaoService(
+                sessaoRepository,
+                participacaoSessaoRepository,
+                turmaCriterioConfigRepository,
+                sessaoCriterioConfigRepository,
+                notaCriterioSessaoRepository,
+                calculoNotaService,
+                avaliacaoPapelService,
+                avaliacaoParRepository);
 
         turma = new Turma();
         turma.setId(turmaId);
@@ -128,7 +140,8 @@ public class AvaliacaoSessaoServiceTest {
     void deveSalvarNotaDiretaEManterNotaAoRecalcular() {
         sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
         sessao.setPesoNotaTutor(100);
-        AvaliacaoAlunoResponseDTO resposta = service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("8.35"));
+        AvaliacaoAlunoResponseDTO resposta = service.avaliarDiretamente(sessaoId, alunoId, tutorId,
+                new BigDecimal("8.35"));
         assertNota("8.35", resposta.notaTutorSessao());
         assertNota("8.35", participacao.getNotaTutorSessao());
     }
@@ -165,7 +178,8 @@ public class AvaliacaoSessaoServiceTest {
         papel.setNome("Coordenador");
         participacao.setPapel(papel);
 
-        AvaliacaoAlunoResponseDTO resposta = service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("7.50"));
+        AvaliacaoAlunoResponseDTO resposta = service.avaliarDiretamente(sessaoId, alunoId, tutorId,
+                new BigDecimal("7.50"));
 
         assertNota("7.50", resposta.notaTutorSessao());
         assertNota("7.50", resposta.notaComPapel());
@@ -174,18 +188,23 @@ public class AvaliacaoSessaoServiceTest {
 
     @Test
     void deveRecusarNotaDiretaForaDoIntervaloOuDeOutraModalidade() {
-        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, BigDecimal.TEN));
+        assertThrows(RegraDeNegocioException.class,
+                () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, BigDecimal.TEN));
         sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
-        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("10.01")));
-        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("-1")));
+        assertThrows(RegraDeNegocioException.class,
+                () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("10.01")));
+        assertThrows(RegraDeNegocioException.class,
+                () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, new BigDecimal("-1")));
     }
 
     @Test
     void deveRecusarNotaDiretaParaAlunoAusenteOuOutroTutor() {
         sessao.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
         participacao.setPresente(false);
-        assertThrows(RegraDeNegocioException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, BigDecimal.ONE));
-        assertThrows(AutorizacaoInvalidaException.class, () -> service.avaliarDiretamente(sessaoId, alunoId, UUID.randomUUID(), BigDecimal.ONE));
+        assertThrows(RegraDeNegocioException.class,
+                () -> service.avaliarDiretamente(sessaoId, alunoId, tutorId, BigDecimal.ONE));
+        assertThrows(AutorizacaoInvalidaException.class,
+                () -> service.avaliarDiretamente(sessaoId, alunoId, UUID.randomUUID(), BigDecimal.ONE));
     }
 
     @Test
@@ -371,8 +390,8 @@ public class AvaliacaoSessaoServiceTest {
 
     @Test
     void naoDeveAvaliarQuandoTutorNaoEResponsavel() {
-        assertThrows(AutorizacaoInvalidaException.class, () ->
-                service.avaliarAluno(sessaoId, alunoId, UUID.randomUUID(),
+        assertThrows(AutorizacaoInvalidaException.class,
+                () -> service.avaliarAluno(sessaoId, alunoId, UUID.randomUUID(),
                         pedido(item(criterio1, 5), item(criterio2, 3))));
 
         verifyNoInteractions(participacaoSessaoRepository, notaCriterioSessaoRepository);
@@ -562,7 +581,7 @@ public class AvaliacaoSessaoServiceTest {
         criterio.setCriterioModelo(modelo);
         criterio.setPeso(new BigDecimal(peso));
 
-        int[] percentuais = {0, 25, 50, 75, 100};
+        int[] percentuais = { 0, 25, 50, 75, 100 };
         for (int i = 0; i < percentuais.length; i++) {
             TurmaRubricaConfig rubrica = new TurmaRubricaConfig();
             rubrica.setId(UUID.randomUUID());
