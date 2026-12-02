@@ -2,7 +2,7 @@ package com.Wonderwall.tutoria.dto.response.notificacao;
 
 import com.Wonderwall.tutoria.entity.TipoNotificacao;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public record NotificacaoResponseDTO(
@@ -10,7 +10,7 @@ public record NotificacaoResponseDTO(
         TipoNotificacao tipo,
         String titulo,
         String descricao,
-        LocalDateTime criadaEm,
+        OffsetDateTime criadaEm,
         boolean visualizada,
         UUID sessaoId,
         UUID turmaId

@@ -24,7 +24,7 @@ const apresentacaoPorTipo: Record<
     AVALIACAO_ABERTA: {
         tipo: 'pendente',
         badgeLabel: 'Avaliação',
-        acaoLabel: 'Ver sessão',
+        acaoLabel: 'Avaliar',
     },
     NOTAS_LANCADAS: {
         tipo: 'nota',
@@ -66,6 +66,10 @@ function formatarTempo(criadaEm: string): string {
 
 function mapearNotificacao(notificacao: NotificacaoApiResponse): Notificacao {
     const apresentacao = apresentacaoPorTipo[notificacao.tipo];
+    const caminhoSessao = `/aluno/turmas/${encodeURIComponent(notificacao.turmaId)}/sessoes`;
+    const acaoUrl = notificacao.tipo === 'AVALIACAO_ABERTA'
+        ? `${caminhoSessao}/${encodeURIComponent(notificacao.sessaoId)}/avaliar`
+        : caminhoSessao;
 
     return {
         id: notificacao.id,
@@ -75,7 +79,7 @@ function mapearNotificacao(notificacao: NotificacaoApiResponse): Notificacao {
         tempo: formatarTempo(notificacao.criadaEm),
         badgeLabel: apresentacao.badgeLabel,
         acaoLabel: apresentacao.acaoLabel,
-        acaoUrl: `/aluno/turmas/${notificacao.turmaId}/sessoes`,
+        acaoUrl,
         visualizada: notificacao.visualizada,
     };
 }

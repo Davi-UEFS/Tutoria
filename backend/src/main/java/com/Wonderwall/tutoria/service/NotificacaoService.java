@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -79,7 +80,7 @@ public class NotificacaoService {
                 notificacao.getTipo(),
                 notificacao.getTitulo(),
                 notificacao.getDescricao(),
-                notificacao.getCriadaEm(),
+                notificacao.getCriadaEm().atZone(ZoneId.systemDefault()).toOffsetDateTime(),
                 notificacao.getVisualizadaEm() != null,
                 sessao.getId(),
                 turmaId

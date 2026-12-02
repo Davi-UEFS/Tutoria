@@ -28,7 +28,7 @@ describe('NotificacaoCard', () => {
         expect(onAction).toHaveBeenCalledWith(notificacao);
     });
 
-    it('exibe notaValor para notificação do tipo nota e oculta botão quando acaoLabel está ausente', () => {
+    it('exibe notaValor e botão verde em uma caixa verde para notificação de nota', () => {
         render(
             <NotificacaoCard
                 notificacao={{
@@ -39,11 +39,16 @@ describe('NotificacaoCard', () => {
                     notaValor: '9,2',
                     tempo: 'ontem',
                     badgeLabel: 'Nota',
+                    acaoLabel: 'Ver sessão',
                 }}
             />,
         );
 
         expect(screen.getByText('9,2')).toBeInTheDocument();
-        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        const botao = screen.getByRole('button', { name: 'Ver sessão' });
+        expect(botao).toHaveClass('MuiButton-contained');
+        expect(screen.getByText('Nota lançada').closest('.MuiCard-root')).toHaveStyle({
+            backgroundColor: 'rgb(230, 249, 240)',
+        });
     });
 });

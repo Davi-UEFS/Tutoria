@@ -30,8 +30,8 @@ export default function NotificacaoCard({
       elevation={0}
       sx={{
         borderRadius: '20px',
-        border: '1px solid #E2E8F0',
-        backgroundColor: '#FFFFFF',
+        border: `1px solid ${isNota ? '#A7F3D0' : '#E2E8F0'}`,
+        backgroundColor: isNota ? lightBgColor : '#FFFFFF',
         position: 'relative',
         overflow: 'hidden',
         transition: 'transform 0.2s ease, box-shadow 0.2s ease',
@@ -176,7 +176,7 @@ export default function NotificacaoCard({
           {/* Ação */}
           {notificacao.acaoLabel && (
             <Box sx={{ pt: 0.5 }}>
-              {isPendente ? (
+              {isPendente || isNota ? (
                 <Button
                   variant="contained"
                   onClick={() => onAction?.(notificacao)}
@@ -188,12 +188,14 @@ export default function NotificacaoCard({
                     fontSize: '0.84rem',
                     fontWeight: 600,
                     textTransform: 'none',
-                    backgroundColor: '#FC5020',
+                    backgroundColor: accentColor,
                     boxShadow: 'none',
                     fontFamily: 'Poppins, sans-serif',
                     '&:hover': {
-                      backgroundColor: '#D93D13',
-                      boxShadow: '0 4px 12px rgba(252, 80, 32, 0.25)',
+                      backgroundColor: isNota ? '#059669' : '#D93D13',
+                      boxShadow: isNota
+                        ? '0 4px 12px rgba(16, 185, 129, 0.25)'
+                        : '0 4px 12px rgba(252, 80, 32, 0.25)',
                     },
                   }}
                 >

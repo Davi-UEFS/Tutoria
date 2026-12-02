@@ -11,6 +11,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -122,5 +124,28 @@ class NotificacaoServiceTest {
                 .thenReturn(3L);
 
         assertThat(notificacaoService.contarNaoVisualizadas(alunoId)).isEqualTo(3L);
+    }
+
+    @Test
+    void deveRetornarHorarioDaNotificacaoComFusoDoServidor() {
+        UUID alunoId = UUID.randomUUID();
+        LocalDateTime criadaEm = LocalDateTime.of(2026, 12, 1, 18, 30);
+        Notificacao notificacao = new Notificacao();
+        notificacao.setSessao(sessao);
+        notificacao.setTipo(TipoNotificacao.SESSAO_DISPONIVEL);
+        notificacao.setTitulo("Nova sessão");
+        notificacao.setDescricao("Sessão disponível");
+        notificacao.setCriadaEm(criadaEm);
+        when(notificacaoRepository.findTop50ByDestinatario_IdOrderByCriadaEmDesc(alunoId))
+                .thenReturn(List.of(notificacao));
+
+        var resposta = notificacaoService.listarDoAluno(alunoId).getFirst();
+
+        assertThat(resposta.criadaEm().getOffset())
+                .isEqualTo(criadaEm.atZone(ZoneId.systemDefault()).getOffset());
+        assertThat(resposta.criadaEm().toInstant())
+                .isEqualTo(criadaEm
+                        .atZone(ZoneId.systemDefault())
+                        .toInstant());
     }
 }
