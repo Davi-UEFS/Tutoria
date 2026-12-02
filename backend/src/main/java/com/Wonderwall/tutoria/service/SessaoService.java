@@ -8,6 +8,7 @@ import com.Wonderwall.tutoria.entity.Sessao;
 import com.Wonderwall.tutoria.entity.SessaoCriterioConfig;
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Turma;
+import com.Wonderwall.tutoria.entity.TipoNotificacao;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
@@ -37,6 +38,7 @@ public class SessaoService {
     private final InscricaoRepository inscricaoRepository;
     private final TurmaCriterioConfigRepository turmaCriterioConfigRepository;
     private final SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
+    private final NotificacaoService notificacaoService;
 
     @Transactional
     public SessaoResponseDTO criarSessao(SessaoRequestDTO dto, UUID tutorId){
@@ -113,6 +115,11 @@ public class SessaoService {
                 })
                 .toList();
         sessaoCriterioConfigRepository.saveAll(configuracoesDaSessao);
+
+        notificacaoService.registrarEvento(sessaoSalva, TipoNotificacao.SESSAO_DISPONIVEL);
+        if (sessaoSalva.getStatus() == StatusSessao.EM_ANDAMENTO) {
+            notificacaoService.registrarEvento(sessaoSalva, TipoNotificacao.AVALIACAO_ABERTA);
+        }
 
         return sessaoMapper.toResponse(sessaoSalva);
 
@@ -301,6 +308,7 @@ public class SessaoService {
         }
 
         UUID problemaAnteriorId = sessao.getProblema().getId();
+        StatusSessao statusAnterior = sessao.getStatus();
 
         if (dto.modeloAvaliacao() != null && dto.modeloAvaliacao() != sessao.getModeloAvaliacao()) {
             if (sessao.getStatus() != StatusSessao.PLANEJADA) {
@@ -326,6 +334,16 @@ public class SessaoService {
 
         // Recarrega as notas do problema novo
         recalcularNotasDoProblema(sessao.getId(), problema.getId());
+
+        if (statusAnterior != StatusSessao.EM_ANDAMENTO
+                && sessaoSalva.getStatus() == StatusSessao.EM_ANDAMENTO) {
+            notificacaoService.registrarEvento(sessaoSalva, TipoNotificacao.AVALIACAO_ABERTA);
+        }
+        if (statusAnterior != StatusSessao.CONCLUIDA
+                && sessaoSalva.getStatus() == StatusSessao.CONCLUIDA
+                && sessaoSalva.getHorarioChamadaRealizada() != null) {
+            notificacaoService.registrarEvento(sessaoSalva, TipoNotificacao.NOTAS_LANCADAS);
+        }
 
         return sessaoMapper.toResponse(sessaoSalva);
 

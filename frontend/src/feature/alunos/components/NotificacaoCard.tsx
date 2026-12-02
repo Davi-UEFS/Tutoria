@@ -31,7 +31,7 @@ export default function NotificacaoCard({
       sx={{
         borderRadius: '20px',
         border: '1px solid var(--tutoria-borda, #E2E8F0)',
-        backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
+        backgroundColor: 'background.paper',
         position: 'relative',
         overflow: 'hidden',
         transition: 'transform 0.2s ease, box-shadow 0.2s ease',
@@ -117,14 +117,17 @@ export default function NotificacaoCard({
               >
                 {notificacao.tempo}
               </Typography>
-              <Box
-                sx={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  backgroundColor: accentColor,
-                }}
-              />
+              {notificacao.visualizada !== true && (
+                <Box
+                  aria-label="Não visualizada"
+                  sx={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    backgroundColor: accentColor,
+                  }}
+                />
+              )}
             </Box>
           </Box>
 
@@ -173,7 +176,7 @@ export default function NotificacaoCard({
           {/* Ação */}
           {notificacao.acaoLabel && (
             <Box sx={{ pt: 0.5 }}>
-              {isPendente ? (
+              {isPendente || isNota ? (
                 <Button
                   variant="contained"
                   onClick={() => onAction?.(notificacao)}
@@ -185,13 +188,17 @@ export default function NotificacaoCard({
                     fontSize: '0.84rem',
                     fontWeight: 600,
                     textTransform: 'none',
-                    backgroundColor: 'var(--tutoria-botao-secundario, #FC5020)',
-                    color: '#FFFFFF',
+                    backgroundColor: accentColor,
+                    color: 'var(--tutoria-fundo, #FFFFFF)',
                     boxShadow: 'none',
                     fontFamily: 'Poppins, sans-serif',
                     '&:hover': {
-                      backgroundColor: 'var(--tutoria-botao-secundario-hover, #D93D13)',
-                      boxShadow: '0 4px 12px rgba(252, 80, 32, 0.25)',
+                      backgroundColor: isNota
+                        ? '#059669'
+                        : 'var(--tutoria-botao-secundario-hover, #D93D13)',
+                      boxShadow: isNota
+                        ? '0 4px 12px rgba(16, 185, 129, 0.25)'
+                        : '0 4px 12px rgba(252, 80, 32, 0.25)',
                     },
                   }}
                 >

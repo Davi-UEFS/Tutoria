@@ -8,6 +8,7 @@ import {
     Avatar,
     Container,
     Button,
+    Badge,
 } from '@mui/material';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
@@ -15,6 +16,7 @@ import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import AppSidebar, { type SidebarTab } from './AppSidebar';
 import TutorialGuiado from './TutorialGuiado';
 import { funcionalidadesNavegacao } from '../config/navegacao';
+import { useContagemNotificacoesAluno } from '../../feature/alunos/hooks/useContagemNotificacoesAluno';
 
 import logoSvg from '../../assets/vertical_logo.svg';
 
@@ -89,6 +91,10 @@ export default function LayoutComponentLogado() {
     };
 
     const isTutor = usuario.papel === 'tutor';
+    const {
+        data: notificacoesNaoVisualizadas = 0,
+        error: erroContagemNotificacoes,
+    } = useContagemNotificacoesAluno(!isTutor);
 
     const homePath = isTutor
         ? '/professor/turmas'
@@ -154,19 +160,11 @@ export default function LayoutComponentLogado() {
                 label: 'Modelos',
                 path: caminhos.modelos,
             },
-            {
-                label: 'Notificações',
-                path: caminhos.notificacoes,
-            },
         ]
         : [
             {
                 label: 'Minhas turmas',
                 path: caminhos.turmas,
-            },
-            {
-                label: 'Notificações',
-                path: caminhos.notificacoes,
             },
         ];
     const menuItems = menuItemsBase.filter((item) => {
@@ -174,7 +172,7 @@ export default function LayoutComponentLogado() {
             return funcionalidadesNavegacao.modelos;
         }
         if (item.path === caminhos.notificacoes) {
-            return funcionalidadesNavegacao.notificacoes;
+            return funcionalidadesNavegacao.notificacoes && !isTutor;
         }
         return true;
     });
@@ -380,15 +378,32 @@ export default function LayoutComponentLogado() {
                                 </Typography>
                             </Box>
 
-                            <Avatar
-                                src={usuario.fotoUrl}
-                                alt={usuario.nome}
+                            <Badge
+                                color="error"
+                                badgeContent={erroContagemNotificacoes ? '!' : notificacoesNaoVisualizadas}
+                                max={99}
+                                invisible={!erroContagemNotificacoes && notificacoesNaoVisualizadas === 0}
+                                aria-label={
+                                    erroContagemNotificacoes
+                                        ? 'Não foi possível carregar a quantidade de notificações'
+                                        : `${notificacoesNaoVisualizadas} notificações não visualizadas`
+                                }
                                 sx={{
-                                    width: 42,
-                                    height: 42,
-                                    border: '2px solid var(--tutoria-link, #0066B3)',
+                                    '& .MuiBadge-badge': {
+                                        fontWeight: 700,
+                                    },
                                 }}
-                            />
+                            >
+                                <Avatar
+                                    src={usuario.fotoUrl}
+                                    alt={usuario.nome}
+                                    sx={{
+                                        width: 42,
+                                        height: 42,
+                                        border: '2px solid var(--tutoria-link, #0066B3)',
+                                    }}
+                                />
+                            </Badge>
                         </Box>
                     </Toolbar>
                 </Container>
@@ -420,6 +435,7 @@ export default function LayoutComponentLogado() {
                 userName={usuario.nome}
                 userRole={isTutor ? 'Professor' : 'Estudante'}
                 userAvatarUrl={usuario.fotoUrl}
+                notificationCount={isTutor ? 0 : notificacoesNaoVisualizadas}
                 onStartTutorial={handleIniciarTutorial}
             />
 
