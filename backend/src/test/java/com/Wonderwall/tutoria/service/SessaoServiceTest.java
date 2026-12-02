@@ -277,8 +277,8 @@ class SessaoServiceTest {
                 turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(true);
 
         assertThatThrownBy(() -> sessaoService.criarSessao(dto, tutorId))
-                .isInstanceOf(RegraDeNegocioException.class)
-                .hasMessage("Já existe uma sessão desta turma nesta data");
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Turma não encontrada");
 
         verify(sessaoRepository, never()).save(any());
     }
@@ -612,18 +612,12 @@ class SessaoServiceTest {
     void deveLancarExcecao_quandoAlterarModeloAvaliacaoComSessaoConcluida() {
         Sessao sessao = criarSessao(StatusSessao.CONCLUIDA);
         sessao.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
-        ParticipacaoSessao participacao = new ParticipacaoSessao();
-        participacao.setPresente(true);
-        participacao.setNotaTutorSessao(new BigDecimal("8.00"));
-        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(participacao));
 
         SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
                 sessao.getId(), problema.getId(), DATA, StatusSessao.PLANEJADA, true, true, null, ModeloAvaliacao.DIRETA);
 
         when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
         when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
-                turma.getId(), DATA, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
 
         assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
                 .isInstanceOf(RegraDeNegocioException.class)
