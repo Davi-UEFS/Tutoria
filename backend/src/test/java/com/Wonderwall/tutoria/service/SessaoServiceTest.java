@@ -55,8 +55,8 @@ class SessaoServiceTest {
         private TurmaCriterioConfigRepository turmaCriterioConfigRepository;
         @Mock
         private SessaoCriterioConfigRepository sessaoCriterioConfigRepository;
-    @Mock
-    private NotificacaoService notificacaoService;
+        @Mock
+        private NotificacaoService notificacaoService;
 
         @InjectMocks
         private SessaoService sessaoService;
@@ -102,8 +102,8 @@ class SessaoServiceTest {
                 assertThat(entidade.getPesoNotaTutor()).isEqualTo(turma.getPesoTutor());
                 assertThat(entidade.getPesoAutoavaliacao()).isEqualTo(turma.getPesoAutovaliacao());
                 assertThat(entidade.getPesoAvaliacaoPares()).isEqualTo(turma.getPesoAvaliacaoPares());
-            verify(notificacaoService).registrarEvento(salva, TipoNotificacao.SESSAO_DISPONIVEL);
-    }
+                verify(notificacaoService).registrarEvento(salva, TipoNotificacao.SESSAO_DISPONIVEL);
+        }
 
         @Test
         void deveCriarSessaoEmAndamento_quandoNaoHaOutraEmAndamento() {
@@ -126,9 +126,9 @@ class SessaoServiceTest {
 
                 assertThat(resultado).isSameAs(resposta);
                 assertThat(entidade.getStatus()).isEqualTo(StatusSessao.EM_ANDAMENTO);
-            verify(notificacaoService).registrarEvento(salva, TipoNotificacao.SESSAO_DISPONIVEL);
-        verify(notificacaoService).registrarEvento(salva, TipoNotificacao.AVALIACAO_ABERTA);
-    }
+                verify(notificacaoService).registrarEvento(salva, TipoNotificacao.SESSAO_DISPONIVEL);
+                verify(notificacaoService).registrarEvento(salva, TipoNotificacao.AVALIACAO_ABERTA);
+        }
 
         @Test
         void deveCriarSessaoComModeloRubricasExplicitamente() {
@@ -595,8 +595,8 @@ class SessaoServiceTest {
                 assertThat(sessao.isHabilitaAutoavaliacao()).isTrue();
                 assertThat(sessao.isHabilitaAvaliacaoPares()).isFalse();
                 assertThat(sessao.getProblema()).isSameAs(novoProblema);
-            verify(notificacaoService).registrarEvento(sessao, TipoNotificacao.AVALIACAO_ABERTA);
-    }
+                verify(notificacaoService).registrarEvento(sessao, TipoNotificacao.AVALIACAO_ABERTA);
+        }
 
         @Test
         void devePermitirAlterarModeloAvaliacao_quandoSessaoEstiverPlanejada() {
@@ -729,7 +729,7 @@ class SessaoServiceTest {
         void deveConcluirSessaoQuandoTodosOsPapeisPresentesForamAvaliados() {
                 Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
                 sessao.setHorarioChamadaRealizada(LocalDateTime.now());
-        sessao.setBonusPapelMaximo(BigDecimal.ONE);
+                sessao.setBonusPapelMaximo(BigDecimal.ONE);
                 ParticipacaoSessao participacao = new ParticipacaoSessao();
                 participacao.setPresente(true);
                 participacao.setPapel(new Papel());
@@ -751,8 +751,8 @@ class SessaoServiceTest {
                 assertThat(resultado).isSameAs(resposta);
                 assertThat(sessao.getStatus()).isEqualTo(StatusSessao.CONCLUIDA);
                 verify(sessaoRepository).save(sessao);
-            verify(notificacaoService).registrarEvento(sessao, TipoNotificacao.NOTAS_LANCADAS);
-    }
+                verify(notificacaoService).registrarEvento(sessao, TipoNotificacao.NOTAS_LANCADAS);
+        }
 
         @Test
         void deveConcluirSessaoSemRubricaDePapelQuandoBonusDesativado() {
