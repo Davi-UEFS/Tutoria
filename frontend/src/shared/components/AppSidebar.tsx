@@ -8,6 +8,7 @@ import {
   ListItemText,
   Typography,
   Avatar,
+  Badge,
   Button,
   Stack,
 } from '@mui/material';
@@ -34,6 +35,7 @@ export interface AppSidebarProps {
   userName?: string;
   userRole?: string;
   userAvatarUrl?: string;
+  notificationCount?: number;
 }
 
 export default function AppSidebar({
@@ -46,6 +48,7 @@ export default function AppSidebar({
   userName = 'João Silva',
   userRole = 'Estudante',
   userAvatarUrl,
+  notificationCount = 0,
 }: AppSidebarProps) {
   const handleTabClick = (tab: SidebarTab) => {
     if (onSelectTab) {
@@ -251,7 +254,15 @@ export default function AppSidebar({
                     '& svg': { fontSize: 22 },
                   }}
                 >
-                  {item.icon}
+                  {item.tab === 'notificacoes' && notificationCount > 0 ? (
+                    <Badge
+                      variant="dot"
+                      color="error"
+                      aria-label="Há notificações não visualizadas"
+                    >
+                      {item.icon}
+                    </Badge>
+                  ) : item.icon}
                 </ListItemIcon>
                 <ListItemText
                   primary={item.label}

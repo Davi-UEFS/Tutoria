@@ -34,6 +34,7 @@ describe('AppSidebar', () => {
                 onStartTutorial={onStartTutorial}
                 userName="Ana Silva"
                 userRole="Estudante"
+                notificationCount={2}
             />,
         );
 
@@ -42,6 +43,7 @@ describe('AppSidebar', () => {
         expect(screen.getByText('Minhas turmas')).toBeInTheDocument();
         expect(screen.getByText('Desempenho')).toBeInTheDocument();
         expect(screen.getByText('Notificações')).toBeInTheDocument();
+        expect(screen.getByLabelText('Há notificações não visualizadas')).toBeInTheDocument();
         expect(screen.getByText('Perfil')).toBeInTheDocument();
 
         await user.click(screen.getByText('Desempenho'));

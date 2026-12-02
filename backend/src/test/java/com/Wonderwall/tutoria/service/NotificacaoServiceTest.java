@@ -114,4 +114,13 @@ class NotificacaoServiceTest {
 
         verify(notificacaoRepository, never()).save(any());
     }
+
+    @Test
+    void deveContarNotificacoesNaoVisualizadasDoAluno() {
+        UUID alunoId = UUID.randomUUID();
+        when(notificacaoRepository.countByDestinatario_IdAndVisualizadaEmIsNull(alunoId))
+                .thenReturn(3L);
+
+        assertThat(notificacaoService.contarNaoVisualizadas(alunoId)).isEqualTo(3L);
+    }
 }

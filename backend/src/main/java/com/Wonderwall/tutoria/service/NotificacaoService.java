@@ -54,6 +54,11 @@ public class NotificacaoService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public long contarNaoVisualizadas(UUID alunoId) {
+        return notificacaoRepository.countByDestinatario_IdAndVisualizadaEmIsNull(alunoId);
+    }
+
     @Transactional
     public void marcarComoVisualizada(UUID notificacaoId, UUID alunoId) {
         Notificacao notificacao = notificacaoRepository

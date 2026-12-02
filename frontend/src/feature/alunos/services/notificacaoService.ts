@@ -87,6 +87,13 @@ export async function listarNotificacoesAluno(): Promise<Notificacao[]> {
     return data.map(mapearNotificacao);
 }
 
+export async function buscarContagemNotificacoesNaoVisualizadas(): Promise<number> {
+    const { data } = await api.get<number>(
+        '/api/alunos/me/notificacoes/nao-visualizadas/contagem',
+    );
+    return data;
+}
+
 export async function marcarNotificacaoComoVisualizada(
     notificacaoId: string,
 ): Promise<void> {

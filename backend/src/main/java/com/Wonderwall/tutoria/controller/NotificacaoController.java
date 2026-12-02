@@ -25,6 +25,12 @@ public class NotificacaoController {
         return ResponseEntity.ok(notificacaoService.listarDoAluno(alunoId));
     }
 
+    @GetMapping("/nao-visualizadas/contagem")
+    public ResponseEntity<Long> contarMinhasNotificacoesNaoVisualizadas() {
+        UUID alunoId = SecurityUtil.getIdUsuarioAutenticado();
+        return ResponseEntity.ok(notificacaoService.contarNaoVisualizadas(alunoId));
+    }
+
     @PatchMapping("/{notificacaoId}/visualizada")
     public ResponseEntity<Void> marcarComoVisualizada(@PathVariable UUID notificacaoId) {
         UUID alunoId = SecurityUtil.getIdUsuarioAutenticado();
