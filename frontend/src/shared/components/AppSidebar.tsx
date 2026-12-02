@@ -230,6 +230,7 @@ export default function AppSidebar({
               <ListItemButton
                 key={item.tab}
                 onClick={() => handleTabClick(item.tab)}
+                aria-current={isActive ? 'page' : undefined}
                 sx={{
                   borderRadius: '14px',
                   py: 1.2,
