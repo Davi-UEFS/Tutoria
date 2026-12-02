@@ -16,8 +16,8 @@ export function SessaoAlunoCard({ aluno }: AlunoCardProps) {
             boxSizing: 'border-box',
             width:"300px",
             height: '138px',
-            background: '#FFFFFF',
-            border: '1px solid #F1F5F9',
+            background: 'var(--tutoria-painel, #FFFFFF)',
+            border: '1px solid var(--tutoria-borda, #F1F5F9)',
             boxShadow: '2px 4px 4px rgba(0, 0, 0, 0.25)',
             borderRadius: '5px',
             position: 'relative',
@@ -38,8 +38,8 @@ export function SessaoAlunoCard({ aluno }: AlunoCardProps) {
                     sx={{
                         width: '44px',
                         height: '44px',
-                        backgroundColor: '#D9D9D9',
-                        boxShadow: '0px 0px 0px 2px #FFFFFF'
+                        backgroundColor: 'var(--tutoria-superficie-sutil, #D9D9D9)',
+                        boxShadow: '0px 0px 0px 2px var(--tutoria-painel, #FFFFFF)'
                     }} 
                     data-testid="Avatar"
                 />
@@ -54,7 +54,7 @@ export function SessaoAlunoCard({ aluno }: AlunoCardProps) {
                 fontWeight: 500,
                 fontSize: '12.73px',
                 lineHeight: '13px',
-                color: '#000000',
+                color: 'var(--tutoria-texto, #000000)',
             }}>
                 {aluno.nome}
             </Typography>

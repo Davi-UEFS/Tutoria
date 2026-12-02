@@ -18,7 +18,7 @@ export default function DistribuicaoDesempenhoCard({ distribuicao }: Props) {
   const faixas = [
     { chave: 'alta', texto: '≥ 8,5', qtd: altaQtd, cor: 'var(--verde)' },
     { chave: 'media', texto: '7,0 – 8,4', qtd: mediaQtd, cor: 'var(--amarelo)' },
-    { chave: 'baixa', texto: '< 7,0', qtd: baixaQtd, cor: '#CBD5E1' },
+    { chave: 'baixa', texto: '< 7,0', qtd: baixaQtd, cor: 'var(--tutoria-borda-destaque, #CBD5E1)' },
   ];
 
   return (

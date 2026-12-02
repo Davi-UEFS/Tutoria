@@ -24,7 +24,7 @@ export const TurmaCardComponent: React.FC<TurmaCardProps> = ({ turma, onVerSala 
       sx={{
         borderRadius: 3,
         p: 1,
-        borderColor: '#E0E0E0',
+        borderColor: 'var(--tutoria-borda, #E0E0E0)',
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
@@ -36,21 +36,21 @@ export const TurmaCardComponent: React.FC<TurmaCardProps> = ({ turma, onVerSala 
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
           <Box
             sx={{
-              backgroundColor: '#E8F1F8',
+              backgroundColor: 'var(--tutoria-fundo-info, #E8F1F8)',
               p: 1,
               borderRadius: 2,
               display: 'flex',
               alignItems: 'center',
             }}
           >
-            <AccountTreeOutlined sx={{ color: '#0066B3' }} />
+            <AccountTreeOutlined sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
           </Box>
           <StatusBadge status={turma.status === 'Ativa' ? 'ativo' : 'inativo'}
             label={turma.status === 'Ativa' ? 'Ativa' : 'Inativa'} />
         </Box>
 
         {/* Nome da Turma */}
-        <Typography variant="h6" sx={{ color: '#1B2A4A', mb: 2, fontWeight: 'bold' }}>
+        <Typography variant="h6" sx={{ color: 'var(--tutoria-texto, #1B2A4A)', mb: 2, fontWeight: 'bold' }}>
           {turma.nome}
         </Typography>
 

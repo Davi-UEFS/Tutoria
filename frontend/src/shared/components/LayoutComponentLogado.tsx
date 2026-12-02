@@ -206,8 +206,8 @@ export default function LayoutComponentLogado() {
                 flexDirection: 'column',
                 minHeight: '100vh',
                 bgcolor: isPasswordResetPage
-                    ? '#FFFFFF'
-                    : '#F8FAFC',
+                    ? 'var(--tutoria-painel, #FFFFFF)'
+                    : 'var(--tutoria-fundo, #F8FAFC)',
             }}
         >
             {/* HEADER / TOOLBAR */}
@@ -215,9 +215,9 @@ export default function LayoutComponentLogado() {
                 position="sticky"
                 elevation={0}
                 sx={{
-                    bgcolor: '#FFFFFF',
+                    bgcolor: 'var(--tutoria-painel, #FFFFFF)',
                     borderBottom: 1,
-                    borderColor: '#E0E0E0',
+                    borderColor: 'var(--tutoria-borda, #E0E0E0)',
                     py: 0.5,
                 }}
             >
@@ -241,6 +241,7 @@ export default function LayoutComponentLogado() {
                                 component="img"
                                 src={logoSvg}
                                 alt="Logo Tutoria"
+                                className="tutoria-logo"
                                 width={150}
                                 height={32}
                                 sx={{
@@ -256,8 +257,8 @@ export default function LayoutComponentLogado() {
 
                             <Box
                                 sx={{
-                                    bgcolor: '#E8F1F8',
-                                    color: '#0066B3',
+                                    bgcolor: 'var(--tutoria-fundo-info, #E8F1F8)',
+                                    color: 'var(--tutoria-link, #0066B3)',
                                     fontSize: '11px',
                                     fontWeight: 700,
                                     px: 1.2,
@@ -298,15 +299,15 @@ export default function LayoutComponentLogado() {
                                             textTransform: 'none',
                                             fontSize: '15px',
                                             fontWeight: 700,
-                                            color: '#0066B3',
+                                            color: 'var(--tutoria-link, #0066B3)',
                                             minWidth: 'auto',
                                             px: 2,
                                             py: 1,
                                             borderRadius: '999px',
-                                            bgcolor: isActive ? '#E8F1F8' : 'transparent',
+                                            bgcolor: isActive ? 'var(--tutoria-fundo-info, #E8F1F8)' : 'transparent',
                                             '&:hover': {
-                                                bgcolor: '#E8F1F8',
-                                                color: '#0066B3',
+                                                bgcolor: 'var(--tutoria-fundo-info, #E8F1F8)',
+                                                color: 'var(--tutoria-link, #0066B3)',
                                             },
                                             '& .MuiButton-startIcon': {
                                                 mr: 0.75,
@@ -321,12 +322,24 @@ export default function LayoutComponentLogado() {
 
                         {/* DIREITA: Perfil do usuário */}
                         <Box
+                            component="button"
+                            type="button"
+                            aria-label="Abrir menu de navegação"
+                            aria-expanded={drawerOpen}
                             onClick={() => setDrawerOpen(true)}
                             sx={{
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 1.5,
                                 cursor: 'pointer',
+                                border: 0,
+                                p: 0,
+                                bgcolor: 'transparent',
+                                '&:focus-visible': {
+                                    outline: '2px solid var(--tutoria-link, #0066B3)',
+                                    outlineOffset: 4,
+                                    borderRadius: 2,
+                                },
                             }}
                         >
                             <Box
@@ -348,7 +361,7 @@ export default function LayoutComponentLogado() {
                                     noWrap
                                     sx={{
                                         fontWeight: 700,
-                                        color: '#1B2A4A',
+                                        color: 'var(--tutoria-texto, #1B2A4A)',
                                         lineHeight: 1.2,
                                         fontSize: '14px',
                                     }}
@@ -359,7 +372,7 @@ export default function LayoutComponentLogado() {
                                 <Typography
                                     variant="caption"
                                     sx={{
-                                        color: '#888888',
+                                        color: 'var(--tutoria-texto-secundario, #888888)',
                                         fontSize: '12px',
                                     }}
                                 >
@@ -373,7 +386,7 @@ export default function LayoutComponentLogado() {
                                 sx={{
                                     width: 42,
                                     height: 42,
-                                    border: '2px solid #0066B3',
+                                    border: '2px solid var(--tutoria-link, #0066B3)',
                                 }}
                             />
                         </Box>
@@ -420,8 +433,8 @@ export default function LayoutComponentLogado() {
                         ? 0
                         : { xs: 0, sm: 3 },
                     bgcolor: isPasswordResetPage
-                        ? '#FFFFFF'
-                        : '#F8FAFC',
+                        ? 'var(--tutoria-painel, #FFFFFF)'
+                        : 'var(--tutoria-fundo, #F8FAFC)',
                     width: isPasswordResetPage
                         ? '100vw'
                         : 'auto',

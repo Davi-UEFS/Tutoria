@@ -269,7 +269,7 @@ export default function TurmaAlunosPage() {
                                             px: 1.5,
                                             py: 0.75,
                                             borderRadius: 1,
-                                            bgcolor: '#E8F4FC',
+                                            bgcolor: 'var(--tutoria-fundo-info, #E8F4FC)',
                                             color: 'primary.main',
                                             fontWeight: 700,
                                         }}

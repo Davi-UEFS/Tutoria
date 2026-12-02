@@ -1,0 +1,38 @@
+:root[data-tema='dark'] {
+  color-scheme: dark;
+  --tutoria-fundo: var(--mui-palette-background-default, #101927);
+  --tutoria-painel: var(--mui-palette-background-paper, #192637);
+  --tutoria-superficie-sutil: #213147;
+  --tutoria-superficie-ativa: #2A3D56;
+  --tutoria-borda: var(--mui-palette-divider, #34465D);
+  --tutoria-borda-destaque: #527095;
+  --tutoria-texto: var(--mui-palette-text-primary, #EAF2FB);
+  --tutoria-texto-secundario: var(--mui-palette-text-secondary, #B0C1D5);
+  --tutoria-link: var(--mui-palette-primary-main, #84C6FF);
+  --tutoria-destaque: var(--mui-palette-secondary-main, #FF9E7C);
+  --tutoria-fundo-info: #1C3652;
+  --tutoria-borda-info: #365977;
+  --tutoria-fundo-sucesso: #153B33;
+  --tutoria-borda-sucesso: #2B6758;
+  --tutoria-texto-sucesso: #90DFBC;
+  --tutoria-fundo-aviso: #3D2E1E;
+  --tutoria-borda-aviso: #725739;
+  --tutoria-texto-aviso: #FFD69B;
+  --tutoria-fundo-erro: #452733;
+  --tutoria-borda-erro: #7B495A;
+  --tutoria-texto-erro: #FFB5BA;
+  --tutoria-botao-primario: #17629B;
+  --tutoria-botao-primario-hover: #21547D;
+  --tutoria-botao-secundario: #A63A1D;
+  --tutoria-botao-secundario-hover: #8D331B;
+  --tutoria-menu-inicio: #1A304A;
+  --tutoria-menu-fim: #101D2E;
+}
+
+:root[data-tema='dark'] body {
+  background-color: var(--tutoria-fundo);
+}
+
+:root[data-tema='dark'] .tutoria-logo {
+  content: url('../assets/vertical_logo_negativa.svg');
+}

@@ -39,8 +39,8 @@ export function AvaliacaoCard({
                 padding: '16px',
                 gap: '14px',
                 width: '100%',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid rgba(241, 245, 249, 0.8)',
+                backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
+                border: '1px solid var(--tutoria-borda, rgba(241, 245, 249, 0.8))',
                 borderRadius: '16px',
                 boxShadow: '0px 8px 24px -4px rgba(16, 24, 40, 0.06), 0px 2px 6px -2px rgba(16, 24, 40, 0.04)',
             }}
@@ -51,7 +51,7 @@ export function AvaliacaoCard({
                     flexDirection: 'row',
                     justifyContent: 'space-between',
                     alignItems: 'center',
-                    borderBottom: '1px solid #F1F5F9',
+                    borderBottom: '1px solid var(--tutoria-borda, #F1F5F9)',
                     pb: '12px',
                 }}
             >
@@ -60,7 +60,7 @@ export function AvaliacaoCard({
                         <Avatar
                             src={usuario.fotoPerfilUrl || undefined}
                             alt={usuario.nome}
-                            sx={{ width: 48, height: 48, border: '2px solid rgba(0, 102, 179, 0.3)' }}
+                            sx={{ width: 48, height: 48, border: '2px solid var(--tutoria-borda-info, rgba(0, 102, 179, 0.3))' }}
                         />
                         {usuario.isSelf && (
                             <Box
@@ -68,7 +68,7 @@ export function AvaliacaoCard({
                                     position: 'absolute',
                                     right: -4,
                                     bottom: -4,
-                                    backgroundColor: '#0066B3',
+                                    backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                                     border: '0.65px solid #FFFFFF',
                                     borderRadius: '9999px',
                                     padding: '2px 4px',
@@ -85,23 +85,23 @@ export function AvaliacaoCard({
                     </Box>
 
                     <Box sx={{ ml: 1.5, minWidth: 0 }}>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: '14px', lineHeight: '18px', color: '#0F172A', overflowWrap: 'anywhere' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: '14px', lineHeight: '18px', color: 'var(--tutoria-texto, #0F172A)', overflowWrap: 'anywhere' }}>
                             {usuario.nome}
                         </Typography>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16px', color: '#64748B' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: '11px', lineHeight: '16px', color: 'var(--tutoria-texto-secundario, #64748B)' }}>
                             {usuario.funcao || (usuario.isSelf ? 'Sua participação' : 'Colega de turma')}
                         </Typography>
                     </Box>
                 </Box>
 
                 <Box sx={{ textAlign: 'right', flexShrink: 0, ml: 1 }}>
-                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '11px', lineHeight: '16px', color: '#94A3B8', letterSpacing: '0.55px', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '11px', lineHeight: '16px', color: 'var(--tutoria-texto-secundario, #94A3B8)', letterSpacing: '0.55px', textTransform: 'uppercase' }}>
                         NOTA
                     </Typography>
-                    <Typography component="span" sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, fontSize: '16px', lineHeight: '24px', color: '#0066B3' }}>
+                    <Typography component="span" sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 800, fontSize: '16px', lineHeight: '24px', color: 'var(--tutoria-link, #0066B3)' }}>
                         {usuario.nota == null ? '—' : usuario.nota.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}
                     </Typography>
-                    <Typography component="span" sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '12px', color: '#94A3B8', ml: 0.5 }}>
+                    <Typography component="span" sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: '12px', color: 'var(--tutoria-texto-secundario, #94A3B8)', ml: 0.5 }}>
                         /10
                     </Typography>
                 </Box>
@@ -117,15 +117,15 @@ export function AvaliacaoCard({
                     onChange={onNotaChange}
                     disabled={readOnly}
                     sx={{
-                        color: '#0066B3',
+                        color: 'var(--tutoria-link, #0066B3)',
                         height: 8,
                         '& .MuiSlider-track': { border: 'none' },
-                        '& .MuiSlider-rail': { backgroundColor: '#E2E8F0', opacity: 1 },
+                        '& .MuiSlider-rail': { backgroundColor: 'var(--tutoria-superficie-sutil, #E2E8F0)', opacity: 1 },
                         '& .MuiSlider-thumb': {
                             height: 24,
                             width: 24,
-                            backgroundColor: '#FFFFFF',
-                            border: '3px solid #0066B3',
+                            backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
+                            border: '3px solid var(--tutoria-link, #0066B3)',
                             boxShadow: '0px 2px 6px rgba(0, 102, 179, 0.35)',
                             '&:focus, &:hover, &.Mui-active, &.Mui-focusVisible': {
                                 boxShadow: '0px 2px 8px rgba(0, 102, 179, 0.5)',
@@ -135,13 +135,13 @@ export function AvaliacaoCard({
                 />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: -0.5 }}>
                     {Array.from({ length: 11 }, (_, num) => (
-                        <Typography key={num} sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '11px', color: usuario.nota === num ? '#0066B3' : '#94A3B8' }}>
+                        <Typography key={num} sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: '11px', color: usuario.nota === num ? 'var(--tutoria-link, #0066B3)' : 'var(--tutoria-texto-secundario, #94A3B8)' }}>
                             {num}
                         </Typography>
                     ))}
                 </Box>
                 {!readOnly && usuario.nota === null && (
-                    <Typography sx={{ mt: 0.5, fontSize: 11, color: '#64748B' }}>
+                    <Typography sx={{ mt: 0.5, fontSize: 11, color: 'var(--tutoria-texto-secundario, #64748B)' }}>
                         Selecione uma nota de 0 a 10.
                     </Typography>
                 )}

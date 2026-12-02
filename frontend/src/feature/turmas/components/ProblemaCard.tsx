@@ -27,9 +27,9 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
     sx={{
       p: 2.5,
       mb: 2,
-      bgcolor: '#F7FAFC',
+      bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)',
       borderRadius: 3,
-      border: '1px solid #EEF2F6',
+      border: '1px solid var(--tutoria-borda, #EEF2F6)',
     }}
   >
     <Box
@@ -40,7 +40,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
         mb: 1.5,
       }}
     >
-      <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
+      <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'var(--tutoria-texto, #1B2A4A)' }}>
         {problema.nome}
       </Typography>
       {podeRemover && (
@@ -48,7 +48,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
           size="small"
           aria-label="Remover problema"
           onClick={() => onRemover(problema.id)}
-          sx={{ color: '#888', fontSize: '18px' }}
+          sx={{ color: 'var(--tutoria-texto-secundario, #888)', fontSize: '18px' }}
         >
           ×
         </IconButton>
@@ -57,7 +57,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
 
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, sm: 6 }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: '#888' }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #888)' }}>
           DATA INÍCIO
         </Typography>
         <TextField
@@ -66,12 +66,12 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
           size="small"
           value={problema.inicio}
           onChange={(e) => onAlterar(problema.id, 'inicio', e.target.value)}
-          sx={[textFieldSx, { mt: 0.5, bgcolor: '#FFFFFF' }]}
+          sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-painel, #FFFFFF)' }]}
         />
       </Grid>
 
       <Grid size={{ xs: 12, sm: 6 }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: '#888' }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #888)' }}>
           DATA FIM
         </Typography>
         <TextField
@@ -80,7 +80,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
           size="small"
           value={problema.fim}
           onChange={(e) => onAlterar(problema.id, 'fim', e.target.value)}
-          sx={[textFieldSx, { mt: 0.5, bgcolor: '#FFFFFF' }]}
+          sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-painel, #FFFFFF)' }]}
         />
       </Grid>
     </Grid>

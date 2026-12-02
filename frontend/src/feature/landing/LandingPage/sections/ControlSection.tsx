@@ -4,6 +4,7 @@ import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 
 import FeatureCard, { type FeatureCardProps } from '../components/FeatureCard';
+import ScrollReveal from '../components/ScrollReveal';
 import { sectionSpacing } from '../styles';
 
 const features: FeatureCardProps[] = [
@@ -53,56 +54,58 @@ const ControlSection = () => {
         }}
       >
         {/* CABEÇALHO */}
-        <Stack
-          spacing={1}
-          sx={{
-            width: '100%',
-            mb: { xs: 4, md: 6 },
-          }}
-        >
-          <Typography
-            variant="h4"
+        <ScrollReveal>
+          <Stack
+            spacing={1}
             sx={{
               width: '100%',
-              fontWeight: 700,
-              textAlign: 'center',
-            }}
-          >
-            <Box component="span" sx={{ color: 'primary.main' }}>
-              Tenha total{' '}
-            </Box>
-
-            <Box component="span" sx={{ color: 'secondary.main' }}>
-              controle{' '}
-            </Box>
-
-            <Box component="span" sx={{ color: 'primary.main' }}>
-              do seu PBL.
-            </Box>
-          </Typography>
-
-          <Box
-            sx={{
-              width: '100%',
-              display: 'flex',
-              justifyContent: 'center',
+              mb: { xs: 4, md: 6 },
             }}
           >
             <Typography
-              variant="body1"
+              variant="h4"
               sx={{
-                color: 'text.secondary',
-                textAlign: 'center',
                 width: '100%',
-                maxWidth: 560,
-                display: { xs: 'none', md: 'block' },
+                fontWeight: 700,
+                textAlign: 'center',
               }}
             >
-              Gerenciamento prático e centralizado para estudantes e tutores
-              acadêmicos.
+              <Box component="span" sx={{ color: 'primary.main' }}>
+                Tenha total{' '}
+              </Box>
+
+              <Box component="span" sx={{ color: 'secondary.main' }}>
+                controle{' '}
+              </Box>
+
+              <Box component="span" sx={{ color: 'primary.main' }}>
+                do seu PBL.
+              </Box>
             </Typography>
-          </Box>
-        </Stack>
+
+            <Box
+              sx={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'center',
+              }}
+            >
+              <Typography
+                variant="body1"
+                sx={{
+                  color: 'text.secondary',
+                  textAlign: 'center',
+                  width: '100%',
+                  maxWidth: 560,
+                  display: { xs: 'none', md: 'block' },
+                }}
+              >
+                Gerenciamento prático e centralizado para estudantes e tutores
+                acadêmicos.
+              </Typography>
+            </Box>
+          </Stack>
+        </ScrollReveal>
 
         {/* CARDS */}
         <Box
@@ -117,9 +120,10 @@ const ControlSection = () => {
             alignItems: 'stretch',
           }}
         >
-          {features.map((feature) => (
-            <Box
+          {features.map((feature, index) => (
+            <ScrollReveal
               key={feature.title}
+              delayMs={index * 100}
               sx={{
                 width: '100%',
                 minWidth: 0,
@@ -127,7 +131,7 @@ const ControlSection = () => {
               }}
             >
               <FeatureCard {...feature} />
-            </Box>
+            </ScrollReveal>
           ))}
         </Box>
       </Container>

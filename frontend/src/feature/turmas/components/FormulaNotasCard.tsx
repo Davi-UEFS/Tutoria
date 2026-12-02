@@ -90,7 +90,7 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
                             'aria-label': `Peso ${rotulo}`,
                         },
                     }}
-                    sx={[textFieldSx, { width: '70px', bgcolor: '#F7FAFC' }]}
+                    sx={[textFieldSx, { width: '70px', bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                 />
                 <Stack sx={{ height: 40, justifyContent: 'center' }}>
                     <IconButton
@@ -123,7 +123,7 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
         <>
             {/* Seletor do modelo base: sempre visível. */}
             <Box sx={{ mb: 3 }}>
-                <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #666)' }}>
                     MODELO BASE
                 </Typography>
                 <TextField
@@ -132,7 +132,7 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
                     size="small"
                     value={modeloBase}
                     onChange={handleSelectChange}
-                    sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                    sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                 >
                     <MenuItem value="">
                         <em>Selecione um modelo</em>
@@ -156,11 +156,11 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
                                 py: 1.5,
-                                borderBottom: '1px solid #F0F0F0',
+                                borderBottom: '1px solid var(--tutoria-borda, #F0F0F0)',
                             }}
                         >
                             <Box sx={{ maxWidth: '70%' }}>
-                                <Typography variant="body1" sx={{ fontWeight: 600, color: '#1B2A4A' }}>
+                                <Typography variant="body1" sx={{ fontWeight: 600, color: 'var(--tutoria-texto, #1B2A4A)' }}>
                                     {criterio.nome}
                                 </Typography>
                                 <Typography variant="caption" color="text.secondary">
@@ -181,13 +181,13 @@ export const FormulaNotasCard: React.FC<FormulaNotasCardProps> = ({
                     <Divider sx={{ my: 2 }} />
 
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#666' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #666)' }}>
                             Soma dos pesos
                         </Typography>
                         <Box
                             sx={{
-                                bgcolor: somaPesos === 0 || somaPesos === 100 ? '#DCFCE7' : '#FEE2E2',
-                                color: somaPesos === 0 || somaPesos === 100 ? '#15803D' : '#B91C1C',
+                                bgcolor: somaPesos === 0 || somaPesos === 100 ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
+                                color: somaPesos === 0 || somaPesos === 100 ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
                                 fontWeight: 800,
                                 px: 1.5,
                                 py: 0.5,

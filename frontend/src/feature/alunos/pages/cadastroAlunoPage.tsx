@@ -138,12 +138,12 @@ export default function CadastroAlunoDesktopPage() {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: '#fff',
+        bgcolor: 'var(--tutoria-painel, #fff)',
         [DESKTOP]: {
             height: '100vh',
             overflowY: 'auto',
             flexDirection: 'row',
-            bgcolor: '#fff',
+            bgcolor: 'var(--tutoria-painel, #fff)',
           },
         }}
       >

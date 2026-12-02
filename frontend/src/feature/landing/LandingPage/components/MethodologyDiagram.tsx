@@ -1,5 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import ScrollReveal from './ScrollReveal';
 
 interface DiagramStep {
   number: number;
@@ -113,43 +114,60 @@ const MethodologyDiagram = () => {
     },
   ];
 
+  const renderRingSegments = () =>
+    steps.map((step) => {
+      const path = describeDonutSegment(
+        step.startAngle + GAP_DEGREES,
+        step.endAngle - GAP_DEGREES,
+      );
+      const mid = (step.startAngle + step.endAngle) / 2;
+      const numberPoint = polarToPoint(
+        mid,
+        (OUTER_RADIUS + INNER_RADIUS) / 2,
+      );
+
+      return (
+        <g key={step.number}>
+          <path d={path} fill={step.color} />
+          <text
+            x={numberPoint.x}
+            y={numberPoint.y}
+            fill="#fff"
+            fontSize={26}
+            fontWeight={700}
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            {step.number}
+          </text>
+        </g>
+      );
+    });
+
   return (
     <Box
       sx={{
         position: 'relative',
         width: '100%',
-        maxWidth: { xs: 320, sm: 420, md: 540 },
+        maxWidth: { xs: 460, sm: 420, md: 540 },
         mx: 'auto',
-        aspectRatio: '1 / 1',
+        aspectRatio: { xs: 'auto', sm: '1 / 1' },
       }}
     >
-      <svg
-        viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
-        style={{ width: '100%', height: '100%', display: 'block', position: 'absolute', inset: 0 }}
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          display: { xs: 'none', sm: 'block' },
+        }}
       >
-        {steps.map((step) => {
-          const path = describeDonutSegment(step.startAngle + GAP_DEGREES, step.endAngle - GAP_DEGREES);
-          const mid = (step.startAngle + step.endAngle) / 2;
-          const numberPoint = polarToPoint(mid, (OUTER_RADIUS + INNER_RADIUS) / 2);
-
-          return (
-            <g key={step.number}>
-              <path d={path} fill={step.color} />
-              <text
-                x={numberPoint.x}
-                y={numberPoint.y}
-                fill="#fff"
-                fontSize={26}
-                fontWeight={700}
-                textAnchor="middle"
-                dominantBaseline="central"
-              >
-                {step.number}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+        <svg
+          viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}
+          style={{ width: '100%', height: '100%', display: 'block', position: 'absolute', inset: 0 }}
+        >
+          {renderRingSegments()}
+        </svg>
+      </Box>
 
       {steps.map((step) => {
         const mid = (step.startAngle + step.endAngle) / 2;
@@ -168,13 +186,14 @@ const MethodologyDiagram = () => {
               transform: isRightSide ? 'translateY(-50%)' : 'translate(-100%, -50%)',
               width: { xs: 96, sm: 128, md: 156 },
               textAlign: isRightSide ? 'left' : 'right',
+              display: { xs: 'none', sm: 'block' },
             }}
           >
             <Typography
               component="p"
               sx={{
                 fontWeight: 700,
-                color: step.color,
+                color: `var(--tutoria-texto, ${step.color})`,
                 lineHeight: 1.25,
                 fontSize: { xs: '0.63rem', sm: '0.72rem', md: '0.8rem' },
               }}
@@ -195,6 +214,94 @@ const MethodologyDiagram = () => {
           </Box>
         );
       })}
+
+      <Box
+        sx={{
+          display: { xs: 'flex', sm: 'none' },
+          flexDirection: 'column',
+          gap: 1.5,
+          width: '100%',
+        }}
+      >
+        <ScrollReveal
+          sx={{
+            width: 240,
+            maxWidth: '100%',
+            aspectRatio: '1 / 1',
+            mx: 'auto',
+            mb: 1,
+          }}
+        >
+          <svg
+            viewBox="100 100 200 200"
+            role="img"
+            aria-label="Diagrama circular das cinco etapas do PBL"
+            style={{ width: '100%', height: '100%', display: 'block' }}
+          >
+            {renderRingSegments()}
+          </svg>
+        </ScrollReveal>
+
+        {steps.map((step, index) => (
+          <ScrollReveal key={step.number} delayMs={index * 80} sx={{ width: '100%' }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 1.5,
+                p: 2,
+                border: '1px solid',
+                borderColor: 'var(--tutoria-borda, #EEEEEE)',
+                borderRadius: 2,
+                backgroundColor: 'background.paper',
+                boxShadow: 1,
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  width: 36,
+                  height: 36,
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: '50%',
+                  backgroundColor: step.color,
+                  color: 'common.white',
+                  fontWeight: 700,
+                }}
+              >
+                {step.number}
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography
+                  component="p"
+                  sx={{
+                    fontWeight: 700,
+                    color: step.color,
+                    lineHeight: 1.3,
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  {step.title}
+                </Typography>
+                <Typography
+                  component="p"
+                  sx={{
+                    color: 'text.secondary',
+                    lineHeight: 1.4,
+                    fontSize: '0.8rem',
+                    mt: 0.5,
+                  }}
+                >
+                  {step.description}
+                </Typography>
+              </Box>
+            </Box>
+          </ScrollReveal>
+        ))}
+      </Box>
     </Box>
   );
 };

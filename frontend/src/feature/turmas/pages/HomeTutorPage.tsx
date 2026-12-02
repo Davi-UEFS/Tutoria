@@ -61,7 +61,7 @@ export const HomeTutorPage: React.FC = () => {
           minHeight: '60vh',
         }}
       >
-        <CircularProgress size={48} sx={{ color: '#0066B3' }} />
+        <CircularProgress size={48} sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
       </Box>
     );
   }
@@ -123,14 +123,14 @@ export const HomeTutorPage: React.FC = () => {
                 data-tutorial="tutor-boas-vindas"
                 variant="h3"
                 sx={{
-                  color: '#0066B3',
+                  color: 'var(--tutoria-link, #0066B3)',
                   mb: 2,
                   fontWeight: 'bold',
                   fontSize: { xs: '1.5rem', sm: '2.5rem' },
                   lineHeight: 1.2,
                 }}
               >
-                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{extractName()}!</Box>
+                Boas-vindas, <Box component="span" sx={{ color: 'var(--tutoria-destaque, #FF5722)' }}>{extractName()}!</Box>
               </Typography>
 
               <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
@@ -143,7 +143,8 @@ export const HomeTutorPage: React.FC = () => {
                 endIcon={<ArrowForwardIcon />}
                 onClick={handleCriarTurma}
                 sx={{
-                  backgroundColor: '#0066B3',
+                  color: '#FFFFFF',
+                  backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                   textTransform: 'none',
                   borderRadius: 2,
                   px: 3,
@@ -162,7 +163,7 @@ export const HomeTutorPage: React.FC = () => {
                 sx={{
                   p: { xs: 2, sm: 2.5 },
                   borderRadius: 3,
-                  borderColor: '#E0E0E0',
+                  borderColor: 'var(--tutoria-borda, #E0E0E0)',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: { xs: 1.5, sm: 2 },
@@ -174,12 +175,12 @@ export const HomeTutorPage: React.FC = () => {
                     width: 40,
                     height: 40,
                     borderRadius: '50%',
-                    backgroundColor: '#0066B3',
+                    backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                     flexShrink: 0,
                   }}
                 />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ color: '#1B2A4A', fontWeight: 'bold' }}>
+                  <Typography variant="subtitle2" sx={{ color: 'var(--tutoria-texto, #1B2A4A)', fontWeight: 'bold' }}>
                     Acompanhe cada turma PBL
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
@@ -197,7 +198,7 @@ export const HomeTutorPage: React.FC = () => {
           <Paper
             elevation={0}
             sx={{
-              backgroundColor: '#0066B3',
+              backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
               color: '#FFFFFF',
               p: { xs: 2, sm: 3, md: 4 },
               borderRadius: 3,
@@ -220,7 +221,7 @@ export const HomeTutorPage: React.FC = () => {
                   lineHeight: 1.2,
                 }}
               >
-                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{extractName()}!</Box>
+                Boas-vindas, <Box component="span" sx={{ color: 'var(--tutoria-destaque, #FF5722)' }}>{extractName()}!</Box>
               </Typography>
               <Typography variant="body1" sx={{ opacity: 0.9, display: { xs: 'none', sm: 'block' } }}>
                 Gerencie suas turmas de Aprendizagem Baseada em Problemas (PBL) e acompanhe o progresso de cada grupo.
@@ -254,7 +255,7 @@ export const HomeTutorPage: React.FC = () => {
           <Typography
             data-tutorial="tutor-minhas-turmas"
             sx={{
-              color: '#1B2A4A',
+              color: 'var(--tutoria-texto, #1B2A4A)',
               mb: { xs: 2, sm: 3 },
               fontWeight: 'bold',
               fontSize: { xs: '1.25rem', sm: '1.5rem' },

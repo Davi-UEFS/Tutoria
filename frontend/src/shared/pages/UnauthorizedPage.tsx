@@ -21,8 +21,8 @@ export const UnauthorizedPage: React.FC = () => {
           p: 5,
           textAlign: 'center',
           borderRadius: 4,
-          border: '1px solid #E0E0E0',
-          backgroundColor: '#FFFFFF',
+          border: '1px solid var(--tutoria-borda, #E0E0E0)',
+          backgroundColor: 'background.paper',
         }}
       >
         <Box
@@ -30,8 +30,8 @@ export const UnauthorizedPage: React.FC = () => {
             width: 70,
             height: 70,
             borderRadius: '50%',
-            backgroundColor: '#FEE2E2',
-            color: '#B91C1C',
+            backgroundColor: 'var(--tutoria-fundo-erro, #FEE2E2)',
+            color: 'var(--tutoria-texto-erro, #B91C1C)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -42,7 +42,7 @@ export const UnauthorizedPage: React.FC = () => {
           <LockOutlinedIcon sx={{ fontSize: 36 }} />
         </Box>
 
-        <Typography variant="h4" sx={{ fontWeight: 800, color: '#1B2A4A', mb: 1.5 }}>
+        <Typography variant="h4" sx={{ fontWeight: 800, color: 'var(--tutoria-texto, #1B2A4A)', mb: 1.5 }}>
           Acesso Não Autorizado
         </Typography>
 
@@ -54,7 +54,8 @@ export const UnauthorizedPage: React.FC = () => {
           variant="contained"
           onClick={() => navigate(homePath)}
           sx={{
-            backgroundColor: '#0066B3',
+            backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
+            color: '#FFFFFF',
             textTransform: 'none',
             borderRadius: 2,
             px: 4,

@@ -587,7 +587,7 @@ export default function AvaliacaoPage() {
               position: 'sticky',
               top: { xs: 65, sm: 73 },
               zIndex: 10,
-              bgcolor: '#F8FAFC',
+              bgcolor: 'var(--tutoria-fundo, #F8FAFC)',
               pt: 1,
               pb: 1.5,
               mb: 2,
@@ -1074,6 +1074,7 @@ export default function AvaliacaoPage() {
               fontWeight: 700,
               textTransform: 'none',
               bgcolor: '#D32F2F',
+              color: '#FFFFFF',
               '&:hover': { bgcolor: '#B71C1C' },
             }}
           >
