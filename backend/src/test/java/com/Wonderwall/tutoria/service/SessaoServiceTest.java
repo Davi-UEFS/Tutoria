@@ -93,7 +93,6 @@ class SessaoServiceTest {
         SessaoResponseDTO resultado = sessaoService.criarSessao(dto, tutorId);
 
         assertThat(resultado).isSameAs(resposta);
-        // a entidade deve sair do service com status, problema e pesos herdados da turma
         assertThat(entidade.getStatus()).isEqualTo(StatusSessao.PLANEJADA);
         assertThat(entidade.getProblema()).isSameAs(problema);
         assertThat(entidade.getPesoNotaTutor()).isEqualTo(turma.getPesoTutor());
@@ -120,6 +119,92 @@ class SessaoServiceTest {
 
         assertThat(resultado).isSameAs(resposta);
         assertThat(entidade.getStatus()).isEqualTo(StatusSessao.EM_ANDAMENTO);
+    }
+
+    @Test
+    void deveCriarSessaoComModeloRubricasExplicitamente() {
+        SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), DATA, StatusSessao.PLANEJADA, true, false, ModeloAvaliacao.RUBRICAS);
+        Sessao entidade = new Sessao();
+        Sessao salva = criarSessao(StatusSessao.PLANEJADA);
+        salva.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
+        SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
+
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
+        when(sessaoMapper.toEntity(dto)).thenReturn(entidade);
+        when(sessaoRepository.save(entidade)).thenReturn(salva);
+        when(sessaoMapper.toResponse(salva)).thenReturn(resposta);
+
+        SessaoResponseDTO resultado = sessaoService.criarSessao(dto, tutorId);
+
+        assertThat(resultado).isSameAs(resposta);
+        assertThat(entidade.getModeloAvaliacao()).isEqualTo(ModeloAvaliacao.RUBRICAS);
+    }
+
+    @Test
+    void deveCriarSessaoComModeloDiretaExplicitamente() {
+        SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), DATA, StatusSessao.PLANEJADA, true, false, ModeloAvaliacao.DIRETA);
+        Sessao entidade = new Sessao();
+        Sessao salva = criarSessao(StatusSessao.PLANEJADA);
+        salva.setModeloAvaliacao(ModeloAvaliacao.DIRETA);
+        SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
+
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
+        when(sessaoMapper.toEntity(dto)).thenReturn(entidade);
+        when(sessaoRepository.save(entidade)).thenReturn(salva);
+        when(sessaoMapper.toResponse(salva)).thenReturn(resposta);
+
+        SessaoResponseDTO resultado = sessaoService.criarSessao(dto, tutorId);
+
+        assertThat(resultado).isSameAs(resposta);
+        assertThat(entidade.getModeloAvaliacao()).isEqualTo(ModeloAvaliacao.DIRETA);
+    }
+
+    @Test
+    void deveManterModeloRubricasComoPadrao_quandoModeloAvaliacaoForNulo() {
+        SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), DATA, StatusSessao.PLANEJADA, true, false, null);
+        Sessao entidade = new Sessao();
+        Sessao salva = criarSessao(StatusSessao.PLANEJADA);
+        SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
+
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
+        when(sessaoMapper.toEntity(dto)).thenReturn(entidade);
+        when(sessaoRepository.save(entidade)).thenReturn(salva);
+        when(sessaoMapper.toResponse(salva)).thenReturn(resposta);
+
+        sessaoService.criarSessao(dto, tutorId);
+
+        assertThat(entidade.getModeloAvaliacao()).isEqualTo(ModeloAvaliacao.RUBRICAS);
+    }
+
+    @Test
+    void devePermitirSessoesNaMesmaDataParaTurmasDiferentes() {
+        Turma outraTurma = criarTurma(criarUsuario(UUID.randomUUID()), true);
+        Problema outroProblema = criarProblema(outraTurma);
+        SessaoRequestDTO dto = new SessaoRequestDTO(outroProblema.getId(), DATA, StatusSessao.PLANEJADA, true, true);
+        Sessao entidade = new Sessao();
+        Sessao salva = new Sessao();
+        salva.setId(UUID.randomUUID());
+        salva.setProblema(outroProblema);
+        SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
+
+        lenient().when(turmaRepository.findByIdForUpdate(outraTurma.getId())).thenReturn(Optional.of(outraTurma));
+        when(problemaRepository.findById(outroProblema.getId())).thenReturn(Optional.of(outroProblema));
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
+                outraTurma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
+        when(sessaoMapper.toEntity(dto)).thenReturn(entidade);
+        when(sessaoRepository.save(entidade)).thenReturn(salva);
+        when(sessaoMapper.toResponse(salva)).thenReturn(resposta);
+
+        SessaoResponseDTO resultado = sessaoService.criarSessao(dto, outraTurma.getProfessor().getId());
+
+        assertThat(resultado).isSameAs(resposta);
+        verify(sessaoRepository).save(entidade);
     }
 
     @Test
@@ -484,6 +569,96 @@ class SessaoServiceTest {
     }
 
     @Test
+    void devePermitirAlterarModeloAvaliacao_quandoSessaoEstiverPlanejada() {
+        Sessao sessao = criarSessao(StatusSessao.PLANEJADA);
+        sessao.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
+                sessao.getId(), problema.getId(), DATA, StatusSessao.PLANEJADA, true, true, null, ModeloAvaliacao.DIRETA);
+        SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
+
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.save(sessao)).thenReturn(sessao);
+        when(sessaoMapper.toResponse(sessao)).thenReturn(resposta);
+
+        SessaoResponseDTO resultado = sessaoService.atualizarSessao(dto, tutorId);
+
+        assertThat(resultado).isSameAs(resposta);
+        assertThat(sessao.getModeloAvaliacao()).isEqualTo(ModeloAvaliacao.DIRETA);
+    }
+
+    @Test
+    void deveLancarExcecao_quandoAlterarModeloAvaliacaoComSessaoEmAndamento() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
+                sessao.getId(), problema.getId(), DATA, StatusSessao.EM_ANDAMENTO, true, true, null, ModeloAvaliacao.DIRETA);
+
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
+                problema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(false);
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O modelo de avaliação não pode ser alterado após a abertura da sessão.");
+
+        verify(sessaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveLancarExcecao_quandoAlterarModeloAvaliacaoComSessaoConcluida() {
+        Sessao sessao = criarSessao(StatusSessao.CONCLUIDA);
+        sessao.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
+        ParticipacaoSessao participacao = new ParticipacaoSessao();
+        participacao.setPresente(true);
+        participacao.setNotaTutorSessao(new BigDecimal("8.00"));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(participacao));
+
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
+                sessao.getId(), problema.getId(), DATA, StatusSessao.PLANEJADA, true, true, null, ModeloAvaliacao.DIRETA);
+
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
+                turma.getId(), DATA, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
+
+        assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O modelo de avaliação não pode ser alterado após a abertura da sessão.");
+
+        verify(sessaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveIgnorarAlunosAusentesNaValidacaoDeNotasAoConcluirSessao() {
+        Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
+        sessao.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
+        ParticipacaoSessao presente = new ParticipacaoSessao();
+        presente.setPresente(true);
+        presente.setNotaTutorSessao(new BigDecimal("9.00"));
+        presente.setAluno(criarUsuario(UUID.randomUUID()));
+
+        ParticipacaoSessao ausente = new ParticipacaoSessao();
+        ausente.setPresente(false);
+        ausente.setNotaTutorSessao(null);
+        ausente.setAluno(criarUsuario(UUID.randomUUID()));
+
+        when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId())).thenReturn(List.of(presente, ausente));
+        when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+        when(sessaoRepository.save(sessao)).thenReturn(sessao);
+
+        SessaoAtualizarDTO dto = new SessaoAtualizarDTO(sessao.getId(), problema.getId(), DATA, StatusSessao.CONCLUIDA, true, true, null);
+        sessaoService.atualizarSessao(dto, tutorId);
+
+        assertThat(sessao.getStatus()).isEqualTo(StatusSessao.CONCLUIDA);
+        verify(sessaoRepository).save(sessao);
+    }
+
+    @Test
     void deveAtualizarSessaoConcluida_quandoNovoStatusEPlanejada() {
         Sessao sessao = criarSessao(StatusSessao.CONCLUIDA);
         SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
@@ -778,7 +953,6 @@ class SessaoServiceTest {
                 sessao.getId(), problema.getId(), DATA, StatusSessao.PLANEJADA, true, true, null);
         when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
         when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-        // existsBy... não stubados retornam false, então a validação chega até a checagem de turma ativa
 
         assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
                 .isInstanceOf(RegraDeNegocioException.class)
@@ -786,8 +960,6 @@ class SessaoServiceTest {
 
         verify(sessaoRepository, never()).save(any());
     }
-
-
 
     // =====================================================================
     // Helpers

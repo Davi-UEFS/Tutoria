@@ -1,5 +1,6 @@
 package com.Wonderwall.tutoria.service;
 
+import com.Wonderwall.tutoria.dto.request.sessao.FeedbackIndividualDTO;
 import com.Wonderwall.tutoria.dto.response.sessao.FeedbackIndividualResponseDTO;
 import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
 import com.Wonderwall.tutoria.entity.Problema;
@@ -22,7 +23,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class FeedbackIndividualServiceTest {
@@ -53,6 +55,7 @@ class FeedbackIndividualServiceTest {
         sessao.setStatus(StatusSessao.CONCLUIDA);
 
         Usuario tutor = new Usuario();
+        tutor.setId(UUID.randomUUID());
         tutor.setFotoPerfilUrl("tutores/professor.png");
         Turma turma = new Turma();
         turma.setId(UUID.randomUUID());
@@ -70,22 +73,72 @@ class FeedbackIndividualServiceTest {
     }
 
     @Test
+    void deveRegistrarFeedbackIndividualComSucesso_quandoTutorResponsavel() {
+        UUID tutorResponsavelId = participacao.getSessao().getProblema().getTurma().getProfessor().getId();
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        FeedbackIndividualDTO dto = new FeedbackIndividualDTO("Excelente participação e postura crítica.");
+        service.registrarFeedbackIndividual(dto, sessaoId, alunoId, tutorResponsavelId);
+
+        assertEquals("Excelente participação e postura crítica.", participacao.getFeedbackIndividual());
+        verify(participacaoSessaoRepository).save(participacao);
+    }
+
+    @Test
+    void deveLancarExcecao_quandoRegistrarFeedbackPorTutorNaoResponsavel() {
+        UUID outroTutorId = UUID.randomUUID();
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        FeedbackIndividualDTO dto = new FeedbackIndividualDTO("Feedback");
+        AutorizacaoInvalidaException ex = assertThrows(AutorizacaoInvalidaException.class,
+                () -> service.registrarFeedbackIndividual(dto, sessaoId, alunoId, outroTutorId));
+
+        assertEquals("O tutor não é responsável por esta turma", ex.getMessage());
+        verify(participacaoSessaoRepository, never()).save(any());
+    }
+
+    @Test
+    void deveLancarExcecao_quandoRegistrarFeedbackEParticipacaoNaoExiste() {
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.empty());
+
+        FeedbackIndividualDTO dto = new FeedbackIndividualDTO("Feedback");
+        assertThrows(ResourceNotFoundException.class,
+                () -> service.registrarFeedbackIndividual(dto, sessaoId, alunoId, UUID.randomUUID()));
+    }
+
+    @Test
     void alunoPresenteVeSeuFeedbackAposSessaoConcluida() {
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
                 .thenReturn(Optional.of(participacao));
         when(fotoService.gerarUrlAssinada("tutores/professor.png", 3600))
-                .thenReturn("https://r2.exemplo.com/tutor-assinado");
+                .thenReturn("tutor-foto-assinado");
 
         FeedbackIndividualResponseDTO resposta = service.alunoVisualizarFeedbackIndividual(sessaoId, alunoId);
 
         assertTrue(resposta.presente());
         assertEquals("Boa participação na discussão.", resposta.feedbackIndividual());
-        assertEquals("https://r2.exemplo.com/tutor-assinado", resposta.tutorFotoPerfilUrl());
+        assertEquals("tutor-foto-assinado", resposta.tutorFotoPerfilUrl());
     }
 
     @Test
     void alunoAusenteNaoRecebeTextoDeFeedback() {
         participacao.setPresente(false);
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        FeedbackIndividualResponseDTO resposta = service.alunoVisualizarFeedbackIndividual(sessaoId, alunoId);
+
+        assertFalse(resposta.presente());
+        assertNull(resposta.feedbackIndividual());
+    }
+
+    @Test
+    void deveRetornarFeedbackNulo_quandoAlunoEstiverAusenteNaSessaoConcluida() {
+        participacao.setPresente(false);
+        participacao.setFeedbackIndividual("Mensagem gravada que não deve aparecer.");
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
                 .thenReturn(Optional.of(participacao));
 
@@ -114,6 +167,19 @@ class FeedbackIndividualServiceTest {
 
         assertThrows(AutorizacaoInvalidaException.class,
                 () -> service.alunoVisualizarFeedbackIndividual(sessaoId, alunoId));
+    }
+
+    @Test
+    void deveLancarExcecao_quandoAlunoNaoInscritoTentaVisualizarFeedback() {
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(
+                alunoId, participacao.getSessao().getProblema().getTurma().getId())).thenReturn(false);
+
+        AutorizacaoInvalidaException ex = assertThrows(AutorizacaoInvalidaException.class,
+                () -> service.alunoVisualizarFeedbackIndividual(sessaoId, alunoId));
+
+        assertEquals("O aluno não possui inscrição ativa nesta turma.", ex.getMessage());
     }
 
     @Test

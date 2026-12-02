@@ -19,6 +19,23 @@ class AvaliacaoPapelServiceTest {
     }
 
     @Test
+    void deveCalcularBonusZero_quandoBonusMaximoForNuloOuZero() {
+        assertThat(service.calcularBonus(null, 3)).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(service.calcularBonus(BigDecimal.ZERO, 3)).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    @Test
+    void deveLancarExcecao_quandoNivelOrdemForInvalidoOuNulo() {
+        assertThatThrownBy(() -> service.calcularBonus(BigDecimal.ONE, null))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Selecione uma rubrica válida para o desempenho no papel.");
+
+        assertThatThrownBy(() -> service.calcularBonus(BigDecimal.ONE, 0))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("Selecione uma rubrica válida para o desempenho no papel.");
+    }
+
+    @Test
     void retornaRubricasEspecificasParaCadaPapel() {
         assertThat(service.obterRubricas("Coordenador(a)"))
                 .hasSize(5)
@@ -28,6 +45,15 @@ class AvaliacaoPapelServiceTest {
                 .contains("decisões", "objetivos", "conclusões");
         assertThat(service.obterRubricas("Secretário(a) de Quadro").get(4).descricao())
                 .contains("hipóteses", "objetivos", "conclusões");
+    }
+
+    @Test
+    void deveObterRubricaPorNomeENivel() {
+        var rubrica = service.obterRubrica("Coordenador", 5);
+        assertThat(rubrica).isNotNull();
+        assertThat(rubrica.nivelOrdem()).isEqualTo(5);
+        assertThat(rubrica.percentual()).isEqualByComparingTo(new BigDecimal("100"));
+        assertThat(rubrica.descricao()).contains("organização");
     }
 
     @Test
