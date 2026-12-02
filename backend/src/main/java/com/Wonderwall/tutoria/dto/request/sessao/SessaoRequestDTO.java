@@ -1,7 +1,9 @@
 package com.Wonderwall.tutoria.dto.request.sessao;
 
 import com.Wonderwall.tutoria.entity.StatusSessao;
+import com.Wonderwall.tutoria.entity.ModeloAvaliacao;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -20,7 +22,7 @@ public record SessaoRequestDTO(
         boolean autoavaliacao,
 
         boolean avaliacaoPares,
-        com.Wonderwall.tutoria.entity.ModeloAvaliacao modeloAvaliacao
+        @Nullable ModeloAvaliacao modeloAvaliacao
 
 ) {
     public SessaoRequestDTO(UUID problema, LocalDate dataPlanejada, StatusSessao status, boolean autoavaliacao, boolean avaliacaoPares) {
