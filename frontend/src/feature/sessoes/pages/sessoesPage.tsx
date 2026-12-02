@@ -43,6 +43,16 @@ const formatarNota = (nota: number | null | undefined) => nota == null
     ? "—"
     : nota.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+const corDaNota = (nota: number | null | undefined) => {
+    if (typeof nota !== 'number' || !Number.isFinite(nota)) {
+        return 'var(--tutoria-texto, #0B1C30)';
+    }
+
+    return nota >= 7
+        ? 'var(--tutoria-texto-sucesso, #15803D)'
+        : 'var(--tutoria-texto-aviso, #946200)';
+};
+
 interface AvaliacaoParticipanteProps {
     sessaoId: string;
     participante: ItemChamadaResponse;
@@ -134,16 +144,29 @@ function AvaliacaoParticipante({
                             fontWeight: 700,
                         }}
                     />
-                    <Box sx={{ minWidth: participante.presente ? 58 : 0, justifySelf: 'center', textAlign: 'center' }}>
+                    <Box
+                        sx={{
+                            minWidth: participante.presente ? 76 : 0,
+                            justifySelf: 'center',
+                            textAlign: 'center',
+                            ...(participante.presente && {
+                                px: 1,
+                                py: 0.5,
+                                borderRadius: 1.5,
+                                backgroundColor: 'var(--tutoria-fundo-info, #EFF9FF)',
+                                border: '1px solid var(--tutoria-borda-info, #D7EFFF)',
+                            }),
+                        }}
+                    >
                         {participante.presente && (
                             <>
                                 <Typography variant="caption" color="text.secondary" display="block">
                                     Nota final
                                 </Typography>
-                                <Typography variant="subtitle2" fontWeight={800} color="primary.main">
+                                <Typography sx={{ fontSize: 18, lineHeight: 1.2, fontWeight: 700, color: corDaNota(avaliacao?.notaSessaoFinal) }}>
                                     {isLoading ? '…' : isError ? '—' : formatarNota(avaliacao?.notaSessaoFinal)}
                                     {!isLoading && !isError && avaliacao?.notaSessaoFinal != null && (
-                                        <Box component="span" sx={{ ml: 0.25, fontSize: 11, fontWeight: 500, color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
+                                        <Box component="span" sx={{ ml: 0.25, fontSize: 13, fontWeight: 500, color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
                                             /10
                                         </Box>
                                     )}
@@ -227,7 +250,7 @@ function AvaliacaoParticipante({
                                         <Typography variant="caption" color="text.secondary" display="block">
                                             {nota.rotulo}
                                         </Typography>
-                                        <Typography variant="body2" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
+                                        <Typography variant="body2" fontWeight={700} color={corDaNota(nota.valor)}>
                                             {formatarNota(nota.valor)} / 10
                                         </Typography>
                                     </Box>
@@ -740,7 +763,7 @@ export default function SessoesPage() {
                                                 <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)" display="block">
                                                     Média geral
                                                 </Typography>
-                                                <Typography variant="subtitle1" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
+                                                <Typography variant="subtitle1" fontWeight={700} color={corDaNota(notaSessao)}>
                                                     {formatarNota(notaSessao)} <Box component="span" sx={{ fontSize: 12, fontWeight: 400 }}>/ 10</Box>
                                                 </Typography>
                                             </Box>
