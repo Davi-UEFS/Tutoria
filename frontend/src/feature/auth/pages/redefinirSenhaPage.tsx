@@ -109,7 +109,7 @@ export default function RedefinirSenhaPage() {
         minHeight: "100vh",
         placeItems: "center",
         padding: "20px",
-        backgroundColor: "#FFFFFF",
+        backgroundColor: "var(--tutoria-painel, #FFFFFF)",
         fontFamily: "Poppins, sans-serif",
       }}
     >

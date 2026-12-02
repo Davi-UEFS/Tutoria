@@ -44,7 +44,7 @@ const OPCOES_RELATORIO: {
 ];
 
 const rotuloSx = {
-    color: '#71839d',
+    color: 'var(--tutoria-texto-secundario, #71839d)',
     fontSize: 10,
     fontWeight: 700,
     letterSpacing: 1,
@@ -52,8 +52,8 @@ const rotuloSx = {
 } as const;
 
 const seletorSx = {
-    bgcolor: '#f8fafc',
-    color: '#14243b',
+    bgcolor: 'var(--tutoria-superficie-sutil, #f8fafc)',
+    color: 'var(--tutoria-texto, #14243b)',
     fontSize: 13,
 };
 
@@ -194,8 +194,8 @@ export default function GerarRelatorioDialog({
                 <Box sx={{ textAlign: 'center', px: { xs: 2.5, sm: 3 }, py: 3 }}>
                     <Box
                         sx={{
-                            bgcolor: '#fff1f2',
-                            color: '#ef1744',
+                            bgcolor: 'var(--tutoria-fundo-erro, #fff1f2)',
+                            color: 'var(--tutoria-texto-erro, #ef1744)',
                             width: 48,
                             height: 48,
                             borderRadius: '50%',
@@ -212,7 +212,7 @@ export default function GerarRelatorioDialog({
                         id="relatorio-titulo"
                         sx={{
                             p: 0,
-                            color: '#14243b',
+                            color: 'var(--tutoria-texto, #14243b)',
                             fontSize: 18,
                             fontWeight: 700,
                         }}
@@ -223,7 +223,7 @@ export default function GerarRelatorioDialog({
                     <Typography
                         id="relatorio-descricao"
                         sx={{
-                            color: '#71839d',
+                            color: 'var(--tutoria-texto-secundario, #71839d)',
                             fontSize: 13,
                             mt: 1,
                             mb: 2.5,
@@ -238,8 +238,8 @@ export default function GerarRelatorioDialog({
                         disabled={gerando}
                         sx={{
                             minWidth: 132,
-                            color: '#14243b',
-                            borderColor: '#e0e7f0',
+                            color: 'var(--tutoria-texto, #14243b)',
+                            borderColor: 'var(--tutoria-borda, #e0e7f0)',
                         }}
                     >
                         Voltar
@@ -422,8 +422,8 @@ export default function GerarRelatorioDialog({
                             disabled={gerando}
                             sx={{
                                 flex: { sm: 1 },
-                                color: '#14243b',
-                                borderColor: '#e0e7f0',
+                                color: 'var(--tutoria-texto, #14243b)',
+                                borderColor: 'var(--tutoria-borda, #e0e7f0)',
                             }}
                         >
                             Cancelar

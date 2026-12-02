@@ -96,7 +96,7 @@ export default function TutorForm({onSubmit, isSubmitting = false}: TutorFormPro
     return(
             <Stack component="form" onSubmit={handleSubmit}  spacing={2}>
                 <Stack spacing={0.5}>
-                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'grey.700' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'var(--tutoria-texto-secundario, #616161)' }}>
                         MATRÍCULA
                     </Typography>
                     <TextField
@@ -113,7 +113,7 @@ export default function TutorForm({onSubmit, isSubmitting = false}: TutorFormPro
                 </Stack>
 
                 <Stack spacing={0.5}>
-                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'grey.700' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'var(--tutoria-texto-secundario, #616161)' }}>
                         NOME
                     </Typography>
                     <TextField
@@ -130,7 +130,7 @@ export default function TutorForm({onSubmit, isSubmitting = false}: TutorFormPro
                 </Stack>
 
                 <Stack spacing={0.5}>
-                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'grey.700' }}>
+                    <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'var(--tutoria-texto-secundario, #616161)' }}>
                         EMAIL INSTITUCIONAL
                     </Typography>
                     <TextField

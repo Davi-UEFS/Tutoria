@@ -36,7 +36,7 @@ export const SessaoHeader: React.FC<SessaoHeaderProps> = ({
                         fontWeight: 700,
                         fontSize: '16px', // Arredondado de 15.8333px
                         lineHeight: '24px',
-                        color: '#056AB5',
+                        color: 'var(--tutoria-link, #056AB5)',
                     }}
                 >
                     {titulo}
@@ -47,7 +47,7 @@ export const SessaoHeader: React.FC<SessaoHeaderProps> = ({
                         fontWeight: 400,
                         fontSize: '10px', // Arredondado de 9.5px
                         lineHeight: '14px',
-                        color: '#787878',
+                        color: 'var(--tutoria-texto-secundario, #787878)',
                     }}
                 >
                     {data} &middot; {hora}
@@ -61,14 +61,15 @@ export const SessaoHeader: React.FC<SessaoHeaderProps> = ({
                 variant="contained"
                 startIcon={<FactCheckOutlinedIcon sx={{ fontSize: '16px !important' }} />}
                 sx={{
-                    backgroundColor: '#FC5020',
+                    backgroundColor: 'var(--tutoria-botao-secundario, #FC5020)',
+                    color: '#FFFFFF',
                     borderRadius: '10px',
                     padding: '5px 12px',
                     textTransform: 'none',
                     boxShadow: 'none',
                     height: '32px',
                     '&:hover': {
-                        backgroundColor: '#E0471C',
+                        backgroundColor: 'var(--tutoria-botao-secundario-hover, #E0471C)',
                         boxShadow: 'none',
                     },
                 }}

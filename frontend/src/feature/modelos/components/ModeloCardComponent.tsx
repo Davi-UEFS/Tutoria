@@ -81,8 +81,8 @@ export const ModeloCardComponent = ({
         variant="outlined"
         sx={{
           borderRadius: '18px',
-          borderColor: '#CBD5E1',
-          bgcolor: '#FFFFFF',
+          borderColor: 'var(--tutoria-borda, #CBD5E1)',
+          bgcolor: 'var(--tutoria-painel, #FFFFFF)',
           boxShadow: 'none',
         }}
       >
@@ -99,19 +99,19 @@ export const ModeloCardComponent = ({
             spacing={0.25}
             sx={{ overflowWrap: 'anywhere' }}
           >
-            <Typography sx={{ color: '#005FCC', fontSize: 14 }}>
+            <Typography sx={{ color: 'var(--tutoria-link, #005FCC)', fontSize: 14 }}>
               {modelo.codigoDisciplina}
             </Typography>
             <Typography
               sx={{
-                color: '#005FCC',
+                color: 'var(--tutoria-link, #005FCC)',
                 fontWeight: 800,
                 fontSize: 20,
               }}
             >
               {modelo.nome}
             </Typography>
-            <Typography sx={{ color: '#526175', fontSize: 18 }}>
+            <Typography sx={{ color: 'var(--tutoria-texto-secundario, #526175)', fontSize: 18 }}>
               {quantidade}{' '}
               {quantidade === 1
                 ? 'critério cadastrado'
@@ -119,7 +119,7 @@ export const ModeloCardComponent = ({
             </Typography>
           </Stack>
 
-          <Divider sx={{ my: 1.5, borderColor: '#CBD5E1' }} />
+          <Divider sx={{ my: 1.5, borderColor: 'var(--tutoria-borda, #CBD5E1)' }} />
 
           <Stack
             direction="row"
@@ -149,7 +149,7 @@ export const ModeloCardComponent = ({
               variant="outlined"
               startIcon={<VisibilityOutlinedIcon />}
               onClick={visualizar}
-              sx={{ color: '#526175', borderColor: '#526175' }}
+              sx={{ color: 'var(--tutoria-texto-secundario, #526175)', borderColor: '#526175' }}
             >
               Ver
             </Button>
@@ -159,7 +159,7 @@ export const ModeloCardComponent = ({
               onClick={() =>
                 navigate(`/admin/modelos/editar/${modelo.id}`)
               }
-              sx={{ color: '#005FCC', borderColor: '#005FCC' }}
+              sx={{ color: 'var(--tutoria-link, #005FCC)', borderColor: 'var(--tutoria-link, #005FCC)' }}
             >
               Editar
             </Button>
@@ -170,7 +170,7 @@ export const ModeloCardComponent = ({
                 setErro('');
                 setJanela('excluir');
               }}
-              sx={{ color: '#E00016', borderColor: '#E00016' }}
+              sx={{ color: 'var(--tutoria-texto-erro, #E00016)', borderColor: 'var(--tutoria-texto-erro, #E00016)' }}
             >
               Excluir
             </Button>
@@ -214,7 +214,7 @@ export const ModeloCardComponent = ({
                     spacing={1}
                     sx={{
                       p: 2,
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--tutoria-borda, #CBD5E1)',
                       borderRadius: 2,
                     }}
                   >

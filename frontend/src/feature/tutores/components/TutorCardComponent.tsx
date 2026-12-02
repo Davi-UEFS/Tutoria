@@ -89,8 +89,8 @@ export default function TutorCardComponent({
                 variant="outlined"
                 sx={{
                     borderRadius: '18px',
-                    borderColor: '#CBD5E1',
-                    bgcolor: '#FFFFFF',
+                    borderColor: 'var(--tutoria-borda, #CBD5E1)',
+                    bgcolor: 'var(--tutoria-painel, #FFFFFF)',
                     boxShadow: 'none',
                     height: '100%',
                     display: 'flex',
@@ -118,8 +118,8 @@ export default function TutorCardComponent({
                             sx={{
                                 width: 56,
                                 height: 56,
-                                bgcolor: '#BBDDC0',
-                                color: '#086530',
+                                bgcolor: 'var(--tutoria-fundo-sucesso, #BBDDC0)',
+                                color: 'var(--tutoria-texto-sucesso, #086530)',
                                 fontWeight: 800,
                                 fontSize: 22,
                             }}
@@ -130,7 +130,7 @@ export default function TutorCardComponent({
                         <Box sx={{ minWidth: 0 }}>
                             <Typography
                                 sx={{
-                                    color: '#005FCC',
+                                    color: 'var(--tutoria-link, #005FCC)',
                                     fontWeight: 800,
                                     fontSize: 18,
                                     overflowWrap: 'anywhere',
@@ -140,7 +140,7 @@ export default function TutorCardComponent({
                             </Typography>
                             <Typography
                                 sx={{
-                                    color: '#526175',
+                                    color: 'var(--tutoria-texto-secundario, #526175)',
                                     fontSize: 18,
                                     overflowWrap: 'anywhere',
                                 }}
@@ -154,7 +154,7 @@ export default function TutorCardComponent({
                         sx={{
                             mt: 'auto',
                             mb: 1.5,
-                            borderColor: '#CBD5E1',
+                            borderColor: 'var(--tutoria-borda, #CBD5E1)',
                         }}
                     />
 
@@ -178,7 +178,7 @@ export default function TutorCardComponent({
                             variant="outlined"
                             startIcon={<EditOutlinedIcon />}
                             onClick={abrirEdicao}
-                            sx={{ color: '#005FCC', borderColor: '#005FCC' }}
+                            sx={{ color: 'var(--tutoria-link, #005FCC)', borderColor: 'var(--tutoria-link, #005FCC)' }}
                         >
                             Editar
                         </Button>
@@ -187,7 +187,7 @@ export default function TutorCardComponent({
                             startIcon={<DeleteOutlineIcon />}
                             aria-label={`Excluir ${tutor.nome}`}
                             onClick={() => onDelete(tutor)}
-                            sx={{ color: '#E00016', borderColor: '#E00016' }}
+                            sx={{ color: 'var(--tutoria-texto-erro, #E00016)', borderColor: 'var(--tutoria-texto-erro, #E00016)' }}
                         >
                             Excluir
                         </Button>

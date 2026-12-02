@@ -8,6 +8,7 @@ import {
     Avatar,
     Container,
     Button,
+    Badge,
 } from '@mui/material';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
@@ -15,6 +16,7 @@ import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import AppSidebar, { type SidebarTab } from './AppSidebar';
 import TutorialGuiado from './TutorialGuiado';
 import { funcionalidadesNavegacao } from '../config/navegacao';
+import { useContagemNotificacoesAluno } from '../../feature/alunos/hooks/useContagemNotificacoesAluno';
 
 import logoSvg from '../../assets/vertical_logo.svg';
 
@@ -89,6 +91,10 @@ export default function LayoutComponentLogado() {
     };
 
     const isTutor = usuario.papel === 'tutor';
+    const {
+        data: notificacoesNaoVisualizadas = 0,
+        error: erroContagemNotificacoes,
+    } = useContagemNotificacoesAluno(!isTutor);
 
     const homePath = isTutor
         ? '/professor/turmas'
@@ -154,19 +160,11 @@ export default function LayoutComponentLogado() {
                 label: 'Modelos',
                 path: caminhos.modelos,
             },
-            {
-                label: 'Notificações',
-                path: caminhos.notificacoes,
-            },
         ]
         : [
             {
                 label: 'Minhas turmas',
                 path: caminhos.turmas,
-            },
-            {
-                label: 'Notificações',
-                path: caminhos.notificacoes,
             },
         ];
     const menuItems = menuItemsBase.filter((item) => {
@@ -174,7 +172,7 @@ export default function LayoutComponentLogado() {
             return funcionalidadesNavegacao.modelos;
         }
         if (item.path === caminhos.notificacoes) {
-            return funcionalidadesNavegacao.notificacoes;
+            return funcionalidadesNavegacao.notificacoes && !isTutor;
         }
         return true;
     });
@@ -206,8 +204,8 @@ export default function LayoutComponentLogado() {
                 flexDirection: 'column',
                 minHeight: '100vh',
                 bgcolor: isPasswordResetPage
-                    ? '#FFFFFF'
-                    : '#F8FAFC',
+                    ? 'var(--tutoria-painel, #FFFFFF)'
+                    : 'var(--tutoria-fundo, #F8FAFC)',
             }}
         >
             {/* HEADER / TOOLBAR */}
@@ -215,9 +213,9 @@ export default function LayoutComponentLogado() {
                 position="sticky"
                 elevation={0}
                 sx={{
-                    bgcolor: '#FFFFFF',
+                    bgcolor: 'var(--tutoria-painel, #FFFFFF)',
                     borderBottom: 1,
-                    borderColor: '#E0E0E0',
+                    borderColor: 'var(--tutoria-borda, #E0E0E0)',
                     py: 0.5,
                 }}
             >
@@ -241,6 +239,7 @@ export default function LayoutComponentLogado() {
                                 component="img"
                                 src={logoSvg}
                                 alt="Logo Tutoria"
+                                className="tutoria-logo"
                                 width={150}
                                 height={32}
                                 sx={{
@@ -256,8 +255,8 @@ export default function LayoutComponentLogado() {
 
                             <Box
                                 sx={{
-                                    bgcolor: '#E8F1F8',
-                                    color: '#0066B3',
+                                    bgcolor: 'var(--tutoria-fundo-info, #E8F1F8)',
+                                    color: 'var(--tutoria-link, #0066B3)',
                                     fontSize: '11px',
                                     fontWeight: 700,
                                     px: 1.2,
@@ -298,15 +297,15 @@ export default function LayoutComponentLogado() {
                                             textTransform: 'none',
                                             fontSize: '15px',
                                             fontWeight: 700,
-                                            color: '#0066B3',
+                                            color: 'var(--tutoria-link, #0066B3)',
                                             minWidth: 'auto',
                                             px: 2,
                                             py: 1,
                                             borderRadius: '999px',
-                                            bgcolor: isActive ? '#E8F1F8' : 'transparent',
+                                            bgcolor: isActive ? 'var(--tutoria-fundo-info, #E8F1F8)' : 'transparent',
                                             '&:hover': {
-                                                bgcolor: '#E8F1F8',
-                                                color: '#0066B3',
+                                                bgcolor: 'var(--tutoria-fundo-info, #E8F1F8)',
+                                                color: 'var(--tutoria-link, #0066B3)',
                                             },
                                             '& .MuiButton-startIcon': {
                                                 mr: 0.75,
@@ -321,12 +320,24 @@ export default function LayoutComponentLogado() {
 
                         {/* DIREITA: Perfil do usuário */}
                         <Box
+                            component="button"
+                            type="button"
+                            aria-label="Abrir menu de navegação"
+                            aria-expanded={drawerOpen}
                             onClick={() => setDrawerOpen(true)}
                             sx={{
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 1.5,
                                 cursor: 'pointer',
+                                border: 0,
+                                p: 0,
+                                bgcolor: 'transparent',
+                                '&:focus-visible': {
+                                    outline: '2px solid var(--tutoria-link, #0066B3)',
+                                    outlineOffset: 4,
+                                    borderRadius: 2,
+                                },
                             }}
                         >
                             <Box
@@ -348,7 +359,7 @@ export default function LayoutComponentLogado() {
                                     noWrap
                                     sx={{
                                         fontWeight: 700,
-                                        color: '#1B2A4A',
+                                        color: 'var(--tutoria-texto, #1B2A4A)',
                                         lineHeight: 1.2,
                                         fontSize: '14px',
                                     }}
@@ -359,7 +370,7 @@ export default function LayoutComponentLogado() {
                                 <Typography
                                     variant="caption"
                                     sx={{
-                                        color: '#888888',
+                                        color: 'var(--tutoria-texto-secundario, #888888)',
                                         fontSize: '12px',
                                     }}
                                 >
@@ -367,15 +378,32 @@ export default function LayoutComponentLogado() {
                                 </Typography>
                             </Box>
 
-                            <Avatar
-                                src={usuario.fotoUrl}
-                                alt={usuario.nome}
+                            <Badge
+                                color="error"
+                                badgeContent={erroContagemNotificacoes ? '!' : notificacoesNaoVisualizadas}
+                                max={99}
+                                invisible={!erroContagemNotificacoes && notificacoesNaoVisualizadas === 0}
+                                aria-label={
+                                    erroContagemNotificacoes
+                                        ? 'Não foi possível carregar a quantidade de notificações'
+                                        : `${notificacoesNaoVisualizadas} notificações não visualizadas`
+                                }
                                 sx={{
-                                    width: 42,
-                                    height: 42,
-                                    border: '2px solid #0066B3',
+                                    '& .MuiBadge-badge': {
+                                        fontWeight: 700,
+                                    },
                                 }}
-                            />
+                            >
+                                <Avatar
+                                    src={usuario.fotoUrl}
+                                    alt={usuario.nome}
+                                    sx={{
+                                        width: 42,
+                                        height: 42,
+                                        border: '2px solid var(--tutoria-link, #0066B3)',
+                                    }}
+                                />
+                            </Badge>
                         </Box>
                     </Toolbar>
                 </Container>
@@ -407,6 +435,7 @@ export default function LayoutComponentLogado() {
                 userName={usuario.nome}
                 userRole={isTutor ? 'Professor' : 'Estudante'}
                 userAvatarUrl={usuario.fotoUrl}
+                notificationCount={isTutor ? 0 : notificacoesNaoVisualizadas}
                 onStartTutorial={handleIniciarTutorial}
             />
 
@@ -420,8 +449,8 @@ export default function LayoutComponentLogado() {
                         ? 0
                         : { xs: 0, sm: 3 },
                     bgcolor: isPasswordResetPage
-                        ? '#FFFFFF'
-                        : '#F8FAFC',
+                        ? 'var(--tutoria-painel, #FFFFFF)'
+                        : 'var(--tutoria-fundo, #F8FAFC)',
                     width: isPasswordResetPage
                         ? '100vw'
                         : 'auto',

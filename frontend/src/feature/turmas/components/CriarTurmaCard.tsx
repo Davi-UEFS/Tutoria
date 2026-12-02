@@ -12,8 +12,8 @@ export const CriarTurmaCard: React.FC<CriarTurmaCardProps> = ({ onCriar }) => {
       onClick={onCriar}
       sx={{
         borderRadius: 3,
-        border: '2px dashed #0066B3',
-        backgroundColor: '#F7FAFC',
+        border: '2px dashed var(--tutoria-link, #0066B3)',
+        backgroundColor: 'var(--tutoria-superficie-sutil, #F7FAFC)',
         cursor: 'pointer',
         height: '100%',
         display: 'flex',
@@ -23,17 +23,17 @@ export const CriarTurmaCard: React.FC<CriarTurmaCardProps> = ({ onCriar }) => {
         p: 2,
         transition: 'all 0.2s',
         '&:hover': {
-          backgroundColor: '#EDF5FA',
+          backgroundColor: 'var(--tutoria-fundo-info, #EDF5FA)',
         },
       }}
     >
       <CardContent>
         <IconButton
           sx={{
-            backgroundColor: '#E8F1F8',
-            color: '#0066B3',
+            backgroundColor: 'var(--tutoria-fundo-info, #E8F1F8)',
+            color: 'var(--tutoria-link, #0066B3)',
             mb: 1.5,
-            '&:hover': { backgroundColor: '#D4E5F3' },
+            '&:hover': { backgroundColor: 'var(--tutoria-superficie-ativa, #D4E5F3)' },
           }}
         >
           <AddIcon fontSize="medium" />

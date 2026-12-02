@@ -21,10 +21,10 @@ export const SessaoStatusSelect: React.FC<SessaoStatusSelectProps> = ({
                 fontFamily: "'Poppins', sans-serif",
                 fontWeight: 500,
                 fontSize: "14px",
-                color: "#3F4850",
-                backgroundColor: "#FFFFFF",
+                color: "var(--tutoria-texto-secundario, #3F4850)",
+                backgroundColor: "var(--tutoria-painel, #FFFFFF)",
                 '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: '#E2E8F0',
+                    borderColor: 'var(--tutoria-borda, #E2E8F0)',
                 },
             }}
             MenuProps={{
@@ -33,9 +33,9 @@ export const SessaoStatusSelect: React.FC<SessaoStatusSelectProps> = ({
                         sx: {
                             mt: '4px',
                             borderRadius: '12px',
-                            border: '1px solid #E2E8F0',
+                            border: '1px solid var(--tutoria-borda, #E2E8F0)',
                             boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.14902)',
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
                         }
                     },
                     list: {
@@ -49,20 +49,20 @@ export const SessaoStatusSelect: React.FC<SessaoStatusSelectProps> = ({
             }}
         >
             {/* O value deve ser exatamente igual ao Enum do Java */}
-            <MenuItem value="PLANEJADA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+            <MenuItem value="PLANEJADA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
                 Planejada
             </MenuItem>
-            <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
+            <Divider sx={{ m: '0 !important', borderColor: 'var(--tutoria-borda, #E2E8F0)' }} />
 
-            <MenuItem value="EM_ANDAMENTO" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+            <MenuItem value="EM_ANDAMENTO" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
                 Em andamento
             </MenuItem>
-            <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
+            <Divider sx={{ m: '0 !important', borderColor: 'var(--tutoria-borda, #E2E8F0)' }} />
 
-            <MenuItem value="CONCLUIDA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: '#3F4850' }}>
+            <MenuItem value="CONCLUIDA" sx={{ p: '12px 16px', fontFamily: "'Poppins', sans-serif", fontWeight: 500, fontSize: '14px', color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
                 Concluída
             </MenuItem>
-            <Divider sx={{ m: '0 !important', borderColor: '#E2E8F0' }} />
+            <Divider sx={{ m: '0 !important', borderColor: 'var(--tutoria-borda, #E2E8F0)' }} />
         </Select>
     )
 }

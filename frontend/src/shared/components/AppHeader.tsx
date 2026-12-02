@@ -28,9 +28,9 @@ export default function AppHeader({
       position="sticky"
       elevation={0}
       sx={{
-        backgroundColor: '#FFFFFF',
+        backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
         color: 'inherit',
-        borderBottom: '1px solid #EEF2F6',
+        borderBottom: '1px solid var(--tutoria-borda, #EEF2F6)',
         zIndex: (theme) => theme.zIndex.appBar,
       }}
     >
@@ -65,7 +65,7 @@ export default function AppHeader({
               p: 1,
               borderRadius: 2,
               '&:hover': {
-                backgroundColor: 'rgba(5, 106, 181, 0.08)',
+                backgroundColor: 'var(--tutoria-fundo-info, rgba(5, 106, 181, 0.08))',
               },
             }}
           >
@@ -75,7 +75,7 @@ export default function AppHeader({
               sx={{
                 width: 42,
                 height: 42,
-                border: '2px solid #0066B3',
+                border: '2px solid var(--tutoria-link, #0066B3)',
                 bgcolor: '#BDBDBD',
               }}
             />

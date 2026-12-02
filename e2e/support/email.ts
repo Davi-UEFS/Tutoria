@@ -38,7 +38,7 @@ export async function aguardarEmail(
 
 export function extrairCodigo(html: string): string {
   const codigo = html.match(/<span\b[^>]*>\s*(\d{6})\s*<\/span>/i)?.[1];
-  if (!codigo) throw new Error('O e-mail capturado não contém o código de recuperação');
+  if (!codigo) throw new Error('O e-mail capturado não contém um código de seis dígitos');
   return codigo;
 }
 

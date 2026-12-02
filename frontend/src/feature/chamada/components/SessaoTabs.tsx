@@ -8,7 +8,7 @@ interface SessaoTabsProps {
 
 export const SessaoTabs: React.FC<SessaoTabsProps> = ({ value, onChange }) => {
   return (
-    <Box sx={{ borderBottom: 1, borderColor: '#EEF2F6', mb: 3 }}>
+    <Box sx={{ borderBottom: 1, borderColor: 'var(--tutoria-borda, #EEF2F6)', mb: 3 }}>
       <Tabs
         value={value}
         onChange={onChange}
@@ -19,16 +19,16 @@ export const SessaoTabs: React.FC<SessaoTabsProps> = ({ value, onChange }) => {
             textTransform: 'none',
             fontWeight: 600,
             fontSize: '15px',
-            color: '#666666',
+            color: 'var(--tutoria-texto-secundario, #666666)',
             minWidth: 'auto',
             px: 2,
           },
           '& .Mui-selected': {
-            color: '#FF5722 !important',
+            color: 'var(--tutoria-destaque, #FF5722) !important',
             fontWeight: 700,
           },
           '& .MuiTabs-indicator': {
-            backgroundColor: '#FF5722',
+            backgroundColor: 'var(--tutoria-destaque, #FF5722)',
             height: '3px',
             borderRadius: '3px 3px 0 0',
           },

@@ -53,7 +53,7 @@ export default function PrimeiroAcessoView({
           data-tutorial="aluno-minhas-turmas"
           variant="body1"
           sx={{
-            color: '#64748B',
+            color: 'var(--tutoria-texto-secundario, #64748B)',
             fontSize: { xs: '0.92rem', sm: '1rem' },
             fontFamily: 'Poppins, sans-serif',
             maxWidth: 320,

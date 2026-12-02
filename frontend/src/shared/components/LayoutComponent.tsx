@@ -33,7 +33,7 @@ export default function LayoutComponent() {
                 display: 'flex',
                 flexDirection: 'column',
                 minHeight: '100vh',
-                bgcolor: '#F8FAFC',
+                bgcolor: 'var(--tutoria-fundo, #F8FAFC)',
             }}
         >
             <AppHeader

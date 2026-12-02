@@ -78,10 +78,10 @@ function AvaliacaoParticipante({
         ]
         : [];
     const estadoPresenca = participante.presente
-        ? { texto: 'Presente', cor: '#15803D', fundo: '#DCFCE7' }
+        ? { texto: 'Presente', cor: 'var(--tutoria-texto-sucesso, #15803D)', fundo: 'var(--tutoria-fundo-sucesso, #DCFCE7)' }
         : faltaJustificada
-            ? { texto: 'Falta justificada', cor: '#946200', fundo: '#FEF3C7' }
-            : { texto: 'Ausente', cor: '#B91C1C', fundo: '#FEE2E2' };
+            ? { texto: 'Falta justificada', cor: 'var(--tutoria-texto-aviso, #946200)', fundo: 'var(--tutoria-fundo-aviso, #FEF3C7)' }
+            : { texto: 'Ausente', cor: 'var(--tutoria-texto-erro, #B91C1C)', fundo: 'var(--tutoria-fundo-erro, #FEE2E2)' };
 
     return (
         <Paper
@@ -89,8 +89,8 @@ function AvaliacaoParticipante({
             sx={{
                 p: { xs: 1.25, sm: 1.5 },
                 borderRadius: '12px',
-                border: '1px solid #E0E0E0',
-                backgroundColor: participante.presente ? '#FFFFFF' : '#F8FAFC',
+                border: '1px solid var(--tutoria-borda, #E0E0E0)',
+                backgroundColor: participante.presente ? 'var(--tutoria-painel, #FFFFFF)' : 'var(--tutoria-superficie-sutil, #F8FAFC)',
             }}
         >
             <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} spacing={1}>
@@ -103,7 +103,7 @@ function AvaliacaoParticipante({
                         {participante.nome.charAt(0)}
                     </Avatar>
                     <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ fontWeight: 700, color: participante.presente ? '#1B2A4A' : '#64748B' }}>
+                        <Typography sx={{ fontWeight: 700, color: participante.presente ? 'var(--tutoria-texto, #1B2A4A)' : 'var(--tutoria-texto-secundario, #64748B)' }}>
                             {participante.nome}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
@@ -143,7 +143,7 @@ function AvaliacaoParticipante({
                                 <Typography variant="subtitle2" fontWeight={800} color="primary.main">
                                     {isLoading ? '…' : isError ? '—' : formatarNota(avaliacao?.notaSessaoFinal)}
                                     {!isLoading && !isError && avaliacao?.notaSessaoFinal != null && (
-                                        <Box component="span" sx={{ ml: 0.25, fontSize: 11, fontWeight: 500, color: '#3F4850' }}>
+                                        <Box component="span" sx={{ ml: 0.25, fontSize: 11, fontWeight: 500, color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
                                             /10
                                         </Box>
                                     )}
@@ -219,7 +219,7 @@ function AvaliacaoParticipante({
                                     gap: 1,
                                     p: 1.25,
                                     borderRadius: 2,
-                                    backgroundColor: '#F2F2F2',
+                                    backgroundColor: 'var(--tutoria-superficie-sutil, #F2F2F2)',
                                 }}
                             >
                                 {notasResumo.map(nota => (
@@ -227,7 +227,7 @@ function AvaliacaoParticipante({
                                         <Typography variant="caption" color="text.secondary" display="block">
                                             {nota.rotulo}
                                         </Typography>
-                                        <Typography variant="body2" fontWeight={700} color="#0B1C30">
+                                        <Typography variant="body2" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
                                             {formatarNota(nota.valor)} / 10
                                         </Typography>
                                     </Box>
@@ -248,7 +248,7 @@ function AvaliacaoParticipante({
                                                 spacing={{ xs: 0, sm: 1 }}
                                                 sx={{
                                                     py: 0.75,
-                                                    borderBottom: '1px solid #E6E8EB',
+                                                    borderBottom: '1px solid var(--tutoria-borda, #E6E8EB)',
                                                     '&:last-child': { borderBottom: 0 },
                                                 }}
                                             >
@@ -276,12 +276,12 @@ function AvaliacaoParticipante({
                                     sx={{
                                         py: 0.75,
                                         pl: 1.25,
-                                        borderLeft: '3px solid #006194',
-                                        backgroundColor: '#F8FAFC',
+                                        borderLeft: '3px solid var(--tutoria-link, #006194)',
+                                        backgroundColor: 'var(--tutoria-superficie-sutil, #F8FAFC)',
                                         borderRadius: '0 8px 8px 0',
                                     }}
                                 >
-                                    <Typography variant="body2" fontWeight={700} color="#0B1C30">
+                                    <Typography variant="body2" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
                                         Avaliação do papel · {avaliacao.papelNome}
                                     </Typography>
                                     <Typography variant="caption" color="text.secondary">
@@ -535,7 +535,7 @@ export default function SessoesPage() {
 
                     <Stack direction="row" sx={{ width: "100%", justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "var(--tutoria-texto, #0B1C30)" }}>
                             Todas as Sessões
                         </Typography>
                     </Stack>
@@ -544,7 +544,7 @@ export default function SessoesPage() {
                         <Select
                             fullWidth displayEmpty value={filtroProblema}
                             onChange={e => { setFiltroProblema(e.target.value); setPaginaAtual(0); }}
-                            sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
+                            sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "var(--tutoria-texto-secundario, #3F4850)", backgroundColor: "var(--tutoria-painel, #fff)" }}
                         >
                             <MenuItem value="">Todos os problemas</MenuItem>
                             {problemas.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
@@ -552,8 +552,8 @@ export default function SessoesPage() {
                     )}
 
                     {carregando ? (
-                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                            <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
+                            <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                         </Box>
                     ) : erroTodasSessoes ? (
                         <Alert severity="error">
@@ -657,10 +657,10 @@ export default function SessoesPage() {
                                     spacing={0.75}
                                 >
                                     <Box minWidth={0}>
-                                        <Typography variant="h6" fontWeight={700} color="#0B1C30">
+                                        <Typography variant="h6" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
                                             Detalhes da sessão
                                         </Typography>
-                                        <Typography variant="body2" color="#3F4850">
+                                        <Typography variant="body2" color="var(--tutoria-texto-secundario, #3F4850)">
                                             {problemaDetalhes?.titulo ?? 'Sessão da turma'}
                                         </Typography>
                                     </Box>
@@ -670,14 +670,14 @@ export default function SessoesPage() {
                                                 px: 1,
                                                 py: 0.25,
                                                 borderRadius: '9999px',
-                                                backgroundColor: sessaoConcluida ? '#DCE9FF' : '#FFDBCA',
+                                                backgroundColor: sessaoConcluida ? 'var(--tutoria-fundo-info, #DCE9FF)' : 'var(--tutoria-fundo-aviso, #FFDBCA)',
                                             }}
                                         >
                                             <Typography
                                                 sx={{
                                                     fontWeight: 700,
                                                     fontSize: '12px',
-                                                    color: sessaoConcluida ? '#006947' : '#341100',
+                                                    color: sessaoConcluida ? 'var(--tutoria-texto-sucesso, #006947)' : 'var(--tutoria-texto-aviso, #341100)',
                                                     letterSpacing: '0.5px',
                                                     textTransform: 'uppercase',
                                                 }}
@@ -690,27 +690,27 @@ export default function SessoesPage() {
                                 <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1.25}>
                                     {dataPlanejadaDetalhes && (
                                         <Stack direction="row" spacing={0.5} alignItems="center">
-                                            <CalendarMonthIcon sx={{ fontSize: 16, color: '#006194' }} />
-                                            <Typography variant="caption" color="#3F4850">
+                                            <CalendarMonthIcon sx={{ fontSize: 16, color: 'var(--tutoria-link, #006194)' }} />
+                                            <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)">
                                                 {dataPlanejadaDetalhes}
                                             </Typography>
                                         </Stack>
                                     )}
                                     {horarioChamadaDetalhes && (
-                                        <Typography variant="caption" color="#3F4850">
+                                        <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)">
                                             Chamada {horarioChamadaDetalhes}
                                         </Typography>
                                     )}
                                     {sessaoDetalhes?.modeloAvaliacao && (
-                                        <Typography variant="caption" color="#3F4850">
+                                        <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)">
                                             {sessaoDetalhes.modeloAvaliacao === 'DIRETA' ? 'Nota direta' : 'Avaliação por rubricas'}
                                         </Typography>
                                     )}
                                     {sessaoDetalhes?.autoavaliacao && (
-                                        <Typography variant="caption" color="#3F4850">Autoavaliação</Typography>
+                                        <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)">Autoavaliação</Typography>
                                     )}
                                     {sessaoDetalhes?.avaliacaoPares && (
-                                        <Typography variant="caption" color="#3F4850">Avaliação por pares</Typography>
+                                        <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)">Avaliação por pares</Typography>
                                     )}
                                 </Stack>
                             </Stack>
@@ -727,7 +727,7 @@ export default function SessoesPage() {
                                 <Stack spacing={1.5}>
                                     <Paper
                                         elevation={0}
-                                        sx={{ p: 1.25, borderRadius: '12px', backgroundColor: '#F2F2F2' }}
+                                        sx={{ p: 1.25, borderRadius: '12px', backgroundColor: 'var(--tutoria-superficie-sutil, #F2F2F2)' }}
                                     >
                                         <Box
                                             sx={{
@@ -737,21 +737,21 @@ export default function SessoesPage() {
                                             }}
                                         >
                                             <Box>
-                                                <Typography variant="caption" color="#3F4850" display="block">
+                                                <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)" display="block">
                                                     Média geral
                                                 </Typography>
-                                                <Typography variant="subtitle1" fontWeight={700} color="#0B1C30">
+                                                <Typography variant="subtitle1" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
                                                     {formatarNota(notaSessao)} <Box component="span" sx={{ fontSize: 12, fontWeight: 400 }}>/ 10</Box>
                                                 </Typography>
                                             </Box>
                                             <Box>
-                                                <Typography variant="caption" color="#3F4850" display="block">
+                                                <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)" display="block">
                                                     Presença
                                                 </Typography>
-                                                <Typography variant="subtitle1" fontWeight={700} color="#0B1C30">
+                                                <Typography variant="subtitle1" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
                                                     {totalPresentesDetalhes} de {participacoesDetalhes.length} presentes
                                                 </Typography>
-                                                <Typography variant="caption" color="#3F4850">
+                                                <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)">
                                                     {totalAusentesDetalhes} ausentes
                                                 </Typography>
                                             </Box>
@@ -765,10 +765,10 @@ export default function SessoesPage() {
                                             alignItems="center"
                                             sx={{ mb: 0.75 }}
                                         >
-                                            <Typography variant="subtitle1" fontWeight={700} color="#0B1C30">
+                                            <Typography variant="subtitle1" fontWeight={700} color="var(--tutoria-texto, #0B1C30)">
                                                 Participantes
                                             </Typography>
-                                            <Typography variant="caption" color="#3F4850">
+                                            <Typography variant="caption" color="var(--tutoria-texto-secundario, #3F4850)">
                                                 {participacoesDetalhes.length} alunos
                                             </Typography>
                                         </Stack>

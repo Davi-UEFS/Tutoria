@@ -3,6 +3,7 @@ import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined';
 import { useNavigate } from 'react-router-dom';
 
 import ActionButton from '../components/ActionButton';
+import ScrollReveal from '../components/ScrollReveal';
 import placeholderImage from '../../../../assets/placeholder.png';
 
 const HeroSection = () => {
@@ -13,7 +14,7 @@ const HeroSection = () => {
       component="section"
       id="inicio"
       sx={{
-        backgroundColor: 'grey.50',
+        backgroundColor: 'var(--tutoria-painel, #FAFAFA)',
         scrollMarginTop: { xs: 56, md: 72 },
       }}
     >
@@ -23,93 +24,82 @@ const HeroSection = () => {
           py: { xs: 5, md: 10 },
         }}
       >
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={{ xs: 4, md: 8 }}
-          alignItems="center"
-        >
+        <ScrollReveal>
           <Stack
-            spacing={2.5}
-            sx={{
-              textAlign: { xs: 'center', md: 'left' },
-              alignItems: {
-                xs: 'center',
-                md: 'flex-start',
-              },
-              flex: 1,
-            }}
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={{ xs: 4, md: 8 }}
+            alignItems="center"
           >
-            <Typography
-              variant="h3"
-              component="h1"
+            <Stack
+              spacing={2.5}
               sx={{
-                lineHeight: 1.25,
-                fontSize: {
-                  xs: '1.9rem',
-                  sm: '2.3rem',
-                  md: '2.75rem',
+                textAlign: { xs: 'center', md: 'left' },
+                alignItems: {
+                  xs: 'center',
+                  md: 'flex-start',
                 },
+                flex: 1,
               }}
             >
-              <Box
-                component="span"
-                sx={{ color: 'primary.main' }}
+              <Typography
+                variant="h3"
+                component="h1"
+                sx={{
+                  lineHeight: 1.25,
+                  fontSize: {
+                    xs: '1.9rem',
+                    sm: '2.3rem',
+                    md: '2.75rem',
+                  },
+                }}
               >
-                Aprenda{' '}
-              </Box>
+                <Box component="span" sx={{ color: 'primary.main' }}>
+                  Aprenda{' '}
+                </Box>
 
-              <Box
-                component="span"
-                sx={{ color: 'secondary.main' }}
+                <Box component="span" sx={{ color: 'secondary.main' }}>
+                  fazendo.
+                </Box>
+
+                <br />
+
+                <Box component="span" sx={{ color: 'primary.main' }}>
+                  Transforme o{' '}
+                </Box>
+
+                <Box component="span" sx={{ color: 'secondary.main' }}>
+                  futuro.
+                </Box>
+              </Typography>
+
+              <Typography
+                variant="body1"
+                sx={{
+                  color: 'text.secondary',
+                  maxWidth: 460,
+                }}
               >
-                fazendo.
-              </Box>
+                Tutoria é a plataforma que gerencia seu PBL para você
+                desenvolver habilidades e criar projetos reais com total
+                acompanhamento e colaboração.
+              </Typography>
 
-              <br />
+              <ActionButton
+                label="Comece agora"
+                onClick={() => navigate('/login')}
+              />
+            </Stack>
 
-              <Box
-                component="span"
-                sx={{ color: 'primary.main' }}
-              >
-                Transforme o{' '}
-              </Box>
-
-              <Box
-                component="span"
-                sx={{ color: 'secondary.main' }}
-              >
-                futuro.
-              </Box>
-            </Typography>
-
-            <Typography
-              variant="body1"
+            <Box
               sx={{
-                color: 'text.secondary',
-                maxWidth: 460,
+                flex: 1,
+                width: '100%',
               }}
             >
-              Tutoria é a plataforma que gerencia seu PBL
-              para você desenvolver habilidades e criar
-              projetos reais com total acompanhamento e
-              colaboração.
-            </Typography>
-
-            <ActionButton
-              label="Comece agora"
-              onClick={() => navigate('/login')}
-            />
+              <HeroIllustration imageSrc={placeholderImage} />
+            </Box>
           </Stack>
-
-          <Box
-            sx={{
-              flex: 1,
-              width: '100%',
-            }}
-          >
-            <HeroIllustration imageSrc={placeholderImage} />
-          </Box>
-        </Stack>
+        </ScrollReveal>
       </Container>
     </Box>
   );

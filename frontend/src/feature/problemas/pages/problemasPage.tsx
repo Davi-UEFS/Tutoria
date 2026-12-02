@@ -213,11 +213,11 @@ export default function ProblemasPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: '#7c8a9c' }}>
+                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: 'var(--tutoria-texto-secundario, #7c8a9c)' }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
                             Carregando dados da turma...
                         </Typography>
-                        <CircularProgress size={30} sx={{ color: '#7c8a9c' }} />
+                        <CircularProgress size={30} sx={{ color: 'var(--tutoria-texto-secundario, #7c8a9c)' }} />
                     </Box>
                 </div>
             </div>
@@ -282,7 +282,7 @@ export default function ProblemasPage() {
 
                     <Stack direction="row" sx={{ justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "var(--tutoria-texto, #000)" }}>
                             Todos os problemas
                         </Typography>
                     </Stack>
@@ -378,8 +378,8 @@ export default function ProblemasPage() {
                     {/* Renderiza a lista de problemas */}
                     <Stack spacing={2} sx={{ width: "100%", justifyContent: "center", alignItems: "center" }}>
                         {carregando ? (
-                            <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                                <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                            <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
+                                <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                             </Box>
                         ) : (problemas?.length ?? 0) === 0 ? (
                             <Paper

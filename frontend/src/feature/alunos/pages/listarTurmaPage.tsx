@@ -31,8 +31,8 @@ export default function ListarTurmaPageAluno() {
                     )}
 
                     {carregando ? (
-                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                            <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
+                            <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                         </Box>
                     ) : (
                         <Box sx={{ width: '100%', alignItems: "center", justifyContent: "center" }}>
@@ -51,7 +51,7 @@ export default function ListarTurmaPageAluno() {
                                         px: 1.5,
                                         py: 0.75,
                                         borderRadius: 1,
-                                        bgcolor: '#E8F4FC',
+                                        bgcolor: 'var(--tutoria-fundo-info, #E8F4FC)',
                                         color: 'primary.main',
                                         fontWeight: 700,
                                     }}

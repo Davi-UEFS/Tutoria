@@ -44,7 +44,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
         onClick={handleClick}
         size="small"
         aria-label="Abrir ações"
-        sx={{ color: '#3F4850' }}
+        sx={{ color: 'var(--tutoria-texto-secundario, #3F4850)' }}
       >
         <MoreVertIcon />
       </IconButton>
@@ -61,9 +61,9 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
               width: '190px',
               mt: '4px',
               borderRadius: '12px',
-              border: '1px solid #E2E8F0',
+              border: '1px solid var(--tutoria-borda, #E2E8F0)',
               boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.14902)',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
             }
           },
           list: {
@@ -88,9 +88,9 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
               gap: '10px',
               justifyContent: 'center',
               boxSizing: 'border-box',
-              color: '#3F4850',
+              color: 'var(--tutoria-texto-secundario, #3F4850)',
               '&:hover': {
-                backgroundColor: '#F7FAFC'
+                backgroundColor: 'var(--tutoria-superficie-sutil, #F7FAFC)'
               }
             }}
           >
@@ -107,7 +107,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
         )}
 
         {onEdit && onDelete && (
-          <Divider sx={{ borderColor: '#E2E8F0', my: '0 !important' }} />
+          <Divider sx={{ borderColor: 'var(--tutoria-borda, #E2E8F0)', my: '0 !important' }} />
         )}
 
         {onDelete && (
@@ -121,13 +121,13 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
               gap: '10px',
               justifyContent: 'center',
               boxSizing: 'border-box',
-              color: '#DC2626',
+              color: 'var(--tutoria-texto-erro, #DC2626)',
               '&:hover': {
-                backgroundColor: '#FEF2F2'
+                backgroundColor: 'var(--tutoria-fundo-erro, #FEF2F2)'
               }
             }}
           >
-            <DeleteOutlineIcon sx={{ fontSize: '18px', color: '#DC2626' }} />
+            <DeleteOutlineIcon sx={{ fontSize: '18px', color: 'var(--tutoria-texto-erro, #DC2626)' }} />
             <Typography sx={{
               fontFamily: "'Poppins', sans-serif",
               fontWeight: 600,

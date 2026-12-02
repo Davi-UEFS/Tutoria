@@ -63,7 +63,7 @@ export default function SalaCodeInput({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: '#EDF2F7',
+        backgroundColor: 'var(--tutoria-superficie-sutil, #EDF2F7)',
         borderRadius: '30px',
         p: '6px 6px 6px 18px',
         width: fullWidth ? '100%' : 'auto',
@@ -71,8 +71,8 @@ export default function SalaCodeInput({
         transition: 'all 0.2s ease',
         border: '1.5px solid transparent',
         '&:focus-within': {
-          borderColor: '#056AB5',
-          backgroundColor: '#F3F7FA',
+          borderColor: 'var(--tutoria-link, #056AB5)',
+          backgroundColor: 'var(--tutoria-superficie-sutil, #F3F7FA)',
         },
         ...sx,
       }}
@@ -91,9 +91,9 @@ export default function SalaCodeInput({
           flex: 1,
           fontFamily: 'Poppins, sans-serif',
           fontSize: { xs: '0.9rem', sm: '0.95rem' },
-          color: '#2D3748',
+          color: 'var(--tutoria-texto, #2D3748)',
           '& input::placeholder': {
-            color: '#8A99A8',
+            color: 'var(--tutoria-texto-secundario, #8A99A8)',
             opacity: 1,
           },
         }}
@@ -113,16 +113,17 @@ export default function SalaCodeInput({
           fontWeight: 600,
           fontSize: { xs: '0.85rem', sm: '0.9rem' },
           fontFamily: 'Poppins, sans-serif',
-          backgroundColor: '#056AB5',
+          backgroundColor: 'var(--tutoria-botao-primario, #056AB5)',
+          color: '#FFFFFF',
           boxShadow: 'none',
           whiteSpace: 'nowrap',
           minWidth: 'auto',
           '&:hover': {
-            backgroundColor: '#04538E',
+            backgroundColor: 'var(--tutoria-botao-primario-hover, #04538E)',
             boxShadow: '0 4px 10px rgba(5, 106, 181, 0.25)',
           },
           '&.Mui-disabled': {
-            backgroundColor: '#B4C9DA',
+            backgroundColor: 'var(--tutoria-superficie-ativa, #B4C9DA)',
             color: '#FFFFFF',
           },
         }}
