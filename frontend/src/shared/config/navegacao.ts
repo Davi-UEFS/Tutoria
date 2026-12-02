@@ -1,4 +1,4 @@
 export const funcionalidadesNavegacao = {
   modelos: false,
-  notificacoes: false,
+  notificacoes: true,
 } as const;

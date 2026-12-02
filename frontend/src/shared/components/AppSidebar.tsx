@@ -108,7 +108,7 @@ export default function AppSidebar({
         return funcionalidadesNavegacao.modelos;
       }
       if (item.tab === 'notificacoes') {
-        return funcionalidadesNavegacao.notificacoes;
+        return funcionalidadesNavegacao.notificacoes && userRole !== 'Professor';
       }
       return true;
     },

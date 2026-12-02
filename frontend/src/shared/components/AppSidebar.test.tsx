@@ -41,21 +41,24 @@ describe('AppSidebar', () => {
         expect(screen.getByText('Estudante')).toBeInTheDocument();
         expect(screen.getByText('Minhas turmas')).toBeInTheDocument();
         expect(screen.getByText('Desempenho')).toBeInTheDocument();
+        expect(screen.getByText('Notificações')).toBeInTheDocument();
         expect(screen.getByText('Perfil')).toBeInTheDocument();
-        // Feature flag notificacoes = false
-        expect(screen.queryByText('Notificações')).not.toBeInTheDocument();
 
         await user.click(screen.getByText('Desempenho'));
         expect(onSelectTab).toHaveBeenCalledWith('desempenho');
         expect(onClose).toHaveBeenCalledTimes(1);
 
+        await user.click(screen.getByText('Notificações'));
+        expect(onSelectTab).toHaveBeenCalledWith('notificacoes');
+        expect(onClose).toHaveBeenCalledTimes(2);
+
         await user.click(screen.getByRole('button', { name: 'Adicionar turma' }));
         expect(onAddTurma).toHaveBeenCalledTimes(1);
-        expect(onClose).toHaveBeenCalledTimes(2);
+        expect(onClose).toHaveBeenCalledTimes(3);
 
         await user.click(screen.getByRole('button', { name: 'Tutorial do sistema' }));
         expect(onStartTutorial).toHaveBeenCalledTimes(1);
-        expect(onClose).toHaveBeenCalledTimes(3);
+        expect(onClose).toHaveBeenCalledTimes(4);
     });
 
     it('adapta rótulos e itens para Professor e Administrador', () => {

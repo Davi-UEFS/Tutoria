@@ -27,6 +27,8 @@ import type { Turma, Notificacao } from '../types';
 import { useEntrarEmTurma } from '../../../shared/hooks/create/useEntrarEmTurma';
 import { useMinhasTurmasAluno } from '../../../shared/hooks/query/useMinhasTurmasAluno';
 import { mapearInscricaoParaTurma } from '../../../shared/services/mapearInscricaoParaTurma';
+import { useNotificacoesAluno } from '../hooks/useNotificacoesAluno';
+import { useMarcarNotificacaoVisualizada } from '../hooks/useMarcarNotificacaoVisualizada';
 
 
 function obterMensagemErro(erro: unknown): string {
@@ -91,8 +93,12 @@ export default function HomeAlunoPage() {
                 ? 'notificacoes'
                 : 'turmas';
 
-    // Notificações temporárias, ainda sem integração com o backend
-    const [notificacoes] = useState<Notificacao[]>([]);
+    const {
+        data: notificacoes = [],
+        isLoading: carregandoNotificacoes,
+        error: erroNotificacoes,
+    } = useNotificacoesAluno(activeTab === 'notificacoes');
+    const marcarNotificacaoVisualizada = useMarcarNotificacaoVisualizada();
 
     const [snackbar, setSnackbar] = useState<{
         open: boolean;
@@ -238,14 +244,20 @@ export default function HomeAlunoPage() {
         navigate(`/aluno/turmas/${turma.id}`)
     };
 
-    // As ações das notificações também aguardam integração com o backend.
-    const handleNotificacaoAction = (
+    const handleNotificacaoAction = async (
         notificacao: Notificacao,
-    ) => {
-        mostrarSnackbar(
-            `A ação "${notificacao.acaoLabel}" ainda não está integrada.`,
-            'info',
-        );
+    ): Promise<void> => {
+        if (!notificacao.acaoUrl) {
+            mostrarSnackbar('Esta notificação não possui um destino disponível.', 'error');
+            return;
+        }
+
+        try {
+            await marcarNotificacaoVisualizada.mutateAsync(notificacao.id);
+            navigate(notificacao.acaoUrl);
+        } catch (erro) {
+            mostrarSnackbar(obterMensagemErro(erro), 'error');
+        }
     };
 
     return (
@@ -438,7 +450,15 @@ export default function HomeAlunoPage() {
                             </Typography>
 
                             <Stack spacing={2.5}>
-                                {notificacoes.length === 0 ? (
+                                {carregandoNotificacoes ? (
+                                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                        <CircularProgress sx={{ color: '#056AB5' }} />
+                                    </Box>
+                                ) : erroNotificacoes ? (
+                                    <Alert severity="error">
+                                        {obterMensagemErro(erroNotificacoes)}
+                                    </Alert>
+                                ) : notificacoes.length === 0 ? (
                                     <Typography sx={{ color: '#64748B', py: 3 }}>
                                         Você não possui notificações
                                     </Typography>

@@ -117,14 +117,17 @@ export default function NotificacaoCard({
               >
                 {notificacao.tempo}
               </Typography>
-              <Box
-                sx={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  backgroundColor: accentColor,
-                }}
-              />
+              {notificacao.visualizada !== true && (
+                <Box
+                  aria-label="Não visualizada"
+                  sx={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    backgroundColor: accentColor,
+                  }}
+                />
+              )}
             </Box>
           </Box>
 

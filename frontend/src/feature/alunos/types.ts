@@ -16,6 +16,7 @@ export interface Notificacao {
   descricao: string;
   tempo: string;
   badgeLabel: string;
+  visualizada?: boolean;
   notaValor?: string;
   acaoLabel?: string;
   acaoUrl?: string;

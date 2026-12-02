@@ -174,7 +174,7 @@ export default function LayoutComponentLogado() {
             return funcionalidadesNavegacao.modelos;
         }
         if (item.path === caminhos.notificacoes) {
-            return funcionalidadesNavegacao.notificacoes;
+            return funcionalidadesNavegacao.notificacoes && !isTutor;
         }
         return true;
     });
