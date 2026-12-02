@@ -30,8 +30,8 @@ export default function NotificacaoCard({
       elevation={0}
       sx={{
         borderRadius: '20px',
-        border: `1px solid ${isNota ? '#A7F3D0' : '#E2E8F0'}`,
-        backgroundColor: isNota ? lightBgColor : '#FFFFFF',
+        border: '1px solid #E2E8F0',
+        backgroundColor: '#FFFFFF',
         position: 'relative',
         overflow: 'hidden',
         transition: 'transform 0.2s ease, box-shadow 0.2s ease',

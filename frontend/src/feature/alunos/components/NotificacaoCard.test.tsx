@@ -48,7 +48,7 @@ describe('NotificacaoCard', () => {
         const botao = screen.getByRole('button', { name: 'Ver sessão' });
         expect(botao).toHaveClass('MuiButton-contained');
         expect(screen.getByText('Nota lançada').closest('.MuiCard-root')).toHaveStyle({
-            backgroundColor: 'rgb(230, 249, 240)',
+            backgroundColor: 'rgb(255, 255, 255)',
         });
     });
 });
