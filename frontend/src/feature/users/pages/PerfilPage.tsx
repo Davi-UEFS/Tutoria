@@ -16,6 +16,7 @@ import {
     Chip,
     Divider,
     Link as MuiLink,
+    TextField,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
@@ -58,6 +59,7 @@ export const PerfilPage: React.FC = () => {
 
     const [usuario, setUsuario] = useState(getUsuarioLocal);
     const [dialogoDesativacaoAberto, setDialogoDesativacaoAberto] = useState(false);
+    const [nomeParaConfirmar, setNomeParaConfirmar] = useState('');
     const [desativando, setDesativando] = useState(false);
     const [erroDesativacao, setErroDesativacao] = useState<string | null>(null);
 
@@ -159,6 +161,8 @@ export const PerfilPage: React.FC = () => {
         .join('');
 
     const confirmarDesativacao = async () => {
+        if (nomeParaConfirmar.trim() !== usuario.nome) return;
+
         setDesativando(true);
         setErroDesativacao(null);
 
@@ -477,6 +481,7 @@ export const PerfilPage: React.FC = () => {
                                 color="error"
                                 onClick={() => {
                                     setErroDesativacao(null);
+                                    setNomeParaConfirmar('');
                                     setDialogoDesativacaoAberto(true);
                                 }}
                             >
@@ -490,7 +495,10 @@ export const PerfilPage: React.FC = () => {
             <Dialog
                 open={dialogoDesativacaoAberto}
                 onClose={() => {
-                    if (!desativando) setDialogoDesativacaoAberto(false);
+                    if (!desativando) {
+                        setDialogoDesativacaoAberto(false);
+                        setNomeParaConfirmar('');
+                    }
                 }}
                 aria-labelledby="dialogo-desativacao-titulo"
             >
@@ -504,6 +512,35 @@ export const PerfilPage: React.FC = () => {
                             Termos de Uso
                         </MuiLink>.
                     </DialogContentText>
+                    <Typography sx={{ mt: 2 }}>
+                        Para confirmar, digite exatamente o nome associado à conta:
+                    </Typography>
+                    <Box
+                        sx={{
+                            mt: 1,
+                            px: 1.5,
+                            py: 1,
+                            border: '1px solid',
+                            borderColor: 'error.main',
+                            borderLeftWidth: 4,
+                            borderRadius: 1,
+                            bgcolor: 'action.hover',
+                            overflowWrap: 'anywhere',
+                        }}
+                    >
+                        <Typography variant="subtitle1" fontWeight="bold">
+                            {usuario.nome}
+                        </Typography>
+                    </Box>
+                    <TextField
+                        autoFocus
+                        fullWidth
+                        label="Nome da conta"
+                        helperText="Digite o nome destacado acima para habilitar a desativação."
+                        value={nomeParaConfirmar}
+                        onChange={event => setNomeParaConfirmar(event.target.value)}
+                        sx={{ mt: 2 }}
+                    />
                     {erroDesativacao && (
                         <Alert severity="error" sx={{ mt: 2 }}>
                             {erroDesativacao}
@@ -512,7 +549,10 @@ export const PerfilPage: React.FC = () => {
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
                     <Button
-                        onClick={() => setDialogoDesativacaoAberto(false)}
+                        onClick={() => {
+                            setDialogoDesativacaoAberto(false);
+                            setNomeParaConfirmar('');
+                        }}
                         disabled={desativando}
                     >
                         Cancelar
@@ -521,7 +561,7 @@ export const PerfilPage: React.FC = () => {
                         onClick={() => void confirmarDesativacao()}
                         color="error"
                         variant="contained"
-                        disabled={desativando}
+                        disabled={desativando || nomeParaConfirmar.trim() !== usuario.nome}
                     >
                         {desativando ? 'Desativando...' : 'Confirmar desativação'}
                     </Button>
