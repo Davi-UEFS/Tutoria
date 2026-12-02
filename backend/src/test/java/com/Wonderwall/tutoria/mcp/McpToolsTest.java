@@ -7,12 +7,14 @@ import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.service.*;
 import com.Wonderwall.tutoria.service.mcp.AcessoMcpService;
 import com.Wonderwall.tutoria.service.mcp.ChamadaMcpService;
+import com.Wonderwall.tutoria.service.mcp.InstrucoesMcpService;
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.mcp.annotation.provider.tool.SyncMcpToolProvider;
+import org.springframework.core.io.ClassPathResource;
 
 import java.util.List;
 import java.util.Map;
@@ -31,7 +33,7 @@ class McpToolsTest {
     private Map<String, SyncToolSpecification> ferramentas;
 
     @BeforeEach
-    void registrarFerramentas() {
+    void registrarFerramentas() throws Exception {
         var objetos = List.<Object>of(
                 new TurmaTools(mock(TurmaService.class), mock(InscricaoService.class), mock(ModeloService.class), acesso),
                 new ProblemaTools(problemaService, acesso),
@@ -40,14 +42,17 @@ class McpToolsTest {
                 new AvaliacaoTools(mock(AvaliacaoSessaoService.class), mock(NotaService.class), mock(AvaliacaoParService.class), acesso),
                 new TagTools(mock(TagService.class), acesso),
                 new FeedbackTools(mock(FeedbackIndividualService.class), mock(FeedbackColetivoService.class), acesso),
-                new ConsultaTurmaTools(mock(HistoricoDesempenhoService.class), mock(MetricasTurmaService.class), mock(NotaService.class), acesso));
+                new ConsultaTurmaTools(mock(HistoricoDesempenhoService.class), mock(MetricasTurmaService.class), mock(NotaService.class), acesso),
+                new RegrasTools(new InstrucoesMcpService(new ClassPathResource("mcp/instrucoes.md")), acesso));
         ferramentas = new SyncMcpToolProvider(objetos).getToolSpecifications().stream()
                 .collect(Collectors.toMap(spec -> spec.tool().name(), spec -> spec));
     }
 
     @Test
     void descobreFerramentasComSchemasEHintsDeLeituraEEscrita() {
-        assertEquals(45, ferramentas.size());
+        assertEquals(46, ferramentas.size());
+        ferramentas.values().forEach(ferramenta -> assertFalse(
+                ((Map<?, ?>) ferramenta.tool().inputSchema().get("properties")).containsKey("tutorId")));
         var consulta = ferramentas.get("obter_chamada").tool();
         assertTrue(consulta.annotations().readOnlyHint());
         assertEquals(List.of("sessaoId"), consulta.inputSchema().get("required"));
@@ -58,6 +63,27 @@ class McpToolsTest {
         assertNotNull(((Map<?, ?>) escrita.inputSchema().get("properties")).get("dados"));
         assertTrue(((List<?>) ferramentas.get("listar_turmas").tool().inputSchema()
                 .getOrDefault("required", List.of())).isEmpty());
+    }
+
+    @Test
+    void descobreConsultaDeRegrasSomenteLeituraComArgumentosOpcionais() {
+        var consulta = ferramentas.get("consultar_regras_tutoria").tool();
+        assertTrue(consulta.annotations().readOnlyHint());
+        assertTrue(consulta.annotations().idempotentHint());
+        assertTrue(((List<?>) consulta.inputSchema().getOrDefault("required", List.of())).isEmpty());
+        var indice = ferramentas.get("consultar_regras_tutoria").callHandler().apply(null,
+                new CallToolRequest("consultar_regras_tutoria", Map.of()));
+        assertFalse(Boolean.TRUE.equals(indice.isError()));
+        assertTrue(((TextContent) indice.content().getFirst()).text().contains("sessoes"));
+        verify(acesso).tutorId();
+    }
+
+    @Test
+    void consultaDeRegrasInformaPaginaInvalidaSemDevolverManualInteiro() {
+        var resultado = ferramentas.get("consultar_regras_tutoria").callHandler().apply(null,
+                new CallToolRequest("consultar_regras_tutoria", Map.of("assunto", "sessoes", "pagina", -1)));
+        assertTrue(Boolean.TRUE.equals(resultado.isError()));
+        assertTrue(((TextContent) resultado.content().getFirst()).text().contains("Página inválida"));
     }
 
     @Test

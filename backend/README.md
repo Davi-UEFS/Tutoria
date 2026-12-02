@@ -48,27 +48,80 @@ Em produção, o serviço dorme quando há 15m sem requisições. Por isso, pode
 ## MCP com Spring AI
 
 O backend expõe as ações de domínio do tutor como tools em `/mcp`, usando
-Streamable HTTP e Spring AI 2.0.3. O Claude descobre essas ferramentas e decide
+Streamable HTTP sem sessão (`protocol=STATELESS`), execução síncrona e Spring AI 2.0.3. O Claude descobre essas ferramentas e decide
 quais chamar; o Tutoria executa as regras de negócio e os cálculos nos serviços
 existentes. Não há chamada a modelos, chave da Anthropic ou `ChatClient` no
 backend. O MCP fica habilitado na configuração padrão, sem perfil adicional.
 O uso da IA fica na conta do usuário; a hospedagem da API e do banco
 continua sendo responsabilidade do projeto.
 
-Para iniciar, configure as variáveis normais do backend e informe o UUID de um
-**tutor ativo já existente** no banco:
+### Instruções para os agentes
+
+Revise as regras de negócio em
+[`src/main/resources/mcp/instrucoes.md`](src/main/resources/mcp/instrucoes.md).
+O arquivo contém as orientações de domínio e as diferenças conhecidas entre interface e serviços.
+As orientações gerais existentes em `spring.ai.mcp.server.instructions` ficam em
+`application.properties` e formam um resumo curto enviado em `initialize`.
+As regras essenciais de data ficam no início desse resumo. Mantenha esse trecho
+coerente com o manual ao revisar essas regras. O documento completo não é mais
+anexado às instruções iniciais: alguns clientes podem cortar ou resumir o texto
+antes de mostrá-lo ao modelo, mesmo quando o HTTP entrega todo o conteúdo.
+
+`tutoria.mcp.instrucoes` aponta para o Markdown lido em UTF-8 na inicialização.
+A tool de leitura `consultar_regras_tutoria` permite obter o texto sem depender
+de arquivos no ambiente do agente nem de suporte a MCP resources:
+
+- Sem argumentos, retorna o índice dos assuntos com seus códigos e quantidades de páginas.
+- Com `{"assunto":"sessoes","pagina":0}`, retorna a primeira página das regras de sessão.
+- Use `proximaPagina` para continuar até seu valor ser nulo. Cada página tem até 2400 caracteres Unicode.
+- Com `assunto="completo"`, é possível ler e reconstruir o Markdown inteiro por páginas.
+
+Os assuntos são gerados a partir dos títulos `##` do arquivo; os subtítulos `###`
+continuam dentro do assunto correspondente. A resposta inclui `versaoDocumento`,
+um SHA-256 do conteúdo, também informado no resumo inicial para identificar
+versões antigas. O arquivo é incluído no JAR e não é relido a cada mensagem.
+Após editar, reinicie ou atualize a instância do backend que o cliente usa,
+reconecte o MCP para atualizar o catálogo e, se o chat ainda citar contexto antigo,
+comece uma nova conversa. O servidor anuncia versão `1.1.0` e 46 tools.
+
+Os testes verificam o resumo curto e a reconstrução integral do manual pelo
+HTTP, até sua última página. Isso não comprova como a conta real do Claude ou
+outro cliente inclui os resultados no contexto do modelo.
+
+As descrições específicas de cada operação continuam nas anotações `@McpTool` e
+`@McpToolParam` em `src/main/java/com/Wonderwall/tutoria/mcp/`, para edição separada.
+
+### Configuração e uso
+
+Para iniciar, configure as variáveis normais do backend:
 
 ```bash
 cd backend
-export MCP_USUARIO_ID="<UUID do tutor existente>"
 ./mvnw spring-boot:run
 ```
 
-O UUID pode ser configurado em `application.properties`. O valor padrão
-`00000000-0000-0000-0000-000000000001` é apenas uma referência fixa: essa configuração
-não cria usuários. As tools retornam erro se o usuário não existir ou não for um
-tutor ativo. Nenhuma tool aceita `tutorId` como argumento nem simula autenticação
-no `SecurityContext`.
+Faça login como **tutor ativo** pelo endpoint existente `POST /api/auth/login`,
+com o JSON de email e senha do Tutoria. Configure o campo `token` da resposta no
+cliente MCP como cabeçalho HTTP, enviado em **todas** as requisições:
+
+```http
+Authorization: Bearer <JWT retornado pelo login>
+```
+
+O JWT é o mesmo usado pela API REST e expira em duas horas, independentemente do
+fuso do servidor. Ao expirar, faça login novamente e atualize a credencial no
+cliente. Esta etapa não cria token exclusivo, refresh token ou OAuth.
+
+`/mcp` e suas subrotas exigem o papel `TUTOR`. Sem token, com token inválido ou
+expirado, ou com usuário inexistente/inativo, a resposta é HTTP `401`. Alunos e
+administradores autenticados recebem HTTP `403`. O backend consulta o usuário
+em cada requisição, portanto a desativação ou mudança de perfil também afeta
+um token que ainda não expirou. Erros de autorização sobre registros de outro
+tutor são retornados como erros das tools, pelas validações dos serviços.
+
+`AcessoMcpService` obtém o tutor pelo `SecurityUtil`, a partir do `SecurityContext`
+preenchido pelo filtro JWT. Não existe mais configuração `MCP_USUARIO_ID` nem
+fallback para um tutor fixo. Nenhuma tool recebe `tutorId` como argumento.
 
 Use a configuração padrão ou o perfil `dev` que já utiliza, com as variáveis
 `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET_NAME`
@@ -82,15 +135,61 @@ por exemplo `https://seu-backend.example/mcp`. O Claude remoto se conecta pela
 infraestrutura da Anthropic e não alcança o `localhost` da sua máquina. Veja a
 [documentação de conectores remotos do Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
-O MCP é um protótipo **sem autenticação**: qualquer cliente que alcance
-`/mcp` pode operar como o tutor fixo. As rotas REST mantêm sua autenticação
-normal. Para desabilitar o servidor MCP, defina
+O modo `STATELESS` mantém o transporte Streamable HTTP e dispensa sessões MCP
+persistentes e o cabeçalho `Mcp-Session-Id`. Isso evita manter uma sessão de
+transporte compartilhável entre identidades. As tools atuais não precisam de
+sampling, elicitation ou notificações do servidor para o cliente. A execução
+`SYNC` com `immediateExecution(true)` mantém as tools na thread HTTP e permite
+usar o `SecurityContext` da requisição, sem propagação global de ThreadLocal.
+Mantenha essa configuração ao usar o acesso por `SecurityUtil`.
+
+O servidor e o cliente continuam negociando o protocolo em `initialize`.
+`notifications/initialized`, `tools/list` e `tools/call` também precisam do JWT;
+inicializar uma conexão não autentica requisições posteriores sem o cabeçalho.
+Para desabilitar o servidor MCP, defina
 `SPRING_AI_MCP_SERVER_ENABLED=false`.
 
-As 45 tools disponíveis são:
+### Credencial nos clientes MCP
+
+No Inspector, escolha Streamable HTTP, informe a URL `/mcp` e configure o
+cabeçalho `Authorization` com o valor completo `Bearer <JWT>` nas opções de
+autenticação/cabeçalhos do servidor. O valor é configurado no cliente; não vai
+em argumentos de tools, no Markdown, na URL nem em mensagens ao modelo.
+
+O Claude Code permite cabeçalhos em servidores HTTP e expansão de variáveis
+de ambiente na configuração. Exemplo de configuração local, sem salvar o JWT
+literal no arquivo:
+
+```json
+{
+  "mcpServers": {
+    "tutoria": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": { "Authorization": "Bearer ${TUTORIA_MCP_JWT}" }
+    }
+  }
+}
+```
+
+Defina `TUTORIA_MCP_JWT` somente no ambiente do cliente, com o JWT obtido no
+login. Consulte a [documentação do Claude Code](https://code.claude.com/docs/en/mcp).
+
+No Claude web, quando **Request headers** estiver disponível, escolha **No sign-in**
+e configure `Authorization` como obrigatório, com `Bearer <JWT>`. O recurso está
+em beta, limitado a algumas organizações, e compartilha a credencial entre os
+usuários do conector. Atualizar o token exige recriar o conector segundo a
+[documentação do Claude](https://claude.com/docs/connectors/custom/add-unlisted#authenticate-with-request-headers),
+o que torna a renovação a cada duas horas pouco prática. Sem essa opção, teste
+com Inspector ou Claude Code. A autenticação JWT do Tutoria continua obrigatória;
+o acesso na conta real do Claude não foi testado. OAuth e JWT exclusivo para MCP
+ficam para avaliação posterior.
+
+As 46 tools disponíveis são:
 
 | Área | Tools |
 | --- | --- |
+| Regras de uso | `consultar_regras_tutoria` |
 | Turmas | `listar_turmas`, `obter_turma`, `criar_turma`, `atualizar_turma`, `inativar_turma`, `aplicar_modelo_turma` |
 | Alunos e modelos | `listar_alunos_turma`, `remover_aluno_turma`, `listar_modelos`, `obter_configuracao_avaliacao` |
 | Problemas | `listar_problemas`, `obter_problema`, `criar_problema`, `atualizar_problema`, `inativar_problema` |
@@ -142,16 +241,20 @@ Validação:
 ```
 
 `McpServerIT` verifica o transporte HTTP real (`initialize`, `tools/list` e
-`tools/call`), a inicialização sem perfis adicionais e a proteção
-das rotas REST, usando mocks dos serviços de domínio, sem banco e sem acessar
-o Claude. O novo endpoint `/mcp` também deve ser coberto
-pela coleção de API em `postman-tests/`.
+`tools/call`) com JWT real, resumo inicial curto, leitura paginada do manual completo, ausência de sessão MCP,
+rejeição de credenciais inválidas/expiradas e perfis sem acesso, revalidação do
+usuário e contexto correto em tools concorrentes de dois tutores. Os serviços
+de domínio e a busca de usuários são simulados, sem banco ou acesso ao Claude.
+A coleção de API em `postman-tests/` deve acompanhar a autenticação de `/mcp`.
 
 `TutoriaMcpInicializacaoIT` exige Docker e sobe a aplicação completa, sem perfil
 ativo, com valores fictícios nas variáveis do R2 e PostgreSQL temporário via
 Testcontainers. Ele valida a inicialização real sem acessar o storage nem os
 bancos de desenvolvimento ou de produção, além da criação, consulta e
-atualização de turmas via MCP sem JWT, usando os serviços reais. Também cobre
+atualização de turmas via MCP com JWT obtido no login HTTP existente, usando
+os serviços reais. Verifica que dois tutores não consultam nem alteram as turmas
+um do outro, que `professorId` não substitui a identidade do JWT e que as consultas
+de sessão/chamada respeitam o tutor responsável. Também cobre
 chamada sem papel e avaliação por rubricas nos níveis 3, 4 e 5 sem enviar
 `nivelAvaliacaoPapel`, preservando a participação sem papel e a sessão aberta.
 

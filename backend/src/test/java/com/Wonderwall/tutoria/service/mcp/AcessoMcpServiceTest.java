@@ -5,37 +5,40 @@ import com.Wonderwall.tutoria.dto.request.chamada.ItemChamadaRequestDTO;
 import com.Wonderwall.tutoria.dto.request.mcp.ChamadaMcpRequestDTO;
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.exception.UsuarioNaoAutenticadoException;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
 class AcessoMcpServiceTest {
     private static final ValidatorFactory VALIDATORS = Validation.buildDefaultValidatorFactory();
-    @Mock private UserRepository usuarioRepository;
     private final UUID tutorId = UUID.randomUUID();
     private AcessoMcpService acesso;
 
     @BeforeEach
     void preparar() {
-        acesso = new AcessoMcpService(tutorId, usuarioRepository, VALIDATORS.getValidator());
+        SecurityContextHolder.clearContext();
+        acesso = new AcessoMcpService(VALIDATORS.getValidator());
+    }
+
+    @AfterEach
+    void limparContexto() {
+        SecurityContextHolder.clearContext();
     }
 
     @AfterAll
@@ -44,27 +47,48 @@ class AcessoMcpServiceTest {
     }
 
     @Test
-    void usaTutorFixoSemContextoDeAutenticacao() {
+    void usaTutorDaRequisicaoSemGuardarIdentidadeEntreChamadas() {
         Usuario tutor = new Usuario();
         tutor.setId(tutorId);
         tutor.setTipo(Role.TUTOR);
         tutor.setAtivo(true);
-        when(usuarioRepository.findById(tutorId)).thenReturn(Optional.of(tutor));
+        autenticar(tutor);
         assertEquals(tutorId, acesso.tutorId());
+        UUID outroId = UUID.randomUUID();
+        tutor.setId(outroId);
+        autenticar(tutor);
+        assertEquals(outroId, acesso.tutorId());
+        SecurityContextHolder.clearContext();
+        assertThrows(UsuarioNaoAutenticadoException.class, acesso::tutorId);
     }
 
     @Test
-    void rejeitaUsuarioInexistenteInativoOuQueNaoSejaTutor() {
-        when(usuarioRepository.findById(tutorId)).thenReturn(Optional.empty());
-        assertThrows(RegraDeNegocioException.class, acesso::tutorId);
+    void rejeitaContextoAusenteOuPrincipalIncompativel() {
+        assertThrows(UsuarioNaoAutenticadoException.class, acesso::tutorId);
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated("outro principal", null, List.of()));
+        assertThrows(UsuarioNaoAutenticadoException.class, acesso::tutorId);
+    }
+
+    @Test
+    void rejeitaAlunoAdministradorETutorInativo() {
         Usuario usuario = new Usuario();
         usuario.setTipo(Role.ALUNO);
         usuario.setAtivo(true);
-        when(usuarioRepository.findById(tutorId)).thenReturn(Optional.of(usuario));
-        assertThrows(RegraDeNegocioException.class, acesso::tutorId);
+        autenticar(usuario);
+        assertThrows(AutorizacaoInvalidaException.class, acesso::tutorId);
+        usuario.setTipo(Role.ADMIN);
+        autenticar(usuario);
+        assertThrows(AutorizacaoInvalidaException.class, acesso::tutorId);
         usuario.setTipo(Role.TUTOR);
         usuario.setAtivo(false);
-        assertThrows(RegraDeNegocioException.class, acesso::tutorId);
+        autenticar(usuario);
+        assertThrows(AutorizacaoInvalidaException.class, acesso::tutorId);
+    }
+
+    private void autenticar(Usuario usuario) {
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(usuario, null, usuario.getAuthorities()));
     }
 
     @Test

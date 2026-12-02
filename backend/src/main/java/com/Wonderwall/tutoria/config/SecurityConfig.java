@@ -72,6 +72,9 @@ public class SecurityConfig {
                         // Pré-flight do CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
+                        // MCP usa o mesmo JWT da API e só permite tutores.
+                        .requestMatchers("/mcp", "/mcp/**").hasRole("TUTOR")
+
                         // Rotas de Autenticação da MAIN
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/api/recuperacao-senha").permitAll()

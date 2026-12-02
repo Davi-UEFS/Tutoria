@@ -27,7 +27,7 @@ public class TurmaTools {
     private final ModeloService modeloService;
     private final AcessoMcpService acesso;
 
-    @McpTool(name = "listar_turmas", description = "Lista as turmas do tutor fixo. Use os IDs retornados nas demais ferramentas. Paginação começa em 0; tamanho padrão 20, máximo 100.",
+    @McpTool(name = "listar_turmas", description = "Lista as turmas do tutor autenticado. Use os IDs retornados nas demais ferramentas. Paginação começa em 0; tamanho padrão 20, máximo 100.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, openWorldHint = false))
     public PaginaMcpDTO<TurmaResponseDTO> listarTurmas(
             @McpToolParam(required = false, description = "Incluir turmas inativas; padrão false") Boolean incluirInativas,
@@ -43,7 +43,7 @@ public class TurmaTools {
         return turmaService.buscarPorId(acesso.idObrigatorio(turmaId), acesso.tutorId());
     }
 
-    @McpTool(name = "criar_turma", description = "Cria uma turma para o tutor fixo. Os pesos devem somar 100%. Para usar rubricas, consulte listar_modelos e informe modeloEstruturalId e criteriosConfigurados. professorId é ignorado para o tutor.",
+    @McpTool(name = "criar_turma", description = "Cria uma turma para o tutor autenticado. Os pesos devem somar 100%. Para usar rubricas, consulte listar_modelos e informe modeloEstruturalId e criteriosConfigurados. professorId é ignorado para o tutor.",
             annotations = @McpTool.McpAnnotations(destructiveHint = false, openWorldHint = false))
     public TurmaResponseDTO criarTurma(@McpToolParam(description = "Dados de criação da turma", required = true) CriarTurmaDTO dados) {
         return turmaService.criar(acesso.validar(dados), acesso.tutorId());

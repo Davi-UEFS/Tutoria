@@ -25,6 +25,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import tools.jackson.databind.JsonNode;
@@ -48,15 +49,18 @@ import static org.assertj.core.api.Assertions.assertThat;
         "R2_ACCOUNT_ID=conta-teste", "R2_ACCESS_KEY_ID=chave-teste",
         "R2_SECRET_ACCESS_KEY=segredo-teste", "R2_BUCKET_NAME=bucket-teste",
         "brevo.api-key=teste", "brevo.from=test@example.com",
-        "tutoria.mcp.usuario-id=00000000-0000-0000-0000-000000000001",
+        "api.security.token.secret=segredo-ficticio-do-teste-mcp-isolado",
         "spring.docker.compose.enabled=false", "spring.jpa.show-sql=false"})
 @Import(TestcontainersConfiguration.class)
 class TutoriaMcpInicializacaoIT {
     private static final UUID TUTOR_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final String EMAIL_TUTOR = "tutor-mcp@example.com";
+    private static final String SENHA_TUTOR = "senha-ficticia-do-teste-mcp";
     @LocalServerPort private int porta;
     @Autowired private Environment ambiente;
     @Autowired private ApplicationContext contexto;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private PasswordEncoder senhas;
     @Autowired private TurmaRepository turmas;
     @Autowired private ModeloService modeloService;
     @Autowired private TurmaService turmaService;
@@ -73,7 +77,7 @@ class TutoriaMcpInicializacaoIT {
                 insert into usuario (id, nome, ativo, email, senha_hash, tipo, criado_em)
                 values (?, ?, true, ?, ?, 'TUTOR', current_timestamp)
                 on conflict (id) do nothing
-                """, TUTOR_ID, "Tutor MCP", "tutor-mcp@example.com", "hash-ficticio-de-teste");
+                """, TUTOR_ID, "Tutor MCP", EMAIL_TUTOR, senhas.encode(SENHA_TUTOR));
     }
 
     @Test
@@ -82,37 +86,25 @@ class TutoriaMcpInicializacaoIT {
         assertThat(contexto.getBeanNamesForType(S3Client.class)).hasSize(1);
         assertThat(contexto.getBeanNamesForType(S3Presigner.class)).hasSize(1);
 
-        var requisicao = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/mcp"))
-                .timeout(Duration.ofSeconds(15))
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json, text/event-stream")
-                .POST(HttpRequest.BodyPublishers.ofString("""
-                        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{
-                          "protocolVersion":"2025-06-18","capabilities":{},
-                          "clientInfo":{"name":"teste-inicializacao","version":"1.0"}}}
-                        """))
-                .build();
         try (var cliente = HttpClient.newHttpClient()) {
-            var resposta = cliente.send(requisicao, HttpResponse.BodyHandlers.ofString());
-            assertThat(resposta.statusCode()).isEqualTo(200);
-            assertThat(resposta.body()).contains("serverInfo", "tutoria");
+            autenticarEIniciarMcp(cliente, EMAIL_TUTOR);
         }
     }
 
     @Test
-    void criaConsultaEAtualizaTurmaPeloMcpSemJwt() throws Exception {
+    void criaConsultaEAtualizaTurmaPeloMcpComJwtObtidoNoLogin() throws Exception {
         UUID tutorId = TUTOR_ID;
         long quantidadeInicial = turmas.count();
 
         try (var cliente = HttpClient.newHttpClient()) {
-            String sessao = iniciarConexaoMcp(cliente);
+            String token = autenticarEIniciarMcp(cliente, EMAIL_TUTOR);
 
             Map<String, Object> dados = new HashMap<>(Map.of(
                     "nome", "Teste MCP", "nomeDisciplina", "Engenharia de Software",
                     "dataInicioPeriodo", "2027-03-01", "dataFimPeriodo", "2027-06-30",
                     "cargaHoraria", 60, "pesoTutor", 100, "pesoAutovaliacao", 0,
                     "pesoAvaliacaoPares", 0, "autoavaliacao", false, "avaliacaoPares", false));
-            var criada = dadosDaTool(chamarTool(cliente, sessao, 2, "criar_turma", Map.of("dados", dados)));
+            var criada = dadosDaTool(chamarTool(cliente, token, 2, "criar_turma", Map.of("dados", dados)));
             UUID turmaId = UUID.fromString(criada.path("id").asText());
             assertThat(criada.path("professorId").asText()).isEqualTo(tutorId.toString());
             assertThat(criada.path("codigoConvite").asText()).isNotBlank();
@@ -120,7 +112,7 @@ class TutoriaMcpInicializacaoIT {
             assertThat(turmas.existsById(turmaId)).isTrue();
             assertThat(turmas.count()).isEqualTo(quantidadeInicial + 1);
 
-            var consultada = dadosDaTool(chamarTool(cliente, sessao, 3, "obter_turma",
+            var consultada = dadosDaTool(chamarTool(cliente, token, 3, "obter_turma",
                     Map.of("turmaId", turmaId.toString())));
             assertThat(consultada.path("nome").asText()).isEqualTo("Teste MCP");
             assertThat(consultada.path("codigoConvite").asText()).isEqualTo(criada.path("codigoConvite").asText());
@@ -129,14 +121,14 @@ class TutoriaMcpInicializacaoIT {
             dadosAtualizacao.remove("nomeDisciplina");
             dadosAtualizacao.put("nome", "Teste MCP atualizado");
             dadosAtualizacao.put("ativa", true);
-            var atualizada = dadosDaTool(chamarTool(cliente, sessao, 4, "atualizar_turma",
+            var atualizada = dadosDaTool(chamarTool(cliente, token, 4, "atualizar_turma",
                     Map.of("turmaId", turmaId.toString(), "dados", dadosAtualizacao)));
             assertThat(atualizada.path("nome").asText()).isEqualTo("Teste MCP atualizado");
             assertThat(turmas.findById(turmaId).orElseThrow().getNome()).isEqualTo("Teste MCP atualizado");
 
             dados.put("nome", "Turma inválida");
             dados.put("pesoTutor", 50);
-            var erro = chamarTool(cliente, sessao, 5, "criar_turma", Map.of("dados", dados));
+            var erro = chamarTool(cliente, token, 5, "criar_turma", Map.of("dados", dados));
             assertThat(erro.path("isError").asBoolean()).isTrue();
             assertThat(turmas.count()).isEqualTo(quantidadeInicial + 1);
         }
@@ -167,20 +159,20 @@ class TutoriaMcpInicializacaoIT {
                 StatusSessao.EM_ANDAMENTO, false, false), TUTOR_ID);
 
         try (var cliente = HttpClient.newHttpClient()) {
-            String conexao = iniciarConexaoMcp(cliente);
-            dadosDaTool(chamarTool(cliente, conexao, 2, "registrar_chamada", Map.of("dados", Map.of(
+            String token = autenticarEIniciarMcp(cliente, EMAIL_TUTOR);
+            dadosDaTool(chamarTool(cliente, token, 2, "registrar_chamada", Map.of("dados", Map.of(
                     "sessaoId", sessao.id().toString(), "participacoes", List.of(Map.of(
                             "alunoId", alunoId.toString(), "presente", true, "faltaJustificada", false))))));
             var itens = List.of(
                     Map.of("criterioModeloId", modelo.criterios().get(0).id().toString(), "nivelOrdem", 3),
                     Map.of("criterioModeloId", modelo.criterios().get(1).id().toString(), "nivelOrdem", 4),
                     Map.of("criterioModeloId", modelo.criterios().get(2).id().toString(), "nivelOrdem", 5));
-            var avaliacao = dadosDaTool(chamarTool(cliente, conexao, 3, "avaliar_aluno_rubricas", Map.of(
+            var avaliacao = dadosDaTool(chamarTool(cliente, token, 3, "avaliar_aluno_rubricas", Map.of(
                     "sessaoId", sessao.id().toString(), "alunoId", alunoId.toString(), "dados", Map.of("itens", itens))));
             assertThat(new BigDecimal(avaliacao.path("notaTutorSessao").asText())).isEqualByComparingTo("7.25");
             assertThat(new BigDecimal(avaliacao.path("notaComPapel").asText())).isEqualByComparingTo("7.25");
 
-            var consulta = dadosDaTool(chamarTool(cliente, conexao, 4, "obter_avaliacao_aluno", Map.of(
+            var consulta = dadosDaTool(chamarTool(cliente, token, 4, "obter_avaliacao_aluno", Map.of(
                     "sessaoId", sessao.id().toString(), "alunoId", alunoId.toString())));
             assertThat(consulta.path("itens").size()).isEqualTo(3);
             for (int indice = 0; indice < 3; indice++) {
@@ -193,7 +185,7 @@ class TutoriaMcpInicializacaoIT {
             assertThat(participacao.getNotaTutorSessao()).isEqualByComparingTo("7.25");
             assertThat(sessoes.findById(sessao.id()).orElseThrow().getStatus()).isEqualTo(StatusSessao.EM_ANDAMENTO);
 
-            var erro = chamarTool(cliente, conexao, 5, "avaliar_aluno_rubricas", Map.of(
+            var erro = chamarTool(cliente, token, 5, "avaliar_aluno_rubricas", Map.of(
                     "sessaoId", sessao.id().toString(), "alunoId", alunoId.toString(),
                     "dados", Map.of("itens", itens, "nivelAvaliacaoPapel", 0)));
             assertThat(erro.path("isError").asBoolean()).isTrue();
@@ -201,21 +193,95 @@ class TutoriaMcpInicializacaoIT {
         }
     }
 
-    private String iniciarConexaoMcp(HttpClient cliente) throws Exception {
-        var inicializacao = enviar(cliente, Map.of("jsonrpc", "2.0", "id", 1, "method", "initialize",
-                "params", Map.of("protocolVersion", "2025-06-18", "capabilities", Map.of(),
-                        "clientInfo", Map.of("name", "teste-tutoria", "version", "1.0"))), null);
-        assertThat(inicializacao.statusCode()).isEqualTo(200);
-        String sessao = inicializacao.headers().firstValue("Mcp-Session-Id").orElseThrow();
-        assertThat(enviar(cliente, Map.of("jsonrpc", "2.0", "method", "notifications/initialized"), sessao)
-                .statusCode()).isEqualTo(202);
-        return sessao;
+    @Test
+    void isolaTutoresAutenticadosNasConsultasEAlteracoesComServicosReais() throws Exception {
+        UUID outroTutor = UUID.randomUUID();
+        String outroEmail = outroTutor + "@example.com";
+        jdbc.update("""
+                insert into usuario (id, nome, ativo, email, senha_hash, tipo, criado_em)
+                values (?, 'Outro tutor MCP', true, ?, ?, 'TUTOR', current_timestamp)
+                """, outroTutor, outroEmail, senhas.encode(SENHA_TUTOR));
+        LocalDate hoje = LocalDate.now();
+        Map<String, Object> dados = new HashMap<>(Map.of(
+                "nome", "Turma do primeiro tutor", "nomeDisciplina", "PBL",
+                "dataInicioPeriodo", hoje.toString(), "dataFimPeriodo", hoje.plusDays(7).toString(),
+                "cargaHoraria", 60, "pesoTutor", 100, "pesoAutovaliacao", 0,
+                "pesoAvaliacaoPares", 0, "autoavaliacao", false, "avaliacaoPares", false));
+
+        try (var cliente = HttpClient.newHttpClient()) {
+            String tokenA = autenticarEIniciarMcp(cliente, EMAIL_TUTOR);
+            String tokenB = autenticarEIniciarMcp(cliente, outroEmail);
+            // Mesmo recebendo professorId de outra pessoa, o service usa o tutor do JWT.
+            dados.put("professorId", outroTutor.toString());
+            var turmaA = dadosDaTool(chamarTool(cliente, tokenA, 2, "criar_turma", Map.of("dados", dados)));
+            UUID turmaId = UUID.fromString(turmaA.path("id").asText());
+            assertThat(turmaA.path("professorId").asText()).isEqualTo(TUTOR_ID.toString());
+            dados.put("nome", "Turma do segundo tutor");
+            dados.put("professorId", TUTOR_ID.toString());
+            var turmaB = dadosDaTool(chamarTool(cliente, tokenB, 3, "criar_turma", Map.of("dados", dados)));
+            assertThat(turmaB.path("professorId").asText()).isEqualTo(outroTutor.toString());
+
+            var listaA = dadosDaTool(chamarTool(cliente, tokenA, 4, "listar_turmas", Map.of()));
+            var listaB = dadosDaTool(chamarTool(cliente, tokenB, 5, "listar_turmas", Map.of()));
+            assertThat(listaA.toString()).contains(turmaId.toString()).doesNotContain(turmaB.path("id").asText());
+            assertThat(listaB.toString()).contains(turmaB.path("id").asText()).doesNotContain(turmaId.toString());
+            for (String ferramenta : List.of("obter_turma", "listar_alunos_turma", "obter_configuracao_avaliacao",
+                    "listar_problemas", "listar_sessoes_turma", "obter_metricas_turma", "obter_historico_desempenho")) {
+                assertThat(chamarTool(cliente, tokenB, 6, ferramenta, Map.of("turmaId", turmaId.toString()))
+                        .path("isError").asBoolean()).as("Acesso de outro tutor em %s", ferramenta).isTrue();
+            }
+
+            Map<String, Object> atualizacao = new HashMap<>(dados);
+            atualizacao.remove("nomeDisciplina");
+            atualizacao.remove("professorId");
+            atualizacao.put("ativa", true);
+            assertThat(chamarTool(cliente, tokenB, 7, "atualizar_turma",
+                    Map.of("turmaId", turmaId.toString(), "dados", atualizacao)).path("isError").asBoolean()).isTrue();
+            assertThat(chamarTool(cliente, tokenB, 8, "inativar_turma", Map.of("turmaId", turmaId.toString()))
+                    .path("isError").asBoolean()).isTrue();
+            assertThat(turmas.findById(turmaId).orElseThrow().getNome()).isEqualTo("Turma do primeiro tutor");
+            assertThat(turmas.findById(turmaId).orElseThrow().getAtiva()).isTrue();
+
+            var problema = problemaService.cadastrarProblema(turmaId,
+                    new ProblemaRequestDTO("Problema privado", hoje, hoje.plusDays(7)), TUTOR_ID);
+            var sessao = sessaoService.criarSessao(new SessaoRequestDTO(problema.id(), hoje,
+                    StatusSessao.EM_ANDAMENTO, false, false), TUTOR_ID);
+            for (String ferramenta : List.of("obter_sessao", "obter_chamada")) {
+                assertThat(chamarTool(cliente, tokenB, 9, ferramenta, Map.of("sessaoId", sessao.id().toString()))
+                        .path("isError").asBoolean()).isTrue();
+            }
+            assertThat(dadosDaTool(chamarTool(cliente, tokenA, 10, "obter_sessao",
+                    Map.of("sessaoId", sessao.id().toString()))).path("id").asText()).isEqualTo(sessao.id().toString());
+            jdbc.update("update usuario set ativo = false where id = ?", outroTutor);
+            assertThat(enviar(cliente, Map.of("jsonrpc", "2.0", "id", 11, "method", "tools/list"), tokenB)
+                    .statusCode()).isEqualTo(401);
+        }
     }
 
-    private JsonNode chamarTool(HttpClient cliente, String sessao, int id, String nome,
+    private String autenticarEIniciarMcp(HttpClient cliente, String email) throws Exception {
+        var login = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/api/auth/login"))
+                .timeout(Duration.ofSeconds(15)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(
+                        Map.of("email", email, "senha", SENHA_TUTOR)))).build();
+        var autenticacao = cliente.send(login, HttpResponse.BodyHandlers.ofString());
+        assertThat(autenticacao.statusCode()).isEqualTo(200);
+        String token = json.readTree(autenticacao.body()).path("token").asText();
+        assertThat(token).isNotBlank();
+        var inicializacao = enviar(cliente, Map.of("jsonrpc", "2.0", "id", 1, "method", "initialize",
+                "params", Map.of("protocolVersion", "2025-06-18", "capabilities", Map.of(),
+                        "clientInfo", Map.of("name", "teste-tutoria", "version", "1.0"))), token);
+        assertThat(inicializacao.statusCode()).isEqualTo(200);
+        assertThat(inicializacao.body()).contains("serverInfo", "tutoria");
+        assertThat(inicializacao.headers().firstValue("Mcp-Session-Id")).isEmpty();
+        assertThat(enviar(cliente, Map.of("jsonrpc", "2.0", "method", "notifications/initialized"), token)
+                .statusCode()).isEqualTo(202);
+        return token;
+    }
+
+    private JsonNode chamarTool(HttpClient cliente, String token, int id, String nome,
                                Map<String, Object> argumentos) throws Exception {
         var resposta = enviar(cliente, Map.of("jsonrpc", "2.0", "id", id, "method", "tools/call",
-                "params", Map.of("name", nome, "arguments", argumentos)), sessao);
+                "params", Map.of("name", nome, "arguments", argumentos)), token);
         assertThat(resposta.statusCode()).isEqualTo(200);
         String corpo = resposta.body();
         String dados = corpo.lines().filter(linha -> linha.startsWith("data:"))
@@ -230,14 +296,14 @@ class TutoriaMcpInicializacaoIT {
         return json.readTree(resultado.path("content").get(0).path("text").asText());
     }
 
-    private HttpResponse<String> enviar(HttpClient cliente, Object corpo, String sessao) throws Exception {
+    private HttpResponse<String> enviar(HttpClient cliente, Object corpo, String token) throws Exception {
         var requisicao = HttpRequest.newBuilder(URI.create("http://localhost:" + porta + "/mcp"))
                 .timeout(Duration.ofSeconds(15))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
                 .header("MCP-Protocol-Version", "2025-06-18")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corpo)));
-        if (sessao != null) requisicao.header("Mcp-Session-Id", sessao);
+        if (token != null) requisicao.header("Authorization", "Bearer " + token);
         return cliente.send(requisicao.build(), HttpResponse.BodyHandlers.ofString());
     }
 }

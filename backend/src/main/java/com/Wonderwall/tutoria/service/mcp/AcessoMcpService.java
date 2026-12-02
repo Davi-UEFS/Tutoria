@@ -2,11 +2,11 @@ package com.Wonderwall.tutoria.service.mcp;
 
 import com.Wonderwall.tutoria.entity.Role;
 import com.Wonderwall.tutoria.entity.Usuario;
+import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
-import com.Wonderwall.tutoria.repository.UserRepository;
+import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -15,25 +15,18 @@ import java.util.UUID;
 @Service
 public class AcessoMcpService {
 
-    private final UUID usuarioId;
-    private final UserRepository usuarioRepository;
     private final Validator validator;
 
-    public AcessoMcpService(@Value("${tutoria.mcp.usuario-id}") UUID usuarioId,
-                           UserRepository usuarioRepository, Validator validator) {
-        this.usuarioId = usuarioId;
-        this.usuarioRepository = usuarioRepository;
+    public AcessoMcpService(Validator validator) {
         this.validator = validator;
     }
 
     public UUID tutorId() {
-        Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RegraDeNegocioException(
-                        "Configure MCP_USUARIO_ID com o UUID de um tutor existente."));
+        Usuario usuario = SecurityUtil.getUsuarioAutenticado();
         if (!usuario.isAtivo() || usuario.getTipo() != Role.TUTOR) {
-            throw new RegraDeNegocioException("O usuário fixo do MCP deve ser um tutor ativo.");
+            throw new AutorizacaoInvalidaException("O acesso MCP exige um tutor ativo autenticado.");
         }
-        return usuarioId;
+        return usuario.getId();
     }
 
     // Chamadas MCP não passam pelo @Valid dos controllers REST.
