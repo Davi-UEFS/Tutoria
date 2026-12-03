@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Avatar, Box, Button, Checkbox, CircularProgress, Container, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Checkbox, CircularProgress, Container, Drawer, FormControlLabel, IconButton, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import TuneIcon from '@mui/icons-material/Tune';
 import { useNavigate, useParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
 import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSessao';
-import { avaliacaoService, type DecisaoNotas } from '../../../shared/services/avaliacaoService';
+import { avaliacaoService, type DecisaoNotas, type PesoRubricaSessao } from '../../../shared/services/avaliacaoService';
 import { salvarFeedback } from '../../../shared/services/feedbackIndividualService';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -22,12 +24,41 @@ export default function RevisaoNotasSessaoPage() {
     const [carregando, setCarregando] = useState(true);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState('');
+    const [erroPesos, setErroPesos] = useState('');
     const [entradas, setEntradas] = useState<Record<string, string>>({});
     const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
     const [salvandoNotas, setSalvandoNotas] = useState<Record<string, boolean>>({});
     const [feedbackPendente, setFeedbackPendente] = useState<Record<string, boolean>>({});
+    const [pesosRubricas, setPesosRubricas] = useState<PesoRubricaSessao[]>([]);
+    const [rascunhoPesos, setRascunhoPesos] = useState<Record<string, string>>({});
+    const [drawerPesosAberto, setDrawerPesosAberto] = useState(false);
+    const [carregandoPesos, setCarregandoPesos] = useState(false);
+    const [salvandoPesos, setSalvandoPesos] = useState(false);
     const timersFeedback = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const presentes = chamada.data?.participacoes.filter(p => p.presente) ?? [];
+
+    useEffect(() => {
+        if (!sessaoId || !sessao.data || sessao.data.modeloAvaliacao === 'DIRETA') return;
+        let ativo = true;
+        setCarregandoPesos(true);
+        setErroPesos('');
+        avaliacaoService.obterPesosRubricasSessao(sessaoId)
+            .then(resultado => {
+                if (!ativo) return;
+                setPesosRubricas(resultado.criterios);
+                setRascunhoPesos(Object.fromEntries(
+                    resultado.criterios.map(criterio => [
+                        criterio.criterioModeloId,
+                        String(criterio.peso).replace('.', ','),
+                    ]),
+                ));
+            })
+            .catch(() => {
+                if (ativo) setErroPesos('Não foi possível carregar os pesos das rubricas desta sessão.');
+            })
+            .finally(() => { if (ativo) setCarregandoPesos(false); });
+        return () => { ativo = false; };
+    }, [sessaoId, sessao.data?.modeloAvaliacao]);
 
     useEffect(() => {
         if (!sessaoId || chamada.isLoading || !chamada.data) return;
@@ -55,6 +86,57 @@ export default function RevisaoNotasSessaoPage() {
         queryClient.invalidateQueries({ queryKey: ['turmas', 'metricas', turmaId] }),
         queryClient.invalidateQueries({ queryKey: ['avaliacoes', 'detalhes', 'sessao', sessaoId, 'aluno', alunoId] }),
     ]);
+
+    const valoresPesos = pesosRubricas.map(criterio => {
+        const texto = (rascunhoPesos[criterio.criterioModeloId] ?? '').trim().replace(',', '.');
+        if (!/^\d{1,3}(\.\d{1,2})?$/.test(texto)) return null;
+        const peso = Number(texto);
+        return Number.isFinite(peso) && peso >= 0 && peso <= 100 ? peso : null;
+    });
+    const somaPesosRubricas = valoresPesos.every(peso => peso !== null)
+        ? valoresPesos.reduce<number>((soma, peso) => soma + (peso ?? 0), 0)
+        : null;
+    const pesosRubricasValidos = valoresPesos.length > 0
+        && valoresPesos.every(peso => peso !== null)
+        && Math.abs((somaPesosRubricas ?? 0) - 100) < 0.001;
+
+    const salvarPesosRubricas = async () => {
+        if (!sessaoId || !pesosRubricasValidos) return;
+        setSalvandoPesos(true);
+        setErro('');
+        let pesosSalvos = false;
+        try {
+            const resultado = await avaliacaoService.atualizarPesosRubricasSessao(
+                sessaoId,
+                pesosRubricas.map(criterio => ({
+                    criterioModeloId: criterio.criterioModeloId,
+                    peso: Number((rascunhoPesos[criterio.criterioModeloId] ?? '').replace(',', '.')),
+                })),
+            );
+            pesosSalvos = true;
+            setPesosRubricas(resultado.criterios);
+            setRascunhoPesos(Object.fromEntries(resultado.criterios.map(criterio => [
+                criterio.criterioModeloId,
+                String(criterio.peso).replace('.', ','),
+            ])));
+            setDrawerPesosAberto(false);
+            const notasAtualizadas = await Promise.all(presentes.map(async aluno => ({
+                alunoId: aluno.alunoId,
+                decisao: await avaliacaoService.obterDecisaoNotas(sessaoId, aluno.alunoId),
+            })));
+            setNotas(atual => ({
+                ...atual,
+                ...Object.fromEntries(notasAtualizadas.map(item => [item.alunoId, item.decisao])),
+            }));
+            await Promise.all(presentes.map(aluno => invalidarNotas(aluno.alunoId)));
+        } catch {
+            setErro(pesosSalvos
+                ? 'Os pesos foram salvos, mas não foi possível atualizar as notas exibidas. Recarregue a página.'
+                : 'Não foi possível salvar os pesos das rubricas. Tente novamente.');
+        } finally {
+            setSalvandoPesos(false);
+        }
+    };
 
     const salvarNota = async (alunoId: string) => {
         if (!sessaoId) return;
@@ -131,7 +213,100 @@ export default function RevisaoNotasSessaoPage() {
     return <Container maxWidth="md" sx={{ py: 3 }}>
         <AppScreenHeader title="Revisão de notas" onBack={() => navigate(sessao.data?.modeloAvaliacao === 'DIRETA' ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada` : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)} />
         <Typography sx={{ my: 2 }}>Escolha quais avaliações considerar. O peso das notas desmarcadas passa integralmente para o tutor.</Typography>
-        {(erro || chamada.isError || sessao.isError) && <Alert severity="error" sx={{ mb: 2 }}>{erro || 'Não foi possível carregar a sessão ou a chamada.'}</Alert>}
+        {sessao.data && sessao.data.modeloAvaliacao !== 'DIRETA' && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+            <Button
+                variant="outlined"
+                startIcon={<TuneIcon />}
+                disabled={carregandoPesos || Boolean(erro || erroPesos)}
+                onClick={() => setDrawerPesosAberto(true)}
+            >
+                Pesos das rubricas
+            </Button>
+        </Box>}
+        {(erro || erroPesos || chamada.isError || sessao.isError) && <Alert severity="error" sx={{ mb: 2 }}>{erro || erroPesos || 'Não foi possível carregar a sessão ou a chamada.'}</Alert>}
+        <Drawer anchor="right" open={drawerPesosAberto} onClose={() => {
+            if (!salvandoPesos) setDrawerPesosAberto(false);
+        }}>
+            <Box sx={{ width: { xs: '100vw', sm: 420 }, maxWidth: '100vw', p: { xs: 2.5, sm: 3 } }}>
+                <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
+                    <Typography variant="h6" fontWeight={700}>Distribuição das rubricas</Typography>
+                    <IconButton aria-label="Fechar pesos das rubricas" onClick={() => setDrawerPesosAberto(false)} disabled={salvandoPesos}>
+                        <CloseIcon />
+                    </IconButton>
+                </Stack>
+                <Typography color="text.secondary" variant="body2" sx={{ mb: 2.5 }}>
+                    Ajuste a importância de cada critério nesta sessão. A configuração da turma não será alterada.
+                </Typography>
+                {(erro || erroPesos) && <Alert severity="error" sx={{ mb: 2 }}>{erro || erroPesos}</Alert>}
+                {carregandoPesos ? <CircularProgress /> : pesosRubricas.length === 0 ? (
+                    <Alert severity="info">Não há rubricas configuradas para esta sessão.</Alert>
+                ) : <Stack spacing={2}>
+                    {pesosRubricas.map(criterio => {
+                        const valor = valoresPesos[pesosRubricas.indexOf(criterio)];
+                        return <Paper key={criterio.criterioModeloId} variant="outlined" sx={{ p: 2, borderRadius: 2.5 }}>
+                            <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
+                                <Typography fontWeight={600}>{criterio.nome}</Typography>
+                                <TextField
+                                    size="small"
+                                    type="text"
+                                    label="Peso (%)"
+                                    value={rascunhoPesos[criterio.criterioModeloId] ?? ''}
+                                    onChange={evento => {
+                                        setRascunhoPesos(atual => ({
+                                            ...atual,
+                                            [criterio.criterioModeloId]: evento.target.value,
+                                        }));
+                                        setErro('');
+                                    }}
+                                    slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': `Peso de ${criterio.nome}` } }}
+                                    sx={{ width: 120 }}
+                                />
+                            </Stack>
+                            <LinearProgress
+                                variant="determinate"
+                                value={valor ?? 0}
+                                sx={{ mt: 1.5, height: 6, borderRadius: 3 }}
+                            />
+                        </Paper>;
+                    })}
+                    <Paper variant="outlined" sx={{ p: 2, borderRadius: 2.5 }}>
+                        <Stack direction="row" justifyContent="space-between" alignItems="center">
+                            <Typography fontWeight={600}>Total distribuído</Typography>
+                            <Typography
+                                fontWeight={700}
+                                color={pesosRubricasValidos ? 'success.main' : 'error.main'}
+                            >
+                                {somaPesosRubricas === null ? '—' : `${somaPesosRubricas.toLocaleString('pt-BR')}%`}
+                            </Typography>
+                        </Stack>
+                        <Typography variant="caption" color="text.secondary">
+                            A soma dos pesos deve ser exatamente 100%.
+                        </Typography>
+                    </Paper>
+                    <Stack direction="row" spacing={1.5} justifyContent="flex-end" sx={{ pt: 1 }}>
+                        <Button
+                            onClick={() => {
+                                setRascunhoPesos(Object.fromEntries(pesosRubricas.map(criterio => [
+                                    criterio.criterioModeloId,
+                                    String(criterio.peso).replace('.', ','),
+                                ])));
+                                setDrawerPesosAberto(false);
+                            }}
+                            disabled={salvandoPesos}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            variant="contained"
+                            onClick={() => void salvarPesosRubricas()}
+                            disabled={!pesosRubricasValidos || salvandoPesos || carregandoPesos}
+                        >
+                            {salvandoPesos ? 'Salvando...' : 'Salvar pesos'}
+                        </Button>
+                    </Stack>
+                </Stack>}
+            </Box>
+        </Drawer>
         {chamada.isLoading || sessao.isLoading || carregando ? <CircularProgress /> : <>
             {semNota && <Alert severity="warning" sx={{ mb: 2 }}>Avalie todos os alunos presentes antes de concluir.</Alert>}
             <Stack spacing={2}>{presentes.map(aluno => {

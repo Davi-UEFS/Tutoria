@@ -25,6 +25,16 @@ export interface ItemAvaliacaoResponse {
   valorCalculado: number;
 }
 
+export interface PesoRubricaSessao {
+  criterioModeloId: string;
+  nome: string;
+  peso: number;
+}
+
+export interface PesosRubricasSessaoResponse {
+  criterios: PesoRubricaSessao[];
+}
+
 export interface AvaliacaoAlunoResponse {
   sessaoId: string;
   alunoId: string;
@@ -96,6 +106,22 @@ export interface DecisaoNotas {
 }
 
 export const avaliacaoService = {
+  async obterPesosRubricasSessao(sessaoId: string): Promise<PesosRubricasSessaoResponse> {
+    const { data } = await api.get<PesosRubricasSessaoResponse>(
+      `/api/sessoes/${sessaoId}/pesos-rubricas`
+    );
+    return data;
+  },
+  async atualizarPesosRubricasSessao(
+    sessaoId: string,
+    criterios: Pick<PesoRubricaSessao, 'criterioModeloId' | 'peso'>[]
+  ): Promise<PesosRubricasSessaoResponse> {
+    const { data } = await api.put<PesosRubricasSessaoResponse>(
+      `/api/sessoes/${sessaoId}/pesos-rubricas`,
+      { criterios }
+    );
+    return data;
+  },
   async salvarNotaDireta(sessaoId: string, alunoId: string, nota: number): Promise<AvaliacaoAlunoResponse> {
     try {
       const { data } = await api.put<AvaliacaoAlunoResponse>(`/api/sessoes/${sessaoId}/avaliacoes/${alunoId}/nota-direta`, { nota });

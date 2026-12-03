@@ -1,9 +1,11 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.avaliacao.AvaliarAlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacao.AtualizarPesosRubricasSessaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacao.DecisaoNotasRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.DecisaoNotasResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.AvaliacaoAlunoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacao.PesosRubricasSessaoResponseDTO;
 import com.Wonderwall.tutoria.service.AvaliacaoSessaoService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
@@ -64,5 +66,21 @@ public class AvaliacaoSessaoController {
 
         AvaliacaoAlunoResponseDTO resposta = avaliacaoSessaoService.obterAvaliacaoAluno(sessaoId, alunoId, tutorId);
         return ResponseEntity.ok(resposta);
+    }
+
+    @GetMapping("/{sessaoId}/pesos-rubricas")
+    @PreAuthorize("hasRole('TUTOR')")
+    public PesosRubricasSessaoResponseDTO obterPesosRubricas(@PathVariable UUID sessaoId) {
+        return avaliacaoSessaoService.obterPesosRubricasSessao(
+                sessaoId, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
+    @PutMapping("/{sessaoId}/pesos-rubricas")
+    @PreAuthorize("hasRole('TUTOR')")
+    public PesosRubricasSessaoResponseDTO atualizarPesosRubricas(
+            @PathVariable UUID sessaoId,
+            @RequestBody @Valid AtualizarPesosRubricasSessaoRequestDTO dto) {
+        return avaliacaoSessaoService.atualizarPesosRubricasSessao(
+                sessaoId, SecurityUtil.getIdUsuarioAutenticado(), dto);
     }
 }

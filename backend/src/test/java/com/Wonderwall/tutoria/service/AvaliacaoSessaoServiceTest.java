@@ -2,6 +2,7 @@ package com.Wonderwall.tutoria.service;
 
 
 import com.Wonderwall.tutoria.dto.request.avaliacao.AvaliarAlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacao.AtualizarPesosRubricasSessaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacao.ItemAvaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.AvaliacaoAlunoResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
@@ -207,6 +208,48 @@ public class AvaliacaoSessaoServiceTest {
         assertNota("5.00", resposta.notaTutorSessao());
         assertNota("0.00", resposta.itens().get(0).pesoCriterioMomento());
         assertNota("100.00", resposta.itens().get(1).pesoCriterioMomento());
+    }
+
+    @Test
+    void deveAtualizarPesosDaSessaoERecalcularAsNotasSalvas() {
+        avaliar(item(criterio1, 5), item(criterio2, 3));
+        List<SessaoCriterioConfig> configuracoes = List.of(
+                configuracaoDaSessao(criterio1, "50"),
+                configuracaoDaSessao(criterio2, "50"));
+        when(sessaoCriterioConfigRepository.findBySessao_Id(sessaoId)).thenReturn(configuracoes);
+        when(participacaoSessaoRepository.findBySessao_Id(sessaoId)).thenReturn(List.of(participacao));
+
+        service.atualizarPesosRubricasSessao(sessaoId, tutorId,
+                new AtualizarPesosRubricasSessaoRequestDTO(List.of(
+                        new AtualizarPesosRubricasSessaoRequestDTO.ItemPesoRubricaDTO(
+                                criterio1.getCriterioModelo().getId(), new BigDecimal("80")),
+                        new AtualizarPesosRubricasSessaoRequestDTO.ItemPesoRubricaDTO(
+                                criterio2.getCriterioModelo().getId(), new BigDecimal("20")))));
+
+        assertNota("80", configuracoes.get(0).getPeso());
+        assertNota("20", configuracoes.get(1).getPeso());
+        assertNota("8.00", notasSalvas.get(0).getValorCalculado());
+        assertNota("1.00", notasSalvas.get(1).getValorCalculado());
+        assertNota("9.00", participacao.getNotaTutorSessao());
+        verify(participacaoSessaoRepository, times(2)).save(participacao);
+    }
+
+    @Test
+    void naoDeveAtualizarPesosQuandoASomaNaoForCem() {
+        when(sessaoCriterioConfigRepository.findBySessao_Id(sessaoId)).thenReturn(List.of(
+                configuracaoDaSessao(criterio1, "50"),
+                configuracaoDaSessao(criterio2, "50")));
+
+        assertThrows(RegraDeNegocioException.class, () -> service.atualizarPesosRubricasSessao(
+                sessaoId, tutorId,
+                new AtualizarPesosRubricasSessaoRequestDTO(List.of(
+                        new AtualizarPesosRubricasSessaoRequestDTO.ItemPesoRubricaDTO(
+                                criterio1.getCriterioModelo().getId(), new BigDecimal("50")),
+                        new AtualizarPesosRubricasSessaoRequestDTO.ItemPesoRubricaDTO(
+                                criterio2.getCriterioModelo().getId(), new BigDecimal("40"))))));
+
+        verify(sessaoCriterioConfigRepository, never()).saveAll(anyList());
+        verify(participacaoSessaoRepository, never()).findBySessao_Id(sessaoId);
     }
 
     @Test
@@ -462,6 +505,7 @@ public class AvaliacaoSessaoServiceTest {
         CriterioModelo modelo = new CriterioModelo();
         modelo.setId(UUID.randomUUID());
         modelo.setOrdem(ordem);
+        modelo.setNomeCriterio("Critério " + ordem);
 
         TurmaCriterioConfig criterio = new TurmaCriterioConfig();
         criterio.setId(UUID.randomUUID());
