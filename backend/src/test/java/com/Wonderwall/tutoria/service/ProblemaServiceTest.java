@@ -635,4 +635,47 @@ class ProblemaServiceTest {
         verify(problemaRepository, never()).existeSobreposicao(any(), any(), any());
         verify(problemaRepository).existeSobreposicaoExcetoProblema(turmaId, problemaId, INICIO, FIM);
     }
+
+    @Test
+    void deveArquivarTodasAsSessoesDoProblema() {
+        Sessao aberta = new Sessao();
+        aberta.setStatus(StatusSessao.EM_ANDAMENTO);
+        Sessao arquivada = new Sessao();
+        arquivada.setStatus(StatusSessao.ARQUIVADA);
+        when(sessaoRepository.findByProblema_Id(problemaId)).thenReturn(List.of(aberta, arquivada));
+
+        problemaService.arquivarSessoesDoProblema(problemaId);
+
+        assertEquals(StatusSessao.ARQUIVADA, aberta.getStatus());
+        assertEquals(StatusSessao.ARQUIVADA, arquivada.getStatus());
+        verify(sessaoRepository).saveAll(List.of(aberta, arquivada));
+    }
+
+    @Test
+    void deveArquivarProblemaMesmoSemSessoes() {
+        when(sessaoRepository.findByProblema_Id(problemaId)).thenReturn(List.of());
+
+        problemaService.arquivarSessoesDoProblema(problemaId);
+
+        verify(sessaoRepository).saveAll(List.of());
+    }
+
+    @Test
+    void deveExcluirProblemaExistente() {
+        Problema problema = criaProblema(problemaId, turma, "Problema", INICIO, FIM);
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        problemaService.deletarProblema(problemaId);
+
+        verify(problemaRepository).delete(problema);
+    }
+
+    @Test
+    void naoDeveExcluirProblemaInexistente() {
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> problemaService.deletarProblema(problemaId));
+        verify(problemaRepository, never()).delete(any());
+    }
 }
