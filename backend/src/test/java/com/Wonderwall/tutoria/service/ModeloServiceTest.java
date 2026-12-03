@@ -245,6 +245,59 @@ class ModeloServiceTest {
         assertEquals(false, modelo.getAtivo());
     }
 
+    @Test
+    void deveBuscarModeloExistenteComCriteriosCompletos() {
+        ModeloEstrutural modelo = modeloCompleto();
+        when(modeloEstruturalRepository.findById(modelo.getId())).thenReturn(Optional.of(modelo));
+
+        var resposta = modeloService.buscarModeloPorId(modelo.getId());
+
+        assertEquals(modelo.getId(), resposta.id());
+        assertEquals(2, resposta.quantidadeCriterios());
+        assertEquals("Nível 1", resposta.criterios().getFirst().rubrica().p0());
+        assertEquals("Nível 5", resposta.criterios().getFirst().rubrica().p100());
+    }
+
+    @Test
+    void naoDeveAtualizarModeloComCodigoDeOutraDisciplinaAtiva() {
+        ModeloEstrutural modelo = modeloCompleto();
+        when(modeloEstruturalRepository.findById(modelo.getId())).thenReturn(Optional.of(modelo));
+        when(turmaCriterioConfigRepository.existsByCriterioModeloModeloEstruturalId(modelo.getId()))
+                .thenReturn(false);
+        when(modeloEstruturalRepository
+                .existsByCodigoDisciplinaIgnoreCaseAndAtivoTrueAndIdNot(DISCIPLINA, modelo.getId()))
+                .thenReturn(true);
+
+        assertThrows(RegraDeNegocioException.class,
+                () -> modeloService.atualizarModelo(modelo.getId(), modeloValido()));
+        verify(modeloEstruturalRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveExcluirModeloInexistente() {
+        UUID id = UUID.randomUUID();
+        when(modeloEstruturalRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> modeloService.excluirModelo(id));
+    }
+
+    @Test
+    void deveRemoverEspacosDosDadosAoCadastrarModelo() {
+        ModeloCadastroDTO dados = new ModeloCadastroDTO(
+                "  Modelo padrão  ",
+                "  " + DISCIPLINA + "  ",
+                List.of(criterio("  Participação  ", "40.00"), criterio("  Metas  ", "60.00"))
+        );
+        when(modeloEstruturalRepository.save(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
+
+        var resposta = modeloService.cadastrarModelo(dados);
+
+        assertEquals("Modelo padrão", resposta.nome());
+        assertEquals(DISCIPLINA, resposta.codigoDisciplina());
+        assertEquals("Participação", resposta.criterios().getFirst().nome());
+        assertEquals("Descrição de   Participação", resposta.criterios().getFirst().descricao());
+    }
+
     private ModeloEstrutural modeloCompleto() {
         ModeloEstrutural modelo = new ModeloEstrutural();
         modelo.setId(UUID.randomUUID());
