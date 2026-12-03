@@ -19,10 +19,30 @@ import static org.mockito.Mockito.*;
 
 // Instancia direto a classe que o MapStruct gera (UsuarioMapperImpl). Fica em resources/generated-sources.
 // Nos testes de service o mapper é mock, então é AQUI que a lógica de mapeamento realmente roda.
+@org.junit.jupiter.api.extension.ExtendWith(org.mockito.junit.jupiter.MockitoExtension.class)
 class UsuarioMapperTest {
 
     private final UsuarioMapper mapper = new UsuarioMapperImpl();
-    private final FotoService fotoService = mock(FotoService.class);
+    @org.mockito.Mock
+    private FotoService fotoService;
+
+    @Test
+    void deveTratarEntradasECamposNulosEmTodosOsMapeamentos() {
+        assertNull(mapper.toEntity((AlunoRequestDTO) null));
+        assertNull(mapper.toEntity((TutorCadastroDTO) null));
+        assertNull(mapper.toEntity((com.Wonderwall.tutoria.dto.request.usuario.AtualizacaoUsuarioDTO) null));
+        assertNull(mapper.toResponse(null));
+        assertNull(mapper.toResponse(null, fotoService));
+        assertNull(mapper.toResponseUser(null, fotoService));
+        var usuario = mapper.toEntity(new com.Wonderwall.tutoria.dto.request.usuario.AtualizacaoUsuarioDTO(
+                null, null, null, null, null));
+        var resposta = mapper.toResponseUser(usuario, fotoService);
+        assertNull(resposta.nome());
+        assertNull(resposta.email());
+        assertNull(resposta.matricula());
+        assertNull(resposta.fotoPerfilUrl());
+        verifyNoInteractions(fotoService);
+    }
 
     private Usuario usuarioComFoto(String chaveFoto) {
         Usuario usuario = new Usuario();

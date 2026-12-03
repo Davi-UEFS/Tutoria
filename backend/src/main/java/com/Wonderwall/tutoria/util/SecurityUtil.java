@@ -16,7 +16,7 @@ public final class SecurityUtil {
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
 
-        if (authentication == null ||
+        if (authentication == null || !authentication.isAuthenticated() ||
                 !(authentication.getPrincipal() instanceof Usuario usuario)) {
 
             throw new UsuarioNaoAutenticadoException("Usuário não Autenticado");
