@@ -123,9 +123,75 @@ class NotaServiceTest {
     }
 
     @Test
+    void deveBuscarMinhaNotaDaSessao() {
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        ItemNotaResponseDTO mockResponse = mock(ItemNotaResponseDTO.class);
+        when(notaMapper.toResponse(participacao, participacao.getNotaTutorSessao())).thenReturn(mockResponse);
+
+        ItemNotaResponseDTO response = notaService.buscarMinhaNotaDaSessao(sessaoId, alunoId);
+
+        assertNotNull(response);
+    }
+
+    @Test
+    void deveBuscarMinhasNotasDoProblema() {
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository.findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                problemaId, alunoId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of(participacao));
+
+        NotasResponseDTO response = notaService.buscarMinhasNotasDoProblema(problemaId, alunoId);
+
+        assertNotNull(response);
+    }
+
+    @Test
+    void deveBuscarMinhasNotasDaTurma() {
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository.findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                turmaId, alunoId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of(participacao));
+
+        NotasResponseDTO response = notaService.buscarMinhasNotasDaTurma(turmaId, alunoId);
+
+        assertNotNull(response);
+    }
+
+    @Test
+    void deveBuscarNotasDoProblemaPorAluno_quandoTutorSolicita() {
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository.findBySessao_Problema_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                problemaId, alunoId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of(participacao));
+
+        NotasResponseDTO response = notaService.buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId);
+
+        assertNotNull(response);
+    }
+
+    @Test
+    void deveBuscarNotasDaTurmaPorAluno_quandoTutorSolicita() {
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turmaId)).thenReturn(true);
+        when(participacaoSessaoRepository.findBySessao_Problema_Turma_IdAndAluno_IdAndSessao_StatusAndSessao_HorarioChamadaRealizadaIsNotNull(
+                turmaId, alunoId, StatusSessao.CONCLUIDA))
+                .thenReturn(List.of(participacao));
+
+        NotasResponseDTO response = notaService.buscarNotasDaTurmaPorAluno(turmaId, alunoId, tutorId);
+
+        assertNotNull(response);
+    }
+
+    @Test
     void buscarNotaDaSessaoAluno_DeveRetornarNotaComSucesso_QuandoSolicitadoPeloTutor() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
-        // O tutor consulta o vínculo histórico, mesmo sem inscrição ativa.
         when(inscricaoRepository.existsByAluno_IdAndTurma_Id(alunoId, turmaId)).thenReturn(true);
 
         when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
@@ -138,6 +204,28 @@ class NotaServiceTest {
 
         assertNotNull(response);
         verify(inscricaoRepository).existsByAluno_IdAndTurma_Id(alunoId, turmaId);
+    }
+
+    @Test
+    void deveLancarExcecao_quandoBuscarNotaDaSessaoSemChamadaRealizada() {
+        sessao.setHorarioChamadaRealizada(null);
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+        when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
+
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () ->
+                notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, alunoId));
+
+        assertEquals("O professor ainda não fez a chamada desta sessão.", exception.getMessage());
+    }
+
+    @Test
+    void deveLancarExcecao_quandoBuscarMediaDaSessaoPorUsuarioQueNaoETutor() {
+        when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
+
+        AutorizacaoInvalidaException exception = assertThrows(AutorizacaoInvalidaException.class, () ->
+                notaService.buscarMediaDaSessao(sessaoId, alunoId));
+
+        assertEquals("O usuário não tem permissão para visualizar estas notas.", exception.getMessage());
     }
 
     @Test
@@ -156,7 +244,6 @@ class NotaServiceTest {
     void buscarNotaDaSessaoAluno_DeveLancarExcecao_QuandoUsuarioNaoTiverPermissao() {
         when(sessaoRepository.findById(sessaoId)).thenReturn(Optional.of(sessao));
 
-        // Outro usuário tenta ver a nota do alunoId
         AutorizacaoInvalidaException exception = assertThrows(AutorizacaoInvalidaException.class, () ->
                 notaService.buscarNotaDaSessaoAluno(sessaoId, alunoId, outroUsuarioId));
 
@@ -168,7 +255,6 @@ class NotaServiceTest {
         when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
         when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(alunoId, turmaId)).thenReturn(true);
 
-        // Criando uma segunda participação com notas nulas para testar a refatoração do cálculo de médias
         ParticipacaoSessao partComNulos = new ParticipacaoSessao();
         Sessao sessao2 = new Sessao();
         sessao2.setDataPlanejada(LocalDate.now().minusDays(1));
@@ -177,7 +263,7 @@ class NotaServiceTest {
         partComNulos.setSessao(sessao2);
         partComNulos.setPresente(true);
         partComNulos.setNotaTutorSessao(new BigDecimal("7.0"));
-        partComNulos.setNotaSessaoFinal(null); // Ponto falho do código antigo
+        partComNulos.setNotaSessaoFinal(null);
         partComNulos.setNotaAutoavaliacao(null);
         partComNulos.setNotaAvaliacaoPares(null);
 
@@ -190,12 +276,8 @@ class NotaServiceTest {
         assertNotNull(response);
         assertNotNull(response.resumo());
         assertEquals(2, response.resumo().totalSessoes());
-
-        // Apenas a primeira participação tinha nota final e autoavaliação
         assertEquals(1, response.resumo().sessoesComNotaFinal());
         assertEquals(new BigDecimal("9.00"), response.resumo().mediaAuto());
-
-        // As duas sessões têm nota do tutor (8.0 e 7.0), então a média deve ser 7.50
         assertEquals(new BigDecimal("7.50"), response.resumo().mediaTutor());
     }
 
