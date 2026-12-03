@@ -5,7 +5,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import { turmaService, type TurmaResponseDTO } from '../../../shared/services/turmaService';
 import { chamadaService } from '../../../shared/services/chamadaService';
-import { atualizarSessao, buscarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { atualizarSessao, buscarSessao, listarTodasSessoesPorTurma, type Sessao } from '../../../shared/services/sessaoService';
 import RevisaoNotasSessaoPage from '../../avaliacao/pages/RevisaoNotasSessaoPage';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { buscarMetricasDaTurma } from '../services/metricasTurmaService';
@@ -39,11 +39,12 @@ const turma: TurmaResponseDTO = {
   criacao: '2026-01-01T12:00:00Z',
 };
 
-const sessao = {
+const sessao: Sessao = {
   id: 's1',
   problemaId: 'p1',
   dataPlanejada: '2026-10-17',
   status: 'EM_ANDAMENTO',
+  modeloAvaliacao: 'DIRETA',
   autoavaliacao: false,
   avaliacaoPares: false,
 };
@@ -155,7 +156,11 @@ describe('SalaGeralPage (navegação)', () => {
     await user.click(screen.getByRole('link', { name: 'Sessão Atual' }));
     await screen.findByText(/Chamada não registrada/);
     await user.click(screen.getByRole('button', { name: 'Encerrar avaliação e revisar notas' }));
-    await user.click(await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' }));
+    await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Confirmar notas e concluir sessão' })).toBeEnabled();
+    });
+    await user.click(screen.getByRole('button', { name: 'Confirmar notas e concluir sessão' }));
     await user.click(await screen.findByRole('link', { name: 'Voltar à sala' }));
 
     await waitFor(() => {

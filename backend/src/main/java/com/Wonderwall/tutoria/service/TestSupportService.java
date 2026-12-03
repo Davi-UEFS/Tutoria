@@ -8,6 +8,7 @@ import com.Wonderwall.tutoria.dto.request.avaliacao.AvaliarAlunoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacao.ItemAvaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AvaliacaoParesLoteRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacaopar.LiberacaoAvaliacoesRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.NotaColegaRequestDTO;
 import com.Wonderwall.tutoria.dto.request.chamada.ItemChamadaRequestDTO;
 import com.Wonderwall.tutoria.dto.request.chamada.RegistrarChamadaRequestDTO;
@@ -243,6 +244,13 @@ public class TestSupportService {
                 sessaoId,
                 tutorId,
                 new RegistrarChamadaRequestDTO(sessaoId, null, null, participacoes));
+
+        avaliacaoParService.atualizarLiberacaoAvaliacoes(
+                sessaoId,
+                tutorId,
+                new LiberacaoAvaliacoesRequestDTO(
+                        sessao.isHabilitaAutoavaliacao(),
+                        sessao.isHabilitaAvaliacaoPares()));
 
         List<TurmaCriterioConfig> criterios = turmaCriterioConfigRepository.findByTurmaId(turmaId);
         if (criterios.isEmpty()) {

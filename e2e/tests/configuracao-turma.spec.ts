@@ -30,6 +30,7 @@ import {
   avaliarAluno,
   enviarAutoavaliacao,
   enviarAvaliacaoPar,
+  liberarAvaliacoes,
   buscarAvaliacaoAluno,
 } from '../support/avaliacoes.js';
 
@@ -111,6 +112,7 @@ test.describe('B03 - Alteração da configuração de avaliação', () => {
       await registrarChamada(
           request, tutor.token, sessaoId, [alunoId, colegaId]
       );
+      await liberarAvaliacoes(request, tutor.token, sessaoId);
 
       for (const id of [alunoId, colegaId]) {
         await avaliarAluno(

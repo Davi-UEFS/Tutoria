@@ -18,6 +18,18 @@ public interface AvaliacaoParRepository extends JpaRepository<AvaliacaoPar, UUID
 
     List<AvaliacaoPar> findBySessao_IdAndAvaliador_Id(UUID sessaoId, UUID avaliadorId);
 
+    @Query("""
+        select a.avaliador.id as avaliadorId, a.avaliado.id as avaliadoId
+        from AvaliacaoPar a
+        where a.sessao.id = :sessaoId
+        """)
+    List<AvaliacaoParIds> findIdsBySessao_Id(@Param("sessaoId") UUID sessaoId);
+
+    interface AvaliacaoParIds {
+        UUID getAvaliadorId();
+        UUID getAvaliadoId();
+    }
+
     // ---------- busca todas as avaliações por pares para o ID do aluno ----------
     @Query("""
         select a.nota

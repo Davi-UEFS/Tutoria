@@ -2,11 +2,13 @@ package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AvaliacaoParesLoteRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacaopar.LiberacaoAvaliacoesRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.NotaColegaRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.RetificacaoAutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AutoavaliacoesSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AvaliacaoParResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.MinhasAvaliacoesResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacaopar.ProgressoAvaliacaoSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
@@ -88,6 +90,8 @@ public class AvaliacaoParService {
         exigirEmAndamento(sessao);
         exigirHabilitado(sessao.isHabilitaAutoavaliacao(),
                 "Autoavaliação desabilitada nesta sessão");
+        exigirHabilitado(sessao.isAutoavaliacaoAberta(),
+                "O tutor ainda não liberou a autoavaliação nesta sessão");
 
         ParticipacaoSessao participacao = buscarParticipacao(sessaoId, alunoId);
         exigirPresente(participacao);
@@ -151,10 +155,12 @@ public class AvaliacaoParService {
 
         exigirPresente(participacao);
 
-        boolean podeEditar = sessao.getStatus() == StatusSessao.EM_ANDAMENTO;
-
-        boolean autoavaliacaoEditavel = podeEditar && sessao.isHabilitaAutoavaliacao();
-        boolean paresEditavel = podeEditar && sessao.isHabilitaAvaliacaoPares();
+        boolean autoavaliacaoLiberada = sessao.isHabilitaAutoavaliacao()
+                && sessao.isAutoavaliacaoAberta()
+                && sessao.getStatus() == StatusSessao.EM_ANDAMENTO;
+        boolean paresLiberada = sessao.isHabilitaAvaliacaoPares()
+                && sessao.isAvaliacaoParesAberta()
+                && sessao.getStatus() == StatusSessao.EM_ANDAMENTO;
 
         AvaliacaoParResponseDTO autoavaliacao = null;
         List<AvaliacaoParResponseDTO> avaliacoesColegas = new ArrayList<>();
@@ -168,7 +174,7 @@ public class AvaliacaoParService {
             }
         }
 
-        List<UUID> colegasPendentes = paresEditavel
+        List<UUID> colegasPendentes = paresLiberada
                 ? avaliacaoParRepository.findColegasPendentes(sessaoId, alunoId)
                 : List.of();
 
@@ -182,8 +188,10 @@ public class AvaliacaoParService {
                 .toList();
 
         return new MinhasAvaliacoesResponseDTO(
-                autoavaliacaoEditavel,
-                paresEditavel,
+                autoavaliacaoLiberada,
+                paresLiberada,
+                autoavaliacaoLiberada,
+                paresLiberada,
                 autoavaliacao,
                 avaliacoesColegas,
                 colegasPendentes,
@@ -202,6 +210,8 @@ public class AvaliacaoParService {
         exigirEmAndamento(sessao);
         exigirHabilitado(sessao.isHabilitaAvaliacaoPares(),
                 "Avaliação por pares desabilitada nesta sessão");
+        exigirHabilitado(sessao.isAvaliacaoParesAberta(),
+                "O tutor ainda não liberou a avaliação por pares nesta sessão");
 
         Set<UUID> presentes = participacaoSessaoRepository.findAlunoIdsPresentes(sessaoId);
 
@@ -258,6 +268,70 @@ public class AvaliacaoParService {
     // ====================================================================
     // TUTOR
     // ====================================================================
+
+    @Transactional
+    public ProgressoAvaliacaoSessaoResponseDTO atualizarLiberacaoAvaliacoes(
+            UUID sessaoId, UUID tutorId, LiberacaoAvaliacoesRequestDTO dto) {
+        Sessao sessao = buscarSessaoVisivel(sessaoId);
+        exigirTutorDaSessao(sessao, tutorId);
+        exigirEmAndamento(sessao);
+
+        if (dto.autoavaliacaoAberta() && !sessao.isHabilitaAutoavaliacao()) {
+            throw new RegraDeNegocioException("A autoavaliação não está habilitada nesta sessão");
+        }
+        if (dto.avaliacaoParesAberta() && !sessao.isHabilitaAvaliacaoPares()) {
+            throw new RegraDeNegocioException("A avaliação por pares não está habilitada nesta sessão");
+        }
+
+        sessao.setAutoavaliacaoAberta(dto.autoavaliacaoAberta());
+        sessao.setAvaliacaoParesAberta(dto.avaliacaoParesAberta());
+        sessaoRepository.save(sessao);
+
+        return consultarProgressoAvaliacoes(sessaoId, tutorId);
+    }
+
+    @Transactional(readOnly = true)
+    public ProgressoAvaliacaoSessaoResponseDTO consultarProgressoAvaliacoes(
+            UUID sessaoId, UUID tutorId) {
+        Sessao sessao = buscarSessaoVisivel(sessaoId);
+        exigirTutorDaSessao(sessao, tutorId);
+
+        List<UUID> presentes = participacaoSessaoRepository.findBySessao_Id(sessaoId).stream()
+                .filter(ParticipacaoSessao::isPresente)
+                .map(participacao -> participacao.getAluno().getId())
+                .toList();
+        Set<UUID> presentesSet = new HashSet<>(presentes);
+        Set<UUID> autoavaliacoes = new HashSet<>();
+        Map<UUID, Set<UUID>> paresPorAvaliador = new HashMap<>();
+
+        for (AvaliacaoParRepository.AvaliacaoParIds avaliacao
+                : avaliacaoParRepository.findIdsBySessao_Id(sessaoId)) {
+            if (avaliacao.getAvaliadorId().equals(avaliacao.getAvaliadoId())) {
+                autoavaliacoes.add(avaliacao.getAvaliadorId());
+            } else if (presentesSet.contains(avaliacao.getAvaliadorId())
+                    && presentesSet.contains(avaliacao.getAvaliadoId())) {
+                paresPorAvaliador
+                        .computeIfAbsent(avaliacao.getAvaliadorId(), ignored -> new HashSet<>())
+                        .add(avaliacao.getAvaliadoId());
+            }
+        }
+
+        int totalParesEsperados = Math.max(presentes.size() - 1, 0);
+        List<ProgressoAvaliacaoSessaoResponseDTO.Aluno> progresso = presentes.stream()
+                .map(alunoId -> new ProgressoAvaliacaoSessaoResponseDTO.Aluno(
+                        alunoId,
+                        autoavaliacoes.contains(alunoId),
+                        paresPorAvaliador.getOrDefault(alunoId, Set.of()).size(),
+                        totalParesEsperados))
+                .toList();
+
+        return new ProgressoAvaliacaoSessaoResponseDTO(
+                sessao.isHabilitaAutoavaliacao(),
+                sessao.isAutoavaliacaoAberta(),
+                sessao.isHabilitaAvaliacaoPares(),
+                sessao.isAvaliacaoParesAberta(),
+                progresso);
+    }
 
     /**
      * Retorna, para a tela do tutor, as autoavaliações enviadas na sessão e os

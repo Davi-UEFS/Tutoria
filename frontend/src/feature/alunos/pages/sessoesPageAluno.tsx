@@ -3,7 +3,7 @@ import {
     Alert, Box, Typography, Stack, CircularProgress, Select, MenuItem
 } from "@mui/material";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { SessaoCard } from "../../../shared/components/SessaoCard";
 import { useBuscarSessoesDaTurma } from "../../../shared/hooks/query/useBuscarSessoesDaTurma";
 import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
@@ -96,7 +96,9 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
 export default function SalaSessoesPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const base = `/aluno/turmas/${turmaId}`;
+    const mensagemAvaliacao = (location.state as { mensagemAvaliacao?: string } | null)?.mensagemAvaliacao;
 
     // Recupera o ID do usuário logado no localStorage para isolar o cache do hook
     const usuarioId = useMemo(() => {
@@ -151,6 +153,7 @@ export default function SalaSessoesPageAluno() {
                 <Stack sx={{ maxWidth: { xs: "450px", md: "1100px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
                     {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }}>{erro}</Alert>}
+                    {mensagemAvaliacao && <Alert severity="success" sx={{ width: "100%", mb: 2 }}>{mensagemAvaliacao}</Alert>}
 
                     <Stack direction="row" sx={{ width: "100%", justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />

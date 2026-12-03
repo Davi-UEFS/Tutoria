@@ -12,7 +12,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogActions,
-  List, ListItemButton, ListItemText, Chip
+  List, ListItemButton, ListItemText, Chip, FormControlLabel, Switch
 } from '@mui/material';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 import SaveIcon from '@mui/icons-material/Save';
@@ -38,6 +38,8 @@ import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 import { useCriarSessao } from '../../../shared/hooks/create/useCriarSessao';
 import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSessao';
 import { useSalvarChamada } from '../../../shared/hooks/update/useSalvarChamada';
+import { useBuscarProgressoAvaliacoes } from '../../../shared/hooks/query/useBuscarProgressoAvaliacoes';
+import { useAtualizarLiberacaoAvaliacoes } from '../../../shared/hooks/update/useAtualizarLiberacaoAvaliacoes';
 
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
@@ -124,6 +126,11 @@ export const ChamadaPage: React.FC = () => {
     sessaoAtivaId,
     Boolean(sessaoAtivaId)
   );
+  const progressoAvaliacoesQuery = useBuscarProgressoAvaliacoes(
+    sessaoAtivaId,
+    Boolean(sessaoAtivaId),
+    sessaoSelecionada?.status === 'EM_ANDAMENTO',
+  );
 
   // Histórico paginado
   const { data: historicoPaginado, isLoading: carregandoHistorico } = useHistoricoSessoesDaTurma(
@@ -138,6 +145,7 @@ export const ChamadaPage: React.FC = () => {
   const criarSessaoMutation = useCriarSessao();
   const atualizarSessaoMutation = useAtualizarSessao();
   const salvarChamadaMutation = useSalvarChamada();
+  const atualizarLiberacaoAvaliacoes = useAtualizarLiberacaoAvaliacoes();
 
   const autoavaliacaoTurma = turma?.autoavaliacao ?? false;
   const avaliacaoParesTurma = turma?.avaliacaoPares ?? false;
@@ -203,6 +211,35 @@ export const ChamadaPage: React.FC = () => {
     temAlteracaoPendenteRef.current = true;
     setStatusSalvamento('pendente');
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
+  };
+
+  const handleAtualizarLiberacao = async (
+    tipo: 'autoavaliacao' | 'pares',
+    aberta: boolean,
+  ) => {
+    const progresso = progressoAvaliacoesQuery.data;
+    if (!sessaoAtivaId || !progresso) return;
+
+    try {
+      await atualizarLiberacaoAvaliacoes.mutateAsync({
+        sessaoId: sessaoAtivaId,
+        dados: {
+          autoavaliacaoAberta: tipo === 'autoavaliacao' ? aberta : progresso.autoavaliacaoAberta,
+          avaliacaoParesAberta: tipo === 'pares' ? aberta : progresso.avaliacaoParesAberta,
+        },
+      });
+      setSnackbar({
+        open: true,
+        message: aberta ? 'Avaliação liberada para os alunos.' : 'Avaliação encerrada para os alunos.',
+        severity: 'success',
+      });
+    } catch (error: unknown) {
+      setSnackbar({
+        open: true,
+        message: extrairMensagemErro(error, 'Não foi possível atualizar a liberação das avaliações.'),
+        severity: 'error',
+      });
+    }
   };
 
   useEffect(() => {
@@ -603,18 +640,121 @@ export const ChamadaPage: React.FC = () => {
                 </Stack>
               </Box>
 
+              {progressoAvaliacoesQuery.isError && !progressoAvaliacoesQuery.data && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                  Não foi possível carregar o progresso das avaliações.
+                </Alert>
+              )}
+              {progressoAvaliacoesQuery.data && (
+                <Box sx={{ mb: 3, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                  <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
+                    Avaliações dos alunos
+                  </Typography>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1.5 }}>
+                    {progressoAvaliacoesQuery.data.autoavaliacaoHabilitada && (
+                      <FormControlLabel
+                        label={progressoAvaliacoesQuery.data.autoavaliacaoAberta
+                          ? 'Autoavaliação liberada'
+                          : 'Liberar autoavaliação'}
+                        control={
+                          <Switch
+                            checked={progressoAvaliacoesQuery.data.autoavaliacaoAberta}
+                            onChange={(_, checked) => void handleAtualizarLiberacao('autoavaliacao', checked)}
+                            disabled={
+                              sessaoSelecionada?.status !== 'EM_ANDAMENTO' ||
+                              atualizarLiberacaoAvaliacoes.isPending
+                            }
+                            inputProps={{ 'aria-label': 'Liberar autoavaliação para os alunos' }}
+                          />
+                        }
+                      />
+                    )}
+                    {progressoAvaliacoesQuery.data.avaliacaoParesHabilitada && (
+                      <FormControlLabel
+                        label={progressoAvaliacoesQuery.data.avaliacaoParesAberta
+                          ? 'Avaliação por pares liberada'
+                          : 'Liberar avaliação por pares'}
+                        control={
+                          <Switch
+                            checked={progressoAvaliacoesQuery.data.avaliacaoParesAberta}
+                            onChange={(_, checked) => void handleAtualizarLiberacao('pares', checked)}
+                            disabled={
+                              sessaoSelecionada?.status !== 'EM_ANDAMENTO' ||
+                              atualizarLiberacaoAvaliacoes.isPending
+                            }
+                            inputProps={{ 'aria-label': 'Liberar avaliação por pares para os alunos' }}
+                          />
+                        }
+                      />
+                    )}
+                  </Stack>
+                  <Stack direction="row" flexWrap="wrap" gap={1}>
+                    {progressoAvaliacoesQuery.data.autoavaliacaoHabilitada && (
+                      <Chip
+                        size="small"
+                        label={`Autoavaliações: ${progressoAvaliacoesQuery.data.alunos.filter(aluno => aluno.autoavaliacaoEnviada).length} de ${progressoAvaliacoesQuery.data.alunos.length}`}
+                        color="primary"
+                        variant="outlined"
+                      />
+                    )}
+                    {progressoAvaliacoesQuery.data.avaliacaoParesHabilitada && (
+                      <Chip
+                        size="small"
+                        label={`Avaliações por pares completas: ${progressoAvaliacoesQuery.data.alunos.filter(aluno => aluno.avaliacoesParesEnviadas === aluno.totalAvaliacoesPares).length} de ${progressoAvaliacoesQuery.data.alunos.length}`}
+                        color="primary"
+                        variant="outlined"
+                      />
+                    )}
+                  </Stack>
+                  {progressoAvaliacoesQuery.isError && (
+                    <Alert severity="warning" sx={{ mt: 1.5 }}>
+                      Não foi possível atualizar o progresso das avaliações. Tente novamente mais tarde.
+                    </Alert>
+                  )}
+                </Box>
+              )}
+
               {alunos.length > 0 ? (
                 alunos.map((aluno) => (
-                  <AlunoChamadaCard
-                    key={aluno.id}
-                    aluno={aluno}
-                    cargosDisponiveis={cargosDisponiveis}
-                    papeisIndisponiveis={alunos
-                      .filter((outroAluno) => outroAluno.id !== aluno.id)
-                      .map((outroAluno) => outroAluno.papelId)
-                      .filter((papelId): papelId is string => papelId !== null)}
-                    onUpdateAluno={handleUpdateAluno}
-                  />
+                  <Box key={aluno.id}>
+                    <AlunoChamadaCard
+                      aluno={aluno}
+                      cargosDisponiveis={cargosDisponiveis}
+                      papeisIndisponiveis={alunos
+                        .filter((outroAluno) => outroAluno.id !== aluno.id)
+                        .map((outroAluno) => outroAluno.papelId)
+                        .filter((papelId): papelId is string => papelId !== null)}
+                      onUpdateAluno={handleUpdateAluno}
+                    />
+                    {aluno.presente && progressoAvaliacoesQuery.data && (
+                      <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: -1, mb: 2 }}>
+                        {progressoAvaliacoesQuery.data.autoavaliacaoHabilitada && (
+                          <Chip
+                            size="small"
+                            label={progressoAvaliacoesQuery.data.alunos.find(item => item.alunoId === aluno.id)?.autoavaliacaoEnviada
+                              ? 'Autoavaliação enviada'
+                              : 'Autoavaliação pendente'}
+                            color={progressoAvaliacoesQuery.data.alunos.find(item => item.alunoId === aluno.id)?.autoavaliacaoEnviada
+                              ? 'success'
+                              : 'default'}
+                            variant="outlined"
+                          />
+                        )}
+                        {progressoAvaliacoesQuery.data.avaliacaoParesHabilitada && (() => {
+                          const progresso = progressoAvaliacoesQuery.data.alunos.find(item => item.alunoId === aluno.id);
+                          if (!progresso) return null;
+                          return (
+                            <Chip
+                              size="small"
+                              label={`Pares: ${progresso.avaliacoesParesEnviadas}/${progresso.totalAvaliacoesPares}`}
+                              color={progresso.avaliacoesParesEnviadas === progresso.totalAvaliacoesPares ? 'success' : 'default'}
+                              variant="outlined"
+                            />
+                          );
+                        })()}
+                      </Stack>
+                    )}
+                  </Box>
                 ))
               ) : (
                 <Alert severity="info">

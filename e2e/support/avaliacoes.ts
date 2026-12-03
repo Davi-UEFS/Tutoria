@@ -1,6 +1,23 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import { API_URL } from './ambiente.js';
 
+export async function liberarAvaliacoes(
+    request: APIRequestContext,
+    tokenTutor: string,
+    sessaoId: string,
+    autoavaliacaoAberta = true,
+    avaliacaoParesAberta = true
+) {
+  const resposta = await request.put(`${API_URL}/api/sessoes/${sessaoId}/avaliacoes/liberacao`, {
+    headers: {
+      Authorization: `Bearer ${tokenTutor}`,
+    },
+    data: { autoavaliacaoAberta, avaliacaoParesAberta },
+  });
+
+  expect(resposta.status()).toBe(200);
+}
+
 export async function registrarChamada(
     request: APIRequestContext,
     tokenTutor: string,

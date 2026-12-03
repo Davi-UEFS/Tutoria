@@ -35,7 +35,7 @@ export function CamposSessao(p: Props) {
       <ProblemaDropdown problemas={p.problemas} value={p.problemaId} onChange={p.setProblemaId} />
     </Stack>
     <Stack direction="column" sx={{ mb: 2 }}>
-      <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: 'text.secondary' }}>Data planejada:</Typography>
+      <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, color: 'text.secondary', mb: 0.5 }}>Data planejada:</Typography>
       <CustomInput type="date" value={p.data} onChange={e => p.setData(e.target.value)} />
       {p.data && anoSelecionado !== anoAtual && <Alert severity="info" sx={{ mt: 1 }}>
         A data escolhida é do ano {anoSelecionado}; confira se está correto.

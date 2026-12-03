@@ -66,6 +66,7 @@ function Evolucao({ metricas }: SalaGeralIndicadoresProps) {
   const mobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [tipoGrafico, setTipoGrafico] = useState<TipoGrafico>('problema');
   const [pontoSelecionadoId, setPontoSelecionadoId] = useState<string | null>(null);
+  const [legendaAberta, setLegendaAberta] = useState(false);
   const evolucaoPorSessao = metricas.evolucaoPorSessao ?? [];
   const dadosPorSessaoDisponiveis = metricas.evolucaoPorSessao !== undefined
     && metricas.evolucaoPorSessao !== null;
@@ -223,18 +224,29 @@ function Evolucao({ metricas }: SalaGeralIndicadoresProps) {
                 </div>
               </Box>
             )}
-            <ol
-              className="indicador-pontos"
-              aria-label={`${entidadesGrafico} exibidos no gráfico`}
+            <Button
+              aria-expanded={legendaAberta}
+              aria-controls="legenda-evolucao-grafico"
+              onClick={() => setLegendaAberta(aberta => !aberta)}
+              sx={{ mt: 1, textTransform: 'none', fontWeight: 700 }}
             >
-              {pontos.map(ponto => (
-                <li key={ponto.id}>
-                  <span>{ponto.rotuloEixo}</span>
-                  <strong title={ponto.descricao}>{ponto.descricao}</strong>
-                  <small>{ponto.amostra}</small>
-                </li>
-              ))}
-            </ol>
+              {legendaAberta ? 'Ocultar legenda' : 'Ver legenda'}
+            </Button>
+            {legendaAberta && (
+              <ol
+                id="legenda-evolucao-grafico"
+                className="indicador-pontos"
+                aria-label={`${entidadesGrafico} exibidos no gráfico`}
+              >
+                {pontos.map(ponto => (
+                  <li key={ponto.id}>
+                    <span>{ponto.rotuloEixo}</span>
+                    <strong title={ponto.descricao}>{ponto.descricao}</strong>
+                    <small>{ponto.amostra}</small>
+                  </li>
+                ))}
+              </ol>
+            )}
           </>
         )}
       </CardContent>

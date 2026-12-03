@@ -15,6 +15,8 @@ public interface SessaoMapper {
     @Mapping(target = "problema", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "bonusPapelMaximo", ignore = true)
+    @Mapping(target = "autoavaliacaoAberta", ignore = true)
+    @Mapping(target = "avaliacaoParesAberta", ignore = true)
     @Mapping(source = "autoavaliacao",target = "habilitaAutoavaliacao")
     @Mapping(source = "avaliacaoPares",target = "habilitaAvaliacaoPares")
     Sessao toEntity(SessaoRequestDTO dto);
@@ -28,6 +30,8 @@ public interface SessaoMapper {
     @Mapping(target = "problema", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "bonusPapelMaximo", ignore = true)
+    @Mapping(target = "autoavaliacaoAberta", ignore = true)
+    @Mapping(target = "avaliacaoParesAberta", ignore = true)
     @Mapping(source = "autoavaliacao",target = "habilitaAutoavaliacao")
     @Mapping(source = "avaliacaoPares",target = "habilitaAvaliacaoPares")
     Sessao toEntity(SessaoAtualizarDTO dto);

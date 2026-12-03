@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { MetricasSala } from '../types/salaGeral';
 import SalaGeralIndicadores from './SalaGeralIndicadores';
@@ -31,6 +32,23 @@ const metricasCompletas: MetricasSala = {
 };
 
 describe('SalaGeralIndicadores', () => {
+    it('mantém a legenda do gráfico recolhida até o tutor solicitar', async () => {
+        const user = userEvent.setup();
+        render(<SalaGeralIndicadores metricas={metricasCompletas} />);
+
+        expect(screen.queryByRole('list', { name: 'problemas exibidos no gráfico' })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Ver legenda' }));
+
+        expect(screen.getByRole('list', { name: 'problemas exibidos no gráfico' })).toBeInTheDocument();
+        expect(screen.getByText('Problema 1')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Ocultar legenda' })).toHaveAttribute('aria-expanded', 'true');
+
+        await user.click(screen.getByRole('button', { name: 'Ocultar legenda' }));
+
+        expect(screen.queryByRole('list', { name: 'problemas exibidos no gráfico' })).not.toBeInTheDocument();
+    });
+
     it('exibe indicadores consolidados, faixas de distribuição, até 4 critérios e alerta de resumo', () => {
         render(<SalaGeralIndicadores metricas={metricasCompletas} />);
 

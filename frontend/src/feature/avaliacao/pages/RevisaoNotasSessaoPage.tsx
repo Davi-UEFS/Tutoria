@@ -24,6 +24,7 @@ export default function RevisaoNotasSessaoPage() {
     const [carregando, setCarregando] = useState(true);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState('');
+    const [erroAtualizacao, setErroAtualizacao] = useState('');
     const [erroPesos, setErroPesos] = useState('');
     const [entradas, setEntradas] = useState<Record<string, string>>({});
     const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
@@ -35,6 +36,7 @@ export default function RevisaoNotasSessaoPage() {
     const [carregandoPesos, setCarregandoPesos] = useState(false);
     const [salvandoPesos, setSalvandoPesos] = useState(false);
     const timersFeedback = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+    const entradasEditadas = useRef(new Set<string>());
     const presentes = chamada.data?.participacoes.filter(p => p.presente) ?? [];
 
     useEffect(() => {
@@ -63,18 +65,68 @@ export default function RevisaoNotasSessaoPage() {
     useEffect(() => {
         if (!sessaoId || chamada.isLoading || !chamada.data) return;
         let ativo = true;
-        setCarregando(true);
-        Promise.all(chamada.data.participacoes.filter(p => p.presente).map(p => avaliacaoService.obterDecisaoNotas(sessaoId, p.alunoId)))
-            .then(resultados => { if (ativo) {
-                setNotas(Object.fromEntries(resultados.map(n => [n.alunoId, n])));
-                setEntradas(Object.fromEntries(resultados.map(n => [n.alunoId, n.notaTutorBase == null ? '' : String(n.notaTutorBase).replace('.', ',')])));
-                setFeedbacks(Object.fromEntries(chamada.data!.participacoes.map(p => [p.alunoId, p.feedbackIndividual ?? ''])));
-                setErro('');
-            } })
-            .catch(() => { if (ativo) setErro('Não foi possível carregar as notas. Recarregue a página.'); })
-            .finally(() => { if (ativo) setCarregando(false); });
-        return () => { ativo = false; };
-    }, [sessaoId, chamada.data, chamada.isLoading]);
+        let requisicaoAtiva = false;
+        const carregarNotas = async (inicial: boolean) => {
+            if (requisicaoAtiva) return;
+            requisicaoAtiva = true;
+            if (inicial) setCarregando(true);
+
+            try {
+                const resultados = await Promise.all(
+                    chamada.data!.participacoes
+                        .filter(participacao => participacao.presente)
+                        .map(participacao => avaliacaoService.obterDecisaoNotas(sessaoId, participacao.alunoId)),
+                );
+                if (!ativo) return;
+
+                setNotas(atuais => ({
+                    ...atuais,
+                    ...Object.fromEntries(resultados.map(nota => [nota.alunoId, nota])),
+                }));
+                setEntradas(atuais => {
+                    const atualizadas = { ...atuais };
+                    resultados.forEach(nota => {
+                        if (!entradasEditadas.current.has(nota.alunoId)) {
+                            atualizadas[nota.alunoId] = nota.notaTutorBase == null
+                                ? ''
+                                : String(nota.notaTutorBase).replace('.', ',');
+                        }
+                    });
+                    return atualizadas;
+                });
+                if (inicial) {
+                    setFeedbacks(Object.fromEntries(
+                        chamada.data!.participacoes.map(participacao => [
+                            participacao.alunoId,
+                            participacao.feedbackIndividual ?? '',
+                        ]),
+                    ));
+                    setErro('');
+                }
+                setErroAtualizacao('');
+            } catch {
+                if (!ativo) return;
+                if (inicial) {
+                    setErro('Não foi possível carregar as notas. Recarregue a página.');
+                } else {
+                    setErroAtualizacao('Não foi possível atualizar as notas automaticamente.');
+                }
+            } finally {
+                requisicaoAtiva = false;
+                if (ativo && inicial) setCarregando(false);
+            }
+        };
+
+        void carregarNotas(true);
+        const timer = sessao.data?.status === 'EM_ANDAMENTO'
+            ? window.setInterval(() => void carregarNotas(false), 5_000)
+            : undefined;
+
+        return () => {
+            ativo = false;
+            if (timer !== undefined) window.clearInterval(timer);
+        };
+    }, [sessaoId, chamada.data, chamada.isLoading, sessao.data?.status]);
 
     useEffect(() => {
         const timers = timersFeedback.current;
@@ -150,6 +202,7 @@ export default function RevisaoNotasSessaoPage() {
             await invalidarNotas(alunoId);
             const resultado = await avaliacaoService.obterDecisaoNotas(sessaoId, alunoId);
             setNotas(atual => ({ ...atual, [alunoId]: resultado }));
+            entradasEditadas.current.delete(alunoId);
             setErro('');
         } catch { setErro('Não foi possível salvar a nota. Tente novamente.'); }
         finally { setSalvandoNotas(atual => ({ ...atual, [alunoId]: false })); }
@@ -224,6 +277,7 @@ export default function RevisaoNotasSessaoPage() {
             </Button>
         </Box>}
         {(erro || erroPesos || chamada.isError || sessao.isError) && <Alert severity="error" sx={{ mb: 2 }}>{erro || erroPesos || 'Não foi possível carregar a sessão ou a chamada.'}</Alert>}
+        {erroAtualizacao && <Alert severity="warning" sx={{ mb: 2 }}>{erroAtualizacao}</Alert>}
         <Drawer anchor="right" open={drawerPesosAberto} onClose={() => {
             if (!salvandoPesos) setDrawerPesosAberto(false);
         }}>
@@ -321,10 +375,18 @@ export default function RevisaoNotasSessaoPage() {
                     {sessao.data?.modeloAvaliacao === 'DIRETA' ? <Box sx={{ mb: 1 }}>
                         <TextField label="Nota do tutor (0 a 10)" size="small" value={entradas[aluno.alunoId] ?? ''}
                             slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-                            onChange={e => { setEntradas(atual => ({ ...atual, [aluno.alunoId]: e.target.value })); setErro(''); }}
+                            onChange={e => {
+                                entradasEditadas.current.add(aluno.alunoId);
+                                setEntradas(atual => ({ ...atual, [aluno.alunoId]: e.target.value }));
+                                setErro('');
+                            }}
                             onBlur={() => {
                                 const texto = (entradas[aluno.alunoId] ?? '').trim();
-                                if (texto && Number(texto.replace(',', '.')) !== nota.notaTutorBase) void salvarNota(aluno.alunoId);
+                                if (texto && Number(texto.replace(',', '.')) !== nota.notaTutorBase) {
+                                    void salvarNota(aluno.alunoId);
+                                } else {
+                                    entradasEditadas.current.delete(aluno.alunoId);
+                                }
                             }}
                             helperText={salvandoNotas[aluno.alunoId] ? 'Salvando...' : 'Digite a nota de 0 a 10.'} />
                         <Typography>Nota final da sessão: {formatar(nota.notaSessaoFinal)}</Typography>
@@ -376,7 +438,7 @@ export default function RevisaoNotasSessaoPage() {
                 <Button
                     variant="contained"
                     sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 320 }, px: { sm: 4 }, py: 1.15 }}
-                    disabled={salvando || semNota || Object.values(feedbackPendente).some(Boolean) || Boolean(erro) || chamada.isError || sessao.isError}
+                    disabled={salvando || !sessaoId || !sessao.data || semNota || Object.values(feedbackPendente).some(Boolean) || Boolean(erro) || chamada.isError || sessao.isError}
                     onClick={() => void concluir()}
                 >
                     Confirmar notas e concluir sessão
