@@ -20,8 +20,8 @@ export const SalaVerProblemaAluno: React.FC = () => {
     const base = `/aluno/turmas/${turmaId}`;
 
     const { data: problema, isLoading: carregandoProblema, error: erroProblema } = useBuscarProblemaPorId(id || '');
-    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarSessoesDoProblema(id || '', 0, 8);
-    const { data: todasSessoes = [], isLoading: carregandoTodasSessoes, error: erroTodasSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
+    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarSessoesDoProblema(id || '', 0, 8, true, true);
+    const { data: todasSessoes = [], isLoading: carregandoTodasSessoes, error: erroTodasSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '', true);
     const erro = erroProblema || erroSessoes || erroTodasSessoes;
     const [loadingFeedback, setLoadingFeedback] = useState(true);
     const loading = carregandoProblema || carregandoSessoes || carregandoTodasSessoes || loadingFeedback;
