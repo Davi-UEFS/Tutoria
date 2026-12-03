@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { configurarComponentes, criarCenario, login, registrarChamada } from '../support/cenarios.js';
+import { liberarAvaliacoes } from '../support/avaliacoes.js';
 
 async function reabrirAvaliacao(page: Page, turmaId: string) {
   await page.getByRole('button', { name: 'Fazer avaliações', exact: true }).click();
@@ -45,6 +46,7 @@ test.describe('D02 - Avaliações do aluno', () => {
     const cenario = await criarCenario(request, 1);
     await configurarComponentes(request, cenario, true, false, cenario.modeloAvaliacao);
     await registrarChamada(request, cenario);
+    await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, true, false);
     const [aluno] = cenario.alunos;
 
     await login(page, aluno);
@@ -67,6 +69,7 @@ test.describe('D02 - Avaliações do aluno', () => {
     const cenario = await criarCenario(request, 2);
     await configurarComponentes(request, cenario, false, true, cenario.modeloAvaliacao);
     await registrarChamada(request, cenario);
+    await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, false, true);
     const [aluno, colega] = cenario.alunos;
 
     await login(page, aluno);
