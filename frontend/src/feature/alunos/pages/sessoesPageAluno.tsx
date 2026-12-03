@@ -119,13 +119,13 @@ export default function SalaSessoesPageAluno() {
     const [tamanhoPagina] = useState(8);
     const [filtroProblema, setFiltroProblema] = useState("");
 
-    const { data: sessoesTurma, isLoading: carregandoSessoesTurma, error: erroSessoesTurma } = useBuscarSessoesDaTurma(turmaId || '', paginaAtual, tamanhoPagina);
-    const { data: sessoesProblema, isLoading: carregandoSessoesProblema, error: erroSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema));
+    const { data: sessoesTurma, isLoading: carregandoSessoesTurma, error: erroSessoesTurma } = useBuscarSessoesDaTurma(turmaId || '', paginaAtual, tamanhoPagina, undefined, true, true);
+    const { data: sessoesProblema, isLoading: carregandoSessoesProblema, error: erroSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema), true);
     const {
         data: todasSessoes = [],
         isLoading: carregandoTodasSessoes,
         error: erroTodasSessoes,
-    } = useBuscarTodasSessoesDaTurma(turmaId || '');
+    } = useBuscarTodasSessoesDaTurma(turmaId || '', true);
 
     const sessoes = filtroProblema ? sessoesProblema?.content || [] : sessoesTurma?.content || [];
     const totalPaginas = filtroProblema ? sessoesProblema?.totalPages || 0 : sessoesTurma?.totalPages || 0;

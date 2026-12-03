@@ -176,7 +176,7 @@ export default function SalaGeralAluno() {
         data: sessoes,
         isLoading: carregandoSessoes,
         error: erroSessoes,
-    } = useBuscarSessoesDaTurma(turmaId || "", 0, 1, undefined, Boolean(turmaId));
+    } = useBuscarSessoesDaTurma(turmaId || "", 0, 1, undefined, Boolean(turmaId), true);
 
     const problemaAtual = useMemo(() => {
         const hoje = dataLocalISO();
