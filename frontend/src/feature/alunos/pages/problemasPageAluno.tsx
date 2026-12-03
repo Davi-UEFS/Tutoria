@@ -16,7 +16,7 @@ export default function ProblemasPage() {
     const base = `/aluno/turmas/${turmaId}`;
 
     const { data: problemas, isLoading: carregandoProblemas, error: erroProblemas } = useBuscarProblemasDaTurma(currentTurmaId || '');
-    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(currentTurmaId || '');
+    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(currentTurmaId || '', true);
     const carregando = carregandoProblemas || carregandoSessoes;
     const erro = erroProblemas || erroSessoes;
 

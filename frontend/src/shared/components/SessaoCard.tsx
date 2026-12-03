@@ -65,6 +65,8 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
         resultadoAluno.faltaJustificada === true;
 
     const nota = resultadoAluno?.notaSessaoFinal;
+    const notaNumerica = typeof nota === 'number' && Number.isFinite(nota);
+    const notaAprovada = notaNumerica && nota >= 7;
 
     let textoNota = 'Nota indisponível';
 
@@ -89,6 +91,27 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
         : resultadoAluno?.presente
             ? 'var(--tutoria-texto-sucesso, #008268)'
             : 'var(--tutoria-texto-secundario, #818181)';
+    const corNota = justificada
+        ? 'var(--tutoria-texto-aviso, #946200)'
+        : notaNumerica
+            ? notaAprovada
+                ? 'var(--tutoria-texto-sucesso, #008268)'
+                : 'var(--tutoria-texto-aviso, #946200)'
+            : 'var(--tutoria-link, #056AB5)';
+    const fundoNota = justificada
+        ? 'var(--tutoria-fundo-aviso, #FFF8E8)'
+        : notaNumerica
+            ? notaAprovada
+                ? 'var(--tutoria-fundo-sucesso, #E7F8EF)'
+                : 'var(--tutoria-fundo-aviso, #FFF8E8)'
+            : 'var(--tutoria-fundo-info, #EFF9FF)';
+    const bordaNota = justificada
+        ? 'var(--tutoria-borda-aviso, #F4DFAE)'
+        : notaNumerica
+            ? notaAprovada
+                ? 'var(--tutoria-borda-sucesso, #BFEBD3)'
+                : 'var(--tutoria-borda-aviso, #F4DFAE)'
+            : 'var(--tutoria-borda-info, #D7EFFF)';
 
     const renderDateBox = (dateString: string) => {
         const date = new Date(dateString);
@@ -262,19 +285,20 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
 
                     <Box
                         sx={{
-                            px: 1,
-                            py: 0.25,
-                            borderRadius: '9999px',
-                            backgroundColor: justificada ? 'var(--tutoria-fundo-aviso, #FFF8E8)' : 'var(--tutoria-fundo-info, #EFF9FF)',
+                            px: 1.25,
+                            py: 0.375,
+                            borderRadius: '10px',
+                            backgroundColor: fundoNota,
                             border: '1px solid',
-                            borderColor: justificada ? 'var(--tutoria-borda-aviso, #F4DFAE)' : 'var(--tutoria-borda-info, #D7EFFF)',
+                            borderColor: bordaNota,
                         }}
                     >
                         <Typography
                             sx={{
                                 fontFamily: FONTE,
-                                fontSize: '13px',
-                                color: justificada ? 'var(--tutoria-texto-aviso, #946200)' : 'var(--tutoria-link, #056AB5)',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                color: corNota,
                             }}
                         >
                             {textoNota}

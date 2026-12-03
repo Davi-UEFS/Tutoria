@@ -61,7 +61,7 @@ for (const perfil of ['tutor', 'aluno'] as const) {
     test('confirma soft delete, preserva vínculos e bloqueia novo acesso', async ({ paginaAutenticada: page, usuario, request }) => {
       const admin = await criarAdmin(request);
       const conferirVinculos = await prepararVinculos(request, admin, usuario);
-      await desativarPeloPerfil(page);
+      await desativarPeloPerfil(page, usuario.nome);
       await conferirSoftDelete(request, admin, usuario);
       await conferirVinculos();
       await page.goto('/perfil', { waitUntil: 'domcontentloaded' });

@@ -90,7 +90,7 @@ export default function AutoavaliacaoPage() {
     const navigate = useNavigate();
 
     const { data: turma, isLoading: loadingTurma } = useBuscarTurmaPorId(turmaId!);
-    const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!);
+    const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!, true);
     const {
         data: sessoesTurma = [],
         isLoading: loadingSessoesTurma,

@@ -8,7 +8,8 @@ import { API_URL } from './ambiente.js';
 
 export async function arquivarTurmaPelaInterface(
     page: Page,
-    turmaId: string
+    turmaId: string,
+    nomeTurma: string,
 ) {
   await page.goto(`/turmas/${turmaId}`);
 
@@ -32,6 +33,13 @@ export async function arquivarTurmaPelaInterface(
   });
 
   await expect(confirmacao).toBeVisible();
+  const confirmarArquivamento = confirmacao.getByRole('button', {
+    name: 'Arquivar turma',
+    exact: true,
+  });
+  await expect(confirmarArquivamento).toBeDisabled();
+  await confirmacao.getByRole('textbox', { name: 'Nome da turma' }).fill(nomeTurma);
+  await expect(confirmarArquivamento).toBeEnabled();
 
   const [resposta] = await Promise.all([
     page.waitForResponse(
@@ -39,10 +47,7 @@ export async function arquivarTurmaPelaInterface(
             response.url() === `${API_URL}/api/turmas/${turmaId}` &&
             response.request().method() === 'DELETE'
     ),
-    confirmacao.getByRole('button', {
-      name: 'Arquivar turma',
-      exact: true,
-    }).click(),
+    confirmarArquivamento.click(),
   ]);
 
   expect(resposta.status()).toBe(204);

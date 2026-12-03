@@ -1,11 +1,13 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.avaliacao.AvaliarAlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacao.AtualizarPesosRubricasSessaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacao.ItemAvaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacao.DecisaoNotasRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.DecisaoNotasResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.AvaliacaoAlunoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.ItemAvaliacaoResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacao.PesosRubricasSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacao.RubricaPapelResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
@@ -32,6 +34,124 @@ public class AvaliacaoSessaoService {
     private final CalculoNotaService calculoNotaService;
     private final AvaliacaoPapelService avaliacaoPapelService;
     private final AvaliacaoParRepository avaliacaoParRepository;
+
+    @Transactional
+    public PesosRubricasSessaoResponseDTO obterPesosRubricasSessao(UUID sessaoId, UUID tutorId) {
+        Sessao sessao = buscarSessaoAutorizada(sessaoId, tutorId);
+        validarSessaoComRubricas(sessao);
+        List<SessaoCriterioConfig> configuracoes = obterConfiguracoesDaSessao(
+                sessao, sessao.getProblema().getTurma());
+        return montarRespostaPesosRubricas(configuracoes);
+    }
+
+    @Transactional
+    public PesosRubricasSessaoResponseDTO atualizarPesosRubricasSessao(
+            UUID sessaoId,
+            UUID tutorId,
+            AtualizarPesosRubricasSessaoRequestDTO dto) {
+        Sessao sessao = buscarSessaoAutorizada(sessaoId, tutorId);
+        validarSessaoComRubricas(sessao);
+        if (sessao.getStatus() != StatusSessao.EM_ANDAMENTO && sessao.getStatus() != StatusSessao.CONCLUIDA) {
+            throw new RegraDeNegocioException("A sessão deve estar em andamento ou concluída.");
+        }
+        if (!Boolean.TRUE.equals(sessao.getProblema().getTurma().getAtiva())) {
+            throw new RegraDeNegocioException("A turma está desativada.");
+        }
+
+        List<SessaoCriterioConfig> configuracoes = obterConfiguracoesDaSessao(
+                sessao, sessao.getProblema().getTurma());
+        Map<UUID, SessaoCriterioConfig> porCriterio = configuracoes.stream()
+                .collect(Collectors.toMap(
+                        config -> config.getTurmaCriterioConfig().getCriterioModelo().getId(),
+                        config -> config));
+        validarPesosRubricas(dto, porCriterio);
+
+        Map<UUID, BigDecimal> pesosPorCriterio = dto.criterios().stream()
+                .collect(Collectors.toMap(
+                        AtualizarPesosRubricasSessaoRequestDTO.ItemPesoRubricaDTO::criterioModeloId,
+                        AtualizarPesosRubricasSessaoRequestDTO.ItemPesoRubricaDTO::peso));
+        configuracoes.forEach(config -> config.setPeso(
+                pesosPorCriterio.get(config.getTurmaCriterioConfig().getCriterioModelo().getId())));
+        sessaoCriterioConfigRepository.saveAll(configuracoes);
+
+        Map<UUID, SessaoCriterioConfig> porTurmaCriterio = configuracoes.stream()
+                .collect(Collectors.toMap(
+                        config -> config.getTurmaCriterioConfig().getId(),
+                        config -> config));
+        List<ParticipacaoSessao> participacoes = participacaoSessaoRepository.findBySessao_Id(sessaoId);
+        for (ParticipacaoSessao participacao : participacoes) {
+            List<NotaCriterioSessao> notas =
+                    notaCriterioSessaoRepository.findByParticipacaoSessao_Id(participacao.getId());
+            if (notas.isEmpty()) {
+                continue;
+            }
+            for (NotaCriterioSessao nota : notas) {
+                SessaoCriterioConfig configuracao = porTurmaCriterio.get(nota.getTurmaCriterioConfig().getId());
+                if (configuracao == null) {
+                    throw new RegraDeNegocioException("A avaliação contém um critério que não pertence à sessão.");
+                }
+                nota.setPesoCriterioMomento(configuracao.getPeso());
+                nota.setValorCalculado(calculoNotaService.calcularNotaCriterio(
+                        nota.getTurmaRubricaConfig().getPercentual(), configuracao.getPeso()));
+            }
+            notaCriterioSessaoRepository.saveAll(notas);
+            calculoNotaService.recalcularNotaSessao(participacao);
+            calculoNotaService.recalcularNotaProblema(
+                    sessao.getProblema().getId(), participacao.getAluno().getId());
+        }
+
+        return montarRespostaPesosRubricas(configuracoes);
+    }
+
+    private void validarPesosRubricas(
+            AtualizarPesosRubricasSessaoRequestDTO dto,
+            Map<UUID, SessaoCriterioConfig> configuracoes) {
+        if (dto == null || dto.criterios() == null || dto.criterios().size() != configuracoes.size()) {
+            throw new RegraDeNegocioException("Informe o peso de cada rubrica configurada para a sessão.");
+        }
+
+        Set<UUID> idsRecebidos = new HashSet<>();
+        BigDecimal soma = BigDecimal.ZERO;
+        for (AtualizarPesosRubricasSessaoRequestDTO.ItemPesoRubricaDTO item : dto.criterios()) {
+            if (item == null || item.criterioModeloId() == null || item.peso() == null
+                    || !configuracoes.containsKey(item.criterioModeloId())
+                    || !idsRecebidos.add(item.criterioModeloId())) {
+                throw new RegraDeNegocioException("Informe uma única vez o peso de cada rubrica da sessão.");
+            }
+            if (item.peso().signum() < 0 || item.peso().compareTo(new BigDecimal("100")) > 0
+                    || item.peso().scale() > 2) {
+                throw new RegraDeNegocioException("Cada peso deve estar entre 0% e 100%, com até duas casas decimais.");
+            }
+            soma = soma.add(item.peso());
+        }
+        if (soma.compareTo(new BigDecimal("100")) != 0) {
+            throw new RegraDeNegocioException("A soma dos pesos das rubricas deve ser exatamente 100%.");
+        }
+    }
+
+    private PesosRubricasSessaoResponseDTO montarRespostaPesosRubricas(
+            List<SessaoCriterioConfig> configuracoes) {
+        return new PesosRubricasSessaoResponseDTO(configuracoes.stream()
+                .sorted(Comparator.comparing(config ->
+                        config.getTurmaCriterioConfig().getCriterioModelo().getOrdem()))
+                .map(PesosRubricasSessaoResponseDTO.ItemPesoRubricaDTO::daEntidade)
+                .toList());
+    }
+
+    private void validarSessaoComRubricas(Sessao sessao) {
+        if (sessao.getModeloAvaliacao() == ModeloAvaliacao.DIRETA) {
+            throw new RegraDeNegocioException("A sessão utiliza avaliação direta e não possui pesos de rubricas.");
+        }
+    }
+
+    private Sessao buscarSessaoAutorizada(UUID sessaoId, UUID tutorId) {
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
+        if (!sessao.getProblema().getTurma().getProfessor().getId().equals(tutorId)) {
+            throw new AutorizacaoInvalidaException("Tutor não tem permissão nesta turma");
+        }
+        return sessao;
+    }
 
     @Transactional
     public AvaliacaoAlunoResponseDTO avaliarDiretamente(UUID sessaoId, UUID alunoId, UUID tutorId, BigDecimal nota) {
@@ -78,10 +198,7 @@ public class AvaliacaoSessaoService {
     }
 
     private ParticipacaoSessao buscarParticipacaoAutorizada(UUID sessaoId, UUID alunoId, UUID tutorId) {
-        Sessao sessao = sessaoRepository.findById(sessaoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
-        if (!sessao.getProblema().getTurma().getProfessor().getId().equals(tutorId))
-            throw new AutorizacaoInvalidaException("Tutor não tem permissão nesta turma");
+        buscarSessaoAutorizada(sessaoId, tutorId);
         return participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Participação do aluno não encontrada nesta sessão"));
     }
