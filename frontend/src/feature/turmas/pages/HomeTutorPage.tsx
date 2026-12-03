@@ -30,7 +30,6 @@ export const HomeTutorPage: React.FC = () => {
   const { data: todasTurmasData, isLoading: loadingTodas } = useMinhasTurmas('meuPerfil', true, 0, 1);
 
   const totalPaginas = turmasData?.totalPages ?? 0;
-  const totalTurmas = turmasData?.totalElements ?? 0;
 
   const totalGeral = todasTurmasData?.totalElements ?? 0;
   const totalTurmasAtivas = turmasAtivasData?.totalElements ?? 0;
@@ -67,7 +66,7 @@ export const HomeTutorPage: React.FC = () => {
     navigate(`/turmas/${id}`);
   };
 
-  const turmasAtivasCount = totalTurmas;
+  const turmasAtivasCount = totalTurmasAtivas;
 
 
   // Estado de Carregamento
@@ -266,7 +265,7 @@ export const HomeTutorPage: React.FC = () => {
                 {String(turmasAtivasCount).padStart(2, '0')}
               </Typography>
                 <Typography variant="caption" sx={{ textTransform: 'uppercase', fontSize: 10 }}>
-                    {incluirInativas ? 'Turmas totais' : 'Turmas ativas'}
+                    Turmas ativas
                 </Typography>
             </Paper>
           </Paper>
