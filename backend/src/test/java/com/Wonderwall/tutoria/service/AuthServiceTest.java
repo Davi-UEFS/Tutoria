@@ -35,6 +35,52 @@ class AuthServiceTest {
     private FotoService fotoService;
 
     @Test
+    void deveRetornarIdentificacaoPerfilEFotoDoTutorAutenticado() {
+        var usuario = new Usuario();
+        usuario.setNome("Tutor Lucas");
+        usuario.setEmail("tutor@example.com");
+        usuario.setTipo(Role.TUTOR);
+        usuario.setFotoPerfilUrl("tutores/foto.png");
+        when(authenticationManager.authenticate(any())).thenReturn(
+                new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities()));
+        when(tokenService.gerarToken(usuario)).thenReturn("jwt-teste");
+        when(fotoService.gerarUrlAssinada("tutores/foto.png", 3600)).thenReturn("https://foto.example.com/assinada");
+        var resposta = authService.autenticar(new LoginDTO("tutor@example.com", "senha-teste"));
+        var captor = org.mockito.ArgumentCaptor.forClass(UsernamePasswordAuthenticationToken.class);
+        verify(authenticationManager).authenticate(captor.capture());
+        assertEquals("tutor@example.com", captor.getValue().getPrincipal());
+        assertEquals("senha-teste", captor.getValue().getCredentials());
+        assertEquals("jwt-teste", resposta.token());
+        assertEquals("Tutor Lucas", resposta.nome());
+        assertEquals("TUTOR", resposta.tipo());
+        assertEquals("https://foto.example.com/assinada", resposta.fotoPerfilUrl());
+        verify(tokenService).gerarToken(usuario);
+        verify(fotoService).gerarUrlAssinada("tutores/foto.png", 3600);
+    }
+
+    @Test
+    void devePropagarBloqueioDeContaInativaSemGerarTokenOuFoto() {
+        when(authenticationManager.authenticate(any()))
+                .thenThrow(new org.springframework.security.authentication.DisabledException("Conta inativa"));
+        assertThrows(org.springframework.security.authentication.DisabledException.class,
+                () -> authService.autenticar(new LoginDTO("inativo@example.com", "senha-teste")));
+        verifyNoInteractions(tokenService, fotoService);
+    }
+
+    @Test
+    void devePropagarFalhaDoTokenSemGerarFoto() {
+        var usuario = new Usuario();
+        usuario.setTipo(Role.ALUNO);
+        when(authenticationManager.authenticate(any())).thenReturn(
+                new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities()));
+        var causa = new IllegalStateException("Falha ao assinar");
+        when(tokenService.gerarToken(usuario)).thenThrow(causa);
+        assertSame(causa, assertThrows(IllegalStateException.class,
+                () -> authService.autenticar(new LoginDTO("aluno@example.com", "senha-teste"))));
+        verifyNoInteractions(fotoService);
+    }
+
+    @Test
     @DisplayName("Deve autenticar usuário e retornar token com sucesso")
     void deveAutenticarComSucesso() {
         // Arrange (Preparação)
