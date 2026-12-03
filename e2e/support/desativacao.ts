@@ -10,10 +10,15 @@ export async function abrirDesativacaoNoPerfil(page: Page): Promise<void> {
 }
 
 // A preparação de conta inativa também percorre o fluxo real de tutor/aluno.
-export async function desativarPeloPerfil(page: Page): Promise<void> {
+export async function desativarPeloPerfil(page: Page, nome: string): Promise<void> {
   await abrirDesativacaoNoPerfil(page);
+  const dialogo = page.getByRole('dialog');
+  const confirmar = dialogo.getByRole('button', { name: 'Confirmar desativação', exact: true });
+  await expect(confirmar).toBeDisabled();
+  await dialogo.getByRole('textbox', { name: 'Nome da conta' }).fill(nome);
+  await expect(confirmar).toBeEnabled();
   const resposta = esperarResposta(page, '/api/usuarios/me', 'DELETE');
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirmar desativação', exact: true }).click();
+  await confirmar.click();
   expect((await resposta).status(), 'Desativação pelo Perfil').toBe(204);
   await conferirSessaoEncerrada(page);
 }

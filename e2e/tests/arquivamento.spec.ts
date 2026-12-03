@@ -110,7 +110,7 @@ test.describe('B06 - Arquivamento', () => {
         page.getByText('Ativa', { exact: true })
     ).toBeVisible();
 
-    await arquivarTurmaPelaInterface(page, turma.id);
+    await arquivarTurmaPelaInterface(page, turma.id, turma.nome);
 
     // Somente depois verificamos se está inativa.
     await verificarTurmaInativaNaInterface(page, turma.nome);
@@ -197,7 +197,7 @@ test.describe('B06 - Arquivamento', () => {
 
     await realizarLogin(page, tutor);
 
-    await arquivarTurmaPelaInterface(page, turma.id);
+    await arquivarTurmaPelaInterface(page, turma.id, turma.nome);
 
     await verificarTurmaInativaNaInterface(page, turma.nome);
 

@@ -123,6 +123,38 @@ describe('SalaGeralPage (navegação)', () => {
     expect(screen.getByRole('combobox', { name: 'Tipo de gráfico' })).toBeInTheDocument();
   });
 
+  it('exige o nome exato da turma para permitir o arquivamento', async () => {
+    const user = userEvent.setup();
+    vi.mocked(turmaService.arquivarTurma).mockResolvedValue(undefined);
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/turmas/t1']}>
+        <Routes>
+          <Route path="/turmas/:turmaId" element={<SalaGeralPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Configurações' }));
+    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+
+    const campoNome = screen.getByRole('textbox', { name: 'Nome da turma' });
+    const botaoArquivar = screen.getByRole('button', { name: 'Arquivar turma' });
+    expect(botaoArquivar).toBeDisabled();
+
+    await user.type(campoNome, 'Nome incorreto');
+    expect(botaoArquivar).toBeDisabled();
+    expect(turmaService.arquivarTurma).not.toHaveBeenCalled();
+
+    await user.clear(campoNome);
+    await user.type(campoNome, turma.nome);
+    expect(botaoArquivar).toBeEnabled();
+    await user.click(botaoArquivar);
+
+    await waitFor(() => {
+      expect(turmaService.arquivarTurma).toHaveBeenCalledWith('t1');
+    });
+  });
+
   it('reutiliza o cache ao voltar à sala e atualiza as métricas após finalizar uma sessão', async () => {
     const user = userEvent.setup();
     const { queryClient } = renderWithQueryClient(

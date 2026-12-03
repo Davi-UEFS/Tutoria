@@ -414,13 +414,12 @@ export default function LayoutComponentLogado() {
                 open={drawerOpen}
                 onClose={() => setDrawerOpen(false)}
                 activeTab={
-                    activeTab ??
-                    (
+                    activeTab ?? (
                         location.pathname.startsWith('/turmas') ||
                         location.pathname === caminhos.turmas
+                            ? 'turmas'
+                            : undefined
                     )
-                        ? 'turmas'
-                        : undefined
                 }
                 onSelectTab={(tab) =>
                     handleNavigate(caminhos[tab])

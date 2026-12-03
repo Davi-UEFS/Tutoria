@@ -33,7 +33,7 @@ for (const fluxo of ['perfil-tutor', 'perfil-aluno', 'admin-exclui-tutor'] as co
       if (fluxo === 'admin-exclui-tutor') {
         await excluirTutorPelaInterface(page, alvo);
       } else {
-        await desativarPeloPerfil(page);
+        await desativarPeloPerfil(page, alvo.nome);
       }
       await conferirSoftDelete(request, admin, alvo);
       expect(await statusFoto(request, fotoPerfilUrl), 'A foto da conta desativada foi removida do R2').toBe(404);
