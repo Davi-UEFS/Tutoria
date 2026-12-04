@@ -244,7 +244,7 @@ export const ChamadaPage: React.FC = () => {
 
   useEffect(() => {
     const idSessaoAtiva = sessaoAtivaId;
-    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada) {
+    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva) {
       return;
     }
 
@@ -265,6 +265,9 @@ export const ChamadaPage: React.FC = () => {
             observacaoIndividual: aluno.tags.length > 0 ? aluno.tags.join(', ') : null,
           })),
         });
+
+        setChamadaRealizada(true);
+
         if (!temAlteracaoPendenteRef.current) {
           setStatusSalvamento('salvo');
         }
