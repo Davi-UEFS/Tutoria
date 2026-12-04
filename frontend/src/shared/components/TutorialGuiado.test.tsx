@@ -28,6 +28,27 @@ describe('TutorialGuiado', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('mantém o destaque circular quando o elemento-alvo é circular', () => {
+        render(
+            <>
+                <button
+                    data-tutorial="aluno-boas-vindas"
+                    style={{ borderRadius: '50%', width: 48, height: 48 }}
+                />
+                <TutorialGuiado aberto papel="aluno" onFechar={vi.fn()} />
+            </>,
+        );
+
+        const destaque = screen
+            .getByRole('presentation')
+            .querySelector('svg path');
+
+        expect(destaque).not.toBeNull();
+        if (destaque) {
+            expect(destaque.getAttribute('d')).toContain('Q');
+        }
+    });
+
     it('percorre todas as etapas do tutorial de aluno, permite voltar e conclui fechando', async () => {
         const user = userEvent.setup();
         const onFechar = vi.fn();
