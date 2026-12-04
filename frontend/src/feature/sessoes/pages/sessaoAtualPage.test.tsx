@@ -26,7 +26,7 @@ describe('VerSessaoPage', () => {
         vi.mocked(inscricaoService.listarTodosAlunosDaTurma).mockResolvedValue([
             { id: 'a1', nome: 'Aluno 1', fotoPerfilUrl: null, matricula: null, inscricaoAtiva: true },
         ]);
-        (turmaService.buscarPorId as any).mockResolvedValue({ nome: 'Matemática' });
+        (turmaService.buscarPorId as any).mockResolvedValue({ nome: 'Matemática', ativa: true });
     });
 
     it('deve exibir a mensagem de que não há sessão planeada quando nenhuma estiver ativa', async () => {

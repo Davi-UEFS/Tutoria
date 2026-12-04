@@ -28,6 +28,7 @@ import './AvaliacaoPage.css';
 import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
+import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
 import { useBuscarAvaliacaoAluno } from '../../../shared/hooks/query/useBuscarAvaliacaoAluno';
 import { useBuscarTagsDaParticipacao } from '../../../shared/hooks/query/useBuscarTagsDaParticipacao';
 import { useAvaliarAluno } from '../../../shared/hooks/update/useAvaliarAluno';
@@ -97,6 +98,8 @@ export default function AvaliacaoPage() {
     isLoading: carregandoSessao,
     error: erroSessao,
   } = useBuscarSessaoPorId(sessaoId || '');
+  const { data: turma, isLoading: carregandoTurma, error: erroTurma } = useBuscarTurmaPorId(turmaId || '');
+  const acoesDesabilitadas = turma?.ativa !== true;
 
   const avaliarAlunoMutation = useAvaliarAluno();
   const salvarFeedbackMutation = useSalvarFeedbackIndividual();
@@ -249,6 +252,9 @@ export default function AvaliacaoPage() {
       return 'A sessão informada não pertence à turma desta rota.';
     }
     const err = erroConfiguracao || erroChamada || erroSessao;
+    if (erroTurma) {
+      return erroTurma instanceof Error ? erroTurma.message : 'Não foi possível verificar se a turma está ativa.';
+    }
     if (err) {
       return err instanceof Error ? err.message : 'Não foi possível carregar os dados da avaliação.';
     }
@@ -304,7 +310,7 @@ export default function AvaliacaoPage() {
   const horarioChamadaFormatado = formatarHorarioLocal(horarioChamada);
 
   const salvarSelecoes = async (alunoId: string, selecoes: Record<string, number>) => {
-    if (!sessaoId || salvandoRef.current || criteriosAvaliaveis.length === 0 ||
+    if (acoesDesabilitadas || !sessaoId || salvandoRef.current || criteriosAvaliaveis.length === 0 ||
         !criteriosAvaliaveis.every((c) => selecoes[c.criterioModeloId] !== undefined) ||
         (papelExigeAvaliacao(alunoId) && selecoes[CHAVE_AVALIACAO_PAPEL] === undefined)) return;
     salvandoRef.current = true;
@@ -336,7 +342,7 @@ export default function AvaliacaoPage() {
   };
 
   const alterarSelecao = async (criterioId: string, nivelOrdem: number) => {
-    if (!alunoAtual || !sessaoId || salvandoRef.current) return;
+    if (acoesDesabilitadas || !alunoAtual || !sessaoId || salvandoRef.current) return;
 
     const novasSelecoesAluno = {
       ...avaliacoes[alunoAtual.id],
@@ -358,14 +364,14 @@ export default function AvaliacaoPage() {
   };
 
   const alterarFeedback = (feedback: string) => {
-    if (!alunoAtual) return;
+    if (acoesDesabilitadas || !alunoAtual) return;
     setFeedbacks((atuais) => ({ ...atuais, [alunoAtual.id]: feedback }));
   };
 
   const textoFeedbackAtual = alunoAtual ? feedbacks[alunoAtual.id] ?? '' : '';
 
   useEffect(() => {
-    if (!sessaoId || !alunoAtualId || !alunoAtualPresente) return;
+    if (acoesDesabilitadas || !sessaoId || !alunoAtualId || !alunoAtualPresente) return;
     const feedbackOriginal =
       chamada?.participacoes.find((p) => p.alunoId === alunoAtualId)?.feedbackIndividual ?? '';
 
@@ -380,7 +386,7 @@ export default function AvaliacaoPage() {
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [textoFeedbackAtual, sessaoId, alunoAtualId, alunoAtualPresente, chamada]);
+  }, [textoFeedbackAtual, sessaoId, alunoAtualId, alunoAtualPresente, chamada, acoesDesabilitadas]);
 
   const rolarParaPrimeiroCriterio = () => {
     window.requestAnimationFrame(() => {
@@ -439,7 +445,7 @@ export default function AvaliacaoPage() {
     navegarAluno(deslocamentoX < 0 ? 1 : -1);
   };
 
-  const carregandoGeral = carregandoCriterios || carregandoChamada || carregandoSessao;
+  const carregandoGeral = carregandoTurma || carregandoCriterios || carregandoChamada || carregandoSessao;
   const semDadosDaChamada = alunos.length === 0;
   const semRubricas =
     criteriosAvaliaveis.length === 0 ||
@@ -470,6 +476,10 @@ export default function AvaliacaoPage() {
           },
         }}
       />
+
+      {turma && !turma.ativa && (
+        <Alert severity="info" sx={{ mb: 2 }}>Turma inativa: edição de avaliações desabilitada.</Alert>
+      )}
 
       <Box sx={{ mb: 3 }}>
         <Stack
@@ -544,7 +554,7 @@ export default function AvaliacaoPage() {
               ))}
               {alunoAtual && selecaoDivergente(alunoAtual.id) &&
                 criteriosAvaliaveis.every((c) => selecoesAluno[c.criterioModeloId] !== undefined) && (
-                  <Button disabled={avaliarAlunoMutation.isPending}
+                  <Button disabled={acoesDesabilitadas || avaliarAlunoMutation.isPending}
                     onClick={() => void salvarSelecoes(alunoAtual.id, selecoesAluno)}>
                     Tentar salvar novamente
                   </Button>
@@ -854,7 +864,7 @@ export default function AvaliacaoPage() {
                             fullWidth
                             size="small"
                             displayEmpty
-                            disabled={!alunoAtual.presente || avaliarAlunoMutation.isPending}
+                            disabled={acoesDesabilitadas || !alunoAtual.presente || avaliarAlunoMutation.isPending}
                             value={valorSelecionado}
                             onChange={(event) =>
                               void alterarSelecao(
@@ -1007,7 +1017,7 @@ export default function AvaliacaoPage() {
                       fullWidth
                       size="small"
                       displayEmpty
-                      disabled={!alunoAtual.presente || avaliarAlunoMutation.isPending}
+                      disabled={acoesDesabilitadas || !alunoAtual.presente || avaliarAlunoMutation.isPending}
                       value={selecoesAluno[CHAVE_AVALIACAO_PAPEL] ?? ''}
                       onChange={(event) =>
                         void alterarSelecao(CHAVE_AVALIACAO_PAPEL, Number(event.target.value))
@@ -1108,6 +1118,7 @@ export default function AvaliacaoPage() {
               minRows={2}
               maxRows={4}
               value={feedbacks[alunoAtual.id] ?? ''}
+              disabled={acoesDesabilitadas}
               onChange={(event) => alterarFeedback(event.target.value)}
               placeholder="Registre um comentário sobre o desempenho deste aluno."
             />

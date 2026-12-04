@@ -23,6 +23,13 @@ vi.mock('../../../shared/services/sessaoService');
 beforeEach(() => {
   vi.resetAllMocks();
   localStorage.clear();
+  vi.mocked(turmaService.buscarPorId).mockResolvedValue({
+    id: 't1',
+    ativa: true,
+    pesoTutor: 60,
+    pesoAutovaliacao: 20,
+    pesoAvaliacaoPares: 20,
+  } as never);
   vi.mocked(turmaService.buscarConfiguracaoAvaliacao).mockResolvedValue([{ criterioModeloId: 'c1', nome: 'Participação', peso: 100,
     rubricas: [{ nivelOrdem: 1, percentual: 0, descricaoCustomizada: 'Não atende' }, { nivelOrdem: 2, percentual: 100, descricaoCustomizada: 'Atende' }] }] as never);
   vi.mocked(chamadaService.obterChamada).mockResolvedValue({ sessaoId: 's1', turmaId: 't1', nomeTurma: 'Turma', dataPlanejada: '2026-11-19',
@@ -131,6 +138,11 @@ it('retorna ao perfil do aluno após concluir a revisão das notas por rubricas'
   );
 
   await user.click(await screen.findByRole('button', { name: 'Encerrar avaliação e revisar notas' }));
+  await user.click(await screen.findByRole('button', { name: 'Pesos das rubricas' }));
+  expect(screen.getByText('Pesos definidos na turma')).toBeInTheDocument();
+  expect(screen.getByText('60%')).toBeInTheDocument();
+  expect(screen.getAllByText('20%')).toHaveLength(2);
+  await user.click(screen.getByRole('button', { name: 'Fechar pesos das rubricas' }));
   await user.click(await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' }));
 
   expect(await screen.findByTestId('perfil-aluno')).toHaveTextContent('a1');

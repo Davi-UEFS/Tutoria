@@ -73,6 +73,7 @@ export default function VerSessaoPage() {
     const [autoavaliacaoTurma, setAutoAvaliacaoTurma] = useState<boolean>(false);
     const [avaliacaoParesTurma, setAvaliacaoParesTurma] = useState<boolean>(false);
     const [sessao, setSessao] = useState<Sessao | null>(null);
+    const [turmaAtiva, setTurmaAtiva] = useState<boolean | null>(null);
     const [numeroSessao, setNumeroSessao] = useState(0);
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [alunos, setAlunos] = useState<Aluno[]>([]);
@@ -88,6 +89,7 @@ export default function VerSessaoPage() {
     const [sessoesAnteriores, setSessoesAnteriores] = useState<Sessao[]>([]);
     const [carregandoHistorico, setCarregandoHistorico] = useState(false);
     const [reabrindoId, setReabrindoId] = useState<string | null>(null);
+    const acoesDesabilitadas = turmaAtiva !== true;
 
     const carregarDados = useCallback(async () => {
         if (!turmaId || turmaId === "undefined") {
@@ -99,6 +101,7 @@ export default function VerSessaoPage() {
         try {
             setCarregando(true);
             setErro(null);
+            setTurmaAtiva(null);
 
             const [sessoesTurma, listaAlunos, turmaData, listaProblemas] =
                 await Promise.all([
@@ -118,6 +121,7 @@ export default function VerSessaoPage() {
 
             setAutoAvaliacaoTurma(turmaData.autoavaliacao);
             setAvaliacaoParesTurma(turmaData.avaliacaoPares);
+            setTurmaAtiva(turmaData.ativa);
 
             // Identifica uma sessão em andamento na turma.
             const atual = sessoesTurma.find(
@@ -155,7 +159,7 @@ export default function VerSessaoPage() {
     }, [turmaId]);
 
     const abrirHistorico = async () => {
-        if (!turmaId) return;
+        if (!turmaId || acoesDesabilitadas) return;
 
         setHistoricoAberto(true);
         setCarregandoHistorico(true);
@@ -209,7 +213,7 @@ export default function VerSessaoPage() {
     };
 
     const handleReabrirSessao = async (sessaoSelecionada: Sessao) => {
-        if (!turmaId || reabrindoId) return;
+        if (!turmaId || reabrindoId || acoesDesabilitadas) return;
 
         try {
             setReabrindoId(sessaoSelecionada.id);
@@ -295,7 +299,7 @@ export default function VerSessaoPage() {
     };
 
     const onClickCriar = async () => {
-        if (!turmaId) return;
+        if (!turmaId || acoesDesabilitadas) return;
 
         setErro(null);
 
@@ -353,6 +357,7 @@ export default function VerSessaoPage() {
     };
 
     const handleCriarSessao = async () => {
+        if (acoesDesabilitadas) return;
         if (!problemaId) {
             setErro('Por favor, selecione um problema.');
             return;
@@ -412,6 +417,9 @@ export default function VerSessaoPage() {
             <div className="sala__conteudo">
 
                 <TurmaNavegacao turmaId={turmaId} />
+                {turmaAtiva === false && (
+                    <Alert severity="info" sx={{ mt: 2 }}>Turma inativa: abertura e reabertura de sessões estão desabilitadas.</Alert>
+                )}
 
                 <Stack sx={{ maxWidth: '450px', alignItems: 'center', justifyContent: "center", margin: "0 auto" }}>
 
@@ -429,6 +437,7 @@ export default function VerSessaoPage() {
                                 titulo={`Sessão ${numeroSessao}`}
                                 data={formatarData(sessao.dataPlanejada)}
                                 hora="Em andamento"
+                                desabilitado={acoesDesabilitadas}
                                 onIniciarAvaliacao={() =>
                                     navigate(`/turmas/${turmaId}/sessoes/${sessao.id}/avaliacao`)
                                 }
@@ -501,6 +510,7 @@ export default function VerSessaoPage() {
                                         setErro(null);
                                         onClickCriar();
                                     }}
+                                    disabled={acoesDesabilitadas}
                                     sx={{
                                         maxWidth: '360px',
                                         fontFamily: "'Poppins', sans-serif",
@@ -516,6 +526,7 @@ export default function VerSessaoPage() {
                                     fullWidth
                                     variant="outlined"
                                     onClick={abrirHistorico}
+                                    disabled={acoesDesabilitadas}
                                     sx={{
                                         maxWidth: '360px',
                                         fontFamily: "'Poppins', sans-serif",
@@ -564,7 +575,7 @@ export default function VerSessaoPage() {
                     </DialogContent>
                     <DialogActions>
                         <Button onClick={handleCloseDialog} disabled={criando}>Cancelar</Button>
-                        <Button onClick={handleCriarSessao} variant="contained" disabled={criando}>
+                        <Button onClick={handleCriarSessao} variant="contained" disabled={criando || acoesDesabilitadas}>
                             {criando ? 'Salvando...' : 'Abrir sessão'}
                         </Button>
                     </DialogActions>
@@ -629,7 +640,7 @@ export default function VerSessaoPage() {
                                         <ListItemButton
                                             key={sessaoAnterior.id}
                                             onClick={() => handleReabrirSessao(sessaoAnterior)}
-                                            disabled={Boolean(reabrindoId)}
+                                            disabled={Boolean(reabrindoId) || acoesDesabilitadas}
                                             sx={{
                                                 borderRadius: 2,
                                                 mb: 1,

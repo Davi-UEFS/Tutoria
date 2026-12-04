@@ -110,6 +110,16 @@ test.describe('D03 - Bloqueios de avaliação do aluno', () => {
 
     await page.getByRole('slider').press('End');
     await expect(botaoEnviar(page)).toBeEnabled();
+    const rotaMinhasAvaliacoes = `${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/minhas`;
+    const consultaAtiva = await request.get(rotaMinhasAvaliacoes, {
+      headers: { Authorization: `Bearer ${cenario.alunos[0].token}` },
+    });
+    await expect(consultaAtiva).toBeOK();
+    const minhasAvaliacoesAtivas = await consultaAtiva.json();
+    await page.route(
+      `**/api/sessoes/${cenario.sessaoId}/avaliacoes/minhas`,
+      route => route.fulfill({ json: minhasAvaliacoesAtivas }),
+    );
 
     const contextoTutor = await browser.newContext();
     try {
@@ -122,9 +132,10 @@ test.describe('D03 - Bloqueios de avaliação do aluno', () => {
       await contextoTutor.close();
     }
 
-    const rota = `${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/autoavaliacao`;
+    await expect(botaoEnviar(page)).toBeEnabled();
+    const rotaAutoavaliacao = `${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/autoavaliacao`;
     const [resposta] = await Promise.all([
-      page.waitForResponse(response => response.url() === rota && response.request().method() === 'PUT'),
+      page.waitForResponse(response => response.url() === rotaAutoavaliacao && response.request().method() === 'PUT'),
       botaoEnviar(page).click(),
     ]);
     expect(resposta.status()).toBe(409);

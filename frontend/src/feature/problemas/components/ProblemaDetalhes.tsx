@@ -86,7 +86,7 @@ export default function ProblemaDetalhes() {
   }
 
   async function salvarFeedback() {
-    if (!id || !textoFeedback.trim() || salvandoFeedback) return;
+    if (!id || !textoFeedback.trim() || salvandoFeedback || !turma?.ativa) return;
 
     setSalvandoFeedback(true);
     setErroFeedbackAcao(null);
@@ -175,7 +175,7 @@ export default function ProblemaDetalhes() {
                 ) : feedback?.todasSessoesConcluidas ? (
                   <>
                     <p>Sem feedback coletivo disponível.</p>
-                    <Button fullWidth variant="contained" onClick={() => { setErroFeedbackAcao(null); setDialogoAberto(true); }} sx={{ borderRadius: 3, textTransform: 'none', py: 1.25, fontSize: 16 }}>Realizar feedback</Button>
+                    <Button fullWidth variant="contained" disabled={!turma?.ativa} onClick={() => { setErroFeedbackAcao(null); setDialogoAberto(true); }} sx={{ borderRadius: 3, textTransform: 'none', py: 1.25, fontSize: 16 }}>Realizar feedback</Button>
                   </>
                 ) : (
                   <p className="problema-detalhes__feedback-bloqueado">Não é possível realizar o feedback. Conclua todas as sessões primeiro.</p>
@@ -224,14 +224,14 @@ export default function ProblemaDetalhes() {
           </Typography>
           <TextField
             autoFocus fullWidth multiline minRows={5} label="Feedback coletivo" value={textoFeedback}
-            onChange={evento => setTextoFeedback(evento.target.value)} disabled={salvandoFeedback}
+            onChange={evento => setTextoFeedback(evento.target.value)} disabled={salvandoFeedback || !turma?.ativa}
             inputProps={{ maxLength: 3000 }} helperText={`${textoFeedback.length}/3000`}
           />
           {erroFeedbackAcao && <Alert severity="error" sx={{ mt: 2 }}>{erroFeedbackAcao}</Alert>}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogoAberto(false)} disabled={salvandoFeedback}>Cancelar</Button>
-          <Button variant="contained" onClick={() => void salvarFeedback()} disabled={!textoFeedback.trim() || salvandoFeedback}>
+          <Button variant="contained" onClick={() => void salvarFeedback()} disabled={!textoFeedback.trim() || salvandoFeedback || !turma?.ativa}>
             {salvandoFeedback ? 'Salvando...' : 'Salvar feedback'}
           </Button>
         </DialogActions>

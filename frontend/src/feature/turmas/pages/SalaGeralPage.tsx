@@ -116,6 +116,7 @@ export default function SalaGeralPage() {
                     <Button
                       variant="outlined"
                       size="small"
+                      disabled={!data.turma.ativa}
                       sx={{ width: 100, minWidth: 100, height: 36, flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto' }}
                       onClick={() => navigate(`${base}/editar`)}
                     >
@@ -134,6 +135,7 @@ export default function SalaGeralPage() {
                       variant="contained"
                       size="small"
                       startIcon={<DeleteIcon />}
+                      disabled={!data.turma.ativa}
                       sx={{ width: 100, minWidth: 100, height: 36, flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto' }}
                       onClick={() => {
                         setConfiguracoesAbertas(false);
@@ -206,9 +208,9 @@ export default function SalaGeralPage() {
                 <Button
                   color="error"
                   variant="contained"
-                  disabled={arquivando || nomeParaConfirmar.trim() !== data.turma.nome}
+                  disabled={!data.turma.ativa || arquivando || nomeParaConfirmar.trim() !== data.turma.nome}
                   onClick={async () => {
-                    if (!turmaId || nomeParaConfirmar.trim() !== data.turma.nome) return;
+                    if (!turmaId || !data.turma.ativa || nomeParaConfirmar.trim() !== data.turma.nome) return;
                     setArquivando(true);
                     setErroAcao('');
                     try {
