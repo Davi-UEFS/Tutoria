@@ -11,6 +11,7 @@ import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSes
 import { avaliacaoService, type DecisaoNotas, type PesoRubricaSessao } from '../../../shared/services/avaliacaoService';
 import { salvarFeedback } from '../../../shared/services/feedbackIndividualService';
 import { useQueryClient } from '@tanstack/react-query';
+import { normalizarPesosTurmaParaPercentual } from '../../turmas/utils/pesosTurma';
 
 const formatar = (n: number | null) => n == null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -44,6 +45,13 @@ export default function RevisaoNotasSessaoPage() {
     const timersFeedback = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
     const entradasEditadas = useRef(new Set<string>());
     const presentes = chamada.data?.participacoes.filter(p => p.presente) ?? [];
+    const pesosTurma = turma.data
+        ? normalizarPesosTurmaParaPercentual([
+            turma.data.pesoTutor,
+            turma.data.pesoAutovaliacao,
+            turma.data.pesoAvaliacaoPares,
+        ])
+        : null;
 
     useEffect(() => {
         if (!sessaoId || !sessao.data || sessao.data.modeloAvaliacao === 'DIRETA') return;
@@ -309,6 +317,24 @@ export default function RevisaoNotasSessaoPage() {
                 <Typography color="text.secondary" variant="body2" sx={{ mb: 2.5 }}>
                     Ajuste a importância de cada critério nesta sessão. A configuração da turma não será alterada.
                 </Typography>
+                {turma.data && pesosTurma && <Paper variant="outlined" sx={{ p: 2, mb: 2.5, borderRadius: 2.5 }}>
+                    <Typography fontWeight={700} sx={{ mb: 0.5 }}>Pesos definidos na turma</Typography>
+                    <Typography color="text.secondary" variant="body2" sx={{ mb: 1.5 }}>
+                        Somente visualização. Para alterá-los, edite as configurações da turma.
+                    </Typography>
+                    <Stack spacing={1}>
+                        {[
+                            { label: 'Nota do tutor', peso: pesosTurma[0] },
+                            { label: 'Autoavaliação', peso: pesosTurma[1] },
+                            { label: 'Avaliação por pares', peso: pesosTurma[2] },
+                        ].map(({ label, peso }) => <Stack key={label} direction="row" justifyContent="space-between">
+                            <Typography variant="body2">{label}</Typography>
+                            <Typography variant="body2" fontWeight={700}>
+                                {peso.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%
+                            </Typography>
+                        </Stack>)}
+                    </Stack>
+                </Paper>}
                 {(erro || erroPesos) && <Alert severity="error" sx={{ mb: 2 }}>{erro || erroPesos}</Alert>}
                 {carregandoPesos ? <CircularProgress /> : pesosRubricas.length === 0 ? (
                     <Alert severity="info">Não há rubricas configuradas para esta sessão.</Alert>
