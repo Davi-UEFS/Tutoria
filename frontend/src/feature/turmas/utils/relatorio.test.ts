@@ -43,6 +43,17 @@ describe('baixarArquivoRelatorio', () => {
         expect(link.download).toBe('relatorio-turma-abc-123_XYZ.xlsx');
     });
 
+    it('gera um nome próprio para o relatório da sessão', () => {
+        const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:sessao');
+        vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+        baixarArquivoRelatorio(new Blob(['pdf']), 'sessao/2026 @1', 'pdf', 'sessao');
+
+        const link = clickSpy.mock.instances[0] as HTMLAnchorElement;
+        expect(link.download).toBe('relatorio-sessao-sessao_2026__1.pdf');
+    });
+
     it('remove o link e agenda revogação da URL mesmo quando click() lança erro', () => {
         vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:erro');
         const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});

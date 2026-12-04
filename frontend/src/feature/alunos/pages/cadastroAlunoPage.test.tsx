@@ -55,6 +55,21 @@ describe('CadastroAlunoPage (integração)', () => {
         expect(arquivo.constructor).toBe(NodeFile);
     });
 
+    it('permite ver e ocultar a senha e a confirmação durante o cadastro', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderPagina();
+
+        expect(screen.getByPlaceholderText('Mínimo 6 caracteres')).toHaveAttribute('type', 'password');
+        expect(screen.getByPlaceholderText('Repetir senha')).toHaveAttribute('type', 'password');
+
+        const botoesMostrarSenha = screen.getAllByRole('button', { name: 'Mostrar senha' });
+        await user.click(botoesMostrarSenha[0]);
+        expect(screen.getByPlaceholderText('Mínimo 6 caracteres')).toHaveAttribute('type', 'text');
+
+        await user.click(botoesMostrarSenha[1]);
+        expect(screen.getByPlaceholderText('Repetir senha')).toHaveAttribute('type', 'text');
+    });
+
 
     it('cadastra, confirma o e-mail e navega para a tela de login', async () => {
         const user = userEvent.setup({ delay: null });

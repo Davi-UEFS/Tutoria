@@ -54,6 +54,7 @@ export default function AvaliacaoPage() {
   const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
   const [searchParams] = useSearchParams();
   const alunoIdFoco = searchParams.get('alunoId');
+  const contextoAluno = searchParams.toString();
 
   const chaveRascunho = sessaoId ? `@avaliacoes_notas_livres_v1_${sessaoId}` : '';
 
@@ -1067,7 +1068,7 @@ export default function AvaliacaoPage() {
             disabled={carregandoGeral || carregandoAvaliacoes || erroCarregarAvaliacoes ||
               Boolean(erroCarregamento) || semCriterios || avaliarAlunoMutation.isPending ||
               alunosPendentes.length > 0}
-            onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/revisao`)}
+            onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/revisao${contextoAluno ? `?${contextoAluno}` : ''}`)}
             sx={{
               py: 1.4,
               borderRadius: 3,

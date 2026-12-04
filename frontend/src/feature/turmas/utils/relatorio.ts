@@ -1,14 +1,15 @@
 export function baixarArquivoRelatorio(
     arquivo: Blob,
-    turmaId: string,
+    identificador: string,
     formato: 'xlsx' | 'pdf',
+    tipoEscopo: 'turma' | 'sessao' = 'turma',
 ): void {
-    const identificador = turmaId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const nomeIdentificador = identificador.replace(/[^a-zA-Z0-9_-]/g, '_');
     const url = URL.createObjectURL(arquivo);
     const link = document.createElement('a');
 
     link.href = url;
-    link.download = `relatorio-turma-${identificador}.${formato}`;
+    link.download = `relatorio-${tipoEscopo}-${nomeIdentificador}.${formato}`;
 
     document.body.appendChild(link);
 
