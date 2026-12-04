@@ -27,6 +27,7 @@ describe('AvaliacaoPage: salvamento antes da revisão', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
+    vi.mocked(turmaService.buscarPorId).mockResolvedValue({ id: 't1', ativa: true } as never);
     vi.mocked(turmaService.buscarConfiguracaoAvaliacao).mockResolvedValue([{
       criterioModeloId: 'c1', nome: 'Participação', peso: 100,
       rubricas: [

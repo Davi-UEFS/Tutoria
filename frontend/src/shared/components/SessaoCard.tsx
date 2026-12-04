@@ -21,6 +21,7 @@ interface SessaoCardProps {
     onDetails?: (sessaoId: string) => void;
     onEvaluate?: (sessaoId: string) => void;
     mostrarModelo?: boolean;
+    acoesDesabilitadas?: boolean;
 }
 
 const FONTE = "'Poppins', sans-serif";
@@ -37,6 +38,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     onDetails,
     onEvaluate,
     mostrarModelo = false,
+    acoesDesabilitadas = false,
 }) => {
     const planejada = sessao.status === 'PLANEJADA';
     const emAndamento = sessao.status === 'EM_ANDAMENTO';
@@ -189,6 +191,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         onDelete={onDelete
                             ? () => onDelete(sessao)
                             : undefined}
+                        disabled={acoesDesabilitadas}
                     />
                 </Box>
             )}
@@ -320,6 +323,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                             },
                         }}
                         onClick={() => onEvaluate(sessao.id)}
+                        disabled={acoesDesabilitadas}
                     >
                         Fazer avaliações
                     </Button>

@@ -23,6 +23,7 @@ vi.mock('../../../shared/services/sessaoService');
 beforeEach(() => {
   vi.resetAllMocks();
   localStorage.clear();
+  vi.mocked(turmaService.buscarPorId).mockResolvedValue({ id: 't1', ativa: true } as never);
   vi.mocked(turmaService.buscarConfiguracaoAvaliacao).mockResolvedValue([{ criterioModeloId: 'c1', nome: 'Participação', peso: 100,
     rubricas: [{ nivelOrdem: 1, percentual: 0, descricaoCustomizada: 'Não atende' }, { nivelOrdem: 2, percentual: 100, descricaoCustomizada: 'Atende' }] }] as never);
   vi.mocked(chamadaService.obterChamada).mockResolvedValue({ sessaoId: 's1', turmaId: 't1', nomeTurma: 'Turma', dataPlanejada: '2026-11-19',

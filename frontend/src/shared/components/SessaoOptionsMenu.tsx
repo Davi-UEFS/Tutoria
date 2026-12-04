@@ -9,6 +9,7 @@ interface SessaoOptionsMenuProps {
   onDelete?: () => void;
   editLabel?: string;
   deleteLabel?: string;
+  disabled?: boolean;
 }
 
 export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
@@ -16,11 +17,13 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
   onDelete,
   editLabel = 'Editar sessão',
   deleteLabel = 'Arquivar sessão',
+  disabled = false,
 }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (disabled) return;
     setAnchorEl(event.currentTarget);
   };
 
@@ -44,6 +47,7 @@ export const SessaoOptionsMenu: React.FC<SessaoOptionsMenuProps> = ({
         onClick={handleClick}
         size="small"
         aria-label="Abrir ações"
+        disabled={disabled}
         sx={{ color: 'var(--tutoria-texto-secundario, #3F4850)' }}
       >
         <MoreVertIcon />
