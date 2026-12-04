@@ -209,7 +209,7 @@ export const ChamadaPage: React.FC = () => {
 
   const handleUpdateAluno = (alunoAtualizado: AlunoChamada) => {
     temAlteracaoPendenteRef.current = true;
-    setStatusSalvamento('pendente');
+    setStatusSalvamento('salvando');
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
   };
 
