@@ -5,6 +5,7 @@ import {
   Avatar,
   Typography,
   Chip,
+  Button,
   Menu,
   MenuItem,
   Checkbox,
@@ -194,25 +195,42 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
         </Box>
 
         {/* Badge / Toggle de Presença */}
-        <Chip
-          label={
+        <Button
+          type="button"
+          size="small"
+          variant="contained"
+          aria-pressed={aluno.presente}
+          disabled={somenteLeitura}
+          onClick={handleTogglePresenca}
+          sx={{
+            minWidth: 96,
+            minHeight: 36,
+            backgroundColor: aluno.presente ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
+            color: aluno.presente ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
+            fontWeight: 700,
+            fontSize: '12px',
+            borderRadius: '8px',
+            px: 1.5,
+            boxShadow: 'none',
+            '&:hover': {
+              backgroundColor: aluno.presente ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
+              filter: 'brightness(0.96)',
+              boxShadow: 'none',
+            },
+            '&.Mui-disabled': {
+              color: aluno.presente ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
+              opacity: 0.65,
+            },
+          }}
+        >
+          {
             aluno.presente
               ? 'Presente'
               : aluno.faltaJustificada
                 ? 'Ausente (justificada)'
                 : 'Ausente'
           }
-          onClick={somenteLeitura ? undefined : handleTogglePresenca}
-          sx={{
-            backgroundColor: aluno.presente ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
-            color: aluno.presente ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
-            fontWeight: 700,
-            fontSize: '12px',
-            borderRadius: '8px',
-            cursor: somenteLeitura ? 'default' : 'pointer',
-            px: 1,
-          }}
-        />
+        </Button>
       </Box>
       {somenteLeitura && (
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, mt: 1.5, color: 'text.secondary' }}>

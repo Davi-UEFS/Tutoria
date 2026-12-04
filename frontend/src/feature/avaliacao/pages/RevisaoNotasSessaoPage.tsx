@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Avatar, Box, Button, Checkbox, CircularProgress, Container, Drawer, FormControlLabel, IconButton, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import TuneIcon from '@mui/icons-material/Tune';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
@@ -16,6 +16,9 @@ const formatar = (n: number | null) => n == null ? '—' : n.toLocaleString('pt-
 export default function RevisaoNotasSessaoPage() {
     const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const alunoIdFoco = searchParams.get('alunoId');
+    const contextoAluno = searchParams.toString();
     const queryClient = useQueryClient();
     const chamada = useBuscarChamada(sessaoId || '', Boolean(sessaoId));
     const sessao = useBuscarSessaoPorId(sessaoId || '');
@@ -248,7 +251,9 @@ export default function RevisaoNotasSessaoPage() {
                 autoavaliacao: sessao.data.autoavaliacao, avaliacaoPares: sessao.data.avaliacaoPares,
             });
             localStorage.removeItem(`@avaliacoes_rascunho_${sessaoId}`);
-            navigate(`/turmas/${turmaId}/sessoes`);
+            navigate(alunoIdFoco
+                ? `/turmas/${turmaId}/turma/alunos/${encodeURIComponent(alunoIdFoco)}`
+                : `/turmas/${turmaId}/sessoes`);
         } catch { setErro('Não foi possível concluir a sessão. Tente novamente.'); }
         finally { setSalvando(false); }
     };
@@ -264,7 +269,7 @@ export default function RevisaoNotasSessaoPage() {
                 nota.nivelAvaliacaoPapel == null);
     });
     return <Container maxWidth="md" sx={{ py: 3 }}>
-        <AppScreenHeader title="Revisão de notas" onBack={() => navigate(sessao.data?.modeloAvaliacao === 'DIRETA' ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada` : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)} />
+        <AppScreenHeader title="Revisão de notas" onBack={() => navigate(`${sessao.data?.modeloAvaliacao === 'DIRETA' ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada` : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`}${contextoAluno ? `?${contextoAluno}` : ''}`)} />
         <Typography sx={{ my: 2 }}>Escolha quais avaliações considerar. O peso das notas desmarcadas passa integralmente para o tutor.</Typography>
         {sessao.data && sessao.data.modeloAvaliacao !== 'DIRETA' && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button
@@ -430,7 +435,7 @@ export default function RevisaoNotasSessaoPage() {
                     {sessao.data?.modeloAvaliacao === 'DIRETA' && <TextField fullWidth multiline minRows={2} maxRows={4} size="small" label="Feedback individual" sx={{ mt: 1 }}
                         value={feedbacks[aluno.alunoId] ?? ''} onChange={e => alterarFeedback(aluno.alunoId, e.target.value)}
                         placeholder="Registre um comentário sobre o desempenho deste aluno." />}
-                    {sessao.data?.modeloAvaliacao !== 'DIRETA' && <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar rubricas</Button>}
+                    {sessao.data?.modeloAvaliacao !== 'DIRETA' && <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar notas</Button>}
                     </Stack>
                 </Paper>;
             })}</Stack>

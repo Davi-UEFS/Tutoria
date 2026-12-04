@@ -1,5 +1,5 @@
 import React from 'react';
-import { type TextFieldProps, TextField, InputAdornment, Typography } from '@mui/material';
+import { type TextFieldProps, TextField, InputAdornment, IconButton, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ViewIconOn from '@mui/icons-material/Visibility';
@@ -124,20 +124,16 @@ export const CustomInput: React.FC<CustomInputProps> = ({
             ),
             endAdornment:
               variantType === 'password' || isHideable ? (
-                <InputAdornment position="end" sx={{ mr: 1.5, cursor: 'pointer' }}>
-                  {showPassword ? (
-                    <ViewIconOn
-                      onClick={handleTogglePasswordVisibility}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--tutoria-texto, #000)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--tutoria-texto-secundario, #7E7E7E)')}
-                    />
-                  ) : (
-                    <ViewIconOff
-                      onClick={handleTogglePasswordVisibility}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--tutoria-texto, #000)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--tutoria-texto-secundario, #7E7E7E)')}
-                    />
-                  )}
+                <InputAdornment position="end" sx={{ mr: 1 }}>
+                  <IconButton
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    aria-pressed={showPassword}
+                    edge="end"
+                    onClick={handleTogglePasswordVisibility}
+                    size="small"
+                  >
+                    {showPassword ? <ViewIconOn /> : <ViewIconOff />}
+                  </IconButton>
                 </InputAdornment>
               ) : null,
             ...slotProps?.input,

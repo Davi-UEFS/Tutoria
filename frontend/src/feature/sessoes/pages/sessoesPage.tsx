@@ -805,7 +805,7 @@ export default function SessoesPage() {
                                     navigate(`/turmas/${currentTurmaId}/sessoes/${sessaoId}/chamada`);
                                 }}
                             >
-                                Editar chamada
+                                Editar avaliação
                             </Button>
                             <Button onClick={() => setSessaoDetalhes(null)}>Fechar</Button>
                         </DialogActions>

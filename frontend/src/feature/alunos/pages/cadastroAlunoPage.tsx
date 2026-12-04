@@ -358,7 +358,7 @@ export default function CadastroAlunoDesktopPage() {
               <Grid container spacing={2}>
                 <Grid size={{ xs: 6 }}>
                   <CustomInput
-                    type="password"
+                    variantType="password"
                     maxWidth="100%"
                     placeholder="Mínimo 6 caracteres"
                     name="senha"
@@ -371,7 +371,7 @@ export default function CadastroAlunoDesktopPage() {
                 </Grid>
                 <Grid size={{ xs: 6 }}>
                   <CustomInput
-                    type="password"
+                    variantType="password"
                     maxWidth="100%"
                     placeholder="Repetir senha"
                     question="Confirmar senha"

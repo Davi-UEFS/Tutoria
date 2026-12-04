@@ -46,7 +46,9 @@ describe('AlunoChamadaCard', () => {
 
         expect(screen.getByLabelText('Marcar falta como justificada')).toBeDisabled();
 
-        await user.click(screen.getByText('Presente'));
+        const botaoPresenca = screen.getByRole('button', { name: 'Presente' });
+        expect(botaoPresenca).toHaveAttribute('aria-pressed', 'true');
+        await user.click(botaoPresenca);
 
         expect(onUpdateAluno).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -113,8 +115,7 @@ describe('AlunoChamadaCard', () => {
         );
     });
 
-    it('bloqueia edição quando inscricaoAtiva é false (somente leitura)', async () => {
-        const user = userEvent.setup();
+    it('bloqueia edição quando inscricaoAtiva é false (somente leitura)', () => {
         const onUpdateAluno = vi.fn();
 
         renderWithQueryClient(
@@ -129,7 +130,7 @@ describe('AlunoChamadaCard', () => {
         expect(screen.getByText(/Este aluno já saiu da turma/i)).toBeInTheDocument();
         expect(screen.getByLabelText('Marcar falta como justificada')).toBeDisabled();
 
-        await user.click(screen.getByText('Ausente'));
+        expect(screen.getByRole('button', { name: 'Ausente' })).toBeDisabled();
         expect(onUpdateAluno).not.toHaveBeenCalled();
     });
 });
