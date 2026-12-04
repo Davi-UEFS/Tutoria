@@ -11,6 +11,7 @@ import {
     Snackbar,
     Alert,
     CircularProgress,
+    Button,
 } from '@mui/material';
 
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -29,6 +30,7 @@ import { useMinhasTurmasAluno } from '../../../shared/hooks/query/useMinhasTurma
 import { mapearInscricaoParaTurma } from '../../../shared/services/mapearInscricaoParaTurma';
 import { useNotificacoesAluno } from '../hooks/useNotificacoesAluno';
 import { useMarcarNotificacaoVisualizada } from '../hooks/useMarcarNotificacaoVisualizada';
+import { useMarcarTodasNotificacoesVisualizadas } from '../hooks/useMarcarTodasNotificacoesVisualizadas';
 
 
 function obterMensagemErro(erro: unknown): string {
@@ -99,6 +101,10 @@ export default function HomeAlunoPage() {
         error: erroNotificacoes,
     } = useNotificacoesAluno(activeTab === 'notificacoes');
     const marcarNotificacaoVisualizada = useMarcarNotificacaoVisualizada();
+    const marcarTodasNotificacoesVisualizadas = useMarcarTodasNotificacoesVisualizadas();
+    const temNotificacoesNaoVisualizadas = notificacoes.some(
+        (notificacao) => notificacao.visualizada !== true,
+    );
 
     const [snackbar, setSnackbar] = useState<{
         open: boolean;
@@ -255,6 +261,15 @@ export default function HomeAlunoPage() {
         try {
             await marcarNotificacaoVisualizada.mutateAsync(notificacao.id);
             navigate(notificacao.acaoUrl);
+        } catch (erro) {
+            mostrarSnackbar(obterMensagemErro(erro), 'error');
+        }
+    };
+
+    const handleMarcarTodasComoLidas = async (): Promise<void> => {
+        try {
+            await marcarTodasNotificacoesVisualizadas.mutateAsync();
+            mostrarSnackbar('Todas as notificações foram marcadas como lidas.', 'success');
         } catch (erro) {
             mostrarSnackbar(obterMensagemErro(erro), 'error');
         }
@@ -463,13 +478,32 @@ export default function HomeAlunoPage() {
                                         Você não possui notificações
                                     </Typography>
                                 ) : (
-                                    notificacoes.map((notificacao) => (
-                                        <NotificacaoCard
-                                            key={notificacao.id}
-                                            notificacao={notificacao}
-                                            onAction={handleNotificacaoAction}
-                                        />
-                                    ))
+                                    <>
+                                        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                            <Button
+                                                variant="contained"
+                                                onClick={() => void handleMarcarTodasComoLidas()}
+                                                disabled={!temNotificacoesNaoVisualizadas || marcarTodasNotificacoesVisualizadas.isPending}
+                                                sx={{
+                                                    borderRadius: '24px',
+                                                    textTransform: 'none',
+                                                    fontFamily: 'Poppins, sans-serif',
+                                                    fontWeight: 600,
+                                                }}
+                                            >
+                                                {marcarTodasNotificacoesVisualizadas.isPending
+                                                    ? 'Marcando...'
+                                                    : 'Marcar todas como lidas'}
+                                            </Button>
+                                        </Box>
+                                        {notificacoes.map((notificacao) => (
+                                            <NotificacaoCard
+                                                key={notificacao.id}
+                                                notificacao={notificacao}
+                                                onAction={handleNotificacaoAction}
+                                            />
+                                        ))}
+                                    </>
                                 )}
                             </Stack>
                         </Stack>

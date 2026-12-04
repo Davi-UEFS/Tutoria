@@ -37,4 +37,11 @@ public class NotificacaoController {
         notificacaoService.marcarComoVisualizada(notificacaoId, alunoId);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/visualizadas")
+    public ResponseEntity<Void> marcarTodasComoVisualizadas() {
+        UUID alunoId = SecurityUtil.getIdUsuarioAutenticado();
+        notificacaoService.marcarTodasComoVisualizadas(alunoId);
+        return ResponseEntity.noContent().build();
+    }
 }
