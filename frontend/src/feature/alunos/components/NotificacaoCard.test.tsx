@@ -51,4 +51,22 @@ describe('NotificacaoCard', () => {
             backgroundColor: 'rgb(255, 255, 255)',
         });
     });
+
+    it('exibe botão preenchido para notificação de nova sessão disponível', () => {
+        render(
+            <NotificacaoCard
+                notificacao={{
+                    id: 'n3',
+                    tipo: 'info',
+                    titulo: 'Nova sessão disponível',
+                    descricao: 'Uma nova sessão foi disponibilizada para sua turma.',
+                    tempo: 'agora',
+                    badgeLabel: 'Sessão',
+                    acaoLabel: 'Ver sessão',
+                }}
+            />,
+        );
+
+        expect(screen.getByRole('button', { name: 'Ver sessão' })).toHaveClass('MuiButton-contained');
+    });
 });
