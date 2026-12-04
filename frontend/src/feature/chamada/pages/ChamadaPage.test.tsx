@@ -46,7 +46,10 @@ describe('ChamadaPage', () => {
             nome: 'Turma de teste',
             ativa: true,
             autoavaliacao: true,
-            avaliacaoPares: false
+            avaliacaoPares: false,
+            pesoTutor: 60,
+            pesoAutovaliacao: 20,
+            pesoAvaliacaoPares: 20,
         } as never);
         vi.mocked(atualizarSessao).mockResolvedValue({ ...sessao, status: 'CONCLUIDA' });
         vi.mocked(autoavaliacaoService.consultarProgresso).mockResolvedValue({
