@@ -105,3 +105,7 @@ export async function marcarNotificacaoComoVisualizada(
         `/api/alunos/me/notificacoes/${encodeURIComponent(notificacaoId)}/visualizada`,
     );
 }
+
+export async function marcarTodasNotificacoesComoVisualizadas(): Promise<void> {
+    await api.patch('/api/alunos/me/notificacoes/visualizadas');
+}

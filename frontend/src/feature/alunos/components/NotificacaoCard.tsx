@@ -3,7 +3,6 @@ import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import type { Notificacao } from '../types';
 
 export interface NotificacaoCardProps {
@@ -176,56 +175,37 @@ export default function NotificacaoCard({
           {/* Ação */}
           {notificacao.acaoLabel && (
             <Box sx={{ pt: 0.5 }}>
-              {isPendente || isNota ? (
-                <Button
-                  variant="contained"
-                  onClick={() => onAction?.(notificacao)}
-                  endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: '18px !important' }} />}
-                  sx={{
-                    borderRadius: '24px',
-                    px: 2.5,
-                    py: 0.8,
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    backgroundColor: accentColor,
-                    color: 'var(--tutoria-fundo, #FFFFFF)',
-                    boxShadow: 'none',
-                    fontFamily: 'Poppins, sans-serif',
-                    '&:hover': {
-                      backgroundColor: isNota
-                        ? '#059669'
-                        : 'var(--tutoria-botao-secundario-hover, #D93D13)',
-                      boxShadow: isNota
-                        ? '0 4px 12px rgba(16, 185, 129, 0.25)'
-                        : '0 4px 12px rgba(252, 80, 32, 0.25)',
-                    },
-                  }}
-                >
-                  {notificacao.acaoLabel}
-                </Button>
-              ) : (
-                <Button
-                  variant="text"
-                  onClick={() => onAction?.(notificacao)}
-                  endIcon={<ChevronRightRoundedIcon sx={{ fontSize: '18px !important' }} />}
-                  sx={{
-                    p: 0,
-                    minWidth: 'auto',
-                    fontSize: '0.86rem',
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    color: 'var(--tutoria-link, #056AB5)',
-                    fontFamily: 'Poppins, sans-serif',
-                    '&:hover': {
-                      backgroundColor: 'transparent',
-                      textDecoration: 'underline',
-                    },
-                  }}
-                >
-                  {notificacao.acaoLabel}
-                </Button>
-              )}
+              <Button
+                variant="contained"
+                onClick={() => onAction?.(notificacao)}
+                endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: '18px !important' }} />}
+                sx={{
+                  borderRadius: '24px',
+                  px: 2.5,
+                  py: 0.8,
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  backgroundColor: accentColor,
+                  color: 'var(--tutoria-fundo, #FFFFFF)',
+                  boxShadow: 'none',
+                  fontFamily: 'Poppins, sans-serif',
+                  '&:hover': {
+                    backgroundColor: isNota
+                      ? '#059669'
+                      : isPendente
+                        ? 'var(--tutoria-botao-secundario-hover, #D93D13)'
+                        : '#004F87',
+                    boxShadow: isNota
+                      ? '0 4px 12px rgba(16, 185, 129, 0.25)'
+                      : isPendente
+                        ? '0 4px 12px rgba(252, 80, 32, 0.25)'
+                        : '0 4px 12px rgba(5, 107, 181, 0.25)',
+                  },
+                }}
+              >
+                {notificacao.acaoLabel}
+              </Button>
             </Box>
           )}
         </Stack>
