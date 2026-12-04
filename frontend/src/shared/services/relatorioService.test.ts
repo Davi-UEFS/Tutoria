@@ -60,6 +60,29 @@ describe('relatorioService', () => {
         expect(blob?.size).toBe(4);
     });
 
+    it('gera relatório por sessão em Excel (.xlsx -> endpoint /sessoes/{id}/excel)', async () => {
+        server.use(
+            http.get(`${API_BASE_URL}/api/relatorios/turmas/t1/sessoes/s1/excel`, () =>
+                new HttpResponse(new Uint8Array([80, 75, 3, 4]), {
+                    status: 200,
+                    headers: { 'Content-Type': MIME_XLSX },
+                }),
+            ),
+        );
+
+        const blob = await relatorioService.gerar('t1', {
+            formato: 'xlsx',
+            escopo: 'sessao',
+            sessaoId: 's1',
+            incluirPresenca: true,
+            incluirDetalhes: true,
+            incluirCargos: false,
+        });
+
+        expect(blob).toBeInstanceOf(Blob);
+        expect(blob?.size).toBe(4);
+    });
+
     it('rejeita quando escopo é "problema" mas problemaId não foi informado', async () => {
         await expect(
             relatorioService.gerar('t1', {
@@ -70,6 +93,18 @@ describe('relatorioService', () => {
                 incluirCargos: false,
             }),
         ).rejects.toThrow('Selecione um problema para gerar o relatório.');
+    });
+
+    it('rejeita quando escopo é "sessao" mas sessaoId não foi informado', async () => {
+        await expect(
+            relatorioService.gerar('t1', {
+                formato: 'pdf',
+                escopo: 'sessao',
+                incluirPresenca: true,
+                incluirDetalhes: true,
+                incluirCargos: false,
+            }),
+        ).rejects.toThrow('Selecione uma sessão para gerar o relatório.');
     });
 
     it('retorna null quando o servidor responde HTTP 204 (sem dados)', async () => {
@@ -158,6 +193,6 @@ describe('relatorioService', () => {
                 incluirDetalhes: true,
                 incluirCargos: false,
             }),
-        ).rejects.toThrow('O serviço de relatório, a turma ou o problema não foi encontrado.');
+        ).rejects.toThrow('O serviço de relatório, a turma, o problema ou a sessão não foi encontrado.');
     });
 });

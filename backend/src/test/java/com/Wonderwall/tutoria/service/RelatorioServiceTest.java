@@ -64,6 +64,9 @@ class RelatorioServiceTest {
     @Mock
     private InscricaoService inscricaoService;
 
+    @Mock
+    private SessaoRepository sessaoRepository;
+
     @InjectMocks
     private RelatorioService relatorioService;
 
@@ -321,6 +324,57 @@ class RelatorioServiceTest {
 
         verify(notaService).buscarNotasDoProblemaPorAluno(problemaId, alunoId, tutorId);
         verify(frequenciaService).buscarFrequenciaDoProblema(problemaId, alunoId, tutorId);
+    }
+
+    @Test
+    void deveGerarRelatorioDaSessaoSomenteComOsDadosDaSessaoSelecionada() throws IOException {
+        Sessao sessao = new Sessao();
+        Problema problema = new Problema();
+        Turma turma = new Turma();
+        turma.setId(turmaId);
+        problema.setId(problemaId);
+        problema.setTurma(turma);
+        problema.setTitulo("Problema Teste");
+        sessao.setProblema(problema);
+        sessao.setStatus(StatusSessao.CONCLUIDA);
+        sessao.setDataPlanejada(LocalDate.of(2026, 3, 10));
+        sessao.setHorarioChamadaRealizada(LocalDateTime.of(2026, 3, 10, 10, 0));
+        when(sessaoRepository.findById(sessaoId)).thenReturn(java.util.Optional.of(sessao));
+
+        UUID outraSessaoId = UUID.randomUUID();
+        ItemNotaResponseDTO notaOutraSessao = new ItemNotaResponseDTO(
+                outraSessaoId, problemaId, "Problema Teste", LocalDate.of(2026, 3, 17),
+                BigDecimal.valueOf(4), BigDecimal.valueOf(4), null, null,
+                BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.valueOf(4), false, false);
+        ItemFrequenciaResponseDTO frequenciaOutraSessao = new ItemFrequenciaResponseDTO(
+                outraSessaoId, problemaId, "Problema Teste", LocalDate.of(2026, 3, 17),
+                LocalDateTime.of(2026, 3, 17, 10, 0), false, true);
+        notas = new NotasResponseDTO(
+                new ResumoNotasResponseDTO(2, 2, BigDecimal.valueOf(6.25), BigDecimal.valueOf(6),
+                        BigDecimal.valueOf(9), BigDecimal.valueOf(8.5), BigDecimal.valueOf(6), false),
+                List.of(notas.historico().get(0), notaOutraSessao));
+        frequencia = new FrequenciaResponseDTO(
+                new ResumoFrequenciaResponseDTO(2, 1, 1, 1, 50.0),
+                List.of(frequencia.historico().get(0), frequenciaOutraSessao));
+
+        prepararAlunoDaTurma();
+        prepararNotasDoProblema();
+        prepararFrequenciaDoProblema();
+
+        byte[] excel = relatorioService.gerarPlanilhaSessao(turmaId, sessaoId, tutorId, todasOptions);
+        byte[] pdf = relatorioService.gerarPdfSessao(turmaId, sessaoId, tutorId, todasOptions);
+
+        try (XSSFWorkbook workbook = abrirWorkbook(excel); PdfReader reader = new PdfReader(pdf)) {
+            var resumo = workbook.getSheet("Resumo da Sessão");
+            var historico = workbook.getSheet("Histórico Detalhado");
+            assertEquals(1, resumo.getLastRowNum());
+            assertEquals(1, resumo.getRow(1).getCell(2).getNumericCellValue());
+            assertEquals(8.5, resumo.getRow(1).getCell(9).getNumericCellValue());
+            assertEquals(1, historico.getLastRowNum());
+            assertEquals("2026-03-10", historico.getRow(1).getCell(2).getStringCellValue());
+            assertTrue(new PdfTextExtractor(reader).getTextFromPage(2).contains("10/03/2026"));
+            assertFalse(new PdfTextExtractor(reader).getTextFromPage(2).contains("17/03/2026"));
+        }
     }
 
     @Test

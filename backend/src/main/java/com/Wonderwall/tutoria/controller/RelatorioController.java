@@ -80,6 +80,30 @@ public class RelatorioController {
         return respostaArquivo(arquivo, "relatorio-problema.pdf", MediaType.APPLICATION_PDF);
     }
 
+    @GetMapping("/turmas/{turmaId}/sessoes/{sessaoId}/excel")
+    public ResponseEntity<byte[]> gerarExcelSessao(
+            @PathVariable UUID turmaId,
+            @PathVariable UUID sessaoId,
+            @ModelAttribute RelatorioOptions options
+    ) throws IOException {
+        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
+        byte[] arquivo = relatorioService.gerarPlanilhaSessao(
+                turmaId, sessaoId, tutorId, options);
+        return respostaArquivo(arquivo, "relatorio-sessao.xlsx", EXCEL_MEDIA_TYPE);
+    }
+
+    @GetMapping("/turmas/{turmaId}/sessoes/{sessaoId}/pdf")
+    public ResponseEntity<byte[]> gerarPdfSessao(
+            @PathVariable UUID turmaId,
+            @PathVariable UUID sessaoId,
+            @ModelAttribute RelatorioOptions options
+    ) throws IOException {
+        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
+        byte[] arquivo = relatorioService.gerarPdfSessao(
+                turmaId, sessaoId, tutorId, options);
+        return respostaArquivo(arquivo, "relatorio-sessao.pdf", MediaType.APPLICATION_PDF);
+    }
+
     private ResponseEntity<byte[]> respostaArquivo(
             byte[] arquivo,
             String nomeArquivo,
