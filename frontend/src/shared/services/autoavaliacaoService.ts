@@ -47,12 +47,32 @@ export interface AvaliacaoParResponseDTO {
 }
 
 export interface MinhasAvaliacoesResponseDTO {
+    autoavaliacaoLiberada: boolean;
+    avaliacaoParesLiberada: boolean;
     autoavaliacaoEditavel: boolean;
     paresEditavel: boolean;
     autoavaliacao: AvaliacaoParResponseDTO | null;
     avaliacoesColegas: AvaliacaoParResponseDTO[];
     colegasPendentes: string[];
     colegas: AlunoTurmaResponse[];
+}
+
+export interface ProgressoAvaliacaoSessaoResponseDTO {
+    autoavaliacaoHabilitada: boolean;
+    autoavaliacaoAberta: boolean;
+    avaliacaoParesHabilitada: boolean;
+    avaliacaoParesAberta: boolean;
+    alunos: {
+        alunoId: string;
+        autoavaliacaoEnviada: boolean;
+        avaliacoesParesEnviadas: number;
+        totalAvaliacoesPares: number;
+    }[];
+}
+
+export interface LiberacaoAvaliacoesRequestDTO {
+    autoavaliacaoAberta: boolean;
+    avaliacaoParesAberta: boolean;
 }
 
 export function extrairMensagemErro(error: unknown): string {
@@ -100,6 +120,22 @@ async function executar<T>(
 }
 
 export const autoavaliacaoService = {
+    consultarProgresso(sessaoId: string): Promise<ProgressoAvaliacaoSessaoResponseDTO> {
+        return executar(() => api.get<ProgressoAvaliacaoSessaoResponseDTO>(
+            `/api/sessoes/${sessaoId}/avaliacoes/progresso`,
+        ));
+    },
+
+    atualizarLiberacao(
+        sessaoId: string,
+        dados: LiberacaoAvaliacoesRequestDTO,
+    ): Promise<ProgressoAvaliacaoSessaoResponseDTO> {
+        return executar(() => api.put<ProgressoAvaliacaoSessaoResponseDTO>(
+            `/api/sessoes/${sessaoId}/avaliacoes/liberacao`,
+            dados,
+        ));
+    },
+
     consultarMinhasAvaliacoes(sessaoId: string): Promise<MinhasAvaliacoesResponseDTO> {
         return executar(() => api.get<MinhasAvaliacoesResponseDTO>(
             `/api/sessoes/${sessaoId}/avaliacoes/minhas`,

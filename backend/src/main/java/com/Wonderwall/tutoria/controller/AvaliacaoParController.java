@@ -2,10 +2,12 @@ package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AvaliacaoParesLoteRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacaopar.LiberacaoAvaliacoesRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.RetificacaoAutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AutoavaliacoesSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AvaliacaoParResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.MinhasAvaliacoesResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacaopar.ProgressoAvaliacaoSessaoResponseDTO;
 import com.Wonderwall.tutoria.service.AvaliacaoParService;
 import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
@@ -33,6 +35,23 @@ import java.util.UUID;
 public class AvaliacaoParController {
 
     private final AvaliacaoParService avaliacaoParService;
+
+    @PreAuthorize("hasRole('TUTOR')")
+    @GetMapping("/progresso")
+    public ResponseEntity<ProgressoAvaliacaoSessaoResponseDTO> consultarProgresso(
+            @PathVariable UUID sessaoId) {
+        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
+        return ResponseEntity.ok(avaliacaoParService.consultarProgressoAvaliacoes(sessaoId, tutorId));
+    }
+
+    @PreAuthorize("hasRole('TUTOR')")
+    @PutMapping("/liberacao")
+    public ResponseEntity<ProgressoAvaliacaoSessaoResponseDTO> atualizarLiberacao(
+            @PathVariable UUID sessaoId,
+            @RequestBody @Valid LiberacaoAvaliacoesRequestDTO dto) {
+        UUID tutorId = SecurityUtil.getIdUsuarioAutenticado();
+        return ResponseEntity.ok(avaliacaoParService.atualizarLiberacaoAvaliacoes(sessaoId, tutorId, dto));
+    }
 
     // ===================== Avaliação por pares =====================
 

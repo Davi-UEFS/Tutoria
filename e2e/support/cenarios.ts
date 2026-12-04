@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { API_URL, FRONTEND_URL } from './ambiente.js';
+import { liberarAvaliacoes } from './avaliacoes.js';
 
 export type ModeloAvaliacao = 'RUBRICAS' | 'DIRETA';
 
@@ -177,6 +178,7 @@ export async function submeterAutoavaliacao(
   nota: number,
   justificativa: string | null = null,
 ): Promise<void> {
+  await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, true, false);
   const resposta = await request.put(`${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/autoavaliacao`, {
     headers: auth(aluno.token),
     data: { nota, justificativa },
@@ -191,6 +193,7 @@ export async function submeterPares(
   avaliadoId: string,
   nota: number,
 ): Promise<void> {
+  await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, false, true);
   const resposta = await request.put(`${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/pares`, {
     headers: auth(avaliador.token),
     data: { avaliacoes: [{ avaliadoId, nota, justificativa: null }] },

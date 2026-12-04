@@ -11,9 +11,10 @@ import {
   type Cenario,
   type UsuarioTest,
 } from '../support/cenarios.js';
+import { liberarAvaliacoes } from '../support/avaliacoes.js';
 
 function botaoEnviar(page: Page) {
-  return page.getByRole('button', { name: 'Enviar avaliação', exact: true });
+  return page.getByRole('button', { name: 'Enviar autoavaliação', exact: true });
 }
 
 async function abrirAvaliacao(page: Page, aluno: UsuarioTest, cenario: Cenario) {
@@ -104,6 +105,7 @@ test.describe('D03 - Bloqueios de avaliação do aluno', () => {
     await configurarComponentes(request, cenario, true, false, 'DIRETA');
     await registrarChamada(request, cenario);
     await avaliarTodosDireto(request, cenario);
+    await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, true, false);
     await abrirAvaliacao(page, cenario.alunos[0], cenario);
 
     await page.getByRole('slider').press('End');

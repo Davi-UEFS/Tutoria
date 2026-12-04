@@ -101,6 +101,16 @@ export const handlers = [
         }),
     ),
 
+    http.get(`${API_BASE}/api/sessoes/:sessaoId/avaliacoes/progresso`, () =>
+        HttpResponse.json({
+            autoavaliacaoHabilitada: false,
+            autoavaliacaoAberta: false,
+            avaliacaoParesHabilitada: false,
+            avaliacaoParesAberta: false,
+            alunos: [],
+        }),
+    ),
+
     // Ingressar em turma por código
     http.post(`${API_BASE}/api/turmas/inscricao`, async ({ request }) => {
         const body = (await request.json()) as { codigoConvite?: string };

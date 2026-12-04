@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.UUID;
 
 public record MinhasAvaliacoesResponseDTO(
+        boolean autoavaliacaoLiberada,
+        boolean avaliacaoParesLiberada,
         boolean autoavaliacaoEditavel,
         boolean paresEditavel,
         AvaliacaoParResponseDTO autoavaliacao,

@@ -53,6 +53,8 @@ describe('autoavaliacaoService', () => {
 
     it('consultarMinhasAvaliacoes consulta GET /api/sessoes/:id/avaliacoes/minhas', async () => {
         const dto = {
+            autoavaliacaoLiberada: true,
+            avaliacaoParesLiberada: false,
             autoavaliacaoEditavel: true,
             paresEditavel: false,
             autoavaliacao: null,
@@ -68,6 +70,55 @@ describe('autoavaliacaoService', () => {
         );
 
         await expect(autoavaliacaoService.consultarMinhasAvaliacoes('s1')).resolves.toEqual(dto);
+    });
+
+    it('consulta o progresso de autoavaliações e avaliações por pares da sessão', async () => {
+        const progresso = {
+            autoavaliacaoHabilitada: true,
+            autoavaliacaoAberta: false,
+            avaliacaoParesHabilitada: true,
+            avaliacaoParesAberta: true,
+            alunos: [{
+                alunoId: 'a1',
+                autoavaliacaoEnviada: true,
+                avaliacoesParesEnviadas: 1,
+                totalAvaliacoesPares: 2,
+            }],
+        };
+
+        server.use(
+            http.get(`${API_BASE_URL}/api/sessoes/s1/avaliacoes/progresso`, () =>
+                HttpResponse.json(progresso),
+            ),
+        );
+
+        await expect(autoavaliacaoService.consultarProgresso('s1')).resolves.toEqual(progresso);
+    });
+
+    it('atualiza a liberação das avaliações da sessão', async () => {
+        let bodyRecebido: unknown = null;
+        server.use(
+            http.put(`${API_BASE_URL}/api/sessoes/s1/avaliacoes/liberacao`, async ({ request }) => {
+                bodyRecebido = await request.json();
+                return HttpResponse.json({
+                    autoavaliacaoHabilitada: true,
+                    autoavaliacaoAberta: true,
+                    avaliacaoParesHabilitada: false,
+                    avaliacaoParesAberta: false,
+                    alunos: [],
+                });
+            }),
+        );
+
+        await autoavaliacaoService.atualizarLiberacao('s1', {
+            autoavaliacaoAberta: true,
+            avaliacaoParesAberta: false,
+        });
+
+        expect(bodyRecebido).toEqual({
+            autoavaliacaoAberta: true,
+            avaliacaoParesAberta: false,
+        });
     });
 
     it('enviarAutoavaliacao envia PUT com nota e justificativa', async () => {

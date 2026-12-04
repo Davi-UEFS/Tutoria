@@ -46,6 +46,12 @@ public class Sessao {
     @Column(name = "habilita_avaliacao_pares", nullable = false)
     private boolean habilitaAvaliacaoPares;
 
+    @Column(name = "autoavaliacao_aberta", columnDefinition = "boolean not null default false")
+    private boolean autoavaliacaoAberta;
+
+    @Column(name = "avaliacao_pares_aberta", columnDefinition = "boolean not null default false")
+    private boolean avaliacaoParesAberta;
+
     @Column(name = "peso_nota_tutor", nullable = false)
     private double pesoNotaTutor;
 
