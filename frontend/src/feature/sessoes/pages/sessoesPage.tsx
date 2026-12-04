@@ -339,7 +339,7 @@ export default function SessoesPage() {
     const [filtroProblema, setFiltroProblema] = useState("");
 
     // Consultas com TanStack Query
-    const { data: turma } = useBuscarTurmaPorId(currentTurmaId);
+    const { data: turma, isLoading: carregandoTurma, error: erroTurma } = useBuscarTurmaPorId(currentTurmaId);
     const { data: criteriosDetalhes = [] } = useBuscarConfiguracaoAvaliacao(currentTurmaId);
     const { data: problemas = [], isLoading: carregandoProblemas } = useBuscarProblemasDaTurma(currentTurmaId);
     const {
@@ -354,7 +354,8 @@ export default function SessoesPage() {
     const paginaAtiva = filtroProblema ? paginaSessoesProblema : paginaSessoesTurma;
     const sessoes = paginaAtiva?.content || [];
     const totalPaginas = paginaAtiva?.totalPages || 0;
-    const carregando = carregandoSessoesTurma || carregandoSessoesProblema || carregandoProblemas || carregandoTodasSessoes;
+    const carregando = carregandoTurma || carregandoSessoesTurma || carregandoSessoesProblema || carregandoProblemas || carregandoTodasSessoes;
+    const acoesDesabilitadas = turma?.ativa !== true;
 
     const criarSessaoMutation = useCriarSessao();
     const atualizarSessaoMutation = useAtualizarSessao();
@@ -424,6 +425,7 @@ export default function SessoesPage() {
     }, [sessaoIdDetalhe, chamadaDetalhes]);
 
     const abrirCriacao = () => {
+        if (acoesDesabilitadas) return;
         setSessaoEdicao(null);
         setData("");
         setProblemaId("");
@@ -435,7 +437,7 @@ export default function SessoesPage() {
     };
 
     const abrirEdicao = (sessao: Sessao) => {
-        if (sessao.status !== "PLANEJADA") return;
+        if (acoesDesabilitadas || sessao.status !== "PLANEJADA") return;
         setSessaoEdicao(sessao);
         setData(sessao.dataPlanejada.slice(0, 10));
         setProblemaId(sessao.problemaId);
@@ -453,6 +455,7 @@ export default function SessoesPage() {
     };
 
     const salvarSessao = async () => {
+        if (acoesDesabilitadas) return;
         if (!problemaId || !data) {
             setErroFormulario("Selecione o problema e a data planejada.");
             return;
@@ -494,7 +497,7 @@ export default function SessoesPage() {
     };
 
     const confirmarArquivamento = async () => {
-        if (!sessaoArquivamento) return;
+        if (!sessaoArquivamento || acoesDesabilitadas) return;
         setArquivando(true);
         try {
             await arquivarSessaoMutation.mutateAsync(sessaoArquivamento.id);
@@ -533,6 +536,9 @@ export default function SessoesPage() {
         <div className="sala">
             <div className="sala__conteudo">
                 <TurmaNavegacao turmaId={currentTurmaId} />
+                {turma && !turma.ativa && (
+                    <Alert severity="info" sx={{ mt: 2 }}>Turma inativa: planejamento e edição de sessões estão desabilitados.</Alert>
+                )}
 
                 <Stack sx={{ width: "100%", maxWidth: "1100px", margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
                     {sessoes.length > 0 && (
@@ -550,6 +556,7 @@ export default function SessoesPage() {
                                 fontSize: "14px",
                             }}
                             startIcon={<AddIcon />}
+                            disabled={acoesDesabilitadas}
                             onClick={abrirCriacao}
                         >
                             Planejar Sessão
@@ -578,9 +585,13 @@ export default function SessoesPage() {
                         <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
                             <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                         </Box>
-                    ) : erroTodasSessoes ? (
+                    ) : erroTodasSessoes || erroTurma ? (
                         <Alert severity="error">
-                            {erroTodasSessoes instanceof Error ? erroTodasSessoes.message : 'Não foi possível calcular a numeração das sessões.'}
+                            {erroTodasSessoes instanceof Error
+                                ? erroTodasSessoes.message
+                                : erroTurma instanceof Error
+                                    ? erroTurma.message
+                                    : 'Não foi possível calcular a numeração das sessões.'}
                         </Alert>
                     ) : sessoes.length === 0 ? (
                         <Paper
@@ -600,6 +611,7 @@ export default function SessoesPage() {
                             <Button
                                 variant="contained"
                                 startIcon={<AddIcon />}
+                                disabled={acoesDesabilitadas}
                                 onClick={() => problemas.length === 0
                                     ? navigate(`/turmas/${currentTurmaId}/problemas`)
                                     : abrirCriacao()}
@@ -628,6 +640,7 @@ export default function SessoesPage() {
                                             onEdit={abrirEdicao}
                                             onDelete={setSessaoArquivamento}
                                             onDetails={() => setSessaoDetalhes(sessao)}
+                                            acoesDesabilitadas={acoesDesabilitadas}
                                         />
                                     );
                                 })}
@@ -652,7 +665,7 @@ export default function SessoesPage() {
                         </DialogContent>
                         <DialogActions>
                             <Button onClick={() => setSessaoArquivamento(null)} disabled={arquivando}>Cancelar</Button>
-                            <Button onClick={confirmarArquivamento} variant="contained" disabled={arquivando} sx={{ backgroundColor: "secondary.dark" }}>
+                            <Button onClick={confirmarArquivamento} variant="contained" disabled={arquivando || acoesDesabilitadas} sx={{ backgroundColor: "secondary.dark" }}>
                                 {arquivando ? "Arquivando..." : "Arquivar"}
                             </Button>
                         </DialogActions>
@@ -821,6 +834,7 @@ export default function SessoesPage() {
                         <DialogActions>
                             <Button
                                 variant="contained"
+                                disabled={acoesDesabilitadas}
                                 onClick={() => {
                                     if (!sessaoDetalhes || !currentTurmaId) return;
                                     const sessaoId = sessaoDetalhes.id;
@@ -828,7 +842,7 @@ export default function SessoesPage() {
                                     navigate(`/turmas/${currentTurmaId}/sessoes/${sessaoId}/chamada`);
                                 }}
                             >
-                                Editar chamada
+                                Editar avaliação
                             </Button>
                             <Button onClick={() => setSessaoDetalhes(null)}>Fechar</Button>
                         </DialogActions>
@@ -848,7 +862,7 @@ export default function SessoesPage() {
                         </DialogContent>
                         <DialogActions>
                             <Button onClick={fecharFormulario} disabled={salvando}>Cancelar</Button>
-                            <Button onClick={salvarSessao} color="primary" variant="contained" disabled={salvando}>
+                            <Button onClick={salvarSessao} color="primary" variant="contained" disabled={salvando || acoesDesabilitadas}>
                                 {salvando ? "Salvando..." : "Salvar"}
                             </Button>
                         </DialogActions>

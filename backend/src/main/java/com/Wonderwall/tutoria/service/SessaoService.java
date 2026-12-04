@@ -321,6 +321,12 @@ public class SessaoService {
         sessao.setDataPlanejada(dto.dataPlanejada());
         sessao.setHabilitaAutoavaliacao(dto.autoavaliacao());
         sessao.setHabilitaAvaliacaoPares(dto.avaliacaoPares());
+        if (dto.status() != StatusSessao.EM_ANDAMENTO || !dto.autoavaliacao()) {
+            sessao.setAutoavaliacaoAberta(false);
+        }
+        if (dto.status() != StatusSessao.EM_ANDAMENTO || !dto.avaliacaoPares()) {
+            sessao.setAvaliacaoParesAberta(false);
+        }
         sessao.setProblema(problema);
 
 

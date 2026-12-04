@@ -5,7 +5,8 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { renderWithQueryClient } from '../../../test/renderWithQueryClient';
 import { turmaService, type TurmaResponseDTO } from '../../../shared/services/turmaService';
 import { chamadaService } from '../../../shared/services/chamadaService';
-import { atualizarSessao, buscarSessao, listarTodasSessoesPorTurma } from '../../../shared/services/sessaoService';
+import { avaliacaoService } from '../../../shared/services/avaliacaoService';
+import { atualizarSessao, buscarSessao, listarTodasSessoesPorTurma, type Sessao } from '../../../shared/services/sessaoService';
 import RevisaoNotasSessaoPage from '../../avaliacao/pages/RevisaoNotasSessaoPage';
 import { buscarProblemasPorTurma } from '../../../shared/services/problemasService';
 import { buscarMetricasDaTurma } from '../services/metricasTurmaService';
@@ -16,6 +17,7 @@ import SalaGeralPage from './SalaGeralPage';
 
 vi.mock('../../../shared/services/turmaService');
 vi.mock('../../../shared/services/chamadaService');
+vi.mock('../../../shared/services/avaliacaoService');
 vi.mock('../../../shared/services/sessaoService');
 vi.mock('../../../shared/services/problemasService');
 vi.mock('../services/metricasTurmaService');
@@ -39,11 +41,12 @@ const turma: TurmaResponseDTO = {
   criacao: '2026-01-01T12:00:00Z',
 };
 
-const sessao = {
+const sessao: Sessao = {
   id: 's1',
   problemaId: 'p1',
   dataPlanejada: '2026-10-17',
   status: 'EM_ANDAMENTO',
+  modeloAvaliacao: 'DIRETA',
   autoavaliacao: false,
   avaliacaoPares: false,
 };
@@ -187,7 +190,11 @@ describe('SalaGeralPage (navegação)', () => {
     await user.click(screen.getByRole('link', { name: 'Sessão Atual' }));
     await screen.findByText(/Chamada não registrada/);
     await user.click(screen.getByRole('button', { name: 'Encerrar avaliação e revisar notas' }));
-    await user.click(await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' }));
+    await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' });
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Confirmar notas e concluir sessão' })).toBeEnabled();
+    });
+    await user.click(screen.getByRole('button', { name: 'Confirmar notas e concluir sessão' }));
     await user.click(await screen.findByRole('link', { name: 'Voltar à sala' }));
 
     await waitFor(() => {
@@ -196,5 +203,60 @@ describe('SalaGeralPage (navegação)', () => {
     expect(buscarMetricasDaTurma).toHaveBeenCalledTimes(2);
     expect(turmaService.buscarPorId).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryData(['turmas', 'metricas', 't1'])).toEqual(metricasAtualizadas);
+  });
+
+  it('retorna aos detalhes do aluno ao concluir a revisão iniciada pelo histórico', async () => {
+    const user = userEvent.setup();
+    vi.mocked(buscarSessao).mockResolvedValue({ ...sessao, status: 'CONCLUIDA' });
+    vi.mocked(chamadaService.obterChamada).mockResolvedValue({
+      sessaoId: 's1',
+      turmaId: 't1',
+      nomeTurma: turma.nome,
+      dataPlanejada: sessao.dataPlanejada,
+      participacoes: [{
+        inscricaoAtiva: true,
+        alunoId: 'a1',
+        nome: 'Ana Costa',
+        matricula: '20260101',
+        presente: true,
+        faltaJustificada: false,
+      }],
+    });
+    vi.mocked(avaliacaoService.obterDecisaoNotas).mockResolvedValue({
+      alunoId: 'a1',
+      excluirAutoavaliacao: false,
+      excluirAvaliacaoPares: false,
+      notaTutor: 8,
+      notaAutoavaliacao: null,
+      notaAvaliacaoPares: null,
+      notaSessaoFinal: 8,
+      papelNome: null,
+      bonusPapelMaximo: null,
+      nivelAvaliacaoPapel: null,
+      bonusPapel: null,
+      notaTutorBase: 8,
+      justificativaAutoavaliacao: null,
+    });
+
+    renderWithQueryClient(
+      <MemoryRouter initialEntries={['/turmas/t1/sessoes/s1/revisao?alunoId=a1']}>
+        <Routes>
+          <Route
+            path="/turmas/:turmaId/sessoes/:sessaoId/revisao"
+            element={<RevisaoNotasSessaoPage />}
+          />
+          <Route
+            path="/turmas/:turmaId/turma/alunos/:alunoId"
+            element={<div data-testid="detalhes-aluno" />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const concluir = await screen.findByRole('button', { name: 'Confirmar notas e concluir sessão' });
+    await waitFor(() => expect(concluir).toBeEnabled());
+    await user.click(concluir);
+
+    expect(await screen.findByTestId('detalhes-aluno')).toBeInTheDocument();
   });
 });

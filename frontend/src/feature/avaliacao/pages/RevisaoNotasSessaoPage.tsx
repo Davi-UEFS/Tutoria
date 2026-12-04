@@ -2,28 +2,36 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Avatar, Box, Button, Checkbox, CircularProgress, Container, Drawer, FormControlLabel, IconButton, LinearProgress, Paper, Stack, TextField, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import TuneIcon from '@mui/icons-material/Tune';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import { useBuscarChamada } from '../../../shared/hooks/query/useBuscarChamada';
 import { useBuscarSessaoPorId } from '../../../shared/hooks/query/useBuscarSessaoPorId';
+import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
 import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSessao';
 import { avaliacaoService, type DecisaoNotas, type PesoRubricaSessao } from '../../../shared/services/avaliacaoService';
 import { salvarFeedback } from '../../../shared/services/feedbackIndividualService';
 import { useQueryClient } from '@tanstack/react-query';
+import { normalizarPesosTurmaParaPercentual } from '../../turmas/utils/pesosTurma';
 
 const formatar = (n: number | null) => n == null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function RevisaoNotasSessaoPage() {
     const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const alunoIdFoco = searchParams.get('alunoId');
+    const contextoAluno = searchParams.toString();
     const queryClient = useQueryClient();
     const chamada = useBuscarChamada(sessaoId || '', Boolean(sessaoId));
     const sessao = useBuscarSessaoPorId(sessaoId || '');
+    const turma = useBuscarTurmaPorId(turmaId || '');
+    const acoesDesabilitadas = turma.data?.ativa !== true;
     const atualizarSessao = useAtualizarSessao();
     const [notas, setNotas] = useState<Record<string, DecisaoNotas>>({});
     const [carregando, setCarregando] = useState(true);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState('');
+    const [erroAtualizacao, setErroAtualizacao] = useState('');
     const [erroPesos, setErroPesos] = useState('');
     const [entradas, setEntradas] = useState<Record<string, string>>({});
     const [feedbacks, setFeedbacks] = useState<Record<string, string>>({});
@@ -35,7 +43,15 @@ export default function RevisaoNotasSessaoPage() {
     const [carregandoPesos, setCarregandoPesos] = useState(false);
     const [salvandoPesos, setSalvandoPesos] = useState(false);
     const timersFeedback = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+    const entradasEditadas = useRef(new Set<string>());
     const presentes = chamada.data?.participacoes.filter(p => p.presente) ?? [];
+    const pesosTurma = turma.data
+        ? normalizarPesosTurmaParaPercentual([
+            turma.data.pesoTutor,
+            turma.data.pesoAutovaliacao,
+            turma.data.pesoAvaliacaoPares,
+        ])
+        : null;
 
     useEffect(() => {
         if (!sessaoId || !sessao.data || sessao.data.modeloAvaliacao === 'DIRETA') return;
@@ -63,18 +79,68 @@ export default function RevisaoNotasSessaoPage() {
     useEffect(() => {
         if (!sessaoId || chamada.isLoading || !chamada.data) return;
         let ativo = true;
-        setCarregando(true);
-        Promise.all(chamada.data.participacoes.filter(p => p.presente).map(p => avaliacaoService.obterDecisaoNotas(sessaoId, p.alunoId)))
-            .then(resultados => { if (ativo) {
-                setNotas(Object.fromEntries(resultados.map(n => [n.alunoId, n])));
-                setEntradas(Object.fromEntries(resultados.map(n => [n.alunoId, n.notaTutorBase == null ? '' : String(n.notaTutorBase).replace('.', ',')])));
-                setFeedbacks(Object.fromEntries(chamada.data!.participacoes.map(p => [p.alunoId, p.feedbackIndividual ?? ''])));
-                setErro('');
-            } })
-            .catch(() => { if (ativo) setErro('Não foi possível carregar as notas. Recarregue a página.'); })
-            .finally(() => { if (ativo) setCarregando(false); });
-        return () => { ativo = false; };
-    }, [sessaoId, chamada.data, chamada.isLoading]);
+        let requisicaoAtiva = false;
+        const carregarNotas = async (inicial: boolean) => {
+            if (requisicaoAtiva) return;
+            requisicaoAtiva = true;
+            if (inicial) setCarregando(true);
+
+            try {
+                const resultados = await Promise.all(
+                    chamada.data!.participacoes
+                        .filter(participacao => participacao.presente)
+                        .map(participacao => avaliacaoService.obterDecisaoNotas(sessaoId, participacao.alunoId)),
+                );
+                if (!ativo) return;
+
+                setNotas(atuais => ({
+                    ...atuais,
+                    ...Object.fromEntries(resultados.map(nota => [nota.alunoId, nota])),
+                }));
+                setEntradas(atuais => {
+                    const atualizadas = { ...atuais };
+                    resultados.forEach(nota => {
+                        if (!entradasEditadas.current.has(nota.alunoId)) {
+                            atualizadas[nota.alunoId] = nota.notaTutorBase == null
+                                ? ''
+                                : String(nota.notaTutorBase).replace('.', ',');
+                        }
+                    });
+                    return atualizadas;
+                });
+                if (inicial) {
+                    setFeedbacks(Object.fromEntries(
+                        chamada.data!.participacoes.map(participacao => [
+                            participacao.alunoId,
+                            participacao.feedbackIndividual ?? '',
+                        ]),
+                    ));
+                    setErro('');
+                }
+                setErroAtualizacao('');
+            } catch {
+                if (!ativo) return;
+                if (inicial) {
+                    setErro('Não foi possível carregar as notas. Recarregue a página.');
+                } else {
+                    setErroAtualizacao('Não foi possível atualizar as notas automaticamente.');
+                }
+            } finally {
+                requisicaoAtiva = false;
+                if (ativo && inicial) setCarregando(false);
+            }
+        };
+
+        void carregarNotas(true);
+        const timer = sessao.data?.status === 'EM_ANDAMENTO'
+            ? window.setInterval(() => void carregarNotas(false), 5_000)
+            : undefined;
+
+        return () => {
+            ativo = false;
+            if (timer !== undefined) window.clearInterval(timer);
+        };
+    }, [sessaoId, chamada.data, chamada.isLoading, sessao.data?.status]);
 
     useEffect(() => {
         const timers = timersFeedback.current;
@@ -101,7 +167,7 @@ export default function RevisaoNotasSessaoPage() {
         && Math.abs((somaPesosRubricas ?? 0) - 100) < 0.001;
 
     const salvarPesosRubricas = async () => {
-        if (!sessaoId || !pesosRubricasValidos) return;
+        if (acoesDesabilitadas || !sessaoId || !pesosRubricasValidos) return;
         setSalvandoPesos(true);
         setErro('');
         let pesosSalvos = false;
@@ -139,7 +205,7 @@ export default function RevisaoNotasSessaoPage() {
     };
 
     const salvarNota = async (alunoId: string) => {
-        if (!sessaoId) return;
+        if (acoesDesabilitadas || !sessaoId) return;
         const texto = (entradas[alunoId] ?? '').trim();
         if (!/^\d{1,2}([.,]\d{1,2})?$/.test(texto) || Number(texto.replace(',', '.')) > 10) {
             setErro('Informe uma nota de 0 a 10, com até duas casas decimais.'); return;
@@ -150,18 +216,21 @@ export default function RevisaoNotasSessaoPage() {
             await invalidarNotas(alunoId);
             const resultado = await avaliacaoService.obterDecisaoNotas(sessaoId, alunoId);
             setNotas(atual => ({ ...atual, [alunoId]: resultado }));
+            entradasEditadas.current.delete(alunoId);
             setErro('');
         } catch { setErro('Não foi possível salvar a nota. Tente novamente.'); }
         finally { setSalvandoNotas(atual => ({ ...atual, [alunoId]: false })); }
     };
 
     const alterarFeedback = (alunoId: string, texto: string) => {
+        if (acoesDesabilitadas) return;
         setFeedbacks(atual => ({ ...atual, [alunoId]: texto }));
         setErro('');
         clearTimeout(timersFeedback.current[alunoId]);
         setFeedbackPendente(atual => ({ ...atual, [alunoId]: true }));
         if (sessaoId) {
             const timer = setTimeout(() => {
+                if (acoesDesabilitadas) return;
                 void salvarFeedback(sessaoId, alunoId, { feedbackIndividual: texto.trim() })
                     .then(() => { if (timersFeedback.current[alunoId] === timer) setFeedbackPendente(atual => ({ ...atual, [alunoId]: false })); })
                     .catch(() => setErro('Não foi possível salvar o feedback. Altere o texto para tentar novamente.'));
@@ -171,7 +240,7 @@ export default function RevisaoNotasSessaoPage() {
     };
 
     const alterar = async (alunoId: string, campo: 'excluirAutoavaliacao' | 'excluirAvaliacaoPares', valor: boolean) => {
-        if (!sessaoId || !notas[alunoId]) return;
+        if (acoesDesabilitadas || !sessaoId || !notas[alunoId]) return;
         const anterior = notas[alunoId];
         setSalvando(true); setErro('');
         try {
@@ -186,7 +255,7 @@ export default function RevisaoNotasSessaoPage() {
     };
 
     const concluir = async () => {
-        if (!sessaoId || !sessao.data) return;
+        if (acoesDesabilitadas || !sessaoId || !sessao.data) return;
         setSalvando(true); setErro('');
         try {
             if (sessao.data.status !== 'CONCLUIDA') await atualizarSessao.mutateAsync({
@@ -195,7 +264,9 @@ export default function RevisaoNotasSessaoPage() {
                 autoavaliacao: sessao.data.autoavaliacao, avaliacaoPares: sessao.data.avaliacaoPares,
             });
             localStorage.removeItem(`@avaliacoes_rascunho_${sessaoId}`);
-            navigate(`/turmas/${turmaId}/sessoes`);
+            navigate(alunoIdFoco
+                ? `/turmas/${turmaId}/turma/alunos/${encodeURIComponent(alunoIdFoco)}`
+                : `/turmas/${turmaId}/sessoes`);
         } catch { setErro('Não foi possível concluir a sessão. Tente novamente.'); }
         finally { setSalvando(false); }
     };
@@ -211,19 +282,28 @@ export default function RevisaoNotasSessaoPage() {
                 nota.nivelAvaliacaoPapel == null);
     });
     return <Container maxWidth="md" sx={{ py: 3 }}>
-        <AppScreenHeader title="Revisão de notas" onBack={() => navigate(sessao.data?.modeloAvaliacao === 'DIRETA' ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada` : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`)} />
+        <AppScreenHeader title="Revisão de notas" onBack={() => navigate(`${sessao.data?.modeloAvaliacao === 'DIRETA' ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada` : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`}${contextoAluno ? `?${contextoAluno}` : ''}`)} />
+        {turma.error instanceof Error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+                Não foi possível verificar se a turma está ativa. As alterações estão bloqueadas. {turma.error.message}
+            </Alert>
+        )}
+        {turma.data && !turma.data.ativa && (
+            <Alert severity="info" sx={{ mb: 2 }}>Turma inativa: edição e conclusão de avaliações desabilitadas.</Alert>
+        )}
         <Typography sx={{ my: 2 }}>Escolha quais avaliações considerar. O peso das notas desmarcadas passa integralmente para o tutor.</Typography>
         {sessao.data && sessao.data.modeloAvaliacao !== 'DIRETA' && <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button
                 variant="outlined"
                 startIcon={<TuneIcon />}
-                disabled={carregandoPesos || Boolean(erro || erroPesos)}
+                disabled={acoesDesabilitadas || carregandoPesos || Boolean(erro || erroPesos)}
                 onClick={() => setDrawerPesosAberto(true)}
             >
                 Pesos das rubricas
             </Button>
         </Box>}
         {(erro || erroPesos || chamada.isError || sessao.isError) && <Alert severity="error" sx={{ mb: 2 }}>{erro || erroPesos || 'Não foi possível carregar a sessão ou a chamada.'}</Alert>}
+        {erroAtualizacao && <Alert severity="warning" sx={{ mb: 2 }}>{erroAtualizacao}</Alert>}
         <Drawer anchor="right" open={drawerPesosAberto} onClose={() => {
             if (!salvandoPesos) setDrawerPesosAberto(false);
         }}>
@@ -237,6 +317,24 @@ export default function RevisaoNotasSessaoPage() {
                 <Typography color="text.secondary" variant="body2" sx={{ mb: 2.5 }}>
                     Ajuste a importância de cada critério nesta sessão. A configuração da turma não será alterada.
                 </Typography>
+                {turma.data && pesosTurma && <Paper variant="outlined" sx={{ p: 2, mb: 2.5, borderRadius: 2.5 }}>
+                    <Typography fontWeight={700} sx={{ mb: 0.5 }}>Pesos definidos na turma</Typography>
+                    <Typography color="text.secondary" variant="body2" sx={{ mb: 1.5 }}>
+                        Somente visualização. Para alterá-los, edite as configurações da turma.
+                    </Typography>
+                    <Stack spacing={1}>
+                        {[
+                            { label: 'Nota do tutor', peso: pesosTurma[0] },
+                            { label: 'Autoavaliação', peso: pesosTurma[1] },
+                            { label: 'Avaliação por pares', peso: pesosTurma[2] },
+                        ].map(({ label, peso }) => <Stack key={label} direction="row" justifyContent="space-between">
+                            <Typography variant="body2">{label}</Typography>
+                            <Typography variant="body2" fontWeight={700}>
+                                {peso.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%
+                            </Typography>
+                        </Stack>)}
+                    </Stack>
+                </Paper>}
                 {(erro || erroPesos) && <Alert severity="error" sx={{ mb: 2 }}>{erro || erroPesos}</Alert>}
                 {carregandoPesos ? <CircularProgress /> : pesosRubricas.length === 0 ? (
                     <Alert severity="info">Não há rubricas configuradas para esta sessão.</Alert>
@@ -251,6 +349,7 @@ export default function RevisaoNotasSessaoPage() {
                                     type="text"
                                     label="Peso (%)"
                                     value={rascunhoPesos[criterio.criterioModeloId] ?? ''}
+                                    disabled={acoesDesabilitadas}
                                     onChange={evento => {
                                         setRascunhoPesos(atual => ({
                                             ...atual,
@@ -299,7 +398,7 @@ export default function RevisaoNotasSessaoPage() {
                         <Button
                             variant="contained"
                             onClick={() => void salvarPesosRubricas()}
-                            disabled={!pesosRubricasValidos || salvandoPesos || carregandoPesos}
+                            disabled={acoesDesabilitadas || !pesosRubricasValidos || salvandoPesos || carregandoPesos}
                         >
                             {salvandoPesos ? 'Salvando...' : 'Salvar pesos'}
                         </Button>
@@ -307,7 +406,7 @@ export default function RevisaoNotasSessaoPage() {
                 </Stack>}
             </Box>
         </Drawer>
-        {chamada.isLoading || sessao.isLoading || carregando ? <CircularProgress /> : <>
+        {chamada.isLoading || sessao.isLoading || turma.isLoading || carregando ? <CircularProgress /> : <>
             {semNota && <Alert severity="warning" sx={{ mb: 2 }}>Avalie todos os alunos presentes antes de concluir.</Alert>}
             <Stack spacing={2}>{presentes.map(aluno => {
                 const nota = notas[aluno.alunoId];
@@ -319,12 +418,20 @@ export default function RevisaoNotasSessaoPage() {
                         <Typography variant="h6">{aluno.nome}</Typography>
                     </Stack>
                     {sessao.data?.modeloAvaliacao === 'DIRETA' ? <Box sx={{ mb: 1 }}>
-                        <TextField label="Nota do tutor (0 a 10)" size="small" value={entradas[aluno.alunoId] ?? ''}
+                        <TextField label="Nota do tutor (0 a 10)" size="small" value={entradas[aluno.alunoId] ?? ''} disabled={acoesDesabilitadas}
                             slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-                            onChange={e => { setEntradas(atual => ({ ...atual, [aluno.alunoId]: e.target.value })); setErro(''); }}
+                            onChange={e => {
+                                entradasEditadas.current.add(aluno.alunoId);
+                                setEntradas(atual => ({ ...atual, [aluno.alunoId]: e.target.value }));
+                                setErro('');
+                            }}
                             onBlur={() => {
                                 const texto = (entradas[aluno.alunoId] ?? '').trim();
-                                if (texto && Number(texto.replace(',', '.')) !== nota.notaTutorBase) void salvarNota(aluno.alunoId);
+                                if (texto && Number(texto.replace(',', '.')) !== nota.notaTutorBase) {
+                                    void salvarNota(aluno.alunoId);
+                                } else {
+                                    entradasEditadas.current.delete(aluno.alunoId);
+                                }
                             }}
                             helperText={salvandoNotas[aluno.alunoId] ? 'Salvando...' : 'Digite a nota de 0 a 10.'} />
                         <Typography>Nota final da sessão: {formatar(nota.notaSessaoFinal)}</Typography>
@@ -340,7 +447,7 @@ export default function RevisaoNotasSessaoPage() {
                             transition: 'background-color 150ms ease',
                             '&:hover': { bgcolor: 'action.hover' },
                         }}
-                        control={<Checkbox size="small" checked={!nota.excluirAutoavaliacao} disabled={salvando} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />}
+                        control={<Checkbox size="small" checked={!nota.excluirAutoavaliacao} disabled={salvando || acoesDesabilitadas} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAutoavaliacao', !e.target.checked)} />}
                         label={<Typography variant="body2" sx={{ fontWeight: !nota.excluirAutoavaliacao ? 600 : 400 }}>
                             Considerar autoavaliação: {formatar(nota.notaAutoavaliacao)}
                         </Typography>}
@@ -352,7 +459,7 @@ export default function RevisaoNotasSessaoPage() {
                             transition: 'background-color 150ms ease',
                             '&:hover': { bgcolor: 'action.hover' },
                         }}
-                        control={<Checkbox size="small" checked={!nota.excluirAvaliacaoPares} disabled={salvando} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />}
+                        control={<Checkbox size="small" checked={!nota.excluirAvaliacaoPares} disabled={salvando || acoesDesabilitadas} sx={{ p: 0.75 }} onChange={e => void alterar(aluno.alunoId, 'excluirAvaliacaoPares', !e.target.checked)} />}
                         label={<Typography variant="body2" sx={{ fontWeight: !nota.excluirAvaliacaoPares ? 600 : 400 }}>
                             Considerar avaliação em pares: {formatar(nota.notaAvaliacaoPares)}
                         </Typography>}
@@ -365,10 +472,10 @@ export default function RevisaoNotasSessaoPage() {
                             </Typography>
                         </Box>
                     </Box>}
-                    {sessao.data?.modeloAvaliacao === 'DIRETA' && <TextField fullWidth multiline minRows={2} maxRows={4} size="small" label="Feedback individual" sx={{ mt: 1 }}
+                    {sessao.data?.modeloAvaliacao === 'DIRETA' && <TextField fullWidth multiline minRows={2} maxRows={4} size="small" label="Feedback individual" disabled={acoesDesabilitadas} sx={{ mt: 1 }}
                         value={feedbacks[aluno.alunoId] ?? ''} onChange={e => alterarFeedback(aluno.alunoId, e.target.value)}
                         placeholder="Registre um comentário sobre o desempenho deste aluno." />}
-                    {sessao.data?.modeloAvaliacao !== 'DIRETA' && <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar rubricas</Button>}
+                    {sessao.data?.modeloAvaliacao !== 'DIRETA' && <Button onClick={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(aluno.alunoId)}`)}>Revisar notas</Button>}
                     </Stack>
                 </Paper>;
             })}</Stack>
@@ -376,7 +483,7 @@ export default function RevisaoNotasSessaoPage() {
                 <Button
                     variant="contained"
                     sx={{ width: { xs: '100%', sm: 'auto' }, minWidth: { sm: 320 }, px: { sm: 4 }, py: 1.15 }}
-                    disabled={salvando || semNota || Object.values(feedbackPendente).some(Boolean) || Boolean(erro) || chamada.isError || sessao.isError}
+                    disabled={acoesDesabilitadas || salvando || !sessaoId || !sessao.data || semNota || Object.values(feedbackPendente).some(Boolean) || Boolean(erro) || chamada.isError || sessao.isError}
                     onClick={() => void concluir()}
                 >
                     Confirmar notas e concluir sessão

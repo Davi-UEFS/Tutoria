@@ -118,6 +118,18 @@ class NotificacaoServiceTest {
     }
 
     @Test
+    void deveMarcarTodasAsNotificacoesNaoVisualizadasDoAluno() {
+        UUID alunoId = UUID.randomUUID();
+
+        notificacaoService.marcarTodasComoVisualizadas(alunoId);
+
+        verify(notificacaoRepository).marcarNaoVisualizadasComoVisualizadas(
+                eq(alunoId),
+                any(LocalDateTime.class)
+        );
+    }
+
+    @Test
     void deveContarNotificacoesNaoVisualizadasDoAluno() {
         UUID alunoId = UUID.randomUUID();
         when(notificacaoRepository.countByDestinatario_IdAndVisualizadaEmIsNull(alunoId))

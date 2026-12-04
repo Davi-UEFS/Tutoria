@@ -1,26 +1,42 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { configurarComponentes, criarCenario, login, registrarChamada } from '../support/cenarios.js';
+import { liberarAvaliacoes } from '../support/avaliacoes.js';
 
-async function enviarAvaliacao(page: Page) {
-  await page.getByRole('button', { name: 'Enviar avaliação', exact: true }).click();
-  await expect(page.getByText('Avaliação enviada com sucesso.', { exact: true })).toBeVisible();
+async function reabrirAvaliacao(page: Page, turmaId: string) {
+  await page.getByRole('button', { name: 'Fazer avaliações', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/aluno/turmas/${turmaId}/sessoes/[^/]+/avaliar$`));
 }
 
-async function enviarEditarEConferir(page: Page, nota: Locator, textoEditado: string) {
+async function enviarAvaliacao(page: Page, botao: string, confirmacao: string) {
+  await page.getByRole('button', { name: botao, exact: true }).click();
+  await expect(page).toHaveURL(/\/aluno\/turmas\/[^/]+\/sessoes$/);
+  await expect(page.getByText(confirmacao, { exact: false })).toBeVisible();
+}
+
+async function enviarEditarEConferir(
+  page: Page,
+  turmaId: string,
+  nota: Locator,
+  textoEditado: string,
+  botaoEnviar: string,
+  botaoEditar: string,
+  confirmacao: string,
+) {
   const justificativa = page.getByRole('textbox', { name: 'Justificativa (opcional)' });
   await expect(justificativa).toHaveValue('');
   await nota.press('End');
-  await enviarAvaliacao(page);
+  await enviarAvaliacao(page, botaoEnviar, confirmacao);
 
-  await page.reload();
+  await reabrirAvaliacao(page, turmaId);
   await expect(nota).toHaveValue('10');
   await expect(justificativa).toHaveValue('');
 
+  await page.getByRole('button', { name: botaoEditar, exact: true }).click();
   await nota.press('ArrowLeft');
   await justificativa.fill(textoEditado);
-  await enviarAvaliacao(page);
+  await enviarAvaliacao(page, 'Salvar alterações', confirmacao);
 
-  await page.reload();
+  await reabrirAvaliacao(page, turmaId);
   await expect(nota).toHaveValue('9.9');
   await expect(justificativa).toHaveValue(textoEditado);
 }
@@ -30,6 +46,7 @@ test.describe('D02 - Avaliações do aluno', () => {
     const cenario = await criarCenario(request, 1);
     await configurarComponentes(request, cenario, true, false, cenario.modeloAvaliacao);
     await registrarChamada(request, cenario);
+    await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, true, false);
     const [aluno] = cenario.alunos;
 
     await login(page, aluno);
@@ -37,13 +54,22 @@ test.describe('D02 - Avaliações do aluno', () => {
     await expect(page.getByText('Sua autoavaliação', { exact: true })).toBeVisible();
 
     const nota = page.getByRole('slider', { name: `Nota de ${aluno.nome}`, exact: true });
-    await enviarEditarEConferir(page, nota, 'Revisei minha participação na discussão.');
+    await enviarEditarEConferir(
+      page,
+      cenario.turmaId,
+      nota,
+      'Revisei minha participação na discussão.',
+      'Enviar autoavaliação',
+      'Editar autoavaliação',
+      'Autoavaliação enviada.',
+    );
   });
 
   test('envia e edita a avaliação do colega sem se avaliar como par', async ({ page, request }) => {
     const cenario = await criarCenario(request, 2);
     await configurarComponentes(request, cenario, false, true, cenario.modeloAvaliacao);
     await registrarChamada(request, cenario);
+    await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, false, true);
     const [aluno, colega] = cenario.alunos;
 
     await login(page, aluno);
@@ -54,6 +80,14 @@ test.describe('D02 - Avaliações do aluno', () => {
     await expect(nota).toBeVisible();
     await expect(page.getByRole('slider', { name: `Nota de ${aluno.nome}`, exact: true })).toHaveCount(0);
     await expect(page.getByRole('slider')).toHaveCount(1);
-    await enviarEditarEConferir(page, nota, 'O colega trouxe uma referência para o grupo.');
+    await enviarEditarEConferir(
+      page,
+      cenario.turmaId,
+      nota,
+      'O colega trouxe uma referência para o grupo.',
+      'Enviar avaliação por pares',
+      'Editar avaliação por pares',
+      'Avaliação por pares enviada.',
+    );
   });
 });
