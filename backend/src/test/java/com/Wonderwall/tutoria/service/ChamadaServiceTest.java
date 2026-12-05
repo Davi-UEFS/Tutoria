@@ -161,6 +161,18 @@ public class ChamadaServiceTest {
     }
 
     @Test
+    void naoDeveRegistrarChamadaEmTurmaDesativada() {
+        turma.setAtiva(false);
+        preparaSessao();
+
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () ->
+                chamadaService.realizarChamada(sessaoId, tutorId, chamadaComItens()));
+
+        assertEquals("A turma está desativada.", exception.getMessage());
+        verifyNoInteractions(inscricaoRepository, participacaoRepository);
+    }
+
+    @Test
     void naoDevePermitirPapelDuplicadoNaMesmaSessao() {
         UUID papelId = UUID.randomUUID();
         ItemChamadaRequestDTO primeiro = new ItemChamadaRequestDTO(alunoId, true, false, papelId, null);

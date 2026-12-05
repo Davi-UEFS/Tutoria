@@ -288,6 +288,19 @@ class InscricaoServiceTest {
         verifyNoInteractions(inscricaoRepository);
     }
 
+    @Test
+    void deveFalharAoExpulsarAlunoDeTurmaDesativada() {
+        turma.setAtiva(false);
+        when(turmaRepository.findById(turmaId))
+                .thenReturn(Optional.of(turma));
+
+        RegraDeNegocioException exception = assertThrows(RegraDeNegocioException.class, () ->
+                inscricaoService.expulsarAluno(alunoId, turmaId, tutorId));
+
+        assertEquals("Turma desativada", exception.getMessage());
+        verifyNoInteractions(inscricaoRepository);
+    }
+
     // =====================================================================
     // listarTurmas
     // =====================================================================

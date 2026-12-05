@@ -45,6 +45,185 @@ Ao rodar `./mvnw spring-boot:run`, um contêiner Docker com Postgre (versão 18)
 O backend é hospedado no Zenifra, no servidor de São Paulo (sa-east). O banco de dados é hospedado no Supabase, no servidor de São Paulo (sa-east).
 
 
+## MCP com Spring AI
+
+O backend expõe as ações de domínio do tutor como tools em `/mcp`, usando
+Streamable HTTP sem sessão (`protocol=STATELESS`), execução síncrona e Spring AI 2.0.3. O Claude descobre essas ferramentas e decide
+quais chamar; o Tutoria executa as regras de negócio e os cálculos nos serviços
+existentes. Não há chamada a modelos, chave da Anthropic ou `ChatClient` no
+backend. O MCP fica habilitado na configuração padrão, sem perfil adicional.
+O uso da IA fica na conta do usuário; a hospedagem da API e do banco
+continua sendo responsabilidade do projeto.
+
+### Instruções para os agentes
+
+Revise as regras de negócio em
+[`src/main/resources/mcp/instrucoes.md`](src/main/resources/mcp/instrucoes.md).
+O arquivo contém as orientações de domínio e as diferenças conhecidas entre interface e serviços.
+As orientações gerais existentes em `spring.ai.mcp.server.instructions` ficam em
+`application.properties` e formam um resumo curto enviado em `initialize`.
+As regras essenciais de data ficam no início desse resumo. Mantenha esse trecho
+coerente com o manual ao revisar essas regras. O documento completo não é mais
+anexado às instruções iniciais: alguns clientes podem cortar ou resumir o texto
+antes de mostrá-lo ao modelo, mesmo quando o HTTP entrega todo o conteúdo.
+
+`tutoria.mcp.instrucoes` aponta para o Markdown lido em UTF-8 na inicialização.
+A tool de leitura `consultar_regras_tutoria` permite obter o texto sem depender
+de arquivos no ambiente do agente nem de suporte a MCP resources:
+
+- Sem argumentos, retorna o índice dos assuntos com seus códigos e quantidades de páginas.
+- Com `{"assunto":"sessoes","pagina":0}`, retorna a primeira página das regras de sessão.
+- Use `proximaPagina` para continuar até seu valor ser nulo. Cada página tem até 2400 caracteres Unicode.
+- Com `assunto="completo"`, é possível ler e reconstruir o Markdown inteiro por páginas.
+
+Os assuntos são gerados a partir dos títulos `##` do arquivo; os subtítulos `###`
+continuam dentro do assunto correspondente. A resposta inclui `versaoDocumento`,
+um SHA-256 do conteúdo, também informado no resumo inicial para identificar
+versões antigas. O arquivo é incluído no JAR e não é relido a cada mensagem.
+Após editar, reinicie ou atualize a instância do backend que o cliente usa,
+reconecte o MCP para atualizar o catálogo e, se o chat ainda citar contexto antigo,
+comece uma nova conversa. O servidor anuncia versão `1.1.0` e 46 tools.
+
+Os testes verificam o resumo curto e a reconstrução integral do manual pelo
+HTTP, até sua última página. Isso não comprova como a conta real do Claude ou
+outro cliente inclui os resultados no contexto do modelo.
+
+As descrições específicas de cada operação continuam nas anotações `@McpTool` e
+`@McpToolParam` em `src/main/java/com/Wonderwall/tutoria/mcp/`, para edição separada.
+
+### Configuração e uso
+
+Para iniciar, configure as variáveis normais do backend:
+
+```bash
+cd backend
+./mvnw spring-boot:run
+```
+
+O MCP usa OAuth 2.1 com Authorization Code e PKCE. Ao conectar pelo Claude, o
+tutor é direcionado à tela de login do Tutoria e autoriza o escopo
+`tutoria.mcp`; não deve copiar senha ou JWT para o cliente. O JWT existente
+continua sendo exclusivo das APIs REST e não é aceito em `/mcp`.
+
+`/mcp` e suas subrotas exigem o papel `TUTOR`. Sem token, com token inválido ou
+expirado, ou com usuário inexistente/inativo, a resposta é HTTP `401`. Alunos e
+administradores autenticados recebem HTTP `403`. O backend consulta o usuário
+em cada requisição, portanto a desativação ou mudança de perfil também afeta
+um token que ainda não expirou. Erros de autorização sobre registros de outro
+tutor são retornados como erros das tools, pelas validações dos serviços.
+
+`AcessoMcpService` obtém o tutor pelo `SecurityUtil`, a partir do `SecurityContext`
+preenchido pelo filtro OAuth. Não existe mais configuração `MCP_USUARIO_ID` nem
+fallback para um tutor fixo. Nenhuma tool recebe `tutorId` como argumento.
+
+Use a configuração padrão ou o perfil `dev` que já utiliza, com as variáveis
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET_NAME`
+do seu ambiente de teste. O MCP reutiliza o R2 configurado no backend e não
+exige um modo de storage ou perfil adicional. Em produção, use as credenciais
+de produção nas mesmas variáveis.
+
+Localmente, o endpoint é `http://localhost:8080/mcp`. Para um conector remoto
+do Claude, use a URL HTTPS acessível externamente, incluindo o caminho `/mcp`,
+por exemplo `https://seu-backend.example/mcp`. O Claude remoto se conecta pela
+infraestrutura da Anthropic e não alcança o `localhost` da sua máquina. Veja a
+[documentação de conectores remotos do Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+O modo `STATELESS` mantém o transporte Streamable HTTP e dispensa sessões MCP
+persistentes e o cabeçalho `Mcp-Session-Id`. Isso evita manter uma sessão de
+transporte compartilhável entre identidades. As tools atuais não precisam de
+sampling, elicitation ou notificações do servidor para o cliente. A execução
+`SYNC` com `immediateExecution(true)` mantém as tools na thread HTTP e permite
+usar o `SecurityContext` da requisição, sem propagação global de ThreadLocal.
+Mantenha essa configuração ao usar o acesso por `SecurityUtil`.
+
+O servidor e o cliente continuam negociando o protocolo em `initialize`.
+`notifications/initialized`, `tools/list` e `tools/call` também precisam do token OAuth;
+inicializar uma conexão não autentica requisições posteriores sem o cabeçalho.
+Para desabilitar o servidor MCP, defina
+`SPRING_AI_MCP_SERVER_ENABLED=false`.
+
+### Autenticação no Claude
+
+Defina `PUBLIC_BASE_URL` com a URL HTTPS pública da API. No Claude, adicione a
+URL `<PUBLIC_BASE_URL>/mcp`, escolha OAuth e informe o cliente público
+`tutoria-claude` (ou o valor de `MCP_OAUTH_CLIENT_ID`) com a URL de retorno
+`https://claude.ai/api/mcp/auth_callback`. O servidor publica os metadados de
+descoberta do MCP e exige PKCE. A URL de retorno pode ser alterada por
+`MCP_OAUTH_REDIRECT_URI` caso outro cliente MCP seja usado.
+
+As 46 tools disponíveis são:
+
+| Área | Tools |
+| --- | --- |
+| Regras de uso | `consultar_regras_tutoria` |
+| Turmas | `listar_turmas`, `obter_turma`, `criar_turma`, `atualizar_turma`, `inativar_turma`, `aplicar_modelo_turma` |
+| Alunos e modelos | `listar_alunos_turma`, `remover_aluno_turma`, `listar_modelos`, `obter_configuracao_avaliacao` |
+| Problemas | `listar_problemas`, `obter_problema`, `criar_problema`, `atualizar_problema`, `inativar_problema` |
+| Sessões | `listar_sessoes_turma`, `listar_sessoes_problema`, `listar_historico_sessoes`, `obter_sessao`, `criar_sessao`, `atualizar_sessao`, `arquivar_sessao` |
+| Chamada | `obter_chamada`, `listar_papeis`, `registrar_chamada` |
+| Avaliações | `obter_avaliacao_aluno`, `avaliar_aluno_rubricas`, `avaliar_aluno_nota_direta`, `obter_decisao_notas`, `atualizar_decisao_notas`, `obter_notas_problema`, `listar_autoavaliacoes_sessao`, `retificar_autoavaliacao` |
+| Tags | `listar_tags`, `criar_tag`, `inativar_tag`, `listar_tags_participacao`, `adicionar_tag_participacao`, `remover_tag_participacao` |
+| Feedbacks | `registrar_feedback_individual`, `obter_feedback_coletivo`, `registrar_feedback_coletivo` |
+| Consultas | `obter_metricas_turma`, `obter_historico_desempenho`, `obter_media_sessao` |
+
+Comece pelas consultas para obter IDs reais. As listagens paginadas aceitam
+`pagina` a partir de zero e `tamanho` entre 1 e 100 (padrão 20). As respostas
+contêm DTOs, e não entidades JPA. As entradas são validadas com Bean Validation
+também nas chamadas MCP; erros de domínio são retornados como erros da tool.
+
+Exemplo de argumentos para `criar_problema`:
+
+```json
+{
+  "turmaId": "<UUID retornado por listar_turmas>",
+  "dados": {
+    "titulo": "Problema 1",
+    "dataInicio": "2026-12-01",
+    "dataFim": "2026-12-15"
+  }
+}
+```
+
+Na chamada, `papelId` e `observacaoIndividual` nulos removem esses campos dos
+alunos enviados; consulte `obter_chamada` antes de editar para preservar os
+demais valores. Os alunos omitidos não são alterados. Para tags, use o
+`participacaoId` retornado pela chamada, que é diferente de `alunoId` e `sessaoId`.
+Os pesos de tutor/autoavaliação/pares de uma turma somam **100%**. Para avaliações
+por rubricas, consulte a configuração da turma e envie os níveis escolhidos;
+o backend calcula as notas. Para aluno sem papel, envie apenas `itens` em
+`dados` na tool `avaliar_aluno_rubricas`, omitindo `nivelAvaliacaoPapel`.
+
+Exportações PDF/Excel ficaram para a próxima etapa, com a intenção de retornar
+links temporários de download em vez de bytes ou Base64 no contexto do Claude.
+A gestão da conta (perfil, foto e senha) também foi adiada. Operações exclusivas
+de administrador ou aluno não são expostas.
+
+Validação:
+
+```bash
+./mvnw test
+./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test=McpServerIT
+./mvnw test-compile failsafe:integration-test failsafe:verify -Dit.test=TutoriaMcpInicializacaoIT
+```
+
+`McpServerIT` verifica o transporte HTTP real (`initialize`, `tools/list` e
+`tools/call`) com JWT real, resumo inicial curto, leitura paginada do manual completo, ausência de sessão MCP,
+rejeição de credenciais inválidas/expiradas e perfis sem acesso, revalidação do
+usuário e contexto correto em tools concorrentes de dois tutores. Os serviços
+de domínio e a busca de usuários são simulados, sem banco ou acesso ao Claude.
+A coleção de API em `postman-tests/` deve acompanhar a autenticação de `/mcp`.
+
+`TutoriaMcpInicializacaoIT` exige Docker e sobe a aplicação completa, sem perfil
+ativo, com valores fictícios nas variáveis do R2 e PostgreSQL temporário via
+Testcontainers. Ele valida a inicialização real sem acessar o storage nem os
+bancos de desenvolvimento ou de produção, além da criação, consulta e
+atualização de turmas via MCP com JWT obtido no login HTTP existente, usando
+os serviços reais. Verifica que dois tutores não consultam nem alteram as turmas
+um do outro, que `professorId` não substitui a identidade do JWT e que as consultas
+de sessão/chamada respeitam o tutor responsável. Também cobre
+chamada sem papel e avaliação por rubricas nos níveis 3, 4 e 5 sem enviar
+`nivelAvaliacaoPapel`, preservando a participação sem papel e a sessão aberta.
+
 ##  Arquitetura
 
 ### Arquitetura em Camadas (Layered Architecture)

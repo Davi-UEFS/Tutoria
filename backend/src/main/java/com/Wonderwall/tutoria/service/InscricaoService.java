@@ -112,6 +112,10 @@ public class InscricaoService {
             throw new AutorizacaoInvalidaException("O usuário não é tutor da turma");
         }
 
+        if (Boolean.FALSE.equals(turma.getAtiva())) {
+            throw new RegraDeNegocioException("Turma desativada");
+        }
+
         Inscricao inscricao =  inscricaoRepository
                 .findByAluno_IdAndTurma_Id(alunoId, turmaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Inscrição não encontrada"));

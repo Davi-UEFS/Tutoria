@@ -39,11 +39,43 @@ public class TurmaService {
     private final LinkAcessoBuilder linkAcessoBuilder;
     private final InscricaoRepository inscricaoRepository;
 
+    // Mantém a API HTTP existente e também permite que o MCP informe o tutor
+    // autenticado explicitamente, sem depender do contexto de segurança HTTP.
+    public TurmaResponseDTO criar(CriarTurmaDTO dto) {
+        return criar(dto, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
+    public void aplicarModeloEstruturalEmTurma(UUID turmaId, UUID modeloEstruturalId) {
+        aplicarModeloEstruturalEmTurma(turmaId, modeloEstruturalId, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
+    public Page<TurmaResponseDTO> listarTodas(boolean incluirInativas, Pageable pageable) {
+        return listarTodas(SecurityUtil.getIdUsuarioAutenticado(), incluirInativas, pageable);
+    }
+
+    public TurmaResponseDTO buscarPorId(UUID id) {
+        return buscarPorId(id, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
+    public List<CriterioTurmaConfiguradoResponseDTO> buscarConfiguracaoAvaliacao(UUID turmaId) {
+        return buscarConfiguracaoAvaliacao(turmaId, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
+    public Page<TurmaResponseDTO> listarMinhasTurmas(boolean incluirInativas, Pageable pageable) {
+        return listarMinhasTurmas(SecurityUtil.getIdUsuarioAutenticado(), incluirInativas, pageable);
+    }
+
+    public TurmaResponseDTO atualizar(UUID id, AtualizarTurmaDTO dto) {
+        return atualizar(id, dto, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
+    public void inativar(UUID id) {
+        inativar(id, SecurityUtil.getIdUsuarioAutenticado());
+    }
+
 
     @Transactional
-    public TurmaResponseDTO criar(CriarTurmaDTO dto) {
-        // 1. Obter usuário autenticado a partir do Spring Security
-        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public TurmaResponseDTO criar(CriarTurmaDTO dto, UUID idUsuarioLogado) {
 
         Usuario usuarioAutenticado = usuarioRepository.findById(idUsuarioLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário autenticado não encontrado."));
@@ -115,14 +147,12 @@ public class TurmaService {
             vincularModeloEstrutural(salva, modeloEstrutural, dto.criteriosConfigurados());
         }
 
-        return paraDTO(salva);
+        return paraDTO(salva, usuarioAutenticado);
     }
 
     // Método para aplicar o modelo estrutural em uma turma
     @Transactional
-    public void aplicarModeloEstruturalEmTurma(UUID turmaId, UUID modeloEstruturalId) {
-        // verifica se o usuario logado é ADMIN ou o professor dono da turma
-        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public void aplicarModeloEstruturalEmTurma(UUID turmaId, UUID modeloEstruturalId, UUID idUsuarioLogado) {
         Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
 
@@ -147,8 +177,7 @@ public class TurmaService {
 
     // Listagem de turmas
     @Transactional(readOnly = true)
-    public Page<TurmaResponseDTO> listarTodas(boolean incluirInativas, Pageable pageable) {
-        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public Page<TurmaResponseDTO> listarTodas(UUID idUsuarioLogado, boolean incluirInativas, Pageable pageable) {
         Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
 
@@ -165,9 +194,7 @@ public class TurmaService {
 
     // Busca de turma por ID
     @Transactional(readOnly = true)
-    public TurmaResponseDTO buscarPorId(UUID id) {
-        // Verifica se o usuário logado tem permissão para acessar a turma
-        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public TurmaResponseDTO buscarPorId(UUID id, UUID idUsuarioLogado) {
         Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
 
@@ -194,12 +221,11 @@ public class TurmaService {
         Turma turma = turmaRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Turma não encontrada."));
 
-        return paraDTO(turma);
+        return paraDTO(turma, usuarioLogado);
     }
 
     @Transactional(readOnly = true)
-    public List<CriterioTurmaConfiguradoResponseDTO> buscarConfiguracaoAvaliacao(UUID turmaId) {
-        UUID idUsuarioLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public List<CriterioTurmaConfiguradoResponseDTO> buscarConfiguracaoAvaliacao(UUID turmaId, UUID idUsuarioLogado) {
         Usuario usuarioLogado = usuarioRepository.findById(idUsuarioLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
         Turma turma = turmaRepository.findById(turmaId)
@@ -215,8 +241,7 @@ public class TurmaService {
 
     // Listagem das turmas do professor logado
     @Transactional(readOnly = true)
-    public Page<TurmaResponseDTO> listarMinhasTurmas(boolean incluirInativas, Pageable pageable) {
-        UUID idProfessorLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public Page<TurmaResponseDTO> listarMinhasTurmas(UUID idProfessorLogado, boolean incluirInativas, Pageable pageable) {
 
         if (incluirInativas) {
             return turmaRepository.findByProfessorForList(idProfessorLogado, pageable)
@@ -228,8 +253,7 @@ public class TurmaService {
     }
 
     @Transactional
-    public TurmaResponseDTO atualizar(UUID id, AtualizarTurmaDTO dto){
-        UUID idProfessorLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public TurmaResponseDTO atualizar(UUID id, AtualizarTurmaDTO dto, UUID idProfessorLogado) {
 
         // encontrar turma
         Turma turma = turmaRepository.findById(id)
@@ -295,13 +319,12 @@ public class TurmaService {
         }
 
         Turma atualizada = turmaRepository.save(turma);
-        return paraDTO(atualizada);
+        return paraDTO(atualizada, usuarioLogado);
     }
 
     // Inativacao de turma (soft delete)
     @Transactional
-    public void inativar(UUID id) {
-        UUID idLogado = SecurityUtil.getIdUsuarioAutenticado();
+    public void inativar(UUID id, UUID idLogado) {
 
         Usuario logado = usuarioRepository.findById(idLogado)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário logado não encontrado."));
@@ -343,16 +366,9 @@ public class TurmaService {
 
     // Metodos privados
 
-    private TurmaResponseDTO paraDTO(Turma turma) {
-        UUID idLogado = SecurityUtil.getIdUsuarioAutenticado();
-        Usuario usuario = usuarioRepository.findById(idLogado).orElse(null);
-
-        boolean exibirCodigo = false;
-        if (usuario != null) {
-            boolean isAdmin = Role.ADMIN.equals(usuario.getTipo());
-            boolean isDono = turma.getProfessor().getId().equals(idLogado);
-            exibirCodigo = isAdmin || isDono;
-        }
+    private TurmaResponseDTO paraDTO(Turma turma, Usuario usuario) {
+        boolean exibirCodigo = Role.ADMIN.equals(usuario.getTipo())
+                || turma.getProfessor().getId().equals(usuario.getId());
 
         // Busca qual modelo originou as configurações desta turma
         UUID modeloId = buscarModeloIdDaTurma(turma.getId());

@@ -1,7 +1,9 @@
 package com.Wonderwall.tutoria.dto.request.sessao;
 
 import com.Wonderwall.tutoria.entity.StatusSessao;
+import com.Wonderwall.tutoria.entity.ModeloAvaliacao;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.UUID;
@@ -24,8 +26,8 @@ public record SessaoAtualizarDTO(
 
         boolean avaliacaoPares,
 
-        String observacaoGeral,
-        com.Wonderwall.tutoria.entity.ModeloAvaliacao modeloAvaliacao
+        @Nullable String observacaoGeral,
+        @Nullable ModeloAvaliacao modeloAvaliacao
 
 
 ) {

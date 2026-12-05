@@ -125,6 +125,28 @@ class FeedbackColetivoServiceTest {
     }
 
     @Test
+    void naoDeveRegistrarFeedbackEmTurmaDesativada() {
+        Usuario tutor = new Usuario();
+        tutor.setId(tutorId);
+        Turma turmaDesativada = new Turma();
+        turmaDesativada.setProfessor(tutor);
+        turmaDesativada.setAtiva(false);
+        Problema problema = new Problema();
+        problema.setId(problemaId);
+        problema.setAtivo(true);
+        problema.setTurma(turmaDesativada);
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        RegraDeNegocioException excecao = assertThrows(RegraDeNegocioException.class, () ->
+                feedbackColetivoService.registrar(
+                        problemaId,
+                        new FeedbackColetivoRequestDTO("Feedback"),
+                        tutorId));
+
+        assertEquals("A turma está desativada.", excecao.getMessage());
+    }
+
+    @Test
     void naoDeveRegistrarMaisDeUmFeedbackParaOMesmoProblema() {
         prepararSessoesAtivasConcluidas();
         when(feedbackColetivoRepository.existsByProblema_Id(problemaId)).thenReturn(true);

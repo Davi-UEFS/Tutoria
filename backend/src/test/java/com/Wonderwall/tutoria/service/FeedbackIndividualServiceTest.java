@@ -9,6 +9,7 @@ import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
@@ -96,6 +97,36 @@ class FeedbackIndividualServiceTest {
                 () -> service.registrarFeedbackIndividual(dto, sessaoId, alunoId, outroTutorId));
 
         assertEquals("O tutor não é responsável por esta turma", ex.getMessage());
+        verify(participacaoSessaoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveRegistrarFeedbackParaAlunoAusente() {
+        UUID tutorResponsavelId = participacao.getSessao().getProblema().getTurma().getProfessor().getId();
+        participacao.setPresente(false);
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        RegraDeNegocioException ex = assertThrows(RegraDeNegocioException.class,
+                () -> service.registrarFeedbackIndividual(
+                        new FeedbackIndividualDTO("Feedback"), sessaoId, alunoId, tutorResponsavelId));
+
+        assertEquals("O aluno não estava presente nesta sessão e não pode receber feedback individual.", ex.getMessage());
+        verify(participacaoSessaoRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveRegistrarFeedbackEmTurmaDesativada() {
+        UUID tutorResponsavelId = participacao.getSessao().getProblema().getTurma().getProfessor().getId();
+        participacao.getSessao().getProblema().getTurma().setAtiva(false);
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessaoId, alunoId))
+                .thenReturn(Optional.of(participacao));
+
+        RegraDeNegocioException ex = assertThrows(RegraDeNegocioException.class,
+                () -> service.registrarFeedbackIndividual(
+                        new FeedbackIndividualDTO("Feedback"), sessaoId, alunoId, tutorResponsavelId));
+
+        assertEquals("A turma está desativada.", ex.getMessage());
         verify(participacaoSessaoRepository, never()).save(any());
     }
 

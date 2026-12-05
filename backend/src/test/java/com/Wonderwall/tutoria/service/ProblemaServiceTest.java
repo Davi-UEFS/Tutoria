@@ -159,6 +159,19 @@ class ProblemaServiceTest {
         verifyNoInteractions(problemaMapper, problemaRepository, inscricaoRepository);
     }
 
+    @Test
+    void naoDeveCadastrarProblemaEmTurmaDesativada() {
+        turma.setAtiva(false);
+        var dto = problemaRequest("Problema 1", INICIO, FIM);
+        when(turmaRepository.findById(turmaId)).thenReturn(Optional.of(turma));
+
+        var exception = assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.cadastrarProblema(turmaId, dto, tutorId));
+
+        assertEquals("A turma está desativada.", exception.getMessage());
+        verifyNoInteractions(problemaMapper, problemaRepository);
+    }
+
     // Ser aluno inscrito na turma NÃO dá direito a cadastrar: só o tutor
     @Test
     void naoDeveCadastrarQuandoUsuarioEAlunoDaTurma() {
@@ -385,6 +398,20 @@ class ProblemaServiceTest {
         verifyNoInteractions(problemaMapper);
     }
 
+    @Test
+    void naoDeveAtualizarProblemaEmTurmaDesativada() {
+        turma.setAtiva(false);
+        var problema = criaProblema(problemaId, turma, "Título antigo", INICIO, FIM);
+        var dto = problemaRequest("Título novo", INICIO, FIM);
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        var exception = assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.atualizarProblema(problemaId, dto, tutorId));
+
+        assertEquals("A turma está desativada.", exception.getMessage());
+        verify(problemaRepository, never()).save(any());
+    }
+
     // Aluno inscrito lê, mas não altera: só o tutor da turma
     @Test
     void naoDeveAtualizarQuandoUsuarioEAlunoDaTurma() {
@@ -523,6 +550,21 @@ class ProblemaServiceTest {
                 () -> problemaService.inativar(problemaId, tutorId));
 
         verify(problemaRepository, never()).save(any());
+    }
+
+    @Test
+    void naoDeveInativarProblemaEmTurmaDesativada() {
+        turma.setAtiva(false);
+        var problema = criaProblema(problemaId, turma, "Problema 1", INICIO, FIM);
+        logadoComo(tutorId);
+        when(problemaRepository.findById(problemaId)).thenReturn(Optional.of(problema));
+
+        var exception = assertThrows(RegraDeNegocioException.class,
+                () -> problemaService.inativar(problemaId, tutorId));
+
+        assertEquals("A turma está desativada.", exception.getMessage());
+        verify(problemaRepository, never()).save(any());
+        verifyNoInteractions(sessaoRepository);
     }
 
     // Aluno inscrito lê, mas não inativa

@@ -44,6 +44,10 @@ public class ChamadaService {
             throw new AutorizacaoInvalidaException("Tutor não tem permissão para realizar chamada nesta turma");
         }
 
+        if (Boolean.FALSE.equals(turma.getAtiva())) {
+            throw new RegraDeNegocioException("A turma está desativada.");
+        }
+
         // 3. Validação em memória para impedir papéis duplicados na mesma sessão (ex: 2
         // Coordenadores)
         Set<UUID> papeisAtribuidos = new HashSet<>();

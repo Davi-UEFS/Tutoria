@@ -48,6 +48,7 @@ public class ProblemaService {
 
         // Somente tutor pode cadastrar
         validarSeETutorDaTurma(turma, usuarioAutenticadoId);
+        validarTurmaAtiva(turma);
 
         validarDatas(turmaId, dto.dataInicio(), dto.dataFim(), null);
 
@@ -95,6 +96,7 @@ public class ProblemaService {
         }
 
         validarSeETutorDaTurma(problema.getTurma(), usuarioAutenticadoId); // Só o dono altera
+        validarTurmaAtiva(problema.getTurma());
 
         validarDatas(problema.getTurma().getId(), dto.dataInicio(), dto.dataFim(), problemaId);
         validarSessoesConcluidasNoPeriodo(problemaId, dto.dataInicio(), dto.dataFim());
@@ -118,6 +120,7 @@ public class ProblemaService {
 
         // verifica autenticacao usando o metodo auxiliar
         validarPermissaoAdminOuDono(problema, userLogado);
+        validarTurmaAtiva(problema.getTurma());
 
         if (Boolean.FALSE.equals(problema.getAtivo())) {
             throw new RegraDeNegocioException("O problema já está inativo.");
@@ -157,6 +160,12 @@ public class ProblemaService {
 
         if (!isAdmin && !isDonoDaTurma) {
             throw new AutorizacaoInvalidaException("Apenas o professor dono da turma ou um Admin podem realizar esta ação.");
+        }
+    }
+
+    private void validarTurmaAtiva(Turma turma) {
+        if (Boolean.FALSE.equals(turma.getAtiva())) {
+            throw new RegraDeNegocioException("A turma está desativada.");
         }
     }
 

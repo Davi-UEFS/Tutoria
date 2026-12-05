@@ -40,6 +40,9 @@ public class SecurityConfig {
     @Value("${cors.allowed-origins}")
     private String[] allowedOrigins;
 
+    @Value("${app.public-base-url:http://localhost:8080}")
+    private String publicBaseUrl;
+
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -61,6 +64,11 @@ public class SecurityConfig {
                 // Tratamento para usuarios anonimos do spring
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint((request, response, authException) -> {
+                            if (request.getServletPath().startsWith("/mcp")) {
+                                String baseUrl = publicBaseUrl.replaceAll("/$", "");
+                                response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\""
+                                        + baseUrl + "/.well-known/oauth-protected-resource/mcp\"");
+                            }
                             response.sendError(
                                     HttpServletResponse.SC_UNAUTHORIZED,
                                     "Usuário não autenticado"
@@ -71,6 +79,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         // Pré-flight do CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // MCP aceita somente access tokens OAuth com o escopo próprio.
+                        .requestMatchers("/mcp", "/mcp/**").hasRole("TUTOR")
+
+                        // Descoberta OAuth do conector MCP (RFC 9728 e RFC 8414).
+                        .requestMatchers("/.well-known/oauth-protected-resource/**",
+                                "/.well-known/oauth-authorization-server").permitAll()
 
                         // Rotas de Autenticação da MAIN
                         .requestMatchers("/api/auth/login").permitAll()
