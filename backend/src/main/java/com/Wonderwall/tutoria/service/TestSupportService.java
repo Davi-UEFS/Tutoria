@@ -98,10 +98,6 @@ public class TestSupportService {
     }
 
     public CenarioTurmaDTO criarTurma(UUID professorId){
-        return criarTurma(professorId, List.of());
-    }
-
-    public CenarioTurmaDTO criarTurma(UUID professorId, List<UUID> alunoIds){
 
         String sufixo = UUID.randomUUID().toString().substring(0, 8);
         LocalDate hoje = LocalDate.now();
@@ -187,10 +183,6 @@ public class TestSupportService {
                         turma.avaliacaoPares()
                 ),
                 professorId);
-
-        for (UUID alunoId : alunoIds) {
-            inscricaoService.ingressarEmTurma(turma.codigoConvite(), alunoId);
-        }
 
         return new CenarioTurmaDTO(
                 turma.id(),
