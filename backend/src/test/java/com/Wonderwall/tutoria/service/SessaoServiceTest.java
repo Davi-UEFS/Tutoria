@@ -600,7 +600,7 @@ class SessaoServiceTest {
         void deveAtualizarSessao_quandoDadosValidosEMudandoParaOutroProblemaDaMesmaTurma() {
                 Sessao sessao = criarSessao(StatusSessao.PLANEJADA);
                 Problema novoProblema = criarProblema(turma);
-                LocalDate novaData = DATA.plusDays(7);
+                LocalDate novaData = LocalDate.now();
                 SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
                                 sessao.getId(), novoProblema.getId(), novaData, StatusSessao.EM_ANDAMENTO, true, false,
                                 "obs");
@@ -650,8 +650,9 @@ class SessaoServiceTest {
         void deveLancarExcecao_quandoAlterarModeloAvaliacaoComSessaoEmAndamento() {
                 Sessao sessao = criarSessao(StatusSessao.EM_ANDAMENTO);
                 sessao.setModeloAvaliacao(ModeloAvaliacao.RUBRICAS);
+                LocalDate hoje = LocalDate.now();
                 SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
-                                sessao.getId(), problema.getId(), DATA, StatusSessao.EM_ANDAMENTO, true, true, null,
+                                sessao.getId(), problema.getId(), hoje, StatusSessao.EM_ANDAMENTO, true, true, null,
                                 ModeloAvaliacao.DIRETA);
 
                 when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
@@ -659,7 +660,7 @@ class SessaoServiceTest {
                 when(sessaoRepository.existsByProblema_Turma_IdAndStatusAndIdNot(
                                 turma.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(false);
                 when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
-                                turma.getId(), DATA, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
+                                turma.getId(), hoje, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
 
                 assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
                                 .isInstanceOf(RegraDeNegocioException.class)
@@ -982,7 +983,7 @@ class SessaoServiceTest {
         void deveLancarExcecao_quandoAtualizarParaEmAndamentoEJaExisteOutraEmAndamento() {
                 Sessao sessao = criarSessao(StatusSessao.PLANEJADA);
                 SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
-                                sessao.getId(), problema.getId(), DATA, StatusSessao.EM_ANDAMENTO, true, true, null);
+                                sessao.getId(), problema.getId(), LocalDate.now(), StatusSessao.EM_ANDAMENTO, true, true, null);
                 when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
                 when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
                 when(sessaoRepository.existsByProblema_Turma_IdAndStatusAndIdNot(
@@ -991,6 +992,22 @@ class SessaoServiceTest {
                 assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
                                 .isInstanceOf(RegraDeNegocioException.class)
                                 .hasMessage("Já há outra sessão em andamento nesta turma");
+
+                verify(sessaoRepository, never()).save(any());
+        }
+
+        @Test
+        void deveLancarExcecao_quandoAbrirSessaoEmDataDiferenteDaAtual() {
+                Sessao sessao = criarSessao(StatusSessao.PLANEJADA);
+                LocalDate amanha = LocalDate.now().plusDays(1);
+                SessaoAtualizarDTO dto = new SessaoAtualizarDTO(
+                                sessao.getId(), problema.getId(), amanha, StatusSessao.EM_ANDAMENTO, true, true, null);
+                when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
+                when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
+
+                assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
+                                .isInstanceOf(RegraDeNegocioException.class)
+                                .hasMessage("Uma sessão em andamento só pode ser aberta na data atual");
 
                 verify(sessaoRepository, never()).save(any());
         }
