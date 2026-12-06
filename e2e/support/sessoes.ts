@@ -117,13 +117,6 @@ export async function alterarStatusSessao(
     sessao: SessaoTeste,
     status: StatusSessao
 ): Promise<SessaoTeste> {
-  if (status === 'EM_ANDAMENTO' && sessao.dataPlanejada !== new Date().toISOString().slice(0, 10)) {
-    const resposta = await request.post(`${API_URL}/api/test-support/sessoes/${sessao.id}/abrir-historico`, {
-      headers: { Authorization: `Bearer ${tokenTutor}` },
-    });
-    expect(resposta.status()).toBe(200);
-    return await resposta.json();
-  }
   const atualizada = await atualizarSessao(
       request,
       tokenTutor,

@@ -71,10 +71,4 @@ public class TestSupportController {
                 SecurityUtil.getIdUsuarioAutenticado()));
     }
 
-    @PostMapping("/sessoes/{sessaoId}/abrir-historico")
-    public ResponseEntity<SessaoResponseDTO> abrirSessaoHistorica(
-            @org.springframework.web.bind.annotation.PathVariable java.util.UUID sessaoId) {
-        return ResponseEntity.ok(testSupportService.abrirSessaoHistorica(sessaoId, SecurityUtil.getIdUsuarioAutenticado()));
-    }
-
 }

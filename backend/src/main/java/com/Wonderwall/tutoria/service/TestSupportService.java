@@ -222,17 +222,6 @@ public class TestSupportService {
     }
 
     @Transactional
-    public SessaoResponseDTO abrirSessaoHistorica(UUID sessaoId, UUID tutorId) {
-        Sessao sessao = sessaoRepository.findById(sessaoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
-        if (!sessao.getProblema().getTurma().getProfessor().getId().equals(tutorId)) {
-            throw new RegraDeNegocioException("Tutor não autorizado para a sessão");
-        }
-        sessao.setStatus(StatusSessao.EM_ANDAMENTO);
-        return sessaoService.buscarSessao(sessaoId, tutorId);
-    }
-
-    @Transactional
     public SessaoResponseDTO avaliarSessao(UUID turmaId, UUID sessaoId, UUID tutorId) {
         Sessao sessao = sessaoRepository.findById(sessaoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada"));
