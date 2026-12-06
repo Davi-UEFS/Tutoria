@@ -9,7 +9,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -18,7 +17,6 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -73,26 +71,12 @@ public class SecurityConfig {
                 // Desabilita o CSRF
                 .csrf(AbstractHttpConfigurer::disable)
 
-                // As APIs continuam autenticadas por JWT. O OAuth usa uma sessão curta
-                // somente entre login, consentimento e emissão do código de autorização.
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
-
-                // Processa a tela de login usada pelo Authorization Code com PKCE.
-                .formLogin(Customizer.withDefaults())
+                // APIs REST e MCP permanecem sem sessão.
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 // Tratamento para usuarios anonimos do spring
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(naoAutenticado)
-                        .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            var authentication = org.springframework.security.core.context.SecurityContextHolder
-                                    .getContext().getAuthentication();
-                            if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
-                                naoAutenticado.commence(request, response,
-                                        new InsufficientAuthenticationException("Usuário não autenticado", accessDeniedException));
-                                return;
-                            }
-                            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Acesso negado");
-                        })
                 )
 
                 .authorizeHttpRequests(authorize -> authorize

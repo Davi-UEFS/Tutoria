@@ -12,6 +12,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -54,6 +55,22 @@ public class OAuthAuthorizationServerConfig {
                         .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/login")));
 
         return http.build();
+    }
+
+    /**
+     * O login do Authorization Code precisa de sessão apenas durante o redirecionamento
+     * OAuth. Mantê-lo numa cadeia própria impede que as APIs JWT percam o comportamento
+     * stateless e seus códigos de resposta já estabelecidos.
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain oauthLoginSecurityFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/login")
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
+                .formLogin(Customizer.withDefaults())
+                .build();
     }
 
     @Bean
