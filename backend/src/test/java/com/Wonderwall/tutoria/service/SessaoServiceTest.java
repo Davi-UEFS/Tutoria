@@ -107,18 +107,17 @@ class SessaoServiceTest {
 
         @Test
         void deveCriarSessaoEmAndamento_quandoNaoHaOutraEmAndamento() {
-                LocalDate hoje = LocalDate.now();
-                SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), hoje, StatusSessao.EM_ANDAMENTO, true,
+                SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), DATA, StatusSessao.EM_ANDAMENTO, true,
                                 true);
                 Sessao entidade = new Sessao();
                 Sessao salva = criarSessao(StatusSessao.EM_ANDAMENTO);
                 SessaoResponseDTO resposta = mock(SessaoResponseDTO.class);
 
                 when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-                when(sessaoRepository.existsByProblema_Turma_IdAndStatus(turma.getId(), StatusSessao.EM_ANDAMENTO))
+                when(sessaoRepository.existsByProblemaIdAndStatus(problema.getId(), StatusSessao.EM_ANDAMENTO))
                                 .thenReturn(false);
                 when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNot(
-                                turma.getId(), hoje, StatusSessao.ARQUIVADA)).thenReturn(false);
+                                turma.getId(), DATA, StatusSessao.ARQUIVADA)).thenReturn(false);
                 when(sessaoMapper.toEntity(dto)).thenReturn(entidade);
                 when(sessaoRepository.save(entidade)).thenReturn(salva);
                 when(sessaoMapper.toResponse(salva)).thenReturn(resposta);
@@ -261,15 +260,15 @@ class SessaoServiceTest {
 
         @Test
         void deveLancarExcecao_quandoCriarSessaoEmAndamentoEJaExisteOutraEmAndamento() {
-                SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), LocalDate.now(), StatusSessao.EM_ANDAMENTO, true,
+                SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), DATA, StatusSessao.EM_ANDAMENTO, true,
                                 true);
                 when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-                when(sessaoRepository.existsByProblema_Turma_IdAndStatus(turma.getId(), StatusSessao.EM_ANDAMENTO))
+                when(sessaoRepository.existsByProblemaIdAndStatus(problema.getId(), StatusSessao.EM_ANDAMENTO))
                                 .thenReturn(true);
 
                 assertThatThrownBy(() -> sessaoService.criarSessao(dto, tutorId))
                                 .isInstanceOf(RegraDeNegocioException.class)
-                                .hasMessage("Já há uma sessão em andamento nesta turma");
+                                .hasMessage("Já há uma sessão deste problema em andamento");
 
                 verify(sessaoRepository, never()).save(any());
         }
@@ -296,33 +295,6 @@ class SessaoServiceTest {
                 assertThatThrownBy(() -> sessaoService.criarSessao(dto, tutorId))
                                 .isInstanceOf(RegraDeNegocioException.class)
                                 .hasMessage("Já existe uma sessão desta turma nesta data");
-
-                verify(sessaoRepository, never()).save(any());
-        }
-
-        @Test
-        void naoDeveAbrirNovaSessaoEmAndamentoForaDaDataAtual() {
-                SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), LocalDate.now().plusDays(1),
-                                StatusSessao.EM_ANDAMENTO, true, true);
-                when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-
-                assertThatThrownBy(() -> sessaoService.criarSessao(dto, tutorId))
-                                .isInstanceOf(RegraDeNegocioException.class)
-                                .hasMessage("Uma nova sessão em andamento só pode ser aberta na data atual");
-
-                verify(sessaoRepository, never()).save(any());
-        }
-
-        @Test
-        void naoDeveCriarSessaoForaDoPeriodoDoProblema() {
-                problema.setDataInicio(LocalDate.now().plusDays(1));
-                SessaoRequestDTO dto = new SessaoRequestDTO(problema.getId(), LocalDate.now(),
-                                StatusSessao.PLANEJADA, true, true);
-                when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-
-                assertThatThrownBy(() -> sessaoService.criarSessao(dto, tutorId))
-                                .isInstanceOf(RegraDeNegocioException.class)
-                                .hasMessage("A data planejada deve estar dentro do período do problema");
 
                 verify(sessaoRepository, never()).save(any());
         }
@@ -608,8 +580,8 @@ class SessaoServiceTest {
 
                 when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
                 when(problemaRepository.findById(novoProblema.getId())).thenReturn(Optional.of(novoProblema));
-                when(sessaoRepository.existsByProblema_Turma_IdAndStatusAndIdNot(
-                                turma.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(false);
+                when(sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
+                                novoProblema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(false);
                 when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
                                 turma.getId(), novaData, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
                 when(sessaoRepository.save(sessao)).thenReturn(sessao);
@@ -656,8 +628,8 @@ class SessaoServiceTest {
 
                 when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
                 when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-                when(sessaoRepository.existsByProblema_Turma_IdAndStatusAndIdNot(
-                                turma.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(false);
+                when(sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
+                                problema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(false);
                 when(sessaoRepository.existsByProblema_Turma_IdAndDataPlanejadaAndStatusNotAndIdNot(
                                 turma.getId(), DATA, StatusSessao.ARQUIVADA, sessao.getId())).thenReturn(false);
 
@@ -985,12 +957,12 @@ class SessaoServiceTest {
                                 sessao.getId(), problema.getId(), DATA, StatusSessao.EM_ANDAMENTO, true, true, null);
                 when(sessaoRepository.findById(sessao.getId())).thenReturn(Optional.of(sessao));
                 when(problemaRepository.findById(problema.getId())).thenReturn(Optional.of(problema));
-                when(sessaoRepository.existsByProblema_Turma_IdAndStatusAndIdNot(
-                                turma.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(true);
+                when(sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
+                                problema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())).thenReturn(true);
 
                 assertThatThrownBy(() -> sessaoService.atualizarSessao(dto, tutorId))
                                 .isInstanceOf(RegraDeNegocioException.class)
-                                .hasMessage("Já há outra sessão em andamento nesta turma");
+                                .hasMessage("Já há outra sessão deste problema em andamento");
 
                 verify(sessaoRepository, never()).save(any());
         }
@@ -1054,8 +1026,6 @@ class SessaoServiceTest {
                 p.setId(UUID.randomUUID());
                 p.setTurma(turma);
                 p.setTitulo("Problema de teste");
-                p.setDataInicio(LocalDate.of(2020, 1, 1));
-                p.setDataFim(LocalDate.of(2030, 12, 31));
                 return p;
         }
 
