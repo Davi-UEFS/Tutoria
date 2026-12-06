@@ -285,7 +285,7 @@
 					"response": []
 				},
 				{
-					"name": "Obter sessão do problema B",
+					"name": "Criar turma independente para a sessão B",
 					"event": [
 						{
 							"listen": "test",
@@ -297,10 +297,11 @@
 									"const W={t:Number(V(\"pt\")||50),a:Number(V(\"pa\")||25),p:Number(V(\"pp\")||25)};",
 									"if (pm.response.code >= 400) console.log(\"[\" + pm.info.requestName + \"] \" + pm.response.code + \" \" + pm.response.text());",
 									"pm.test(\"status 200\", () => pm.response.to.have.status(200));",
-									"const j=pm.response.json(); const l=Array.isArray(j)?j:(j.content||j.sessoes||[]);",
-									"pm.test(\"problema B tem sessões\", () => pm.expect(l.length).to.be.above(0));",
-									"pm.collectionVariables.set(\"sessaoBId\", l[0].id);",
-									"if (l[0].dataPlanejada) pm.collectionVariables.set(\"dataB\", l[0].dataPlanejada);"
+									"const j=pm.response.json();",
+									"pm.test(\"turma B criada com sessão\", () => pm.expect(j.sessaoIds.length).to.be.above(0));",
+									"pm.collectionVariables.set(\"problemaBId\", j.problemaIds[0]);",
+									"pm.collectionVariables.set(\"sessaoBId\", j.sessaoIds[0]);",
+									"pm.collectionVariables.set(\"dataB\", new Date().toISOString().slice(0,10));"
 								]
 							}
 						}
@@ -316,7 +317,7 @@
 								}
 							]
 						},
-						"method": "GET",
+						"method": "POST",
 						"header": [
 							{
 								"key": "Content-Type",
@@ -324,15 +325,14 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/problemas/{{problemaBId}}/sessoes",
+							"raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes?alunoIds={{alunoAId}}&alunoIds={{alunoBId}}",
 							"host": [
 								"{{baseUrl}}"
 							],
 							"path": [
 								"api",
-								"problemas",
-								"{{problemaBId}}",
-								"sessoes"
+								"test-support",
+								"turma2problemas2sessoes"
 							]
 						}
 					},

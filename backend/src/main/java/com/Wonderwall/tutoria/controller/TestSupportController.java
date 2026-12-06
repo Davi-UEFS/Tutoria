@@ -18,6 +18,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 
 @Controller
@@ -48,9 +49,10 @@ public class TestSupportController {
     }
 
     @PostMapping("/turma2problemas2sessoes")
-    public ResponseEntity<CenarioTurmaDTO> criarTurmaSemAlunos(){
+    public ResponseEntity<CenarioTurmaDTO> criarTurmaSemAlunos(
+            @RequestParam(required = false) List<java.util.UUID> alunoIds){
 
-        return ResponseEntity.ok(testSupportService.criarTurma(SecurityUtil.getIdUsuarioAutenticado()));
+        return ResponseEntity.ok(testSupportService.criarTurma(SecurityUtil.getIdUsuarioAutenticado(), alunoIds));
     }
 
     @PostMapping("/popular-turma")
