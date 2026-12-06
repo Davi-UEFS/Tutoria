@@ -188,7 +188,7 @@ public class TestSupportService {
                 ),
                 professorId);
 
-        for (UUID alunoId : alunoIds == null ? List.<UUID>of() : alunoIds) {
+        for (UUID alunoId : alunoIds) {
             inscricaoService.ingressarEmTurma(turma.codigoConvite(), alunoId);
         }
 
