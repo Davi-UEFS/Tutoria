@@ -50,10 +50,9 @@ public class TestSupportController {
 
     @PostMapping("/turma2problemas2sessoes")
     public ResponseEntity<CenarioTurmaDTO> criarTurmaSemAlunos(
-            @RequestParam(required = false) List<java.util.UUID> alunoIds,
-            @RequestParam(required = false) java.util.UUID modeloId){
+            @RequestParam(required = false) List<java.util.UUID> alunoIds){
 
-        return ResponseEntity.ok(testSupportService.criarTurma(SecurityUtil.getIdUsuarioAutenticado(), alunoIds, modeloId));
+        return ResponseEntity.ok(testSupportService.criarTurma(SecurityUtil.getIdUsuarioAutenticado(), alunoIds));
     }
 
     @PostMapping("/popular-turma")

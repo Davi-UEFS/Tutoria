@@ -102,15 +102,11 @@ public class TestSupportService {
     }
 
     public CenarioTurmaDTO criarTurma(UUID professorId, List<UUID> alunoIds){
-        return criarTurma(professorId, alunoIds, null);
-    }
-
-    public CenarioTurmaDTO criarTurma(UUID professorId, List<UUID> alunoIds, UUID modeloId){
 
         String sufixo = UUID.randomUUID().toString().substring(0, 8);
         LocalDate hoje = LocalDate.now();
 
-        ModeloCadastroResponseDTO modelo = modeloId == null ? criarModeloTeste(sufixo) : modeloService.buscarModeloPorId(modeloId);
+        ModeloCadastroResponseDTO modelo = criarModeloTeste(sufixo);
 
         List<ConfigurarCriterioTurmaDTO> configurados = modelo.criterios().stream()
                 .map(c -> new ConfigurarCriterioTurmaDTO(
@@ -200,7 +196,6 @@ public class TestSupportService {
                 turma.id(),
                 turma.nome(),
                 turma.codigoConvite(),
-                modelo.id(),
                 List.of(problema1.id(), problema2.id()),
                 List.of(sessao1.id(), sessao2.id(), sessao3.id(), sessao4.id())
         );
