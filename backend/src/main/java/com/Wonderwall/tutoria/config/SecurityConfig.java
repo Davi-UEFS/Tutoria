@@ -40,6 +40,9 @@ public class SecurityConfig {
     @Value("${cors.allowed-origins}")
     private String[] allowedOrigins;
 
+    @Value("${app.public-base-url}")
+    private String publicBaseUrl;
+
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -55,12 +58,18 @@ public class SecurityConfig {
                 // Desabilita o CSRF
                 .csrf(AbstractHttpConfigurer::disable)
 
-                //API Stateless (sem guardar sessão)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // As APIs continuam autenticadas por JWT. O OAuth usa uma sessão curta
+                // somente entre login, consentimento e emissão do código de autorização.
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
 
                 // Tratamento para usuarios anonimos do spring
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint((request, response, authException) -> {
+                            if (request.getServletPath().startsWith("/mcp")) {
+                                String baseUrl = publicBaseUrl.replaceAll("/$", "");
+                                response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\""
+                                        + baseUrl + "/.well-known/oauth-protected-resource/mcp\"");
+                            }
                             response.sendError(
                                     HttpServletResponse.SC_UNAUTHORIZED,
                                     "Usuário não autenticado"
@@ -72,8 +81,15 @@ public class SecurityConfig {
                         // Pré-flight do CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // MCP usa o mesmo JWT da API e só permite tutores.
+                        // MCP aceita somente access tokens OAuth com escopo próprio.
                         .requestMatchers("/mcp", "/mcp/**").hasRole("TUTOR")
+
+                        // Descoberta OAuth do conector MCP (RFC 9728 e RFC 8414).
+                        .requestMatchers("/.well-known/oauth-protected-resource/**",
+                                "/.well-known/oauth-authorization-server").permitAll()
+
+                        // Tela de login usada no Authorization Code com PKCE.
+                        .requestMatchers("/login").permitAll()
 
                         // Rotas de Autenticação da MAIN
                         .requestMatchers("/api/auth/login").permitAll()
@@ -117,6 +133,7 @@ public class SecurityConfig {
                         //Autenticação via Token JWT
                         .anyRequest().authenticated()
                 )
+                .formLogin(Customizer.withDefaults())
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

@@ -3,7 +3,7 @@
 ## Escopo e responsabilidade
 
 - O Tutoria apoia a avaliação de sessões de PBL. A turma pertence a um tutor; cada problema pertence a uma turma; cada sessão pertence a um problema. A participação liga um aluno a uma sessão.
-- As ferramentas deste servidor operam como o tutor ativo autenticado pelo JWT enviado pelo cliente em cada requisição. Não escolha outro tutor a partir do nome mencionado na conversa nem envie um `tutorId` inventado. As credenciais pertencem à configuração do cliente MCP; não peça que o tutor envie tokens em mensagens da conversa ou em argumentos das ferramentas.
+- As ferramentas deste servidor operam como o tutor ativo autenticado pelo fluxo OAuth. Não escolha outro tutor a partir do nome mencionado na conversa nem envie um `tutorId` inventado. As credenciais pertencem à configuração do cliente MCP; não peça que o tutor envie tokens em mensagens da conversa ou em argumentos das ferramentas.
 - As ferramentas disponíveis cobrem o trabalho do tutor. Envios de autoavaliação e avaliação de pares pelos alunos, gestão de contas e exportações PDF/Excel não estão disponíveis neste MCP.
 - Os serviços validam permissões, registram os dados e calculam as notas. Use as respostas do backend para informar resultados; não substitua notas calculadas por contas próprias.
 

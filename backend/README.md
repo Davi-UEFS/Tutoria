@@ -100,28 +100,22 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Faça login como **tutor ativo** pelo endpoint existente `POST /api/auth/login`,
-com o JSON de email e senha do Tutoria. Configure o campo `token` da resposta no
-cliente MCP como cabeçalho HTTP, enviado em **todas** as requisições:
+O MCP usa OAuth 2.1 com **Authorization Code + PKCE**. Ao conectar, o cliente
+abre a tela de login do Tutoria; o tutor entra com seu e-mail e senha usuais e
+autoriza o escopo `tutoria.mcp`. Portanto, ninguém precisa copiar o JWT da API
+nem armazená-lo na configuração do cliente.
 
-```http
-Authorization: Bearer <JWT retornado pelo login>
-```
+`/mcp` e suas subrotas exigem um access token OAuth com esse escopo e o papel
+`TUTOR`. O JWT legado continua exclusivo das rotas REST e não é aceito no MCP.
+O backend consulta o usuário em cada requisição, então uma conta inativa ou sem
+o papel de tutor não consegue operar as tools. Nenhuma tool recebe `tutorId`.
 
-O JWT é o mesmo usado pela API REST e expira em duas horas, independentemente do
-fuso do servidor. Ao expirar, faça login novamente e atualize a credencial no
-cliente. Esta etapa não cria token exclusivo, refresh token ou OAuth.
-
-`/mcp` e suas subrotas exigem o papel `TUTOR`. Sem token, com token inválido ou
-expirado, ou com usuário inexistente/inativo, a resposta é HTTP `401`. Alunos e
-administradores autenticados recebem HTTP `403`. O backend consulta o usuário
-em cada requisição, portanto a desativação ou mudança de perfil também afeta
-um token que ainda não expirou. Erros de autorização sobre registros de outro
-tutor são retornados como erros das tools, pelas validações dos serviços.
-
-`AcessoMcpService` obtém o tutor pelo `SecurityUtil`, a partir do `SecurityContext`
-preenchido pelo filtro JWT. Não existe mais configuração `MCP_USUARIO_ID` nem
-fallback para um tutor fixo. Nenhuma tool recebe `tutorId` como argumento.
+Defina `APP_PUBLIC_BASE_URL` com a URL pública HTTPS do backend, sem uma barra
+ao final — por exemplo, `https://api.tutoria.example`. O valor precisa ser o
+mesmo usado pelo conector, pois identifica tanto o emissor do token quanto o
+recurso MCP. Para o Claude, mantenha `MCP_OAUTH_REDIRECT_URI` no valor padrão
+`https://claude.ai/api/mcp/auth_callback`; se outro cliente for usado, cadastre
+o URI de retorno informado por ele nessa variável antes de iniciar o backend.
 
 Use a configuração padrão ou o perfil `dev` que já utiliza, com as variáveis
 `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET_NAME`
@@ -144,46 +138,25 @@ usar o `SecurityContext` da requisição, sem propagação global de ThreadLocal
 Mantenha essa configuração ao usar o acesso por `SecurityUtil`.
 
 O servidor e o cliente continuam negociando o protocolo em `initialize`.
-`notifications/initialized`, `tools/list` e `tools/call` também precisam do JWT;
-inicializar uma conexão não autentica requisições posteriores sem o cabeçalho.
+`notifications/initialized`, `tools/list` e `tools/call` recebem o access token
+OAuth automaticamente após a autorização; inicializar uma conexão não autentica
+requisições posteriores sem ele.
 Para desabilitar o servidor MCP, defina
 `SPRING_AI_MCP_SERVER_ENABLED=false`.
 
-### Credencial nos clientes MCP
+### Conexão do cliente MCP
 
-No Inspector, escolha Streamable HTTP, informe a URL `/mcp` e configure o
-cabeçalho `Authorization` com o valor completo `Bearer <JWT>` nas opções de
-autenticação/cabeçalhos do servidor. O valor é configurado no cliente; não vai
-em argumentos de tools, no Markdown, na URL nem em mensagens ao modelo.
+No Claude, cadastre a URL pública terminada em `/mcp`. Quando o conector receber
+o `401`, ele descobre os metadados OAuth em
+`/.well-known/oauth-protected-resource/mcp`, redireciona para o login do Tutoria
+e conclui o fluxo PKCE. Não configure cabeçalhos `Authorization` manualmente.
 
-O Claude Code permite cabeçalhos em servidores HTTP e expansão de variáveis
-de ambiente na configuração. Exemplo de configuração local, sem salvar o JWT
-literal no arquivo:
-
-```json
-{
-  "mcpServers": {
-    "tutoria": {
-      "type": "http",
-      "url": "http://localhost:8080/mcp",
-      "headers": { "Authorization": "Bearer ${TUTORIA_MCP_JWT}" }
-    }
-  }
-}
-```
-
-Defina `TUTORIA_MCP_JWT` somente no ambiente do cliente, com o JWT obtido no
-login. Consulte a [documentação do Claude Code](https://code.claude.com/docs/en/mcp).
-
-No Claude web, quando **Request headers** estiver disponível, escolha **No sign-in**
-e configure `Authorization` como obrigatório, com `Bearer <JWT>`. O recurso está
-em beta, limitado a algumas organizações, e compartilha a credencial entre os
-usuários do conector. Atualizar o token exige recriar o conector segundo a
-[documentação do Claude](https://claude.com/docs/connectors/custom/add-unlisted#authenticate-with-request-headers),
-o que torna a renovação a cada duas horas pouco prática. Sem essa opção, teste
-com Inspector ou Claude Code. A autenticação JWT do Tutoria continua obrigatória;
-o acesso na conta real do Claude não foi testado. OAuth e JWT exclusivo para MCP
-ficam para avaliação posterior.
+Para desenvolvimento local, um cliente hospedado fora da sua máquina não alcança
+`localhost`; exponha a API por uma URL HTTPS temporária e use essa mesma URL em
+`APP_PUBLIC_BASE_URL`. O registro do cliente e as autorizações ficam em memória,
+e a chave de assinatura é gerada ao iniciar a aplicação. Por isso, uma reinicialização
+do backend invalida autorizações e tokens anteriores; para uso persistente em
+produção, substitua esses armazenamentos por implementações duráveis.
 
 As 46 tools disponíveis são:
 
