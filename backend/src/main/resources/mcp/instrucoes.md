@@ -89,6 +89,7 @@ Estas orientações devem ser aplicadas ao escolher os argumentos das ferramenta
 
 - Os estados são `PLANEJADA`, `EM_ANDAMENTO`, `CONCLUIDA` e `ARQUIVADA`. Uma sessão nova só pode começar como `PLANEJADA` ou `EM_ANDAMENTO`.
 - No fluxo normal da interface, abrir uma sessão usa a data de hoje e o estado `EM_ANDAMENTO`; uma data futura representa planejamento com estado `PLANEJADA`. O formulário de criação da chamada não cria sessões em datas passadas. Para trabalhar uma sessão histórica existente, use o fluxo de reabertura.
+- **Decisão obrigatória antes de mudar o estado:** consulte a sessão. Se ela for `PLANEJADA`, só a coloque em `EM_ANDAMENTO` quando `dataPlanejada` for hoje. Se for `PLANEJADA` e estiver no futuro, mantenha-a planejada — não a antecipe, não a reabra e não altere sua data sem um pedido explícito de reagendamento. Se for `CONCLUIDA`, ela pode ser reaberta em qualquer data, preservando sua data original. Nunca crie uma nova sessão para substituir uma concluída.
 - Antes de abrir, consulte as sessões da turma. Reutilize uma sessão já em andamento quando ela for a sessão solicitada. Se existir uma sessão planejada para hoje, inicie essa sessão em vez de criar outra. Se houver uma concluída na mesma data, uma eventual retomada deve usar a sessão existente.
 - O fluxo da interface permite somente uma sessão em andamento por turma. Caso já exista outra, explique a situação ao tutor; não a conclua ou arquive automaticamente para abrir espaço.
 - Na criação normal, escolha uma data dentro do período do problema. Preserve as opções de autoavaliação e pares da sessão existente; ao criar, use os padrões da turma salvo escolha diferente do tutor.
@@ -98,7 +99,7 @@ Estas orientações devem ser aplicadas ao escolher os argumentos das ferramenta
 ### Reabertura do histórico
 
 - Para histórico, `listar_historico_sessoes` retorna sessões `PLANEJADA` ou `CONCLUIDA` anteriores à data de corte, em ordem da mais recente para a mais antiga. A data de corte é exclusiva.
-- Reabrir significa atualizar a sessão existente para `EM_ANDAMENTO`, preservando ID, problema, data original, modalidade e opções que o tutor não pediu para alterar. Não crie outra sessão nem troque a data histórica por hoje.
+- Reabrir significa atualizar uma sessão **`CONCLUIDA`** existente para `EM_ANDAMENTO`, preservando ID, problema, data original, modalidade e opções que o tutor não pediu para alterar. Uma concluída pode ser reaberta independentemente de sua data. Não use reabertura para uma sessão `PLANEJADA` futura: ela continua planejada até o seu dia, salvo reagendamento explícito do tutor.
 - Consulte novamente a sessão e as sessões em andamento antes de reabrir. Sessões arquivadas não podem ser reabertas. A página da chamada também permite retomar uma sessão concluída de hoje.
 - A reabertura preserva os registros de avaliação, torna as notas provisórias e retira essa sessão das médias consolidadas. O backend recalcula a consolidação; se não restarem notas elegíveis no problema, ela é removida.
 
