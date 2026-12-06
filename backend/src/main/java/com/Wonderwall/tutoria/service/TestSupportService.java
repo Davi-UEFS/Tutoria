@@ -130,7 +130,7 @@ public class TestSupportService {
                 new ProblemaRequestDTO(
                         "Problema 1",
                         hoje.minusDays(15),
-                        hoje.plusDays(1)
+                        hoje.minusDays(1)
                 ),
                 professorId);
 
@@ -138,7 +138,7 @@ public class TestSupportService {
         SessaoResponseDTO sessao1 = sessaoService.criarSessao(
                 new SessaoRequestDTO(
                         problema1.id(),
-                        hoje,
+                        hoje.plusDays(2),
                         StatusSessao.PLANEJADA,
                         turma.autoavaliacao(),
                         turma.avaliacaoPares()
@@ -148,7 +148,7 @@ public class TestSupportService {
         SessaoResponseDTO sessao2 = sessaoService.criarSessao(
                 new SessaoRequestDTO(
                         problema1.id(),
-                        hoje.plusDays(1),
+                        hoje.plusDays(3),
                         StatusSessao.PLANEJADA,
                         turma.autoavaliacao(),
                         turma.avaliacaoPares()
@@ -159,7 +159,7 @@ public class TestSupportService {
                 turma.id(),
                 new ProblemaRequestDTO(
                         "Problema 2",
-                        hoje.plusDays(2),
+                        hoje.plusDays(1),
                         hoje.plusDays(15)
                 ),
                 professorId);
@@ -167,7 +167,7 @@ public class TestSupportService {
         SessaoResponseDTO sessao3 = sessaoService.criarSessao(
                 new SessaoRequestDTO(
                         problema2.id(),
-                        hoje.plusDays(2),
+                        hoje.plusDays(4),
                         StatusSessao.PLANEJADA,
                         turma.autoavaliacao(),
                         turma.avaliacaoPares()
@@ -177,7 +177,7 @@ public class TestSupportService {
         SessaoResponseDTO sessao4 = sessaoService.criarSessao(
                 new SessaoRequestDTO(
                         problema2.id(),
-                        hoje.plusDays(3),
+                        hoje.plusDays(5),
                         StatusSessao.PLANEJADA,
                         turma.autoavaliacao(),
                         turma.avaliacaoPares()

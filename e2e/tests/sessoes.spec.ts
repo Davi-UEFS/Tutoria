@@ -780,7 +780,7 @@ test.describe('B05 - Criação e edição de sessões planejadas', () => {
     expect(resposta.status()).toBe(409);
 
     expect(await resposta.json()).toMatchObject({
-      erro: 'Já há outra sessão em andamento nesta turma',
+      erro: 'Já há outra sessão deste problema em andamento',
     });
 
     // Confirma que a primeira sessão permanece intacta.

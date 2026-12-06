@@ -288,11 +288,6 @@ public class SessaoService {
 
         validarDataNoPeriodoDoProblema(dto.dataPlanejada(), problema);
 
-        if (dto.status() == StatusSessao.EM_ANDAMENTO
-                && !dto.dataPlanejada().equals(LocalDate.now())) {
-            throw new RegraDeNegocioException("Uma sessão em andamento só pode ser aberta na data atual");
-        }
-
         if (dto.status().equals(StatusSessao.EM_ANDAMENTO)
                 && sessaoRepository.existsByProblema_Turma_IdAndStatusAndIdNot(
                 problema.getTurma().getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())) {
