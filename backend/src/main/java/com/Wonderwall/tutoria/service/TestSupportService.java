@@ -230,10 +230,15 @@ public class TestSupportService {
             throw new RegraDeNegocioException("A sessão não pertence à turma informada");
         }
 
-        // Este endpoint existe apenas nos perfis de teste para montar histórico.
-        // As rotas públicas continuam impedindo abrir sessão fora da data atual.
-        sessao.setStatus(StatusSessao.EM_ANDAMENTO);
-        sessaoRepository.save(sessao);
+        sessaoService.atualizarSessao(new SessaoAtualizarDTO(
+                sessao.getId(),
+                sessao.getProblema().getId(),
+                sessao.getDataPlanejada(),
+                StatusSessao.EM_ANDAMENTO,
+                sessao.isHabilitaAutoavaliacao(),
+                sessao.isHabilitaAvaliacaoPares(),
+                sessao.getObservacaoGeral()
+        ), tutorId);
 
         List<Inscricao> inscritos = inscricaoRepository.findByTurma_IdAndAtivaTrue(turmaId);
         if (inscritos.isEmpty()) {
