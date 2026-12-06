@@ -58,19 +58,12 @@ public class SessaoService {
         turmaRepository.findByIdForUpdate(turma.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Turma não encontrada"));
 
-        validarDataNoPeriodoDoProblema(dto.dataPlanejada(), problema);
-
         if (dto.status() == StatusSessao.EM_ANDAMENTO &&
-                !dto.dataPlanejada().equals(LocalDate.now())) {
-            throw new RegraDeNegocioException("Uma nova sessão em andamento só pode ser aberta na data atual");
-        }
-
-        if (dto.status() == StatusSessao.EM_ANDAMENTO &&
-                sessaoRepository.existsByProblema_Turma_IdAndStatus(
-                        turma.getId(), StatusSessao.EM_ANDAMENTO)) {
+                sessaoRepository.existsByProblemaIdAndStatus(
+                        problema.getId(), StatusSessao.EM_ANDAMENTO)) {
 
             throw new RegraDeNegocioException(
-                    "Já há uma sessão em andamento nesta turma"
+                    "Já há uma sessão deste problema em andamento"
             );
         }
 
@@ -286,14 +279,12 @@ public class SessaoService {
             );
         }
 
-        validarDataNoPeriodoDoProblema(dto.dataPlanejada(), problema);
-
         if (dto.status().equals(StatusSessao.EM_ANDAMENTO)
-                && sessaoRepository.existsByProblema_Turma_IdAndStatusAndIdNot(
-                problema.getTurma().getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())) {
+                && sessaoRepository.existsByProblemaIdAndStatusAndIdNot(
+                problema.getId(), StatusSessao.EM_ANDAMENTO, sessao.getId())) {
 
             throw new RegraDeNegocioException(
-                    "Já há outra sessão em andamento nesta turma"
+                    "Já há outra sessão deste problema em andamento"
             );
         }
 
@@ -386,12 +377,6 @@ public class SessaoService {
     private void recalcularNotasDoProblema(UUID sessaoId, UUID problemaId) {
         participacaoSessaoRepository.findBySessao_Id(sessaoId)
                 .forEach(p -> calculoNotaService.recalcularNotaProblema(problemaId, p.getAluno().getId()));
-    }
-
-    private void validarDataNoPeriodoDoProblema(LocalDate data, Problema problema) {
-        if (data.isBefore(problema.getDataInicio()) || data.isAfter(problema.getDataFim())) {
-            throw new RegraDeNegocioException("A data planejada deve estar dentro do período do problema");
-        }
     }
 
     private void validarAvaliacoesDePapel(Sessao sessao) {

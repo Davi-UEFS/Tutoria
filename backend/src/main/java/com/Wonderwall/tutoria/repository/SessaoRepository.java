@@ -26,10 +26,6 @@ public interface SessaoRepository extends JpaRepository<Sessao, UUID> {
 
     boolean existsByProblemaIdAndStatus(UUID problemaId, StatusSessao status);
 
-    boolean existsByProblema_Turma_IdAndStatus(UUID turmaId, StatusSessao status);
-
-    boolean existsByProblema_Turma_IdAndStatusAndIdNot(UUID turmaId, StatusSessao status, UUID sessaoId);
-
     @Query("""
             select count(s) > 0 from Sessao s
             where s.problema.id = :problemaId

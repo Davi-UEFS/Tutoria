@@ -6,7 +6,6 @@ import com.Wonderwall.tutoria.entity.ParticipacaoSessao;
 import com.Wonderwall.tutoria.entity.StatusSessao;
 import com.Wonderwall.tutoria.entity.Turma;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
-import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
 import com.Wonderwall.tutoria.repository.ParticipacaoSessaoRepository;
 import com.Wonderwall.tutoria.repository.InscricaoRepository;
@@ -44,15 +43,6 @@ public class FeedbackIndividualService {
                 if (!idTutorResponsavel.equals(tutorId)) {
                         throw new AutorizacaoInvalidaException(
                                         "O tutor não é responsável por esta turma");
-                }
-
-                if (Boolean.FALSE.equals(turma.getAtiva())) {
-                        throw new RegraDeNegocioException("A turma está desativada.");
-                }
-
-                if (!participacaoSessao.isPresente()) {
-                        throw new RegraDeNegocioException(
-                                        "O aluno não estava presente nesta sessão e não pode receber feedback individual.");
                 }
 
                 participacaoSessao.setFeedbackIndividual(feedbackIndividual.feedbackIndividual());

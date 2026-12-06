@@ -47,10 +47,6 @@ public class FeedbackColetivoService {
         Problema problema = buscarProblemaAtivo(problemaId);
         validarTutorResponsavel(problema, tutorId);
 
-        if (Boolean.FALSE.equals(problema.getTurma().getAtiva())) {
-            throw new RegraDeNegocioException("A turma está desativada.");
-        }
-
         if (!todasSessoesConcluidas(problemaId)) {
             throw new RegraDeNegocioException(
                     "Não é possível realizar o feedback. Conclua todas as sessões primeiro.");
