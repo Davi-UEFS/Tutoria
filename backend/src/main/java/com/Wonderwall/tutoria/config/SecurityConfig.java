@@ -62,6 +62,9 @@ public class SecurityConfig {
                 // somente entre login, consentimento e emissão do código de autorização.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
 
+                // Processa a tela de login usada pelo Authorization Code com PKCE.
+                .formLogin(Customizer.withDefaults())
+
                 // Tratamento para usuarios anonimos do spring
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint((request, response, authException) -> {
@@ -133,7 +136,6 @@ public class SecurityConfig {
                         //Autenticação via Token JWT
                         .anyRequest().authenticated()
                 )
-                .formLogin(Customizer.withDefaults())
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
