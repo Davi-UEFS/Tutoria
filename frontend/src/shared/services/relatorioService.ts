@@ -9,12 +9,13 @@ export interface OpcoesRelatorio {
 
 export type FormatoRelatorio = 'xlsx' | 'pdf';
 
-export type EscopoRelatorio = 'turma' | 'problema';
+export type EscopoRelatorio = 'turma' | 'problema' | 'sessao';
 
 export interface ParametrosGeracaoRelatorio extends OpcoesRelatorio{
     formato: FormatoRelatorio;
     escopo: EscopoRelatorio;
     problemaId?: string;
+    sessaoId?: string;
 }
 
 const TIPOS_ARQUIVO = {
@@ -24,13 +25,21 @@ const TIPOS_ARQUIVO = {
 
 function montarEndpointRelatorio(
     turmaId: string,
-    { formato, escopo, problemaId }: ParametrosGeracaoRelatorio,
+    { formato, escopo, problemaId, sessaoId }: ParametrosGeracaoRelatorio,
 ): string {
     const turma = encodeURIComponent(turmaId);
     const tipoArquivo = formato === 'xlsx' ? 'excel' : 'pdf';
 
     if (escopo === 'turma') {
         return `/api/relatorios/turmas/${turma}/${tipoArquivo}`;
+    }
+
+    if (escopo === 'sessao') {
+        if (!sessaoId) {
+            throw new Error('Selecione uma sessão para gerar o relatório.');
+        }
+
+        return `/api/relatorios/turmas/${turma}/sessoes/${encodeURIComponent(sessaoId)}/${tipoArquivo}`;
     }
 
     if (!problemaId) {
@@ -72,7 +81,7 @@ async function extrairMensagemErro(error: unknown): Promise<string> {
         }
 
         if (error.response?.status === 404) {
-            return 'O serviço de relatório, a turma ou o problema não foi encontrado.';
+            return 'O serviço de relatório, a turma, o problema ou a sessão não foi encontrado.';
         }
 
         if (!error.response) {

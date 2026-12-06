@@ -53,6 +53,15 @@ public class GlobalExceptionHandler {
                 .body(Map.of("erro", ex.getMessage()));
     }
 
+    @ExceptionHandler(CodigoConfirmacaoInvalidoException.class)
+    public ResponseEntity<Map<String, String>> handleCodigoConfirmacaoInvalido(
+            CodigoConfirmacaoInvalidoException ex) {
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("erro", ex.getMessage()));
+    }
+
     // 5. Falha de autenticação -> HTTP 401
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Map<String, String>> handleBadCredentials(BadCredentialsException ex) {

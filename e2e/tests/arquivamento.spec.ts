@@ -34,7 +34,7 @@ import {
 
 import { API_URL } from '../support/ambiente.js';
 
-import { registrarChamada, avaliarAluno, enviarAutoavaliacao, enviarAvaliacaoPar, buscarAvaliacaoAluno } from '../support/avaliacoes.js';
+import { registrarChamada, avaliarAluno, enviarAutoavaliacao, enviarAvaliacaoPar, buscarAvaliacaoAluno, liberarAvaliacoes } from '../support/avaliacoes.js';
 
 async function prepararProblema(request: APIRequestContext, cenario: string) {
   const contexto = await prepararTurma(request, cenario);
@@ -66,6 +66,7 @@ async function prepararAlunos(request: APIRequestContext, c: Contexto) {
 async function prepararSessaoAvaliada(request: APIRequestContext, c: Contexto, alunos: Awaited<ReturnType<typeof prepararAlunos>>, dia: number, auto: number, pares: number) {
   const sessao = await prepararSessao(request, c, dia, 'EM_ANDAMENTO');
   await registrarChamada(request, c.tutor.token, sessao.id, alunos.map(a => a.id));
+  await liberarAvaliacoes(request, c.tutor.token, sessao.id);
   for (const aluno of alunos) {
     await avaliarAluno(request, c.tutor.token, sessao.id, aluno.id, c.modelo.criterios.map(x => x.id));
     await enviarAutoavaliacao(request, aluno.token, sessao.id, auto);
@@ -110,7 +111,7 @@ test.describe('B06 - Arquivamento', () => {
         page.getByText('Ativa', { exact: true })
     ).toBeVisible();
 
-    await arquivarTurmaPelaInterface(page, turma.id);
+    await arquivarTurmaPelaInterface(page, turma.id, turma.nome);
 
     // Somente depois verificamos se está inativa.
     await verificarTurmaInativaNaInterface(page, turma.nome);
@@ -197,7 +198,7 @@ test.describe('B06 - Arquivamento', () => {
 
     await realizarLogin(page, tutor);
 
-    await arquivarTurmaPelaInterface(page, turma.id);
+    await arquivarTurmaPelaInterface(page, turma.id, turma.nome);
 
     await verificarTurmaInativaNaInterface(page, turma.nome);
 

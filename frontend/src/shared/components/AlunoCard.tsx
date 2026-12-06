@@ -31,6 +31,7 @@ interface AlunoCardProps {
     removerAluno?: ((aluno: AlunoTurmaResponse) => void) | null;
 
     mostraMatricula?: boolean;
+    acoesDesabilitadas?: boolean;
 }
 
 export default function AlunoCard({
@@ -42,6 +43,7 @@ export default function AlunoCard({
     abrirDetalhes = null,
     removerAluno = null,
     mostraMatricula = false,
+    acoesDesabilitadas = false,
 }: AlunoCardProps) {
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
@@ -55,6 +57,7 @@ export default function AlunoCard({
 
     const handleRemover = () => {
         fecharMenu();
+        if (acoesDesabilitadas) return;
         removerAluno?.(aluno);
     };
 
@@ -66,7 +69,7 @@ export default function AlunoCard({
                 width: '100%',
                 ...(saiuDaTurma && {
                     borderColor: 'error.light',
-                    bgcolor: '#FFF5F5',
+                    bgcolor: 'var(--tutoria-fundo-erro, #FFF5F5)',
                 }),
             }}
         >
@@ -97,6 +100,7 @@ export default function AlunoCard({
                             <IconButton
                                 aria-label={`Opções de ${aluno.nome}`}
                                 onClick={(event) => setMenuAnchor(event.currentTarget)}
+                                disabled={acoesDesabilitadas}
                             >
                                 <MoreVertRoundedIcon />
                             </IconButton>
@@ -108,6 +112,7 @@ export default function AlunoCard({
                             >
                                 <MenuItem
                                     onClick={handleRemover}
+                                    disabled={acoesDesabilitadas}
                                     sx={{ color: 'error.main' }}
                                 >
                                     Remover da turma

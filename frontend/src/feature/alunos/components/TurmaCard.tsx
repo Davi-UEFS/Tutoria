@@ -23,13 +23,13 @@ export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
       elevation={0}
       sx={{
         borderRadius: '20px',
-        border: '1px solid #E2E8F0',
-        backgroundColor: '#FFFFFF',
+        border: '1px solid var(--tutoria-borda, #E2E8F0)',
+        backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
         transition: 'transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease',
         '&:hover': {
           transform: 'translateY(-2px)',
           boxShadow: '0 8px 24px rgba(5, 106, 181, 0.08)',
-          borderColor: '#CBD5E1',
+          borderColor: 'var(--tutoria-borda, #CBD5E1)',
         },
       }}
     >
@@ -47,7 +47,7 @@ export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
               <LayersOutlinedIcon
                 sx={{
-                  color: '#64748B',
+                  color: 'var(--tutoria-texto-secundario, #64748B)',
                   fontSize: 26,
                   flexShrink: 0,
                 }}
@@ -58,7 +58,7 @@ export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
                 sx={{
                   fontWeight: 800,
                   fontSize: { xs: '0.9rem', sm: '1rem' },
-                  color: '#1E293B',
+                  color: 'var(--tutoria-texto, #1E293B)',
                   textTransform: 'uppercase',
                   letterSpacing: '0.3px',
                   fontFamily: 'Poppins, sans-serif',
@@ -79,20 +79,20 @@ export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
           <Stack spacing={1} sx={{ pl: 0.5 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
               <PersonOutlineRoundedIcon
-                sx={{ color: '#718096', fontSize: 20, flexShrink: 0 }}
+                sx={{ color: 'var(--tutoria-texto-secundario, #718096)', fontSize: 20, flexShrink: 0 }}
               />
               <Typography
                 variant="body2"
                 sx={{
-                  color: '#475569',
+                  color: 'var(--tutoria-texto-secundario, #475569)',
                   fontFamily: 'Poppins, sans-serif',
                   fontSize: '0.88rem',
                 }}
               >
-                <Box component="span" sx={{ color: '#64748B' }}>
+                <Box component="span" sx={{ color: 'var(--tutoria-texto-secundario, #64748B)' }}>
                   Tutor:{' '}
                 </Box>
-                <Box component="span" sx={{ fontWeight: 600, color: '#1E293B' }}>
+                <Box component="span" sx={{ fontWeight: 600, color: 'var(--tutoria-texto, #1E293B)' }}>
                   {turma.tutor}
                 </Box>
               </Typography>
@@ -100,20 +100,20 @@ export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
               <AssignmentOutlinedIcon
-                sx={{ color: '#718096', fontSize: 20, flexShrink: 0 }}
+                sx={{ color: 'var(--tutoria-texto-secundario, #718096)', fontSize: 20, flexShrink: 0 }}
               />
               <Typography
                 variant="body2"
                 sx={{
-                  color: '#475569',
+                  color: 'var(--tutoria-texto-secundario, #475569)',
                   fontFamily: 'Poppins, sans-serif',
                   fontSize: '0.88rem',
                 }}
               >
-                <Box component="span" sx={{ color: '#64748B' }}>
+                <Box component="span" sx={{ color: 'var(--tutoria-texto-secundario, #64748B)' }}>
                   Problema:{' '}
                 </Box>
-                <Box component="span" sx={{ fontWeight: 600, color: '#1E293B' }}>
+                <Box component="span" sx={{ fontWeight: 600, color: 'var(--tutoria-texto, #1E293B)' }}>
                   {turma.problemaAtual}
                 </Box>
               </Typography>
@@ -134,10 +134,11 @@ export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
               fontWeight: 600,
               fontSize: '0.92rem',
               fontFamily: 'Poppins, sans-serif',
-              backgroundColor: '#056AB5',
+              backgroundColor: 'var(--tutoria-botao-primario, #056AB5)',
+              color: '#FFFFFF',
               boxShadow: 'none',
               '&:hover': {
-                backgroundColor: '#04538E',
+                backgroundColor: 'var(--tutoria-botao-primario-hover, #04538E)',
                 boxShadow: '0 4px 12px rgba(5, 106, 181, 0.25)',
               },
             }}

@@ -20,8 +20,8 @@ export const SalaVerProblemaAluno: React.FC = () => {
     const base = `/aluno/turmas/${turmaId}`;
 
     const { data: problema, isLoading: carregandoProblema, error: erroProblema } = useBuscarProblemaPorId(id || '');
-    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarSessoesDoProblema(id || '', 0, 8);
-    const { data: todasSessoes = [], isLoading: carregandoTodasSessoes, error: erroTodasSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
+    const { data: sessoes, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarSessoesDoProblema(id || '', 0, 8, true, true);
+    const { data: todasSessoes = [], isLoading: carregandoTodasSessoes, error: erroTodasSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '', true);
     const erro = erroProblema || erroSessoes || erroTodasSessoes;
     const [loadingFeedback, setLoadingFeedback] = useState(true);
     const loading = carregandoProblema || carregandoSessoes || carregandoTodasSessoes || loadingFeedback;
@@ -48,11 +48,11 @@ export const SalaVerProblemaAluno: React.FC = () => {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c" }}>
+                    <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)" }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
                             Carregando dados do problema...
                         </Typography>
-                        <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                     </Box>
                 </div>
             </div>
@@ -63,7 +63,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-erro, #c0341d)", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
                         Erro ao carregar os dados do problema: {erro.message || erro.toString()}
                     </Typography>
                     <Stack sx={{ alignItems: "center" }}>
@@ -85,7 +85,7 @@ export const SalaVerProblemaAluno: React.FC = () => {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#c0341d", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                    <Typography sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-erro, #c0341d)", fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
                         Problema não encontrado ou ocorreu um erro na requisição.
                     </Typography>
                     <Stack sx={{ alignItems: "center" }}>
@@ -127,23 +127,23 @@ export const SalaVerProblemaAluno: React.FC = () => {
                     <Stack
                         sx={{
                             width: "100%",
-                            backgroundColor: "#FFFFFF",
+                            backgroundColor: "var(--tutoria-painel, #FFFFFF)",
                             borderRadius: "10px",
                             p: "9px 15px",
                             boxSizing: "border-box",
                             mb: 2,
-                            border: "1px solid #e0e0e0"
+                            border: "1px solid var(--tutoria-borda, #e0e0e0)"
                         }}
                         spacing={"10px"}
                     >
                         <Stack direction="row" sx={{ justifyContent: "flex-end", alignItems: "center" }} spacing={"5px"}>
-                            <CalendarMonthIcon sx={{ fontSize: "16px", color: "#1E1E1E" }} />
-                            <Typography sx={{ fontSize: "10px", color: "#000000" }}>
+                            <CalendarMonthIcon sx={{ fontSize: "16px", color: "var(--tutoria-texto, #1E1E1E)" }} />
+                            <Typography sx={{ fontSize: "10px", color: "var(--tutoria-texto, #000000)" }}>
                                 {problema.dataInicio} a {problema.dataFim}
                             </Typography>
                         </Stack>
 
-                        <Typography sx={{ fontWeight: 700, fontSize: "15px", lineHeight: "22px", color: "#000000", textAlign: "center" }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: "15px", lineHeight: "22px", color: "var(--tutoria-texto, #000000)", textAlign: "center" }}>
                             {problema.titulo}
                         </Typography>
                     </Stack>
@@ -152,38 +152,38 @@ export const SalaVerProblemaAluno: React.FC = () => {
                     <Stack
                         sx={{
                             width: "100%",
-                            backgroundColor: "#FFFFFF",
+                            backgroundColor: "var(--tutoria-painel, #FFFFFF)",
                             borderRadius: "10px",
                             p: "10px 15px",
                             boxSizing: "border-box",
                             mb: 3,
-                            border: "1px solid #e0e0e0"
+                            border: "1px solid var(--tutoria-borda, #e0e0e0)"
                         }}
                         spacing={"10px"}
                     >
                         <Stack direction="row" spacing={"10px"} sx={{ alignItems: "center" }}>
                             <ChatBubbleOutlineIcon sx={{ fontSize: "20px", color: "primary.main" }} />
-                            <Typography sx={{ fontWeight: 700, fontSize: "15px", color: "#000000" }}>
+                            <Typography sx={{ fontWeight: 700, fontSize: "15px", color: "var(--tutoria-texto, #000000)" }}>
                                 Feedback Coletivo
                             </Typography>
                         </Stack>
 
                         {feedback?.texto ? (
                             <Box sx={{ width: "100%", display: "flex", justifyContent: "center" }}>
-                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "#000000", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
+                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "var(--tutoria-texto, #000000)", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
                                     {feedback.texto}
                                 </Typography>
                             </Box>
                         ) : (
                             <Box sx={{ width: "100%", display: "flex", justifyContent: "center" }}>
-                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "#000000", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
+                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "var(--tutoria-texto, #000000)", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
                                     Feedback coletivo ainda não disponível.
                                 </Typography>
                             </Box>
                         )}
                     </Stack>
 
-                    <Typography sx={{ width: "100%", fontWeight: 700, fontSize: "15px", color: "#000000", mb: 2, textAlign: "center" }}>
+                    <Typography sx={{ width: "100%", fontWeight: 700, fontSize: "15px", color: "var(--tutoria-texto, #000000)", mb: 2, textAlign: "center" }}>
                         Sessões Atreladas
                     </Typography>
 

@@ -26,6 +26,10 @@ import {
     buscarProblemasPorTurma,
     type Problema,
 } from '../../../shared/services/problemasService';
+import {
+    listarTodasSessoesPorTurma,
+    type Sessao,
+} from '../../../shared/services/sessaoService';
 
 interface GerarRelatorioDialogProps {
     open: boolean;
@@ -44,7 +48,7 @@ const OPCOES_RELATORIO: {
 ];
 
 const rotuloSx = {
-    color: '#71839d',
+    color: 'var(--tutoria-texto-secundario, #71839d)',
     fontSize: 10,
     fontWeight: 700,
     letterSpacing: 1,
@@ -52,8 +56,8 @@ const rotuloSx = {
 } as const;
 
 const seletorSx = {
-    bgcolor: '#f8fafc',
-    color: '#14243b',
+    bgcolor: 'var(--tutoria-superficie-sutil, #f8fafc)',
+    color: 'var(--tutoria-texto, #14243b)',
     fontSize: 13,
 };
 
@@ -68,10 +72,14 @@ export default function GerarRelatorioDialog({
         incluirCargos: false,
     });
 
-    const [escopo, setEscopo] = useState<'turma' | 'problema'>('turma');
+    const [escopo, setEscopo] = useState<'turma' | 'problema' | 'sessao'>('turma');
     const [problemaId, setProblemaId] = useState('');
     const [problemas, setProblemas] = useState<Problema[]>([]);
     const [carregandoProblemas, setCarregandoProblemas] = useState(false);
+    const [sessaoId, setSessaoId] = useState('');
+    const [sessoes, setSessoes] = useState<Sessao[]>([]);
+    const [carregandoSessoes, setCarregandoSessoes] = useState(false);
+    const [erroSessoes, setErroSessoes] = useState('');
     const [formato, setFormato] = useState<'xlsx' | 'pdf'>('xlsx');
     const [vazio, setVazio] = useState(false);
     const [gerando, setGerando] = useState(false);
@@ -129,6 +137,49 @@ export default function GerarRelatorioDialog({
         };
     }, [open, turmaId]);
 
+    useEffect(() => {
+        if (!open || escopo !== 'sessao') {
+            return;
+        }
+
+        let ativo = true;
+        setCarregandoSessoes(true);
+        setErroSessoes('');
+
+        listarTodasSessoesPorTurma(turmaId)
+            .then(resultado => {
+                if (!ativo) {
+                    return;
+                }
+
+                const sessoesConcluidas = resultado.filter(sessao => sessao.status === 'CONCLUIDA');
+                setSessoes(sessoesConcluidas);
+                setSessaoId(atual => sessoesConcluidas.some(sessao => sessao.id === atual)
+                    ? atual
+                    : sessoesConcluidas[0]?.id ?? '');
+            })
+            .catch(error => {
+                if (!ativo) {
+                    return;
+                }
+
+                setSessoes([]);
+                setSessaoId('');
+                setErroSessoes(error instanceof Error
+                    ? error.message
+                    : 'Não foi possível carregar as sessões concluídas da turma.');
+            })
+            .finally(() => {
+                if (ativo) {
+                    setCarregandoSessoes(false);
+                }
+            });
+
+        return () => {
+            ativo = false;
+        };
+    }, [escopo, open, turmaId]);
+
     function handleFechar() {
         if (gerando) {
             return;
@@ -149,6 +200,11 @@ export default function GerarRelatorioDialog({
             return;
         }
 
+        if (escopo === 'sessao' && !sessaoId) {
+            setErro('Selecione uma sessão concluída para gerar o relatório.');
+            return;
+        }
+
         setGerando(true);
         setErro('');
         setVazio(false);
@@ -158,6 +214,7 @@ export default function GerarRelatorioDialog({
                 formato,
                 escopo,
                 problemaId: escopo === 'problema' ? problemaId : undefined,
+                sessaoId: escopo === 'sessao' ? sessaoId : undefined,
                 incluirPresenca: opcoes.incluirPresenca,
                 incluirCargos: opcoes.incluirCargos,
                 incluirDetalhes: opcoes.incluirDetalhes,
@@ -168,7 +225,12 @@ export default function GerarRelatorioDialog({
                 return;
             }
 
-            baixarArquivoRelatorio(arquivo, turmaId, formato);
+            baixarArquivoRelatorio(
+                arquivo,
+                escopo === 'sessao' ? sessaoId : turmaId,
+                formato,
+                escopo === 'sessao' ? 'sessao' : 'turma',
+            );
             onClose();
         } catch (error) {
             setErro(
@@ -194,8 +256,8 @@ export default function GerarRelatorioDialog({
                 <Box sx={{ textAlign: 'center', px: { xs: 2.5, sm: 3 }, py: 3 }}>
                     <Box
                         sx={{
-                            bgcolor: '#fff1f2',
-                            color: '#ef1744',
+                            bgcolor: 'var(--tutoria-fundo-erro, #fff1f2)',
+                            color: 'var(--tutoria-texto-erro, #ef1744)',
                             width: 48,
                             height: 48,
                             borderRadius: '50%',
@@ -212,7 +274,7 @@ export default function GerarRelatorioDialog({
                         id="relatorio-titulo"
                         sx={{
                             p: 0,
-                            color: '#14243b',
+                            color: 'var(--tutoria-texto, #14243b)',
                             fontSize: 18,
                             fontWeight: 700,
                         }}
@@ -223,7 +285,7 @@ export default function GerarRelatorioDialog({
                     <Typography
                         id="relatorio-descricao"
                         sx={{
-                            color: '#71839d',
+                            color: 'var(--tutoria-texto-secundario, #71839d)',
                             fontSize: 13,
                             mt: 1,
                             mb: 2.5,
@@ -238,8 +300,8 @@ export default function GerarRelatorioDialog({
                         disabled={gerando}
                         sx={{
                             minWidth: 132,
-                            color: '#14243b',
-                            borderColor: '#e0e7f0',
+                            color: 'var(--tutoria-texto, #14243b)',
+                            borderColor: 'var(--tutoria-borda, #e0e7f0)',
                         }}
                     >
                         Voltar
@@ -273,7 +335,7 @@ export default function GerarRelatorioDialog({
                                     onChange={(event) => {
                                         const valor = event.target.value;
 
-                                        if (valor === 'turma' || valor === 'problema') {
+                                        if (valor === 'turma' || valor === 'problema' || valor === 'sessao') {
                                             setEscopo(valor);
                                             setErro('');
                                         }
@@ -282,6 +344,7 @@ export default function GerarRelatorioDialog({
                                 >
                                     <MenuItem value="turma">Por turma</MenuItem>
                                     <MenuItem value="problema">Por problema</MenuItem>
+                                    <MenuItem value="sessao">Por sessão</MenuItem>
                                 </Select>
                             </FormControl>
 
@@ -323,6 +386,56 @@ export default function GerarRelatorioDialog({
                                             </MenuItem>
                                         ))}
                                     </Select>
+                                </FormControl>
+                            )}
+
+                            {escopo === 'sessao' && (
+                                <FormControl fullWidth size="small">
+                                    <Typography
+                                        id="relatorio-sessao"
+                                        sx={{ ...rotuloSx, mb: 0.75 }}
+                                    >
+                                        Sessão concluída
+                                    </Typography>
+
+                                    <Select
+                                        disabled={gerando || carregandoSessoes || sessoes.length === 0}
+                                        labelId="relatorio-sessao"
+                                        value={sessaoId}
+                                        displayEmpty
+                                        onChange={(event) => {
+                                            setSessaoId(event.target.value);
+                                            setErro('');
+                                        }}
+                                        sx={seletorSx}
+                                    >
+                                        {carregandoSessoes && (
+                                            <MenuItem value="" disabled>
+                                                Carregando sessões...
+                                            </MenuItem>
+                                        )}
+
+                                        {!carregandoSessoes && !erroSessoes && sessoes.length === 0 && (
+                                            <MenuItem value="" disabled>
+                                                Nenhuma sessão concluída
+                                            </MenuItem>
+                                        )}
+
+                                        {sessoes.map(sessao => {
+                                            const problema = problemas.find(item => item.id === sessao.problemaId);
+                                            const data = sessao.dataPlanejada.slice(0, 10).split('-').reverse().join('/');
+                                            return (
+                                                <MenuItem key={sessao.id} value={sessao.id}>
+                                                    {problema?.titulo ?? 'Sessão'} — {data}
+                                                </MenuItem>
+                                            );
+                                        })}
+                                    </Select>
+                                    {erroSessoes && (
+                                        <Alert severity="error" sx={{ mt: 1 }}>
+                                            {erroSessoes}
+                                        </Alert>
+                                    )}
                                 </FormControl>
                             )}
 
@@ -422,8 +535,8 @@ export default function GerarRelatorioDialog({
                             disabled={gerando}
                             sx={{
                                 flex: { sm: 1 },
-                                color: '#14243b',
-                                borderColor: '#e0e7f0',
+                                color: 'var(--tutoria-texto, #14243b)',
+                                borderColor: 'var(--tutoria-borda, #e0e7f0)',
                             }}
                         >
                             Cancelar
@@ -434,8 +547,8 @@ export default function GerarRelatorioDialog({
                             disableElevation
                             disabled={
                                 gerando ||
-                                carregandoProblemas ||
-                                (escopo === 'problema' && !problemaId)
+                                (escopo === 'problema' && (carregandoProblemas || !problemaId)) ||
+                                (escopo === 'sessao' && (carregandoSessoes || Boolean(erroSessoes) || !sessaoId))
                             }
                             onClick={handleBaixar}
                             sx={{

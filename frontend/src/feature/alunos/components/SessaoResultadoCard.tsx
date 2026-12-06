@@ -96,10 +96,10 @@ export default function SessaoResultadoCard({
             : 'Ausente';
 
     const corPresenca = justificada
-        ? '#946200'
+        ? 'var(--tutoria-texto-aviso, #946200)'
         : presente
-            ? '#087655'
-            : '#777777';
+            ? 'var(--tutoria-texto-sucesso, #087655)'
+            : 'var(--tutoria-texto-secundario, #777777)';
 
     let rotuloNota = 'Nota indisponível';
 
@@ -118,7 +118,7 @@ export default function SessaoResultadoCard({
             sx={{
                 width: '100%',
                 boxSizing: 'border-box',
-                bgcolor: '#f2f2f2',
+                bgcolor: 'var(--tutoria-superficie-sutil, #f2f2f2)',
                 borderRadius: '22px',
                 p: { xs: 2, sm: 2.5 },
                 boxShadow: '0 2px 4px rgba(15, 23, 42, 0.03)',
@@ -135,13 +135,13 @@ export default function SessaoResultadoCard({
                         width: { xs: 58, sm: 70 },
                         height: { xs: 64, sm: 74 },
                         flexShrink: 0,
-                        bgcolor: '#dce9ff',
+                        bgcolor: 'var(--tutoria-fundo-info, #dce9ff)',
                         borderRadius: '18px',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: '#12658f',
+                        color: 'var(--tutoria-link, #12658f)',
                     }}
                 >
                     <Typography
@@ -178,7 +178,7 @@ export default function SessaoResultadoCard({
                         <Typography
                             component="h3"
                             sx={{
-                                color: '#102137',
+                                color: 'var(--tutoria-texto, #102137)',
                                 fontWeight: 700,
                                 fontSize: { xs: 18, sm: 22 },
                                 lineHeight: 1.3,
@@ -191,8 +191,8 @@ export default function SessaoResultadoCard({
                             size="small"
                             label={STATUS[sessao.status] ?? sessao.status}
                             sx={{
-                                bgcolor: concluida ? '#dce9ff' : '#ffeadb',
-                                color: concluida ? '#087655' : '#8b4a17',
+                                bgcolor: concluida ? 'var(--tutoria-fundo-info, #dce9ff)' : 'var(--tutoria-fundo-aviso, #ffeadb)',
+                                color: concluida ? 'var(--tutoria-texto-sucesso, #087655)' : 'var(--tutoria-texto-aviso, #8b4a17)',
                                 fontWeight: 800,
                                 letterSpacing: 0.4,
                                 '& .MuiChip-label': {
@@ -204,7 +204,7 @@ export default function SessaoResultadoCard({
 
                     <Typography
                         sx={{
-                            color: '#46505d',
+                            color: 'var(--tutoria-texto-secundario, #46505d)',
                             fontSize: { xs: 14, sm: 17 },
                             mt: 0.75,
                             overflowWrap: 'anywhere',
@@ -254,9 +254,9 @@ export default function SessaoResultadoCard({
                             label={rotuloNota}
                             variant="outlined"
                             sx={{
-                                bgcolor: justificada ? '#fff8e8' : '#eff9ff',
-                                borderColor: justificada ? '#f4dfae' : '#d7efff',
-                                color: justificada ? '#946200' : '#056ab5',
+                                bgcolor: justificada ? 'var(--tutoria-fundo-aviso, #fff8e8)' : 'var(--tutoria-fundo-info, #eff9ff)',
+                                borderColor: justificada ? 'var(--tutoria-borda-aviso, #f4dfae)' : 'var(--tutoria-borda-info, #d7efff)',
+                                color: justificada ? 'var(--tutoria-texto-aviso, #946200)' : 'var(--tutoria-link, #056ab5)',
                                 fontSize: 14,
                                 maxWidth: '100%',
                             }}
@@ -270,7 +270,7 @@ export default function SessaoResultadoCard({
                                 onClick={onVerFeedback}
                                 sx={{
                                     px: 0,
-                                    color: '#087655',
+                                    color: 'var(--tutoria-texto-sucesso, #087655)',
                                     fontWeight: 700,
                                 }}
                             >
@@ -285,7 +285,7 @@ export default function SessaoResultadoCard({
                 <Typography
                     role="status"
                     variant="body2"
-                    sx={{ mt: 2.5, color: '#64748b' }}
+                    sx={{ mt: 2.5, color: 'var(--tutoria-texto-secundario, #64748b)' }}
                 >
                     Não foi possível consultar o resultado desta sessão.
                 </Typography>

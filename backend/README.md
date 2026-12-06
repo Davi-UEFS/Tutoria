@@ -41,9 +41,9 @@ Para popular o banco de desenvolvimento com usuários e turmas, utilize o perfil
 
 Ao rodar `./mvnw spring-boot:run`, um contêiner Docker com Postgre (versão 18) sobe automaticamente na porta 5433.
 
-## Render/Neon
-O backend é hospedado no Render, no servidor de Ohio (US-East). O banco de dados é hospedado no Neon (US-East).
-Em produção, o serviço dorme quando há 15m sem requisições. Por isso, pode demorar para responder no primeiro acesso.
+## Zenifra/Supabase
+O backend é hospedado no Zenifra, no servidor de São Paulo (sa-east). O banco de dados é hospedado no Supabase, no servidor de São Paulo (sa-east).
+
 
 ## MCP com Spring AI
 

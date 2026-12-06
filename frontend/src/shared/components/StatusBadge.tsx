@@ -22,7 +22,7 @@ export default function StatusBadge({ status, label, sx }: StatusBadgeProps) {
                 px: 1.5,
                 height: '28px',
                 borderRadius: '20px',
-                backgroundColor: isPositivo ? '#DCFCE7' : '#FEE2E2',
+                backgroundColor: isPositivo ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
                 boxSizing: 'border-box',
                 ...sx,
             }}
@@ -31,7 +31,7 @@ export default function StatusBadge({ status, label, sx }: StatusBadgeProps) {
                 sx={{
                     fontSize: '0.75rem',
                     fontWeight: 700,
-                    color: isPositivo ? '#15803D' : '#B91C1C',
+                    color: isPositivo ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
                     lineHeight: 1,
                     letterSpacing: '0.2px',
                     textAlign: 'center'

@@ -12,7 +12,7 @@ import {
   DialogContent,
   DialogContentText,
   DialogActions,
-  List, ListItemButton, ListItemText, Chip
+  List, ListItemButton, ListItemText, Chip, FormControlLabel, Switch
 } from '@mui/material';
 import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
 import SaveIcon from '@mui/icons-material/Save';
@@ -38,6 +38,8 @@ import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 import { useCriarSessao } from '../../../shared/hooks/create/useCriarSessao';
 import { useAtualizarSessao } from '../../../shared/hooks/update/useAtualizarSessao';
 import { useSalvarChamada } from '../../../shared/hooks/update/useSalvarChamada';
+import { useBuscarProgressoAvaliacoes } from '../../../shared/hooks/query/useBuscarProgressoAvaliacoes';
+import { useAtualizarLiberacaoAvaliacoes } from '../../../shared/hooks/update/useAtualizarLiberacaoAvaliacoes';
 
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../../turmas/components/TurmaNavegacao';
@@ -102,7 +104,7 @@ export const ChamadaPage: React.FC = () => {
 
   // Queries TanStack Query
   const { data: papeis = [], isLoading: carregandoPapeis } = useBuscarPapeis();
-  const { data: turma } = useBuscarTurmaPorId(currentTurmaId);
+  const { data: turma, error: erroTurma } = useBuscarTurmaPorId(currentTurmaId);
   const { data: problemas = [] } = useBuscarProblemasDaTurma(currentTurmaId);
   const {
     data: sessoesTurma = [],
@@ -124,6 +126,11 @@ export const ChamadaPage: React.FC = () => {
     sessaoAtivaId,
     Boolean(sessaoAtivaId)
   );
+  const progressoAvaliacoesQuery = useBuscarProgressoAvaliacoes(
+    sessaoAtivaId,
+    Boolean(sessaoAtivaId),
+    sessaoSelecionada?.status === 'EM_ANDAMENTO',
+  );
 
   // Histórico paginado
   const { data: historicoPaginado, isLoading: carregandoHistorico } = useHistoricoSessoesDaTurma(
@@ -138,9 +145,11 @@ export const ChamadaPage: React.FC = () => {
   const criarSessaoMutation = useCriarSessao();
   const atualizarSessaoMutation = useAtualizarSessao();
   const salvarChamadaMutation = useSalvarChamada();
+  const atualizarLiberacaoAvaliacoes = useAtualizarLiberacaoAvaliacoes();
 
   const autoavaliacaoTurma = turma?.autoavaliacao ?? false;
   const avaliacaoParesTurma = turma?.avaliacaoPares ?? false;
+  const acoesDesabilitadas = turma?.ativa !== true;
 
   // Sincroniza dados da chamada quando `dadosChamada` muda
   useEffect(() => {
@@ -200,14 +209,44 @@ export const ChamadaPage: React.FC = () => {
   ], [papeis]);
 
   const handleUpdateAluno = (alunoAtualizado: AlunoChamada) => {
+    if (acoesDesabilitadas) return;
     temAlteracaoPendenteRef.current = true;
     setStatusSalvamento('pendente');
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
   };
 
+  const handleAtualizarLiberacao = async (
+    tipo: 'autoavaliacao' | 'pares',
+    aberta: boolean,
+  ) => {
+    const progresso = progressoAvaliacoesQuery.data;
+    if (!sessaoAtivaId || !progresso || acoesDesabilitadas) return;
+
+    try {
+      await atualizarLiberacaoAvaliacoes.mutateAsync({
+        sessaoId: sessaoAtivaId,
+        dados: {
+          autoavaliacaoAberta: tipo === 'autoavaliacao' ? aberta : progresso.autoavaliacaoAberta,
+          avaliacaoParesAberta: tipo === 'pares' ? aberta : progresso.avaliacaoParesAberta,
+        },
+      });
+      setSnackbar({
+        open: true,
+        message: aberta ? 'Avaliação liberada para os alunos.' : 'Avaliação encerrada para os alunos.',
+        severity: 'success',
+      });
+    } catch (error: unknown) {
+      setSnackbar({
+        open: true,
+        message: extrairMensagemErro(error, 'Não foi possível atualizar a liberação das avaliações.'),
+        severity: 'error',
+      });
+    }
+  };
+
   useEffect(() => {
     const idSessaoAtiva = sessaoAtivaId;
-    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada) {
+    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada || acoesDesabilitadas) {
       return;
     }
 
@@ -244,10 +283,11 @@ export const ChamadaPage: React.FC = () => {
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [alunos, sessaoAtivaId, chamadaRealizada, salvarChamadaMutation]);
+  }, [alunos, sessaoAtivaId, chamadaRealizada, salvarChamadaMutation, acoesDesabilitadas]);
 
   const handleSalvarChamada = async (): Promise<boolean> => {
     const idSessaoAtiva = sessaoAtivaId;
+    if (acoesDesabilitadas) return false;
     if (!idSessaoAtiva) {
       setSnackbar({ open: true, message: 'Nenhuma sessão informada ou em andamento.', severity: 'info' });
       return false;
@@ -293,7 +333,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const onClickCriarOuAbrir = async () => {
-    if (!currentTurmaId) return;
+    if (!currentTurmaId || acoesDesabilitadas) return;
 
     if (sessaoEmAndamento) {
       setSnackbar({ open: true, message: 'Já existe uma sessão em andamento nesta turma.', severity: 'info' });
@@ -345,6 +385,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleCriarSessao = async () => {
+    if (acoesDesabilitadas) return;
     if (!problemaId || !dataPlanejada) {
       setErroFormulario('Selecione o problema e a data planejada.');
       return;
@@ -388,6 +429,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleFinalizarSessao = async () => {
+    if (acoesDesabilitadas) return;
     const idSessaoAtiva = sessaoAtivaId;
 
     // Obtemos o objeto da sessão diretamente da listagem geral de sessões da turma (`sessoesTurma`), onde o problemaId está presente
@@ -424,6 +466,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleIniciarAvaliacao = async () => {
+    if (acoesDesabilitadas) return;
     const idSessaoAtiva = sessaoAtivaId;
     if (!idSessaoAtiva) {
       setSnackbar({ open: true, message: 'Inicie a avaliação a partir de uma sessão ativa.', severity: 'info' });
@@ -442,6 +485,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleIrParaRevisao = async () => {
+    if (acoesDesabilitadas) return;
     const idSessaoAtiva = sessaoAtivaId;
     if (!idSessaoAtiva) return;
 
@@ -455,7 +499,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleReabrirSessao = async (sessaoIdSelecionada: string) => {
-    if (!currentTurmaId || reabrindoId) return;
+    if (!currentTurmaId || reabrindoId || acoesDesabilitadas) return;
     setReabrindoId(sessaoIdSelecionada);
 
     try {
@@ -500,11 +544,19 @@ export const ChamadaPage: React.FC = () => {
     <div className="sala">
       <div className="sala__conteudo">
         <TurmaNavegacao turmaId={currentTurmaId} />
+        {erroTurma instanceof Error && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Não foi possível verificar se a turma está ativa. As alterações estão bloqueadas. {erroTurma.message}
+          </Alert>
+        )}
+        {turma && !turma.ativa && (
+          <Alert severity="info" sx={{ mt: 2 }}>Turma inativa: chamada, avaliação e alterações na sessão estão desabilitadas.</Alert>
+        )}
 
         <Box sx={{ mt: 3 }}>
           {carregandoGlobal ? (
             <Box display="flex" justifyContent="center" py={6}>
-              <CircularProgress sx={{ color: '#0066B3' }} />
+              <CircularProgress sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
             </Box>
           ) : sessaoAtivaId ? (
             <>
@@ -548,7 +600,7 @@ export const ChamadaPage: React.FC = () => {
                       {statusSalvamento === 'erro' && (
                         <Button
                           size="small"
-                          disabled={salvarChamadaMutation.isPending}
+                          disabled={salvarChamadaMutation.isPending || acoesDesabilitadas}
                           onClick={() => void handleSalvarChamada()}
                           sx={{ minWidth: 0, textTransform: 'none' }}
                         >
@@ -564,16 +616,16 @@ export const ChamadaPage: React.FC = () => {
                     variant="outlined"
                     startIcon={salvarChamadaMutation.isPending ? <CircularProgress size={18} /> : <SaveIcon />}
                     onClick={handleSalvarChamada}
-                    disabled={salvarChamadaMutation.isPending}
+                    disabled={salvarChamadaMutation.isPending || acoesDesabilitadas}
                     sx={{
-                      borderColor: '#0066B3',
-                      color: '#0066B3',
+                      borderColor: 'var(--tutoria-link, #0066B3)',
+                      color: 'var(--tutoria-link, #0066B3)',
                       textTransform: 'none',
                       fontWeight: 700,
                       borderRadius: 2.5,
                       px: 2.5,
                       py: 1.2,
-                      '&:hover': { borderColor: '#004C87', backgroundColor: '#F0F7FF' },
+                      '&:hover': { borderColor: 'var(--tutoria-link, #004C87)', backgroundColor: 'var(--tutoria-fundo-info, #F0F7FF)' },
                     }}
                   >
                     {salvarChamadaMutation.isPending
@@ -585,16 +637,17 @@ export const ChamadaPage: React.FC = () => {
                     variant="contained"
                     startIcon={<AssignmentTurnedInIcon />}
                     onClick={handleIniciarAvaliacao}
-                    disabled={salvarChamadaMutation.isPending}
+                    disabled={salvarChamadaMutation.isPending || acoesDesabilitadas}
                     sx={{
-                      backgroundColor: '#FF5722',
+                      backgroundColor: 'var(--tutoria-botao-secundario, #FF5722)',
+                      color: '#FFFFFF',
                       textTransform: 'none',
                       fontWeight: 700,
                       borderRadius: 2.5,
                       px: 2.5,
                       py: 1.2,
                       boxShadow: 'none',
-                      '&:hover': { backgroundColor: '#E64A19', boxShadow: 'none' },
+                      '&:hover': { backgroundColor: 'var(--tutoria-botao-secundario-hover, #E64A19)', boxShadow: 'none' },
                     }}
                   >
                     Avaliações
@@ -602,18 +655,124 @@ export const ChamadaPage: React.FC = () => {
                 </Stack>
               </Box>
 
+              {progressoAvaliacoesQuery.isError && !progressoAvaliacoesQuery.data && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                  Não foi possível carregar o progresso das avaliações.
+                </Alert>
+              )}
+              {progressoAvaliacoesQuery.data && (
+                <Box sx={{ mb: 3, p: 2, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                  <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
+                    Avaliações dos alunos
+                  </Typography>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mb: 1.5 }}>
+                    {progressoAvaliacoesQuery.data.autoavaliacaoHabilitada && (
+                      <FormControlLabel
+                        label={progressoAvaliacoesQuery.data.autoavaliacaoAberta
+                          ? 'Autoavaliação liberada'
+                          : 'Liberar autoavaliação'}
+                        control={
+                          <Switch
+                            checked={progressoAvaliacoesQuery.data.autoavaliacaoAberta}
+                            onChange={(_, checked) => void handleAtualizarLiberacao('autoavaliacao', checked)}
+                            disabled={
+                              acoesDesabilitadas ||
+                              sessaoSelecionada?.status !== 'EM_ANDAMENTO' ||
+                              atualizarLiberacaoAvaliacoes.isPending
+                            }
+                            inputProps={{ 'aria-label': 'Liberar autoavaliação para os alunos' }}
+                          />
+                        }
+                      />
+                    )}
+                    {progressoAvaliacoesQuery.data.avaliacaoParesHabilitada && (
+                      <FormControlLabel
+                        label={progressoAvaliacoesQuery.data.avaliacaoParesAberta
+                          ? 'Avaliação por pares liberada'
+                          : 'Liberar avaliação por pares'}
+                        control={
+                          <Switch
+                            checked={progressoAvaliacoesQuery.data.avaliacaoParesAberta}
+                            onChange={(_, checked) => void handleAtualizarLiberacao('pares', checked)}
+                            disabled={
+                              acoesDesabilitadas ||
+                              sessaoSelecionada?.status !== 'EM_ANDAMENTO' ||
+                              atualizarLiberacaoAvaliacoes.isPending
+                            }
+                            inputProps={{ 'aria-label': 'Liberar avaliação por pares para os alunos' }}
+                          />
+                        }
+                      />
+                    )}
+                  </Stack>
+                  <Stack direction="row" flexWrap="wrap" gap={1}>
+                    {progressoAvaliacoesQuery.data.autoavaliacaoHabilitada && (
+                      <Chip
+                        size="small"
+                        label={`Autoavaliações: ${progressoAvaliacoesQuery.data.alunos.filter(aluno => aluno.autoavaliacaoEnviada).length} de ${progressoAvaliacoesQuery.data.alunos.length}`}
+                        color="primary"
+                        variant="outlined"
+                      />
+                    )}
+                    {progressoAvaliacoesQuery.data.avaliacaoParesHabilitada && (
+                      <Chip
+                        size="small"
+                        label={`Avaliações por pares completas: ${progressoAvaliacoesQuery.data.alunos.filter(aluno => aluno.avaliacoesParesEnviadas === aluno.totalAvaliacoesPares).length} de ${progressoAvaliacoesQuery.data.alunos.length}`}
+                        color="primary"
+                        variant="outlined"
+                      />
+                    )}
+                  </Stack>
+                  {progressoAvaliacoesQuery.isError && (
+                    <Alert severity="warning" sx={{ mt: 1.5 }}>
+                      Não foi possível atualizar o progresso das avaliações. Tente novamente mais tarde.
+                    </Alert>
+                  )}
+                </Box>
+              )}
+
               {alunos.length > 0 ? (
                 alunos.map((aluno) => (
-                  <AlunoChamadaCard
-                    key={aluno.id}
-                    aluno={aluno}
-                    cargosDisponiveis={cargosDisponiveis}
-                    papeisIndisponiveis={alunos
-                      .filter((outroAluno) => outroAluno.id !== aluno.id)
-                      .map((outroAluno) => outroAluno.papelId)
-                      .filter((papelId): papelId is string => papelId !== null)}
-                    onUpdateAluno={handleUpdateAluno}
-                  />
+                  <Box key={aluno.id}>
+                    <AlunoChamadaCard
+                      aluno={aluno}
+                      cargosDisponiveis={cargosDisponiveis}
+                      papeisIndisponiveis={alunos
+                        .filter((outroAluno) => outroAluno.id !== aluno.id)
+                        .map((outroAluno) => outroAluno.papelId)
+                        .filter((papelId): papelId is string => papelId !== null)}
+                      onUpdateAluno={handleUpdateAluno}
+                      bloqueado={acoesDesabilitadas}
+                    />
+                    {aluno.presente && progressoAvaliacoesQuery.data && (
+                      <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: -1, mb: 2 }}>
+                        {progressoAvaliacoesQuery.data.autoavaliacaoHabilitada && (
+                          <Chip
+                            size="small"
+                            label={progressoAvaliacoesQuery.data.alunos.find(item => item.alunoId === aluno.id)?.autoavaliacaoEnviada
+                              ? 'Autoavaliação enviada'
+                              : 'Autoavaliação pendente'}
+                            color={progressoAvaliacoesQuery.data.alunos.find(item => item.alunoId === aluno.id)?.autoavaliacaoEnviada
+                              ? 'success'
+                              : 'default'}
+                            variant="outlined"
+                          />
+                        )}
+                        {progressoAvaliacoesQuery.data.avaliacaoParesHabilitada && (() => {
+                          const progresso = progressoAvaliacoesQuery.data.alunos.find(item => item.alunoId === aluno.id);
+                          if (!progresso) return null;
+                          return (
+                            <Chip
+                              size="small"
+                              label={`Pares: ${progresso.avaliacoesParesEnviadas}/${progresso.totalAvaliacoesPares}`}
+                              color={progresso.avaliacoesParesEnviadas === progresso.totalAvaliacoesPares ? 'success' : 'default'}
+                              variant="outlined"
+                            />
+                          );
+                        })()}
+                      </Stack>
+                    )}
+                  </Box>
                 ))
               ) : (
                 <Alert severity="info">
@@ -629,10 +788,11 @@ export const ChamadaPage: React.FC = () => {
                   fullWidth
                   variant="contained"
                   onClick={handleIrParaRevisao}
-                  disabled={salvarChamadaMutation.isPending || atualizarSessaoMutation.isPending}
+                  disabled={salvarChamadaMutation.isPending || atualizarSessaoMutation.isPending || acoesDesabilitadas}
                   sx={{
                     mt: 3,
                     backgroundColor: '#D32F2F',
+                    color: '#FFFFFF',
                     textTransform: 'none',
                     fontWeight: 700,
                     borderRadius: 2.5,
@@ -662,6 +822,7 @@ export const ChamadaPage: React.FC = () => {
                 color="primary"
                 startIcon={<AddIcon />}
                 onClick={onClickCriarOuAbrir}
+                disabled={acoesDesabilitadas}
                 sx={{
                   borderRadius: '15px',
                   height: '42px',
@@ -683,6 +844,7 @@ export const ChamadaPage: React.FC = () => {
                 variant="outlined"
                 color="primary"
                 onClick={() => setHistoricoAberto(true)}
+                disabled={acoesDesabilitadas}
                 sx={{
                   borderRadius: '15px',
                   height: '42px',
@@ -698,7 +860,7 @@ export const ChamadaPage: React.FC = () => {
               <Typography
                 sx={{
                   textAlign: 'center',
-                  color: '#7c8a9c',
+                  color: 'var(--tutoria-texto-secundario, #7c8a9c)',
                   fontFamily: "'Poppins', sans-serif",
                 }}
               >
@@ -729,7 +891,7 @@ export const ChamadaPage: React.FC = () => {
             <Button onClick={() => setSessaoCriacao(false)} disabled={criarSessaoMutation.isPending}>
               Cancelar
             </Button>
-            <Button onClick={handleCriarSessao} variant="contained" disabled={criarSessaoMutation.isPending}>
+            <Button onClick={handleCriarSessao} variant="contained" disabled={criarSessaoMutation.isPending || acoesDesabilitadas}>
               {criarSessaoMutation.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
           </DialogActions>
@@ -755,9 +917,10 @@ export const ChamadaPage: React.FC = () => {
             <Button
               onClick={handleFinalizarSessao}
               variant="contained"
-              disabled={atualizarSessaoMutation.isPending || salvarChamadaMutation.isPending}
+              disabled={atualizarSessaoMutation.isPending || salvarChamadaMutation.isPending || acoesDesabilitadas}
               sx={{
                 backgroundColor: '#D32F2F',
+                color: '#FFFFFF',
                 '&:hover': { backgroundColor: '#B71C1C' },
               }}
             >
@@ -781,7 +944,7 @@ export const ChamadaPage: React.FC = () => {
 
             {carregandoHistorico ? (
               <Box display="flex" justifyContent="center" py={4}>
-                <CircularProgress sx={{ color: '#0066B3' }} />
+                <CircularProgress sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
               </Box>
             ) : (!historicoPaginado || historicoPaginado.content.length === 0) ? (
               <Alert severity="info">
@@ -799,7 +962,7 @@ export const ChamadaPage: React.FC = () => {
                       <ListItemButton
                         key={item.id}
                         onClick={() => handleReabrirSessao(item.id)}
-                        disabled={reabrindoId !== null}
+                        disabled={reabrindoId !== null || acoesDesabilitadas}
                         divider={index !== historicoPaginado.content.length - 1}
                         sx={{ borderRadius: 1.5, py: 1.5 }}
                       >
@@ -823,7 +986,7 @@ export const ChamadaPage: React.FC = () => {
                             </Stack>
                           }
                         />
-                        {estaReabrindo && <CircularProgress size={22} sx={{ color: '#0066B3', ml: 2 }} />}
+                        {estaReabrindo && <CircularProgress size={22} sx={{ color: 'var(--tutoria-link, #0066B3)', ml: 2 }} />}
                       </ListItemButton>
                     );
                   })}

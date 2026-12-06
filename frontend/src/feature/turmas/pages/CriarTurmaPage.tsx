@@ -28,11 +28,12 @@ import { modeloService } from '../../../shared/services/modeloService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import RubricaDialog from '../../modelos/components/RubricaDialog';
 import type { Rubrica } from '../../../shared/services/modeloService';
+import { normalizarPesosTurmaParaPercentual } from '../utils/pesosTurma';
 
 const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, title }) => (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <Typography sx={{ fontWeight: 800, color: '#0066B3' }}>{number}</Typography>
-        <Typography variant="h6" sx={{ fontWeight: 800, color: '#333' }}>
+        <Typography sx={{ fontWeight: 800, color: 'var(--tutoria-link, #0066B3)' }}>{number}</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--tutoria-texto, #333)' }}>
             {title}
         </Typography>
     </Box>
@@ -122,9 +123,7 @@ export const CriarTurmaPage: React.FC = () => {
             turmaData.pesoAutovaliacao,
             turmaData.pesoAvaliacaoPares,
         ];
-        const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
-            && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
-        const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
+        const pesosEmPercentual = normalizarPesosTurmaParaPercentual(pesosRecebidos);
 
         const autoAtiva = turmaData.autoavaliacao;
         const paresAtiva = turmaData.avaliacaoPares;
@@ -135,9 +134,9 @@ export const CriarTurmaPage: React.FC = () => {
         setBonusPapelMaximo(String(turmaData.bonusPapelMaximo ?? 1));
 
         setPesosAvaliacao({
-            tutor: converterPeso(turmaData.pesoTutor),
-            autoavaliacao: autoAtiva ? converterPeso(turmaData.pesoAutovaliacao) : 0,
-            pares: paresAtiva ? converterPeso(turmaData.pesoAvaliacaoPares) : 0,
+            tutor: pesosEmPercentual[0],
+            autoavaliacao: autoAtiva ? pesosEmPercentual[1] : 0,
+            pares: paresAtiva ? pesosEmPercentual[2] : 0,
         });
     }, [turmaData]);
 
@@ -352,13 +351,13 @@ export const CriarTurmaPage: React.FC = () => {
                     width: '100%',
                     p: { xs: 2, sm: 5 },
                     borderRadius: { xs: 0, sm: 4 },
-                    border: { xs: 'none', sm: '1px solid #E0E0E0' },
-                    backgroundColor: '#FFFFFF',
+                    border: { xs: 'none', sm: '1px solid var(--tutoria-borda, #E0E0E0)' },
+                    backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
                 }}
             >
                 <AppScreenHeader title={editando ? 'Editar turma' : 'Criar nova turma'} />
 
-                <Divider sx={{ mb: 4, borderColor: '#E0E0E0' }} />
+                <Divider sx={{ mb: 4, borderColor: 'var(--tutoria-borda, #E0E0E0)' }} />
 
                 {carregando ? (
                     <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
@@ -377,7 +376,7 @@ export const CriarTurmaPage: React.FC = () => {
 
                             <Grid container spacing={2}>
                                 <Grid size={12}>
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #666)' }}>
                                         NOME DA TURMA
                                     </Typography>
                                     <TextField
@@ -393,12 +392,12 @@ export const CriarTurmaPage: React.FC = () => {
                                         }}
                                         error={Boolean(fieldErrors.nome)}
                                         helperText={fieldErrors.nome}
-                                        sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                                        sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                                     />
                                 </Grid>
 
                                 <Grid size={{ xs: 12, sm: 6 }}>
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #666)' }}>
                                         NOME DA DISCIPLINA
                                     </Typography>
                                     <TextField
@@ -413,12 +412,12 @@ export const CriarTurmaPage: React.FC = () => {
                                         }}
                                         error={Boolean(fieldErrors.nomeDisciplina)}
                                         helperText={fieldErrors.nomeDisciplina}
-                                        sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                                        sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                                     />
                                 </Grid>
 
                                 <Grid size={{ xs: 12, sm: 6 }}>
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #666)' }}>
                                         CARGA HORÁRIA (HORAS)
                                     </Typography>
                                     <TextField
@@ -438,12 +437,12 @@ export const CriarTurmaPage: React.FC = () => {
                                         }}
                                         error={Boolean(fieldErrors.cargaHoraria)}
                                         helperText={fieldErrors.cargaHoraria}
-                                        sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                                        sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                                     />
                                 </Grid>
 
                                 <Grid size={{ xs: 12, sm: 6 }}>
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #666)' }}>
                                         DATA DE INÍCIO
                                     </Typography>
                                     <TextField
@@ -458,12 +457,12 @@ export const CriarTurmaPage: React.FC = () => {
                                         }}
                                         error={Boolean(fieldErrors.dataInicioPeriodo)}
                                         helperText={fieldErrors.dataInicioPeriodo}
-                                        sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                                        sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                                     />
                                 </Grid>
 
                                 <Grid size={{ xs: 12, sm: 6 }}>
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#666' }}>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--tutoria-texto-secundario, #666)' }}>
                                         DATA DE FIM
                                     </Typography>
                                     <TextField
@@ -478,7 +477,7 @@ export const CriarTurmaPage: React.FC = () => {
                                         }}
                                         error={Boolean(fieldErrors.dataFimPeriodo)}
                                         helperText={fieldErrors.dataFimPeriodo}
-                                        sx={[textFieldSx, { mt: 0.5, bgcolor: '#F7FAFC' }]}
+                                        sx={[textFieldSx, { mt: 0.5, bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                                     />
                                 </Grid>
                             </Grid>
@@ -532,7 +531,7 @@ export const CriarTurmaPage: React.FC = () => {
                                     value={bonusPapelMaximo}
                                     onChange={(event) => setBonusPapelMaximo(event.target.value)}
                                     slotProps={{ htmlInput: { min: 0, max: 2, step: 0.25 } }}
-                                    sx={[textFieldSx, { bgcolor: '#FFF' }]}
+                                    sx={[textFieldSx, { bgcolor: 'var(--tutoria-painel, #FFF)' }]}
                                 />
                             </Paper>
                         </Box>
@@ -566,7 +565,7 @@ export const CriarTurmaPage: React.FC = () => {
                                                 }
                                             }}
                                             slotProps={{ htmlInput: { min: 0, max: 100, step: 'any' } }}
-                                            sx={[textFieldSx, { bgcolor: '#F7FAFC' }]}
+                                            sx={[textFieldSx, { bgcolor: 'var(--tutoria-superficie-sutil, #F7FAFC)' }]}
                                         />
                                     </Grid>
                                 ))}
@@ -575,14 +574,14 @@ export const CriarTurmaPage: React.FC = () => {
                                 variant="body2"
                                 sx={{
                                     fontWeight: 700,
-                                    color: somaPesosAvaliacao === 100 ? '#15803D' : '#B91C1C',
+                                    color: somaPesosAvaliacao === 100 ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
                                     mb: 2,
                                 }}
                             >
                                 Soma dos pesos da avaliação: {somaPesosAvaliacao}%
                             </Typography>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                                <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
+                                <Typography variant="body1" sx={{ fontWeight: 700, color: 'var(--tutoria-texto, #1B2A4A)' }}>
                                     Autoavaliação Pessoal
                                 </Typography>
                                 <Switch
@@ -598,7 +597,7 @@ export const CriarTurmaPage: React.FC = () => {
                                 />
                             </Box>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="body1" sx={{ fontWeight: 700, color: '#1B2A4A' }}>
+                                <Typography variant="body1" sx={{ fontWeight: 700, color: 'var(--tutoria-texto, #1B2A4A)' }}>
                                     Avaliação por Pares
                                 </Typography>
                                 <Switch
@@ -627,8 +626,8 @@ export const CriarTurmaPage: React.FC = () => {
                                     py: 1,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    borderColor: '#0066B3',
-                                    color: '#0066B3',
+                                    borderColor: 'var(--tutoria-link, #0066B3)',
+                                    color: 'var(--tutoria-link, #0066B3)',
                                 }}
                             >
                                 Cancelar
@@ -643,7 +642,8 @@ export const CriarTurmaPage: React.FC = () => {
                                     py: 1,
                                     textTransform: 'none',
                                     fontWeight: 700,
-                                    backgroundColor: '#0066B3',
+                                    backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
+                                    color: '#FFFFFF',
                                 }}
                             >
                                 {salvando ? <CircularProgress size={24} color="inherit" /> : (editando ? 'Salvar alterações' : 'Criar')}

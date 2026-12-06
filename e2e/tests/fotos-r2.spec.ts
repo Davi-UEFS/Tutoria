@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { test, expect } from '../support/fixtures.js';
 import { fazerLogin } from '../support/autenticacao-caso1.js';
 import { criarFotoLocal } from '../support/cenarios-caso1.js';
+import { aguardarEmail, extrairCodigo } from '../support/email.js';
 import { esperarResposta } from '../support/interface.js';
 import { conferirFoto, conferirImagemNaTela, prepararR2, statusFoto } from '../support/r2.js';
 
@@ -33,6 +34,15 @@ test('A09: cadastro completo de aluno envia foto ao R2 real', async ({ page, req
   expect(cadastro.status()).toBe(201);
   const { fotoPerfilUrl } = await cadastro.json();
   await conferirFoto(request, fotoPerfilUrl, foto.buffer);
+  const emailConfirmacao = await aguardarEmail(
+    request,
+    email,
+    'Tutoria | Confirmação de e-mail',
+  );
+  await page.getByPlaceholder('123456').fill(extrairCodigo(emailConfirmacao.html));
+  const confirmacao = esperarResposta(page, '/api/usuarios/alunos/confirmar-email', 'POST');
+  await page.getByRole('button', { name: 'Confirmar e-mail', exact: true }).click();
+  expect((await confirmacao).status()).toBe(204);
   await page.getByRole('dialog').getByRole('button', { name: 'OK', exact: true }).click();
   await expect(page).toHaveURL('/login');
   await fazerLogin(page, { email, senha, tipo: 'ALUNO' });

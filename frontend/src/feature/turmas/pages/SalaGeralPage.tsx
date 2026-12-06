@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import CodigoConvite from '../components/CodigoConvite';
 import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
@@ -24,6 +24,7 @@ export default function SalaGeralPage() {
 
   const [configuracoesAbertas, setConfiguracoesAbertas] = useState(false);
   const [confirmarArquivamento, setConfirmarArquivamento] = useState(false);
+  const [nomeParaConfirmar, setNomeParaConfirmar] = useState('');
   const [arquivando, setArquivando] = useState(false);
   const [erroAcao, setErroAcao] = useState('');
   const [erroFeedback, setErroFeedback] = useState('');
@@ -115,6 +116,7 @@ export default function SalaGeralPage() {
                     <Button
                       variant="outlined"
                       size="small"
+                      disabled={!data.turma.ativa}
                       sx={{ width: 100, minWidth: 100, height: 36, flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto' }}
                       onClick={() => navigate(`${base}/editar`)}
                     >
@@ -133,9 +135,11 @@ export default function SalaGeralPage() {
                       variant="contained"
                       size="small"
                       startIcon={<DeleteIcon />}
+                      disabled={!data.turma.ativa}
                       sx={{ width: 100, minWidth: 100, height: 36, flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto' }}
                       onClick={() => {
                         setConfiguracoesAbertas(false);
+                        setNomeParaConfirmar('');
                         setConfirmarArquivamento(true);
                       }}
                     >
@@ -151,25 +155,62 @@ export default function SalaGeralPage() {
 
             <Dialog
               open={confirmarArquivamento}
-              onClose={() => !arquivando && setConfirmarArquivamento(false)}
+              onClose={() => {
+                if (!arquivando) {
+                  setConfirmarArquivamento(false);
+                  setNomeParaConfirmar('');
+                }
+              }}
               fullWidth
               maxWidth="xs"
               aria-labelledby="confirmar-arquivamento-titulo"
             >
               <DialogTitle id="confirmar-arquivamento-titulo">Arquivar turma?</DialogTitle>
-              <DialogContent>
-                Esta turma será arquivada e não será possível recuperá-la. Deseja continuar?
+              <DialogContent sx={{ display: 'grid', gap: 2 }}>
+                <Typography>
+                  Esta turma será arquivada e não será possível recuperá-la. Para confirmar, digite exatamente o nome abaixo, respeitando maiúsculas e minúsculas:
+                </Typography>
+                <Box
+                  sx={{
+                    px: 1.5,
+                    py: 1,
+                    border: '1px solid',
+                    borderColor: 'error.main',
+                    borderLeftWidth: 4,
+                    borderRadius: 1,
+                    bgcolor: 'action.hover',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  <Typography variant="subtitle1" fontWeight="bold">
+                    {data.turma.nome}
+                  </Typography>
+                </Box>
+                <TextField
+                  autoFocus
+                  fullWidth
+                  label="Nome da turma"
+                  helperText="Digite o nome destacado acima para habilitar o arquivamento."
+                  value={nomeParaConfirmar}
+                  onChange={event => setNomeParaConfirmar(event.target.value)}
+                />
               </DialogContent>
               <DialogActions>
-                <Button onClick={() => setConfirmarArquivamento(false)} disabled={arquivando}>
+                <Button
+                  onClick={() => {
+                    setConfirmarArquivamento(false);
+                    setNomeParaConfirmar('');
+                  }}
+                  disabled={arquivando}
+                >
                   Cancelar
                 </Button>
                 <Button
                   color="error"
                   variant="contained"
-                  disabled={arquivando}
+                  disabled={!data.turma.ativa || arquivando || nomeParaConfirmar.trim() !== data.turma.nome}
                   onClick={async () => {
-                    if (!turmaId) return;
+                    if (!turmaId || !data.turma.ativa || nomeParaConfirmar.trim() !== data.turma.nome) return;
                     setArquivando(true);
                     setErroAcao('');
                     try {

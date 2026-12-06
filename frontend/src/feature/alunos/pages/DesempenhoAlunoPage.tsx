@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import {
     Alert,
     Box,
@@ -8,13 +8,11 @@ import {
     CardActionArea,
     CardContent,
     CircularProgress,
-    IconButton,
     LinearProgress,
     Stack,
     Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 
 import ResultadosAlunoDialog from '../components/ResultadosAlunoDialog';
 import {
@@ -131,7 +129,7 @@ function grupoDaTurma(
 function Indicador({
     valor,
     rotulo,
-    cor = '#056ab5',
+    cor = 'var(--tutoria-link, #056ab5)',
 }: {
     valor: string;
     rotulo: string;
@@ -143,8 +141,8 @@ function Indicador({
                 flex: 1,
                 minWidth: 0,
                 textAlign: 'center',
-                bgcolor: '#fff',
-                border: '1px solid #e8eef5',
+                bgcolor: 'var(--tutoria-painel, #fff)',
+                border: '1px solid var(--tutoria-borda, #e8eef5)',
                 borderRadius: 2,
                 px: 0.75,
                 py: 1.5,
@@ -162,7 +160,7 @@ function Indicador({
 
             <Typography
                 sx={{
-                    color: '#475569',
+                    color: 'var(--tutoria-texto-secundario, #475569)',
                     fontSize: 10,
                     mt: 0.5,
                 }}
@@ -208,14 +206,14 @@ function CardTurma({
             variant="outlined"
             sx={{
                 borderRadius: 3,
-                borderColor: '#dceafa',
+                borderColor: 'var(--tutoria-borda-info, #dceafa)',
                 boxShadow: '0 3px 10px rgba(15, 23, 42, 0.03)',
             }}
         >
             <CardContent>
                 <Typography
                     sx={{
-                        color: '#14243b',
+                        color: 'var(--tutoria-texto, #14243b)',
                         fontWeight: 700,
                         fontSize: 14,
                     }}
@@ -225,7 +223,7 @@ function CardTurma({
 
                 <Typography
                     sx={{
-                        color: '#64748b',
+                        color: 'var(--tutoria-texto-secundario, #64748b)',
                         fontSize: 11,
                         mt: 0.5,
                     }}
@@ -248,7 +246,7 @@ function CardTurma({
                                 : `${formatarNumero(resumo.presenca)}%`
                         }
                         rotulo="Presença registrada"
-                        cor="#009b72"
+                        cor="var(--tutoria-texto-sucesso, #009b72)"
                     />
 
                     <Indicador
@@ -258,7 +256,7 @@ function CardTurma({
                                 : `${resumo.avaliados} de ${totalProblemas}`
                         }
                         rotulo="Problemas com nota"
-                        cor="#fc5020"
+                        cor="var(--tutoria-destaque, #fc5020)"
                     />
                 </Stack>
 
@@ -271,7 +269,7 @@ function CardTurma({
                             mt: 1.5,
                             height: 5,
                             borderRadius: 5,
-                            bgcolor: '#e2e8f0',
+                            bgcolor: 'var(--tutoria-superficie-sutil, #e2e8f0)',
                         }}
                     />
                 )}
@@ -345,7 +343,7 @@ function CardModuloAnterior({
             variant="outlined"
             sx={{
                 borderRadius: 3,
-                borderColor: '#e8eef5',
+                borderColor: 'var(--tutoria-borda, #e8eef5)',
                 boxShadow: '0 3px 10px rgba(15, 23, 42, 0.03)',
             }}
         >
@@ -362,7 +360,7 @@ function CardModuloAnterior({
                     >
                         <Typography
                             sx={{
-                                color: '#14243b',
+                                color: 'var(--tutoria-texto, #14243b)',
                                 fontWeight: 700,
                                 fontSize: 14,
                             }}
@@ -372,7 +370,7 @@ function CardModuloAnterior({
 
                         <ExpandMoreIcon
                             fontSize="small"
-                            sx={{ color: '#64748b', flexShrink: 0 }}
+                            sx={{ color: 'var(--tutoria-texto-secundario, #64748b)', flexShrink: 0 }}
                         />
                     </Stack>
 
@@ -382,11 +380,11 @@ function CardModuloAnterior({
                         spacing={1}
                         sx={{ mt: 1 }}
                     >
-                        <Typography sx={{ color: '#475569', fontSize: 12 }}>
+                        <Typography sx={{ color: 'var(--tutoria-texto-secundario, #475569)', fontSize: 12 }}>
                             Média Final:{' '}
                             <Box
                                 component="span"
-                                sx={{ color: '#009b72', fontWeight: 700 }}
+                                sx={{ color: 'var(--tutoria-texto-sucesso, #009b72)', fontWeight: 700 }}
                             >
                                 {resumo.media === null
                                     ? '—'
@@ -394,11 +392,11 @@ function CardModuloAnterior({
                             </Box>
                         </Typography>
 
-                        <Typography sx={{ color: '#475569', fontSize: 12 }}>
+                        <Typography sx={{ color: 'var(--tutoria-texto-secundario, #475569)', fontSize: 12 }}>
                             Frequência:{' '}
                             <Box
                                 component="span"
-                                sx={{ color: '#14243b', fontWeight: 700 }}
+                                sx={{ color: 'var(--tutoria-texto, #14243b)', fontWeight: 700 }}
                             >
                                 {resumo.presenca === null
                                     ? '—'
@@ -425,7 +423,6 @@ function CardModuloAnterior({
 }
 
 export default function DesempenhoAlunoPage() {
-    const navigate = useNavigate();
     const [turmas, setTurmas] = useState<TurmaDesempenho[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState('');
@@ -487,7 +484,7 @@ export default function DesempenhoAlunoPage() {
         <Box
             sx={{
                 width: '100%',
-                maxWidth: 720,
+                maxWidth: 900,
                 mx: 'auto',
                 px: { xs: 1.5, sm: 3 },
                 py: 2,
@@ -501,26 +498,16 @@ export default function DesempenhoAlunoPage() {
                 spacing={1}
                 sx={{ mb: 2 }}
             >
-                <Stack direction="row" spacing={0.5} alignItems="center">
-                    <IconButton
-                        aria-label="Voltar"
-                        onClick={() => navigate(-1)}
-                        color="primary"
-                        size="small"
-                    >
-                        <ArrowBackRoundedIcon />
-                    </IconButton>
-                    <Typography
-                        component="h1"
-                        sx={{
-                            color: 'primary.main',
-                            fontWeight: 800,
-                            fontSize: 22,
-                        }}
-                    >
-                        Desempenho
-                    </Typography>
-                </Stack>
+                <Typography
+                    component="h1"
+                    sx={{
+                        color: 'primary.main',
+                        fontWeight: 800,
+                        fontSize: 22,
+                    }}
+                >
+                    Desempenho
+                </Typography>
 
                 <Button
                     disabled={carregando}
@@ -565,7 +552,7 @@ export default function DesempenhoAlunoPage() {
                     <Typography
                         component="h2"
                         sx={{
-                            color: '#374151',
+                            color: 'var(--tutoria-texto, #374151)',
                             fontSize: 12,
                             fontWeight: 800,
                             textTransform: 'uppercase',
@@ -588,13 +575,13 @@ export default function DesempenhoAlunoPage() {
                                     : `${formatarNumero(resumo.presenca)}%`
                             }
                             rotulo="Presença registrada"
-                            cor="#009b72"
+                            cor="var(--tutoria-texto-sucesso, #009b72)"
                         />
 
                         <Indicador
                             valor={formatarNumero(resumo.avaliados)}
                             rotulo="Problemas com nota"
-                            cor="#fc5020"
+                            cor="var(--tutoria-destaque, #fc5020)"
                         />
                     </Stack>
                     <Typography
@@ -640,7 +627,7 @@ export default function DesempenhoAlunoPage() {
                                     component="h2"
                                     id={`grupo-${grupo.id}`}
                                     sx={{
-                                        color: '#374151',
+                                        color: 'var(--tutoria-texto, #374151)',
                                         fontSize: 12,
                                         fontWeight: 800,
                                         textTransform: 'uppercase',

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Alert,
     Box,
     Button,
     CircularProgress,
+    Chip,
     Stack,
     Typography,
 } from '@mui/material';
@@ -22,7 +23,6 @@ import {
 } from '../components/AvaliacaoCard';
 import '../../turmas/pages/SalaGeralPage.css';
 import { TurmaNavegacao } from '../components/TurmaNavegacaoAluno';
-import { rolarParaInicio } from '../../../shared/utils/ui';
 import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 
 // Importação dos novos hooks do TanStack Query criados pela equipe
@@ -90,7 +90,7 @@ export default function AutoavaliacaoPage() {
     const navigate = useNavigate();
 
     const { data: turma, isLoading: loadingTurma } = useBuscarTurmaPorId(turmaId!);
-    const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!);
+    const { data: sessao, isLoading: loadingSessao, error: erroSessao } = useBuscarSessaoPorId(sessaoId!, true);
     const {
         data: sessoesTurma = [],
         isLoading: loadingSessoesTurma,
@@ -105,49 +105,58 @@ export default function AutoavaliacaoPage() {
         data: minhasAvaliacoes, 
         isLoading: loadingAvaliacoes,
         error: erroAvaliacoes 
-    } = useBuscarMinhasAvaliacoes(usuario?.id ?? '', sessaoId!, !!usuario && !!sessaoId);
+    } = useBuscarMinhasAvaliacoes(usuario?.id ?? '', sessaoId!, !!usuario && !!sessaoId, true);
 
-    const [enviando, setEnviando] = useState(false);
     const [notaAuto, setNotaAuto] = useState<number | null>(null);
     const [justificativaAuto, setJustificativaAuto] = useState('');
     const [avaliacoesColegas, setAvaliacoesColegas] = useState<AvaliacaoColega[]>([]);
     const [erro, setErro] = useState<string | null>(null);
     const [sucesso, setSucesso] = useState<string | null>(null);
+    const [editandoAuto, setEditandoAuto] = useState(true);
+    const [editandoPares, setEditandoPares] = useState(true);
+    const avaliacoesInicializadas = useRef(false);
 
-    useMemo(() => {
-        if (minhasAvaliacoes) {
+    useEffect(() => {
+        if (!minhasAvaliacoes) return;
+
+        if (!avaliacoesInicializadas.current || !editandoAuto) {
             setNotaAuto(notaDaAvaliacao(minhasAvaliacoes.autoavaliacao));
             setJustificativaAuto(justificativaDaAvaliacao(minhasAvaliacoes.autoavaliacao));
+        }
 
-            const idDoAvaliador = minhasAvaliacoes.autoavaliacao?.avaliadorId
-                ?? minhasAvaliacoes.avaliacoesColegas[0]?.avaliadorId
-                ?? usuario?.id;
+        const idDoAvaliador = minhasAvaliacoes.autoavaliacao?.avaliadorId
+            ?? minhasAvaliacoes.avaliacoesColegas[0]?.avaliadorId
+            ?? usuario?.id;
 
-            const idAlunoAtual = idDoAvaliador;
+        const idsColegas = new Set<string>([
+            ...(minhasAvaliacoes.colegasPendentes ?? []),
+            ...(minhasAvaliacoes.avaliacoesColegas ?? []).map((avaliacao) => avaliacao.avaliadoId),
+        ]);
 
-            const idsColegas = new Set<string>([
-                ...(minhasAvaliacoes.colegasPendentes ?? []),
-                ...(minhasAvaliacoes.avaliacoesColegas ?? []).map((avaliacao) => avaliacao.avaliadoId),
-            ]);
+        const avaliacaoPorColega = new Map(
+            (minhasAvaliacoes.avaliacoesColegas ?? []).map((avaliacao) => [avaliacao.avaliadoId, avaliacao]),
+        );
 
-            const avaliacaoPorColega = new Map(
-                (minhasAvaliacoes.avaliacoesColegas ?? []).map((avaliacao) => [avaliacao.avaliadoId, avaliacao]),
-            );
+        const colegasDaSessao = (minhasAvaliacoes.colegas ?? [])
+            .filter((aluno) => aluno.id !== idDoAvaliador && idsColegas.has(aluno.id))
+            .map((aluno) => {
+                const avaliacao = avaliacaoPorColega.get(aluno.id);
+                return {
+                    aluno,
+                    nota: notaDaAvaliacao(avaliacao),
+                    justificativa: justificativaDaAvaliacao(avaliacao),
+                };
+            });
 
-            const colegasDaSessao = (minhasAvaliacoes.colegas ?? [])
-                .filter((aluno) => aluno.id !== idAlunoAtual && idsColegas.has(aluno.id))
-                .map((aluno) => {
-                    const avaliacao = avaliacaoPorColega.get(aluno.id);
-                    return {
-                        aluno,
-                        nota: notaDaAvaliacao(avaliacao),
-                        justificativa: justificativaDaAvaliacao(avaliacao),
-                    };
-                });
-
+        if (!avaliacoesInicializadas.current) {
+            setAvaliacoesColegas(colegasDaSessao);
+            setEditandoAuto(!minhasAvaliacoes.autoavaliacao);
+            setEditandoPares(minhasAvaliacoes.colegasPendentes.length > 0);
+            avaliacoesInicializadas.current = true;
+        } else if (!editandoPares) {
             setAvaliacoesColegas(colegasDaSessao);
         }
-    }, [minhasAvaliacoes, usuario]);
+    }, [editandoAuto, editandoPares, minhasAvaliacoes, usuario]);
 
     const alunoAusente = Boolean(erroAvaliacoes && ehErroAlunoAusente(erroAvaliacoes));
 
@@ -185,81 +194,97 @@ export default function AutoavaliacaoPage() {
     };
 
     const sessaoEmAndamento = sessao?.status === 'EM_ANDAMENTO';
-    const podeEnviarAuto = sessaoEmAndamento && fazAuto && autoEditavel && Boolean(alunoAtual);
-    const podeEnviarPares = sessaoEmAndamento && fazPares && paresEditavel && avaliacoesColegas.length > 0;
+    const podeEnviarAuto = sessaoEmAndamento && fazAuto && autoEditavel && editandoAuto && Boolean(alunoAtual);
+    const podeEnviarPares = sessaoEmAndamento && fazPares && paresEditavel && editandoPares && avaliacoesColegas.length > 0;
     const notasColegasIncompletas = avaliacoesColegas.some((item) => item.nota === null);
-    const podeSubmeter = (podeEnviarAuto || podeEnviarPares)
-        && (!podeEnviarAuto || notaAuto !== null)
-        && (!podeEnviarPares || !notasColegasIncompletas);
+    const autoavaliacaoEnviada = Boolean(minhasAvaliacoes?.autoavaliacao);
+    const paresEnviados = Boolean(minhasAvaliacoes?.avaliacoesColegas.length)
+        && (minhasAvaliacoes?.colegasPendentes.length ?? 0) === 0;
 
-    async function handleSubmit() {
+    const voltarParaSessoes = (mensagemAvaliacao: string) => {
+        if (!turmaId) {
+            navigate(-1);
+            return;
+        }
+        navigate(`/aluno/turmas/${turmaId}/sessoes`, {
+            state: { mensagemAvaliacao },
+        });
+    };
+
+    async function salvarAutoavaliacao() {
         if (!sessaoId) return;
         setErro(null);
         setSucesso(null);
-
-        if (!podeEnviarAuto && !podeEnviarPares) {
-            setErro('Não há avaliações editáveis ou colegas pendentes para enviar nesta sessão.');
-            return;
-        }
-        if (podeEnviarAuto && notaAuto === null) {
+        if (!podeEnviarAuto) return;
+        if (notaAuto === null) {
             setErro('Selecione uma nota para sua autoavaliação.');
             return;
         }
-        if (podeEnviarPares && notasColegasIncompletas) {
+        try {
+            const autoavaliacaoSalva = await enviarAutoavaliacao.mutateAsync({
+                sessaoId,
+                dados: {
+                    nota: notaAuto,
+                    justificativa: justificativaAuto.trim() || undefined,
+                },
+            });
+            setNotaAuto(notaDaAvaliacao(autoavaliacaoSalva));
+            setJustificativaAuto(justificativaDaAvaliacao(autoavaliacaoSalva));
+            setEditandoAuto(false);
+            setSucesso('Autoavaliação salva. Você pode consultá-la ou editá-la enquanto estiver liberada.');
+            const paresAindaEmEdicao = fazPares && paresEditavel
+                && (editandoPares || (minhasAvaliacoes?.colegasPendentes.length ?? 0) > 0);
+            if (!paresAindaEmEdicao) {
+                voltarParaSessoes('Autoavaliação enviada. Você pode reabri-la pela sessão enquanto estiver liberada.');
+            }
+        } catch (error) {
+            console.error('Erro ao enviar autoavaliação:', error);
+            setErro(error instanceof Error ? error.message : 'Não foi possível salvar a autoavaliação. Tente novamente.');
+        }
+    }
+
+    async function salvarAvaliacaoPares() {
+        if (!sessaoId) return;
+        setErro(null);
+        setSucesso(null);
+        if (!podeEnviarPares) return;
+        if (notasColegasIncompletas) {
             setErro('Selecione uma nota para cada colega listado.');
             return;
         }
 
-        setEnviando(true);
         try {
-            if (sessao?.status !== 'EM_ANDAMENTO') {
-                setErro('Esta sessão não está mais em andamento. A avaliação não foi enviada.');
-                return;
+            const paresSalvos = await enviarAvaliacaoPares.mutateAsync({
+                sessaoId,
+                dados: {
+                    avaliacoes: avaliacoesColegas.map((item) => ({
+                        avaliadoId: item.aluno.id,
+                        nota: item.nota as number,
+                        justificativa: item.justificativa.trim() || undefined,
+                    })),
+                },
+            });
+            const porAluno = new Map(paresSalvos.map((avaliacao) => [avaliacao.avaliadoId, avaliacao]));
+            setAvaliacoesColegas((atuais) => atuais.map((item) => {
+                const salva = porAluno.get(item.aluno.id);
+                return salva
+                    ? { ...item, nota: notaDaAvaliacao(salva), justificativa: justificativaDaAvaliacao(salva) }
+                    : item;
+            }));
+            setEditandoPares(false);
+            setSucesso('Avaliação por pares salva. Você pode consultá-la ou editá-la enquanto estiver liberada.');
+            const autoAindaEmEdicao = fazAuto && autoEditavel && editandoAuto;
+            if (!autoAindaEmEdicao) {
+                voltarParaSessoes('Avaliação por pares enviada. Você pode reabri-la pela sessão enquanto estiver liberada.');
             }
-
-            if (podeEnviarAuto && notaAuto !== null) {
-                const autoavaliacaoSalva = await enviarAutoavaliacao.mutateAsync({
-                    sessaoId,
-                    dados: {
-                        nota: notaAuto,
-                        justificativa: justificativaAuto.trim() || undefined,
-                    }
-                });
-                setNotaAuto(notaDaAvaliacao(autoavaliacaoSalva));
-                setJustificativaAuto(justificativaDaAvaliacao(autoavaliacaoSalva));
-            }
-
-            if (podeEnviarPares) {
-                const paresSalvos = await enviarAvaliacaoPares.mutateAsync({
-                    sessaoId,
-                    dados: {
-                        avaliacoes: avaliacoesColegas.map((item) => ({
-                            avaliadoId: item.aluno.id,
-                            nota: item.nota as number,
-                            justificativa: item.justificativa.trim() || undefined,
-                        }))
-                    }
-                });
-                const porAluno = new Map(paresSalvos.map((avaliacao) => [avaliacao.avaliadoId, avaliacao]));
-                setAvaliacoesColegas((atuais) => atuais.map((item) => {
-                    const salva = porAluno.get(item.aluno.id);
-                    return salva
-                        ? { ...item, nota: notaDaAvaliacao(salva), justificativa: justificativaDaAvaliacao(salva) }
-                        : item;
-                }));
-            }
-            setSucesso('Avaliação enviada com sucesso.');
-            rolarParaInicio();
         } catch (error) {
-            console.error('Erro ao enviar avaliações:', error);
+            console.error('Erro ao enviar avaliação por pares:', error);
             if (ehErroAlunoAusente(error)) {
                 return;
             }
             setErro(error instanceof Error
                 ? error.message
-                : 'Não foi possível enviar a avaliação. Tente novamente.');
-        } finally {
-            setEnviando(false);
+                : 'Não foi possível salvar a avaliação por pares. Tente novamente.');
         }
     }
 
@@ -267,11 +292,11 @@ export default function AutoavaliacaoPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: '#7c8a9c' }}>
+                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: 'var(--tutoria-texto-secundario, #7c8a9c)' }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
                             Carregando dados da sessão...
                         </Typography>
-                        <CircularProgress size={30} sx={{ color: '#7c8a9c' }} />
+                        <CircularProgress size={30} sx={{ color: 'var(--tutoria-texto-secundario, #7c8a9c)' }} />
                     </Box>
                 </div>
             </div>
@@ -363,7 +388,7 @@ export default function AutoavaliacaoPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Typography sx={{ margin: '48px 0', textAlign: 'center', color: '#c0341d', fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
+                    <Typography sx={{ margin: '48px 0', textAlign: 'center', color: 'var(--tutoria-texto-erro, #c0341d)', fontWeight: 500, fontFamily: "'Poppins', sans-serif" }}>
                         A sessão não permite autoavaliação ou avaliação em pares.
                     </Typography>
                     <Stack sx={{ alignItems: 'center' }}>
@@ -391,7 +416,7 @@ export default function AutoavaliacaoPage() {
 
                 <Stack direction="row" sx={{ width: '100%', mt: 4, px: 1, alignItems: 'center' }}>
                     <Button variant="text" startIcon={<ArrowBackIcon fontSize="large" />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 20, color: '#0066B3' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 20, color: 'var(--tutoria-link, #0066B3)' }}>
                             Voltar
                         </Typography>
                     </Button>
@@ -399,29 +424,29 @@ export default function AutoavaliacaoPage() {
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '8px 20px', gap: '8px', width: '100%' }}>
                     <Box sx={{ textAlign: 'center' }}>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 20, lineHeight: '28px', color: '#0F172A', letterSpacing: '-0.5px' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 20, lineHeight: '28px', color: 'var(--tutoria-texto, #0F172A)', letterSpacing: '-0.5px' }}>
                             {numeroSessao ? `Sessão ${numeroSessao}` : 'Sessão'}
                         </Typography>
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 12, lineHeight: '16px', color: '#0066B3' }}>
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 12, lineHeight: '16px', color: 'var(--tutoria-link, #0066B3)' }}>
                             {nomeTurma}
                         </Typography>
                     </Box>
 
                     <Stack direction="row" alignItems="center" gap={0.5}>
-                        <AccessTimeIcon sx={{ fontSize: 14, color: '#94A3B8' }} />
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 12, lineHeight: '16px', color: '#64748B' }}>
+                        <AccessTimeIcon sx={{ fontSize: 14, color: 'var(--tutoria-texto-secundario, #94A3B8)' }} />
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 500, fontSize: 12, lineHeight: '16px', color: 'var(--tutoria-texto-secundario, #64748B)' }}>
                             {formatarData(sessao.dataPlanejada)}
                         </Typography>
                     </Stack>
                 </Box>
 
                 <Stack spacing={1.5} sx={{ width: '100%', px: 1 }}>
-                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 15, lineHeight: '23px', color: '#475569' }}>
+                    <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 400, fontSize: 15, lineHeight: '23px', color: 'var(--tutoria-texto-secundario, #475569)' }}>
                         Avalie a sua participação e o desempenho individual de cada colega da turma.
                     </Typography>
-                    <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '5px 10px', gap: '8px', backgroundColor: 'rgba(255, 251, 235, 0.9)', border: '1px solid rgba(253, 230, 138, 0.7)', borderRadius: '12px' }}>
-                        <WarningAmberIcon sx={{ color: '#D97706', fontSize: 25 }} />
-                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 15, lineHeight: '20px', color: '#78350F' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', padding: '5px 10px', gap: '8px', backgroundColor: 'var(--tutoria-fundo-aviso, rgba(255, 251, 235, 0.9))', border: '1px solid var(--tutoria-borda-aviso, rgba(253, 230, 138, 0.7))', borderRadius: '12px' }}>
+                        <WarningAmberIcon sx={{ color: 'var(--tutoria-texto-aviso, #D97706)', fontSize: 25 }} />
+                        <Typography sx={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: 15, lineHeight: '20px', color: 'var(--tutoria-texto-aviso, #78350F)' }}>
                             Atente-se ao prazo para enviar a avaliação.
                         </Typography>
                     </Box>
@@ -431,26 +456,55 @@ export default function AutoavaliacaoPage() {
                 {sucesso && <Alert severity="success" sx={{ mt: 2 }}>{sucesso}</Alert>}
                 {((fazAuto && !autoEditavel) || (fazPares && !paresEditavel)) && (
                     <Alert severity="info" sx={{ mt: 2 }}>
-                        O back-end não liberou a edição de uma ou mais avaliações. Para enviar, a sessão deve estar em andamento, o tipo de avaliação precisa estar habilitado e sua presença deve estar registrada na chamada. As avaliações já enviadas permanecem disponíveis para consulta.
+                        A avaliação só pode ser enviada ou alterada durante a sessão, após o professor liberá-la e registrar sua presença. Avaliações já enviadas continuam disponíveis para consulta.
                     </Alert>
                 )}
 
                 {fazAuto ? (
                     <Box sx={{ mt: 2 }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
-                            Sua autoavaliação
-                        </Typography>
+                        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--tutoria-texto, #000000)' }}>
+                                Sua autoavaliação
+                            </Typography>
+                            {autoavaliacaoEnviada && <Chip size="small" label="Enviada" color="success" variant="outlined" />}
+                        </Stack>
                         {alunoCard ? (
                             <AvaliacaoCard
                                 usuario={alunoCard}
                                 onNotaChange={handleNotaAutoChange}
                                 onJustificativaChange={setJustificativaAuto}
-                                readOnly={!sessaoEmAndamento || !autoEditavel}
+                                readOnly={!sessaoEmAndamento || !autoEditavel || !editandoAuto}
                             />
                         ) : (
                             <Alert severity="warning">
                                 Carregando dados do usuário...
                             </Alert>
+                        )}
+                        {autoavaliacaoEnviada && !editandoAuto && (
+                            <Button
+                                variant="outlined"
+                                onClick={() => {
+                                    setErro(null);
+                                    setSucesso(null);
+                                    setEditandoAuto(true);
+                                }}
+                                disabled={!autoEditavel}
+                                sx={{ mt: 1 }}
+                            >
+                                Editar autoavaliação
+                            </Button>
+                        )}
+                        {editandoAuto && (
+                            <Button
+                                variant="contained"
+                                onClick={() => void salvarAutoavaliacao()}
+                                disabled={!podeEnviarAuto || notaAuto === null || enviarAutoavaliacao.isPending}
+                                sx={{ mt: 1, textTransform: 'none' }}
+                            >
+                                {enviarAutoavaliacao.isPending
+                                    ? 'Salvando...'
+                                    : autoavaliacaoEnviada ? 'Salvar alterações' : 'Enviar autoavaliação'}
+                            </Button>
                         )}
                     </Box>
                 ) : (
@@ -461,9 +515,12 @@ export default function AutoavaliacaoPage() {
 
                 {fazPares ? (
                     <Box sx={{ mt: 2 }}>
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: '#000000', mb: 1 }}>
-                            Avaliação de pares
-                        </Typography>
+                        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+                            <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--tutoria-texto, #000000)' }}>
+                                Avaliação de pares
+                            </Typography>
+                            {paresEnviados && <Chip size="small" label="Enviada" color="success" variant="outlined" />}
+                        </Stack>
                         <Stack spacing={1} sx={{ width: '100%', maxHeight: 600, overflowY: 'auto', pb: 1 }}>
                             {avaliacoesColegas.length > 0 ? avaliacoesColegas.map((item) => (
                                 <AvaliacaoCard
@@ -477,12 +534,42 @@ export default function AutoavaliacaoPage() {
                                         if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
                                     }}
                                     onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
-                                    readOnly={!sessaoEmAndamento || !paresEditavel}
+                                    readOnly={!sessaoEmAndamento || !paresEditavel || !editandoPares}
                                 />
                             )) : (
                                 <Alert severity="info">Não há colegas pendentes ou elegíveis para avaliar nesta sessão.</Alert>
                             )}
                         </Stack>
+                        {paresEnviados && !editandoPares && (
+                            <Button
+                                variant="outlined"
+                                onClick={() => {
+                                    setErro(null);
+                                    setSucesso(null);
+                                    setEditandoPares(true);
+                                }}
+                                disabled={!paresEditavel}
+                                sx={{ mt: 1 }}
+                            >
+                                Editar avaliação por pares
+                            </Button>
+                        )}
+                        {editandoPares && (
+                            <Button
+                                variant="contained"
+                                onClick={() => void salvarAvaliacaoPares()}
+                                disabled={
+                                    !podeEnviarPares ||
+                                    notasColegasIncompletas ||
+                                    enviarAvaliacaoPares.isPending
+                                }
+                                sx={{ mt: 1, textTransform: 'none' }}
+                            >
+                                {enviarAvaliacaoPares.isPending
+                                    ? 'Salvando...'
+                                    : paresEnviados ? 'Salvar alterações' : 'Enviar avaliação por pares'}
+                            </Button>
+                        )}
                     </Box>
                 ) : (
                     <Alert severity="info" sx={{ mt: 2 }}>
@@ -490,17 +577,17 @@ export default function AutoavaliacaoPage() {
                     </Alert>
                 )}
 
-                <Box sx={{ width: '100%', mt: 2, mb: 3 }}>
+                {sucesso && (
                     <Button
                         fullWidth
-                        variant="contained"
-                        onClick={() => void handleSubmit()}
-                        disabled={enviando || !sessaoEmAndamento || !podeSubmeter}
-                        sx={{ height: 40, backgroundColor: '#056AB5', borderRadius: '15px', textTransform: 'none', fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 16, '&:hover': { backgroundColor: '#04528d' } }}
+                        variant="outlined"
+                        startIcon={<ArrowBackIcon />}
+                        onClick={() => navigate(-1)}
+                        sx={{ mt: 1, mb: 3, textTransform: 'none' }}
                     >
-                        {enviando ? 'Enviando...' : 'Enviar avaliação'}
+                        Voltar para a sessão
                     </Button>
-                </Box>
+                )}
             </div>
         </div>
     );

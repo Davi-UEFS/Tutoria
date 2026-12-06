@@ -113,14 +113,14 @@ export default function ResultadosAlunoDialog({
                                     <Box
                                         key={problema.id}
                                         sx={{
-                                            border: '1px solid #e2e8f0',
+                                            border: '1px solid var(--tutoria-borda, #e2e8f0)',
                                             borderRadius: 2,
                                             p: 2,
                                         }}
                                     >
                                         <Typography
                                             fontWeight={700}
-                                            sx={{ color: '#14243b' }}
+                                            sx={{ color: 'var(--tutoria-texto, #14243b)' }}
                                         >
                                             {problema.titulo}
                                         </Typography>
@@ -177,14 +177,14 @@ export default function ResultadosAlunoDialog({
                                             <Box
                                                 key={item.sessaoId}
                                                 sx={{
-                                                    border: '1px solid #e2e8f0',
+                                                    border: '1px solid var(--tutoria-borda, #e2e8f0)',
                                                     borderRadius: 2,
                                                     p: 2,
                                                 }}
                                             >
                                                 <Typography
                                                     fontWeight={700}
-                                                    sx={{ color: '#14243b' }}
+                                                    sx={{ color: 'var(--tutoria-texto, #14243b)' }}
                                                 >
                                                     {item.problemaNome}
                                                 </Typography>
@@ -237,14 +237,14 @@ export default function ResultadosAlunoDialog({
                                         <Box
                                             key={resultado.sessao.id}
                                             sx={{
-                                                border: '1px solid #e2e8f0',
+                                                border: '1px solid var(--tutoria-borda, #e2e8f0)',
                                                 borderRadius: 2,
                                                 p: 2,
                                             }}
                                         >
                                             <Typography
                                                 fontWeight={700}
-                                                sx={{ color: '#14243b' }}
+                                                sx={{ color: 'var(--tutoria-texto, #14243b)' }}
                                             >
                                                 {resultado.problema}
                                             </Typography>
@@ -308,9 +308,9 @@ export default function ResultadosAlunoDialog({
                                 {dados.sessoes.map(resultado => (
                                     <Box
                                         key={resultado.sessao.id}
-                                        sx={{ border: '1px solid #e2e8f0', borderRadius: 2, p: 2 }}
+                                        sx={{ border: '1px solid var(--tutoria-borda, #e2e8f0)', borderRadius: 2, p: 2 }}
                                     >
-                                        <Typography fontWeight={700} sx={{ color: '#14243b' }}>
+                                        <Typography fontWeight={700} sx={{ color: 'var(--tutoria-texto, #14243b)' }}>
                                             {resultado.problema}
                                         </Typography>
                                         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>

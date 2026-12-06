@@ -3,7 +3,6 @@ import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import type { Notificacao } from '../types';
 
 export interface NotificacaoCardProps {
@@ -22,16 +21,16 @@ export default function NotificacaoCard({
   const isNota = notificacao.tipo === 'nota';
 
   // Cores dinâmicas por estado
-  const accentColor = isPendente ? '#FC5020' : isNota ? '#10B981' : '#056AB5';
-  const lightBgColor = isPendente ? '#FFF1EB' : isNota ? '#E6F9F0' : '#EBF5FC';
+  const accentColor = isPendente ? 'var(--tutoria-destaque, #FC5020)' : isNota ? 'var(--tutoria-texto-sucesso, #10B981)' : 'var(--tutoria-link, #056AB5)';
+  const lightBgColor = isPendente ? 'var(--tutoria-fundo-aviso, #FFF1EB)' : isNota ? 'var(--tutoria-fundo-sucesso, #E6F9F0)' : 'var(--tutoria-fundo-info, #EBF5FC)';
 
   return (
     <Card
       elevation={0}
       sx={{
         borderRadius: '20px',
-        border: '1px solid #E2E8F0',
-        backgroundColor: '#FFFFFF',
+        border: '1px solid var(--tutoria-borda, #E2E8F0)',
+        backgroundColor: 'background.paper',
         position: 'relative',
         overflow: 'hidden',
         transition: 'transform 0.2s ease, box-shadow 0.2s ease',
@@ -109,7 +108,7 @@ export default function NotificacaoCard({
               <Typography
                 variant="caption"
                 sx={{
-                  color: '#64748B',
+                  color: 'var(--tutoria-texto-secundario, #64748B)',
                   fontWeight: 500,
                   fontSize: '0.78rem',
                   fontFamily: 'Poppins, sans-serif',
@@ -117,14 +116,17 @@ export default function NotificacaoCard({
               >
                 {notificacao.tempo}
               </Typography>
-              <Box
-                sx={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: '50%',
-                  backgroundColor: accentColor,
-                }}
-              />
+              {notificacao.visualizada !== true && (
+                <Box
+                  aria-label="Não visualizada"
+                  sx={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    backgroundColor: accentColor,
+                  }}
+                />
+              )}
             </Box>
           </Box>
 
@@ -136,7 +138,7 @@ export default function NotificacaoCard({
               sx={{
                 fontWeight: 700,
                 fontSize: { xs: '0.95rem', sm: '1.02rem' },
-                color: '#1E293B',
+                color: 'var(--tutoria-texto, #1E293B)',
                 mb: 0.6,
                 fontFamily: 'Poppins, sans-serif',
                 lineHeight: 1.3,
@@ -148,7 +150,7 @@ export default function NotificacaoCard({
             <Typography
               variant="body2"
               sx={{
-                color: '#475569',
+                color: 'var(--tutoria-texto-secundario, #475569)',
                 fontSize: '0.86rem',
                 lineHeight: 1.5,
                 fontFamily: 'Poppins, sans-serif',
@@ -160,7 +162,7 @@ export default function NotificacaoCard({
                   component="span"
                   sx={{
                     fontWeight: 700,
-                    color: '#10B981',
+                    color: 'var(--tutoria-texto-sucesso, #10B981)',
                     ml: 0.5,
                   }}
                 >
@@ -173,51 +175,37 @@ export default function NotificacaoCard({
           {/* Ação */}
           {notificacao.acaoLabel && (
             <Box sx={{ pt: 0.5 }}>
-              {isPendente ? (
-                <Button
-                  variant="contained"
-                  onClick={() => onAction?.(notificacao)}
-                  endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: '18px !important' }} />}
-                  sx={{
-                    borderRadius: '24px',
-                    px: 2.5,
-                    py: 0.8,
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    backgroundColor: '#FC5020',
-                    boxShadow: 'none',
-                    fontFamily: 'Poppins, sans-serif',
-                    '&:hover': {
-                      backgroundColor: '#D93D13',
-                      boxShadow: '0 4px 12px rgba(252, 80, 32, 0.25)',
-                    },
-                  }}
-                >
-                  {notificacao.acaoLabel}
-                </Button>
-              ) : (
-                <Button
-                  variant="text"
-                  onClick={() => onAction?.(notificacao)}
-                  endIcon={<ChevronRightRoundedIcon sx={{ fontSize: '18px !important' }} />}
-                  sx={{
-                    p: 0,
-                    minWidth: 'auto',
-                    fontSize: '0.86rem',
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    color: '#056AB5',
-                    fontFamily: 'Poppins, sans-serif',
-                    '&:hover': {
-                      backgroundColor: 'transparent',
-                      textDecoration: 'underline',
-                    },
-                  }}
-                >
-                  {notificacao.acaoLabel}
-                </Button>
-              )}
+              <Button
+                variant="contained"
+                onClick={() => onAction?.(notificacao)}
+                endIcon={<ArrowForwardRoundedIcon sx={{ fontSize: '18px !important' }} />}
+                sx={{
+                  borderRadius: '24px',
+                  px: 2.5,
+                  py: 0.8,
+                  fontSize: '0.84rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  backgroundColor: accentColor,
+                  color: 'var(--tutoria-fundo, #FFFFFF)',
+                  boxShadow: 'none',
+                  fontFamily: 'Poppins, sans-serif',
+                  '&:hover': {
+                    backgroundColor: isNota
+                      ? '#059669'
+                      : isPendente
+                        ? 'var(--tutoria-botao-secundario-hover, #D93D13)'
+                        : '#004F87',
+                    boxShadow: isNota
+                      ? '0 4px 12px rgba(16, 185, 129, 0.25)'
+                      : isPendente
+                        ? '0 4px 12px rgba(252, 80, 32, 0.25)'
+                        : '0 4px 12px rgba(5, 107, 181, 0.25)',
+                  },
+                }}
+              >
+                {notificacao.acaoLabel}
+              </Button>
             </Box>
           )}
         </Stack>

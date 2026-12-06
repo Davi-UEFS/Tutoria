@@ -206,6 +206,18 @@ class AvaliacaoParServiceParesTest {
                 sessao.getId(), aluno.getId(), lote(item(colega1, "8.00", null))))
                 .isInstanceOf(RegraDeNegocioException.class)
                 .hasMessage("Avaliação por pares desabilitada nesta sessão");
+    }
+
+    @Test
+    @DisplayName("Não deve aceitar avaliação por pares antes da liberação do tutor")
+    void deveBloquearAvaliacaoParesEnquantoNaoLiberada() {
+        sessao.setAvaliacaoParesAberta(false);
+        prepararSessao();
+
+        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(
+                sessao.getId(), aluno.getId(), lote(item(colega1, "8.00", null))))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O tutor ainda não liberou a avaliação por pares nesta sessão");
 
         verify(avaliacaoParRepository, never()).saveAll(any());
     }
@@ -335,6 +347,8 @@ class AvaliacaoParServiceParesTest {
         s.setStatus(status);
         s.setHabilitaAutoavaliacao(true);
         s.setHabilitaAvaliacaoPares(true);
+        s.setAutoavaliacaoAberta(true);
+        s.setAvaliacaoParesAberta(true);
         return s;
     }
 

@@ -3,9 +3,16 @@ package com.Wonderwall.tutoria.service;
 import com.Wonderwall.tutoria.dto.request.relatorio.RelatorioOptions;
 import com.Wonderwall.tutoria.dto.response.frequencia.FrequenciaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.frequencia.ItemFrequenciaResponseDTO;
+import com.Wonderwall.tutoria.dto.response.frequencia.ResumoFrequenciaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.inscricao.AlunoTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.notas.ItemNotaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.notas.NotasResponseDTO;
+import com.Wonderwall.tutoria.dto.response.notas.ResumoNotasResponseDTO;
+import com.Wonderwall.tutoria.entity.Sessao;
+import com.Wonderwall.tutoria.entity.StatusSessao;
+import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
+import com.Wonderwall.tutoria.exception.ResourceNotFoundException;
+import com.Wonderwall.tutoria.repository.SessaoRepository;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.usermodel.Cell;
@@ -24,6 +31,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
@@ -53,6 +61,7 @@ public class RelatorioService {
     private final NotaService notaService;
     private final FrequenciaService frequenciaService;
     private final InscricaoService inscricaoService;
+    private final SessaoRepository sessaoRepository;
 
     private record DadosAlunoRelatorio(AlunoTurmaDTO aluno, NotasResponseDTO notas,
                                        FrequenciaResponseDTO frequencia) {}
@@ -86,6 +95,15 @@ public class RelatorioService {
                 options);
     }
 
+    @Transactional(readOnly = true)
+    public byte[] gerarPlanilhaSessao(UUID turmaId, UUID sessaoId, UUID tutorId,
+                                      RelatorioOptions options) throws IOException {
+        return gerarPlanilha(
+                buscarDadosSessao(turmaId, sessaoId, tutorId, options),
+                "Resumo da Sessão",
+                options);
+    }
+
     public byte[] gerarPdfTurma(UUID turmaId, UUID tutorId,
                                 RelatorioOptions options) throws IOException {
         return gerarPdf(
@@ -100,6 +118,99 @@ public class RelatorioService {
                 buscarDadosProblema(turmaId, problemaId, tutorId, options),
                 "Relatório do Problema",
                 options);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] gerarPdfSessao(UUID turmaId, UUID sessaoId, UUID tutorId,
+                                 RelatorioOptions options) throws IOException {
+        return gerarPdf(
+                buscarDadosSessao(turmaId, sessaoId, tutorId, options),
+                "Relatório da Sessão",
+                options);
+    }
+
+    private Map<UUID, DadosAlunoRelatorio> buscarDadosSessao(
+            UUID turmaId, UUID sessaoId, UUID tutorId, RelatorioOptions options) {
+        Sessao sessao = buscarSessaoConcluida(turmaId, sessaoId, tutorId);
+        Map<UUID, DadosAlunoRelatorio> dadosDoProblema =
+                buscarDadosProblema(turmaId, sessao.getProblema().getId(), tutorId, options);
+        Map<UUID, DadosAlunoRelatorio> dadosDaSessao = new LinkedHashMap<>();
+
+        for (var entrada : dadosDoProblema.entrySet()) {
+            DadosAlunoRelatorio dadosAluno = entrada.getValue();
+            ItemNotaResponseDTO nota = dadosAluno.notas().historico().stream()
+                    .filter(item -> sessaoId.equals(item.sessaoId()))
+                    .findFirst()
+                    .orElse(null);
+            ItemFrequenciaResponseDTO frequencia = dadosAluno.frequencia() == null
+                    ? null
+                    : dadosAluno.frequencia().historico().stream()
+                            .filter(item -> sessaoId.equals(item.sessaoId()))
+                            .findFirst()
+                            .orElse(null);
+
+            if (nota == null && frequencia == null) {
+                continue;
+            }
+
+            dadosDaSessao.put(entrada.getKey(), new DadosAlunoRelatorio(
+                    dadosAluno.aluno(),
+                    resumirNotaDaSessao(nota),
+                    resumirFrequenciaDaSessao(frequencia)));
+        }
+
+        return dadosDaSessao;
+    }
+
+    private Sessao buscarSessaoConcluida(UUID turmaId, UUID sessaoId, UUID tutorId) {
+        inscricaoService.listarAlunosDaTurma(
+                turmaId, tutorId, PageRequest.of(0, 1), true);
+
+        Sessao sessao = sessaoRepository.findById(sessaoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sessão não encontrada."));
+
+        if (!turmaId.equals(sessao.getProblema().getTurma().getId())) {
+            throw new ResourceNotFoundException("Sessão não encontrada nesta turma.");
+        }
+        if (sessao.getStatus() != StatusSessao.CONCLUIDA) {
+            throw new RegraDeNegocioException("O relatório só pode ser gerado para sessões concluídas.");
+        }
+        if (sessao.getHorarioChamadaRealizada() == null) {
+            throw new RegraDeNegocioException("Esta sessão não possui chamada registrada.");
+        }
+
+        return sessao;
+    }
+
+    private NotasResponseDTO resumirNotaDaSessao(ItemNotaResponseDTO nota) {
+        BigDecimal notaTutor = nota == null ? null : nota.notaTutor();
+        BigDecimal notaTutorComPapel = nota == null ? null : nota.notaTutorComPapel();
+        boolean ajustePapel = notaTutor != null && notaTutorComPapel != null
+                && notaTutor.compareTo(notaTutorComPapel) != 0;
+        ResumoNotasResponseDTO resumo = new ResumoNotasResponseDTO(
+                1,
+                nota != null && nota.notaFinal() != null ? 1 : 0,
+                nota == null ? null : nota.notaFinal(),
+                notaTutor,
+                nota == null ? null : nota.notaAuto(),
+                nota == null ? null : nota.notaPares(),
+                notaTutorComPapel,
+                ajustePapel);
+        return new NotasResponseDTO(resumo, nota == null ? List.of() : List.of(nota));
+    }
+
+    private FrequenciaResponseDTO resumirFrequenciaDaSessao(ItemFrequenciaResponseDTO frequencia) {
+        if (frequencia == null) {
+            return null;
+        }
+
+        int presenca = frequencia.presente() ? 1 : 0;
+        int falta = frequencia.presente() ? 0 : 1;
+        int faltaJustificada = !frequencia.presente() && frequencia.faltaJustificada() ? 1 : 0;
+        return new FrequenciaResponseDTO(
+                new ResumoFrequenciaResponseDTO(
+                        1, presenca, falta, faltaJustificada, presenca == 1 ? 100.0 : 0.0),
+                List.of(frequencia));
     }
 
     private Map<UUID, DadosAlunoRelatorio> buscarDadosTurma(UUID turmaId, UUID tutorId, RelatorioOptions options) {

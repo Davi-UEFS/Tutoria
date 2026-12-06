@@ -61,8 +61,8 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                                     width: { xs: 44, sm: 78 },
                                     height: { xs: 44, sm: 78 },
                                     flexShrink: 0,
-                                    backgroundColor: '#eafbf2',
-                                    color: '#15795b',
+                                    backgroundColor: 'var(--tutoria-fundo-sucesso, #eafbf2)',
+                                    color: 'var(--tutoria-texto-sucesso, #15795b)',
                                     fontWeight: 700,
                                 }}
                             >
@@ -76,7 +76,7 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                                         fontSize: { xs: 18, sm: 27 },
                                         fontWeight: 700,
                                         lineHeight: 1.18,
-                                        color: '#102137',
+                                        color: 'var(--tutoria-texto, #102137)',
                                         overflowWrap: 'anywhere',
                                     }}
                                 >
@@ -87,7 +87,7 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                                         mt: 0.75,
                                         fontSize: { xs: 14, sm: 21 },
                                         lineHeight: 1.35,
-                                        color: '#46505d',
+                                        color: 'var(--tutoria-texto-secundario, #46505d)',
                                     }}
                                 >
                                     Tutor(a) da turma
@@ -103,11 +103,11 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                                 px: { xs: 1.5, sm: 0 },
                                 py: { xs: 1, sm: 0.5 },
                                 borderRadius: 2,
-                                backgroundColor: { xs: '#f4f8fc', sm: 'transparent' },
-                                color: '#46505d',
+                                backgroundColor: { xs: 'var(--tutoria-superficie-sutil, #f4f8fc)', sm: 'transparent' },
+                                color: 'var(--tutoria-texto-secundario, #46505d)',
                             }}
                         >
-                            <CalendarTodayOutlinedIcon sx={{ fontSize: { xs: 17, sm: 18 }, color: '#0568b4' }} />
+                            <CalendarTodayOutlinedIcon sx={{ fontSize: { xs: 17, sm: 18 }, color: 'var(--tutoria-link, #0568b4)' }} />
                             <Typography
                                 component="time"
                                 sx={{
@@ -120,16 +120,16 @@ export default function FeedbackIndividualDialog({ feedback, onClose }: Feedback
                             </Typography>
                         </Box>
                     </Stack>
-                    <Box sx={{ height: 1, my: { xs: 2, sm: 3 }, backgroundColor: '#eef1f4' }} />
+                    <Box sx={{ height: 1, my: { xs: 2, sm: 3 }, backgroundColor: 'var(--tutoria-superficie-sutil, #eef1f4)' }} />
                     <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap">
-                        <Box sx={{ px: 1.75, py: 0.8, borderRadius: 2, backgroundColor: '#f0f3f7', color: '#44536a', fontSize: { xs: 12, sm: 17 }, lineHeight: 1.3, fontWeight: 700, overflowWrap: 'anywhere' }}>
+                        <Box sx={{ px: 1.75, py: 0.8, borderRadius: 2, backgroundColor: 'var(--tutoria-superficie-sutil, #f0f3f7)', color: 'var(--tutoria-texto-secundario, #44536a)', fontSize: { xs: 12, sm: 17 }, lineHeight: 1.3, fontWeight: 700, overflowWrap: 'anywhere' }}>
                             SESSÃO {feedback.numero} - {feedback.problema.toUpperCase()}
                         </Box>
-                        <Box sx={{ px: 1.75, py: 0.8, borderRadius: 2, backgroundColor: '#edf7ff', color: '#006bb4', fontSize: { xs: 12, sm: 17 }, lineHeight: 1.3, fontWeight: 700 }}>
+                        <Box sx={{ px: 1.75, py: 0.8, borderRadius: 2, backgroundColor: 'var(--tutoria-fundo-info, #edf7ff)', color: 'var(--tutoria-link, #006bb4)', fontSize: { xs: 12, sm: 17 }, lineHeight: 1.3, fontWeight: 700 }}>
                             PRIVADO
                         </Box>
                     </Stack>
-                    <Typography sx={{ mt: { xs: 2, sm: 3 }, fontSize: { xs: 16, sm: 24 }, lineHeight: 1.55, color: '#404b57', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                    <Typography sx={{ mt: { xs: 2, sm: 3 }, fontSize: { xs: 16, sm: 24 }, lineHeight: 1.55, color: 'var(--tutoria-texto-secundario, #404b57)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                         {feedback.texto?.trim() || 'Nenhum feedback individual foi registrado até o momento.'}
                     </Typography>
                     <Stack direction="row" justifyContent="flex-end" sx={{ mt: { xs: 2, sm: 2.5 } }}>

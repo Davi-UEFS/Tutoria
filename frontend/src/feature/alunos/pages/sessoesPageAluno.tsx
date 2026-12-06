@@ -1,9 +1,10 @@
 import { useState, useMemo } from "react";
+import { isAxiosError } from "axios";
 import {
     Alert, Box, Typography, Stack, CircularProgress, Select, MenuItem
 } from "@mui/material";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { SessaoCard } from "../../../shared/components/SessaoCard";
 import { useBuscarSessoesDaTurma } from "../../../shared/hooks/query/useBuscarSessoesDaTurma";
 import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
@@ -37,6 +38,7 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
         error: erroFeedback,
     } = useBuscarMeuFeedback(sessao.id, userId, concluida);
 
+    const semParticipacao = isAxiosError(erroFeedback) && erroFeedback.response?.status === 404;
     const temFeedback = Boolean(presenca?.feedbackIndividual?.trim());
     const podeAbrir = concluida && presenca?.presente && temFeedback;
 
@@ -54,12 +56,18 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
                     : 'Ausente'
             }
             onEvaluate={onEvaluate} 
-        />
+        >
+            {semParticipacao && (
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                    Você entrou na turma depois desta sessão, então não há presença nem feedback registrados para você.
+                </Typography>
+            )}
+        </SessaoCard>
     );
 
     return (
         <Box sx={{ width: '100%' }}>
-            {erroFeedback && (
+            {erroFeedback && !semParticipacao && (
                 <Typography variant="caption" color="error">Erro ao carregar feedback</Typography>
             )}
             {podeAbrir ? (
@@ -83,7 +91,7 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
                         background: 'none',
                         textAlign: 'left',
                         cursor: 'pointer',
-                        '&:focus-visible': { outline: '3px solid #fc5020', outlineOffset: 2 }
+                        '&:focus-visible': { outline: '3px solid var(--tutoria-destaque, #fc5020)', outlineOffset: 2 }
                     }}
                 >
                     {card}
@@ -96,7 +104,9 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
 export default function SalaSessoesPageAluno() {
     const { turmaId } = useParams<{ turmaId: string }>();
     const navigate = useNavigate();
+    const location = useLocation();
     const base = `/aluno/turmas/${turmaId}`;
+    const mensagemAvaliacao = (location.state as { mensagemAvaliacao?: string } | null)?.mensagemAvaliacao;
 
     // Recupera o ID do usuário logado no localStorage para isolar o cache do hook
     const usuarioId = useMemo(() => {
@@ -119,13 +129,13 @@ export default function SalaSessoesPageAluno() {
     const [tamanhoPagina] = useState(8);
     const [filtroProblema, setFiltroProblema] = useState("");
 
-    const { data: sessoesTurma, isLoading: carregandoSessoesTurma, error: erroSessoesTurma } = useBuscarSessoesDaTurma(turmaId || '', paginaAtual, tamanhoPagina);
-    const { data: sessoesProblema, isLoading: carregandoSessoesProblema, error: erroSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema));
+    const { data: sessoesTurma, isLoading: carregandoSessoesTurma, error: erroSessoesTurma } = useBuscarSessoesDaTurma(turmaId || '', paginaAtual, tamanhoPagina, undefined, true, true);
+    const { data: sessoesProblema, isLoading: carregandoSessoesProblema, error: erroSessoesProblema } = useBuscarSessoesDoProblema(filtroProblema, paginaAtual, tamanhoPagina, Boolean(filtroProblema), true);
     const {
         data: todasSessoes = [],
         isLoading: carregandoTodasSessoes,
         error: erroTodasSessoes,
-    } = useBuscarTodasSessoesDaTurma(turmaId || '');
+    } = useBuscarTodasSessoesDaTurma(turmaId || '', true);
 
     const sessoes = filtroProblema ? sessoesProblema?.content || [] : sessoesTurma?.content || [];
     const totalPaginas = filtroProblema ? sessoesProblema?.totalPages || 0 : sessoesTurma?.totalPages || 0;
@@ -151,10 +161,11 @@ export default function SalaSessoesPageAluno() {
                 <Stack sx={{ maxWidth: { xs: "450px", md: "1100px" }, margin: "0 auto", mt: 4, px: 2, alignItems: "stretch" }}>
 
                     {erro && <Alert severity="error" sx={{ width: "100%", mb: 2 }}>{erro}</Alert>}
+                    {mensagemAvaliacao && <Alert severity="success" sx={{ width: "100%", mb: 2 }}>{mensagemAvaliacao}</Alert>}
 
                     <Stack direction="row" sx={{ width: "100%", justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "#0B1C30" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "16px", color: "var(--tutoria-texto, #0B1C30)" }}>
                             Todas as Sessões
                         </Typography>
                     </Stack>
@@ -162,18 +173,18 @@ export default function SalaSessoesPageAluno() {
                     <Select
                         fullWidth displayEmpty value={filtroProblema}
                         onChange={e => { setFiltroProblema(e.target.value); setPaginaAtual(0); }}
-                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "#3F4850", backgroundColor: "#fff" }}
+                        sx={{ mb: 3, height: "40px", borderRadius: "8px", fontFamily: "'Poppins', sans-serif", fontSize: "14px", color: "var(--tutoria-texto-secundario, #3F4850)", backgroundColor: "var(--tutoria-painel, #fff)" }}
                     >
                         <MenuItem value="">Todos os problemas</MenuItem>
                         {problemas?.map(p => <MenuItem key={p.id} value={p.id}>{p.titulo}</MenuItem>)}
                     </Select>
 
                     {carregando ? (
-                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                            <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                        <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
+                            <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                         </Box>
                     ) : sessoes.length === 0 ? (
-                        <Typography sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
+                        <Typography sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%", fontFamily: "'Poppins', sans-serif" }}>
                             Nenhuma sessão encontrada.
                         </Typography>
                     ) : (

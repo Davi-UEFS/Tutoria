@@ -63,6 +63,64 @@ class UsuarioServiceTest {
                 .thenReturn(mock(UsuarioResponseDTO.class));
     }
 
+    @Test
+    void devePermitirDefinirMatriculaQuandoAtualEraNula() {
+        var usuario = usuarioPadrao();
+        usuario.setMatricula(null);
+        when(userRepository.findByIdAndAtivoTrue(TEST_ID)).thenReturn(Optional.of(usuario));
+        when(userRepository.existsByMatricula("123456")).thenReturn(false);
+        prepararSalvamento(usuario);
+
+        usuarioService.atualizarUsuario(TEST_ID,
+                new AtualizacaoUsuarioDTO(null, null, null, null, "123456"), null);
+
+        assertEquals("123456", usuario.getMatricula());
+        verify(userRepository).existsByMatricula("123456");
+        verify(userRepository).save(usuario);
+    }
+
+    @Test
+    void devePreservarDadosQuandoAtualizacaoParcialTemCamposNulos() {
+        var usuario = usuarioPadrao();
+        when(userRepository.findByIdAndAtivoTrue(TEST_ID)).thenReturn(Optional.of(usuario));
+        prepararSalvamento(usuario);
+        usuarioService.atualizarUsuario(TEST_ID,
+                new AtualizacaoUsuarioDTO("Lucas", null, null, null, null), null);
+        assertEquals("Lucas", usuario.getNome());
+        assertEquals("davi@email.com", usuario.getEmail());
+        assertEquals("24111999", usuario.getMatricula());
+        assertEquals("hash-antigo", usuario.getSenhaHash());
+        assertEquals("foto.jpg", usuario.getFotoPerfilUrl());
+        verifyNoInteractions(fotoService, passwordEncoder);
+        verify(userRepository).save(usuario);
+    }
+
+    @Test
+    void naoDeveDesativarOuSalvarQuandoRemocaoDaFotoFalha() {
+        var usuario = usuarioPadrao();
+        when(userRepository.findByIdAndAtivoTrue(TEST_ID)).thenReturn(Optional.of(usuario));
+        var causa = new IllegalStateException("R2 indisponivel");
+        doThrow(causa).when(fotoService).deletarFoto("foto.jpg");
+        assertSame(causa, assertThrows(IllegalStateException.class, () -> usuarioService.deleteUsuario(TEST_ID)));
+        assertTrue(usuario.isAtivo());
+        assertEquals("foto.jpg", usuario.getFotoPerfilUrl());
+        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).delete(any());
+    }
+
+    @Test
+    void deveBuscarUsuarioInativoQuandoInclusaoForSolicitada() {
+        var usuario = usuarioPadrao();
+        usuario.setAtivo(false);
+        var resposta = new UsuarioResponseDTO(TEST_ID, usuario.getNome(), usuario.getEmail(),
+                usuario.getMatricula(), null, false);
+        when(userRepository.findById(TEST_ID)).thenReturn(Optional.of(usuario));
+        when(usuarioMapper.toResponseUser(usuario, fotoService)).thenReturn(resposta);
+        assertSame(resposta, usuarioService.buscarUsuario(TEST_ID, true));
+        assertFalse(resposta.ativo());
+        verify(userRepository, never()).findByIdAndAtivoTrue(any());
+    }
+
     private Page<Usuario> paginaComUmUsuario() {
         return new PageImpl<>(List.of(new Usuario()));
     }

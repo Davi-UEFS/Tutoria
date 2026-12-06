@@ -94,7 +94,7 @@ export default function AppPhotoUpload({
           borderRadius: 2,
           border: '2px dashed',
           borderColor: error ? 'error.main' : isDragOver ? 'primary.main' : '#38BDF8',
-          backgroundColor: error ? 'error.lighter' : '#F3F9FF',
+          backgroundColor: error ? 'error.lighter' : 'var(--tutoria-fundo-info, #F3F9FF)',
           cursor: 'pointer',
           transition: 'border-color 0.2s ease, background-color 0.2s ease',
           '&:hover': {
@@ -135,14 +135,14 @@ export default function AppPhotoUpload({
                   width: 36,
                   height: 28,
                   borderRadius: '50%',
-                  backgroundColor: '#F0F9FF',
+                  backgroundColor: 'var(--tutoria-fundo-info, #F0F9FF)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
                 }}
               >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E0F2FE', borderRadius: '30%', width: 30, height: 30 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--tutoria-fundo-info, #E0F2FE)', borderRadius: '30%', width: 30, height: 30 }}>
                     <PhotoCameraOutlinedIcon sx={{ color: 'primary.main', fontSize: 20 }} />
                 </Box>
               </Box>
@@ -175,7 +175,7 @@ export default function AppPhotoUpload({
       <Typography
         variant="body2"
         sx={{
-          color: error ? 'error.main' : '#9E9E9E',
+          color: error ? 'error.main' : 'var(--tutoria-texto-secundario, #9E9E9E)',
           opacity: 1,
           mt: compact ? 0.5 : 1,
           fontFamily: '"Poppins", sans-serif',

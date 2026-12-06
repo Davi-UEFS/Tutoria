@@ -21,6 +21,7 @@ interface SessaoCardProps {
     onDetails?: (sessaoId: string) => void;
     onEvaluate?: (sessaoId: string) => void;
     mostrarModelo?: boolean;
+    acoesDesabilitadas?: boolean;
 }
 
 const FONTE = "'Poppins', sans-serif";
@@ -37,6 +38,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
     onDetails,
     onEvaluate,
     mostrarModelo = false,
+    acoesDesabilitadas = false,
 }) => {
     const planejada = sessao.status === 'PLANEJADA';
     const emAndamento = sessao.status === 'EM_ANDAMENTO';
@@ -65,6 +67,8 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
         resultadoAluno.faltaJustificada === true;
 
     const nota = resultadoAluno?.notaSessaoFinal;
+    const notaNumerica = typeof nota === 'number' && Number.isFinite(nota);
+    const notaAprovada = notaNumerica && nota >= 7;
 
     let textoNota = 'Nota indisponível';
 
@@ -85,10 +89,31 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
             : 'Ausente';
 
     const corPresenca = justificada
-        ? '#946200'
+        ? 'var(--tutoria-texto-aviso, #946200)'
         : resultadoAluno?.presente
-            ? '#008268'
-            : '#818181';
+            ? 'var(--tutoria-texto-sucesso, #008268)'
+            : 'var(--tutoria-texto-secundario, #818181)';
+    const corNota = justificada
+        ? 'var(--tutoria-texto-aviso, #946200)'
+        : notaNumerica
+            ? notaAprovada
+                ? 'var(--tutoria-texto-sucesso, #008268)'
+                : 'var(--tutoria-texto-aviso, #946200)'
+            : 'var(--tutoria-link, #056AB5)';
+    const fundoNota = justificada
+        ? 'var(--tutoria-fundo-aviso, #FFF8E8)'
+        : notaNumerica
+            ? notaAprovada
+                ? 'var(--tutoria-fundo-sucesso, #E7F8EF)'
+                : 'var(--tutoria-fundo-aviso, #FFF8E8)'
+            : 'var(--tutoria-fundo-info, #EFF9FF)';
+    const bordaNota = justificada
+        ? 'var(--tutoria-borda-aviso, #F4DFAE)'
+        : notaNumerica
+            ? notaAprovada
+                ? 'var(--tutoria-borda-sucesso, #BFEBD3)'
+                : 'var(--tutoria-borda-aviso, #F4DFAE)'
+            : 'var(--tutoria-borda-info, #D7EFFF)';
 
     const renderDateBox = (dateString: string) => {
         const date = new Date(dateString);
@@ -109,7 +134,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                     width: 44,
                     height: 44,
                     flexShrink: 0,
-                    backgroundColor: '#DCE9FF',
+                    backgroundColor: 'var(--tutoria-fundo-info, #DCE9FF)',
                     borderRadius: '12px',
                 }}
             >
@@ -119,7 +144,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         fontWeight: 700,
                         fontSize: '10.4px',
                         lineHeight: '10px',
-                        color: '#006194',
+                        color: 'var(--tutoria-link, #006194)',
                         textTransform: 'uppercase',
                     }}
                 >
@@ -132,7 +157,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         fontWeight: 700,
                         fontSize: '18.4px',
                         lineHeight: '18px',
-                        color: '#006194',
+                        color: 'var(--tutoria-link, #006194)',
                         mt: 0.5,
                     }}
                 >
@@ -146,7 +171,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
         <Box
             sx={{
                 width: '100%',
-                backgroundColor: '#F2F2F2',
+                backgroundColor: 'var(--tutoria-superficie-sutil, #F2F2F2)',
                 borderRadius: '12px',
                 p: 2,
                 boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.05)',
@@ -166,6 +191,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         onDelete={onDelete
                             ? () => onDelete(sessao)
                             : undefined}
+                        disabled={acoesDesabilitadas}
                     />
                 </Box>
             )}
@@ -190,7 +216,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                                     fontFamily: FONTE,
                                     fontWeight: 600,
                                     fontSize: '16px',
-                                    color: '#0B1C30',
+                                    color: 'var(--tutoria-texto, #0B1C30)',
                                     minWidth: 0,
                                 }}
                             >
@@ -202,12 +228,12 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                                     fontFamily: FONTE,
                                     fontWeight: 400,
                                     fontSize: '13px',
-                                    color: '#3F4850',
+                                    color: 'var(--tutoria-texto-secundario, #3F4850)',
                                 }}
                             >
                                 {nomeProblema}
                             </Typography>
-                            {mostrarModelo && <Typography sx={{ fontFamily: FONTE, fontSize: '12px', color: '#3F4850' }}>
+                            {mostrarModelo && <Typography sx={{ fontFamily: FONTE, fontSize: '12px', color: 'var(--tutoria-texto-secundario, #3F4850)' }}>
                                 {sessao.modeloAvaliacao === 'DIRETA' ? 'Avaliação direta' : 'Avaliação por rubricas'}
                             </Typography>}
                         </Stack>
@@ -218,7 +244,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                                 flexShrink: 0,
                                 px: 1,
                                 py: 0.2,
-                                backgroundColor: concluida ? '#DCE9FF' : '#FFDBCA',
+                                backgroundColor: concluida ? 'var(--tutoria-fundo-info, #DCE9FF)' : 'var(--tutoria-fundo-aviso, #FFDBCA)',
                                 borderRadius: '9999px',
                             }}
                         >
@@ -227,7 +253,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                                     fontFamily: FONTE,
                                     fontWeight: 700,
                                     fontSize: '13px',
-                                    color: concluida ? '#006947' : '#341100',
+                                    color: concluida ? 'var(--tutoria-texto-sucesso, #006947)' : 'var(--tutoria-texto-aviso, #341100)',
                                     letterSpacing: '0.66px',
                                     textTransform: 'uppercase',
                                 }}
@@ -262,19 +288,20 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
 
                     <Box
                         sx={{
-                            px: 1,
-                            py: 0.25,
-                            borderRadius: '9999px',
-                            backgroundColor: justificada ? '#FFF8E8' : '#EFF9FF',
+                            px: 1.25,
+                            py: 0.375,
+                            borderRadius: '10px',
+                            backgroundColor: fundoNota,
                             border: '1px solid',
-                            borderColor: justificada ? '#F4DFAE' : '#D7EFFF',
+                            borderColor: bordaNota,
                         }}
                     >
                         <Typography
                             sx={{
                                 fontFamily: FONTE,
-                                fontSize: '13px',
-                                color: justificada ? '#946200' : '#056AB5',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                color: corNota,
                             }}
                         >
                             {textoNota}
@@ -289,13 +316,14 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         size="small"
                         variant="contained"
                         sx={{
-                            color: "primary.constrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
+                            color: "secondary.contrastText", backgroundColor: "secondary.main", textTransform: "none", fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: "14px",
                             "&:hover": {
                                 backgroundColor: "secondary.dark",
 
                             },
                         }}
                         onClick={() => onEvaluate(sessao.id)}
+                        disabled={acoesDesabilitadas}
                     >
                         Fazer avaliações
                     </Button>
@@ -308,7 +336,7 @@ export const SessaoCard: React.FC<SessaoCardProps> = ({
                         size="small"
                         onClick={() => onDetails(sessao.id)}
                         sx={{
-                            color: '#006194',
+                            color: 'var(--tutoria-link, #006194)',
                             textTransform: 'none',
                             fontFamily: FONTE,
                             fontWeight: 600,

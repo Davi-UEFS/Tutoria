@@ -619,6 +619,116 @@
 					"response": []
 				},
 				{
+					"name": "Sessão A: tutor consulta progresso inicial das avaliações",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+									"const j = pm.response.json();",
+									"pm.test(\"avaliações habilitadas começam fechadas\", () => {",
+									"  pm.expect(j.autoavaliacaoHabilitada).to.be.true;",
+									"  pm.expect(j.autoavaliacaoAberta).to.be.false;",
+									"  pm.expect(j.avaliacaoParesHabilitada).to.be.true;",
+									"  pm.expect(j.avaliacaoParesAberta).to.be.false;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/progresso",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"sessoes",
+								"{{sessaoAId}}",
+								"avaliacoes",
+								"progresso"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Sessão A: tutor libera autoavaliação e avaliação por pares",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+									"const j = pm.response.json();",
+									"pm.test(\"as duas avaliações ficam abertas\", () => {",
+									"  pm.expect(j.autoavaliacaoAberta).to.be.true;",
+									"  pm.expect(j.avaliacaoParesAberta).to.be.true;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{tokenTutor}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"autoavaliacaoAberta\": true,\n  \"avaliacaoParesAberta\": true\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sessoes/{{sessaoAId}}/avaliacoes/liberacao",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"sessoes",
+								"{{sessaoAId}}",
+								"avaliacoes",
+								"liberacao"
+							]
+						}
+					},
+					"response": []
+				},
+				{
 					"name": "Sessão A: tutor avalia aluno A",
 					"event": [
 						{

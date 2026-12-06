@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button, Grid, Paper, CircularProgress, Alert } from '@mui/material';
+import { Box, Typography, Button, Grid, Paper, CircularProgress, Alert, Switch, FormControlLabel } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { TurmaCardComponent } from '../components/TurmaCardComponent';
 import type { Turma } from '../components/TurmaCardComponent';
@@ -18,9 +18,28 @@ export const HomeTutorPage: React.FC = () => {
   // Estados de dados da API
   
   const [paginaAtual, setPaginaAtual] = useState<number>(0);
-  const [tamanhoPagina] = useState<number>(2);
-  const { data: turmasData, isLoading: loading, error } = useMinhasTurmas('meuPerfil', true, paginaAtual, tamanhoPagina);
+  const [tamanhoPagina] = useState<number>(8);
+
+  // Controle de exibição das turmas inativas
+  const [incluirInativas, setIncluirInativas] = useState(true);
+
+
+  const { data: turmasData, isLoading: loading, error } = useMinhasTurmas('meuPerfil', incluirInativas, paginaAtual, tamanhoPagina);
+
+  const { data: turmasAtivasData, isLoading: loadingAtivas } = useMinhasTurmas('meuPerfil', false, 0, 1);
+  const { data: todasTurmasData, isLoading: loadingTodas } = useMinhasTurmas('meuPerfil', true, 0, 1);
+
   const totalPaginas = turmasData?.totalPages ?? 0;
+
+  const totalGeral = todasTurmasData?.totalElements ?? 0;
+  const totalTurmasAtivas = turmasAtivasData?.totalElements ?? 0;
+  const totalTurmasInativas = totalGeral - totalTurmasAtivas;
+
+  const mostrarSwitch =
+        !loadingTodas &&
+        !loadingAtivas &&
+        totalTurmasAtivas > 0 &&
+        totalTurmasInativas > 0;
 
   const turmas = turmasData?.content.map((dto: TurmaResponseDTO): Turma => ({
     id: dto.id,
@@ -47,7 +66,7 @@ export const HomeTutorPage: React.FC = () => {
     navigate(`/turmas/${id}`);
   };
 
-  const turmasAtivasCount = turmas?.filter((t) => t.status === 'Ativa').length;
+  const turmasAtivasCount = totalTurmasAtivas;
 
 
   // Estado de Carregamento
@@ -61,7 +80,7 @@ export const HomeTutorPage: React.FC = () => {
           minHeight: '60vh',
         }}
       >
-        <CircularProgress size={48} sx={{ color: '#0066B3' }} />
+        <CircularProgress size={48} sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
       </Box>
     );
   }
@@ -123,14 +142,14 @@ export const HomeTutorPage: React.FC = () => {
                 data-tutorial="tutor-boas-vindas"
                 variant="h3"
                 sx={{
-                  color: '#0066B3',
+                  color: 'var(--tutoria-link, #0066B3)',
                   mb: 2,
                   fontWeight: 'bold',
                   fontSize: { xs: '1.5rem', sm: '2.5rem' },
                   lineHeight: 1.2,
                 }}
               >
-                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{extractName()}!</Box>
+                Boas-vindas, <Box component="span" sx={{ color: 'var(--tutoria-destaque, #FF5722)' }}>{extractName()}!</Box>
               </Typography>
 
               <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
@@ -143,7 +162,8 @@ export const HomeTutorPage: React.FC = () => {
                 endIcon={<ArrowForwardIcon />}
                 onClick={handleCriarTurma}
                 sx={{
-                  backgroundColor: '#0066B3',
+                  color: '#FFFFFF',
+                  backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                   textTransform: 'none',
                   borderRadius: 2,
                   px: 3,
@@ -162,7 +182,7 @@ export const HomeTutorPage: React.FC = () => {
                 sx={{
                   p: { xs: 2, sm: 2.5 },
                   borderRadius: 3,
-                  borderColor: '#E0E0E0',
+                  borderColor: 'var(--tutoria-borda, #E0E0E0)',
                   display: 'flex',
                   alignItems: 'flex-start',
                   gap: { xs: 1.5, sm: 2 },
@@ -174,12 +194,12 @@ export const HomeTutorPage: React.FC = () => {
                     width: 40,
                     height: 40,
                     borderRadius: '50%',
-                    backgroundColor: '#0066B3',
+                    backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                     flexShrink: 0,
                   }}
                 />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ color: '#1B2A4A', fontWeight: 'bold' }}>
+                  <Typography variant="subtitle2" sx={{ color: 'var(--tutoria-texto, #1B2A4A)', fontWeight: 'bold' }}>
                     Acompanhe cada turma PBL
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
@@ -197,7 +217,7 @@ export const HomeTutorPage: React.FC = () => {
           <Paper
             elevation={0}
             sx={{
-              backgroundColor: '#0066B3',
+              backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
               color: '#FFFFFF',
               p: { xs: 2, sm: 3, md: 4 },
               borderRadius: 3,
@@ -220,7 +240,7 @@ export const HomeTutorPage: React.FC = () => {
                   lineHeight: 1.2,
                 }}
               >
-                Boas-vindas, <Box component="span" sx={{ color: '#FF5722' }}>{extractName()}!</Box>
+                Boas-vindas, <Box component="span" sx={{ color: 'var(--tutoria-destaque, #FF5722)' }}>{extractName()}!</Box>
               </Typography>
               <Typography variant="body1" sx={{ opacity: 0.9, display: { xs: 'none', sm: 'block' } }}>
                 Gerencie suas turmas de Aprendizagem Baseada em Problemas (PBL) e acompanhe o progresso de cada grupo.
@@ -244,25 +264,58 @@ export const HomeTutorPage: React.FC = () => {
               <Typography sx={{ fontWeight: 'bold' }} variant="h4">
                 {String(turmasAtivasCount).padStart(2, '0')}
               </Typography>
-              <Typography variant="caption" sx={{ textTransform: 'uppercase', fontSize: 10 }}>
-                Turmas Ativas
-              </Typography>
+                <Typography variant="caption" sx={{ textTransform: 'uppercase', fontSize: 10 }}>
+                    Turmas ativas
+                </Typography>
             </Paper>
           </Paper>
 
           {/* Título da Seção */}
-          <Typography
-            data-tutorial="tutor-minhas-turmas"
-            sx={{
-              color: '#1B2A4A',
-              mb: { xs: 2, sm: 3 },
-              fontWeight: 'bold',
-              fontSize: { xs: '1.25rem', sm: '1.5rem' },
-            }}
-            variant="h5"
-          >
-            Minhas Turmas
-          </Typography>
+            <Box
+                sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: { xs: 'flex-start', sm: 'center' },
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    gap: 1,
+                    mb: { xs: 2, sm: 3 },
+                }}
+            >
+                <Typography
+                    data-tutorial="tutor-minhas-turmas"
+                    sx={{
+                        color: 'var(--tutoria-texto, #1B2A4A)',
+                        fontWeight: 'bold',
+                        fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    }}
+                    variant="h5"
+                >
+                    Minhas Turmas
+                </Typography>
+
+                {mostrarSwitch && (
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                checked={incluirInativas}
+                                onChange={(e) => {
+                                    setIncluirInativas(e.target.checked);
+                                    setPaginaAtual(0);
+                                }}
+                                color="primary"
+                            />
+                        }
+                        label="Mostrar turmas inativas"
+                        sx={{
+                            color: 'var(--tutoria-texto-secundario, #666)',
+                            '& .MuiFormControlLabel-label': {
+                                fontSize: '0.875rem',
+                                fontWeight: 500,
+                            },
+                        }}
+                    />
+                )}
+            </Box>
 
           {/* Grid de Turmas */}
           <Grid

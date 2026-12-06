@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../../mocks/server';
@@ -41,6 +41,10 @@ function renderPagina() {
 
 
 describe('CadastroAlunoPage (integração)', () => {
+    afterEach(() => {
+        sessionStorage.removeItem('confirmacaoAlunoEmail');
+    });
+
     // Temporário. Só para testar o ambiente de testes.
     it('usa File nativo no ambiente de testes', () => {
         const arquivo = new File(['teste'], 'teste.png', {
@@ -51,8 +55,23 @@ describe('CadastroAlunoPage (integração)', () => {
         expect(arquivo.constructor).toBe(NodeFile);
     });
 
+    it('permite ver e ocultar a senha e a confirmação durante o cadastro', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderPagina();
 
-    it('cadastra com sucesso e navega para a tela inicial', async () => {
+        expect(screen.getByPlaceholderText('Mínimo 6 caracteres')).toHaveAttribute('type', 'password');
+        expect(screen.getByPlaceholderText('Repetir senha')).toHaveAttribute('type', 'password');
+
+        const botoesMostrarSenha = screen.getAllByRole('button', { name: 'Mostrar senha' });
+        await user.click(botoesMostrarSenha[0]);
+        expect(screen.getByPlaceholderText('Mínimo 6 caracteres')).toHaveAttribute('type', 'text');
+
+        await user.click(botoesMostrarSenha[1]);
+        expect(screen.getByPlaceholderText('Repetir senha')).toHaveAttribute('type', 'text');
+    });
+
+
+    it('cadastra, confirma o e-mail e navega para a tela de login', async () => {
         const user = userEvent.setup({ delay: null });
         renderPagina();
 
@@ -60,7 +79,14 @@ describe('CadastroAlunoPage (integração)', () => {
         await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
 
         expect(
-            await screen.findByText(/cadastro realizado com sucesso/i),
+            await screen.findByText(/digite o código de 6 dígitos enviado para rafael@uefs.br/i),
+        ).toBeInTheDocument();
+
+        await user.type(screen.getByPlaceholderText('123456'), '123456');
+        await user.click(screen.getByRole('button', { name: /confirmar e-mail/i }));
+
+        expect(
+            await screen.findByText(/e-mail confirmado com sucesso/i),
         ).toBeInTheDocument();
 
         // Clica no botão OK do popup para ser direcionado ao login
@@ -70,6 +96,19 @@ describe('CadastroAlunoPage (integração)', () => {
             await screen.findByTestId('pagina-login'),
         ).toBeInTheDocument();
 
+    }, 10000);
+
+    it('exige um código de confirmação com seis números', async () => {
+        const user = userEvent.setup({ delay: null });
+        renderPagina();
+
+        await preencherFormularioValido(user);
+        await user.click(screen.getByRole('button', { name: /concluir o meu cadastro/i }));
+        await screen.findByText(/digite o código de 6 dígitos enviado/i);
+        await user.type(screen.getByPlaceholderText('123456'), '123');
+        await user.click(screen.getByRole('button', { name: /confirmar e-mail/i }));
+
+        expect(await screen.findByText('O código deve conter 6 números.')).toBeInTheDocument();
     }, 10000);
 
     it('não envia o formulário quando as senhas não coincidem', async () => {

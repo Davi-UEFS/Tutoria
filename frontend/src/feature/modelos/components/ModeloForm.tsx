@@ -196,7 +196,7 @@ export default function ModeloForm({
         <Stack component="form" onSubmit={handleSubmit} spacing={2.5}>
             {/* Campo NOME */}
             <Stack spacing={0.5}>
-                <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'grey.700', textTransform: 'uppercase' }}>
+                <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'var(--tutoria-texto-secundario, #616161)', textTransform: 'uppercase' }}>
                     NOME
                 </Typography>
                 <TextField
@@ -221,7 +221,7 @@ export default function ModeloForm({
 
             {/* Campo CÓDIGO DA DISCIPLINA */}
             <Stack spacing={0.5}>
-                <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'grey.700', textTransform: 'uppercase' }}>
+                <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'var(--tutoria-texto-secundario, #616161)', textTransform: 'uppercase' }}>
                     CÓDIGO DA DISCIPLINA
                 </Typography>
                 <TextField
@@ -250,7 +250,7 @@ export default function ModeloForm({
                     variant="caption"
                     sx={{
                         fontWeight: 'bold',
-                        color: 'grey.700',
+                        color: 'var(--tutoria-texto-secundario, #616161)',
                         letterSpacing: 1,
                         fontSize: '0.85rem'
                     }}

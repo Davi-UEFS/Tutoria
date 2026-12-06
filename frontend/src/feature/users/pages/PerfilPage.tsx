@@ -16,6 +16,7 @@ import {
     Chip,
     Divider,
     Link as MuiLink,
+    TextField,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
@@ -58,6 +59,7 @@ export const PerfilPage: React.FC = () => {
 
     const [usuario, setUsuario] = useState(getUsuarioLocal);
     const [dialogoDesativacaoAberto, setDialogoDesativacaoAberto] = useState(false);
+    const [nomeParaConfirmar, setNomeParaConfirmar] = useState('');
     const [desativando, setDesativando] = useState(false);
     const [erroDesativacao, setErroDesativacao] = useState<string | null>(null);
 
@@ -159,6 +161,8 @@ export const PerfilPage: React.FC = () => {
         .join('');
 
     const confirmarDesativacao = async () => {
+        if (nomeParaConfirmar.trim() !== usuario.nome) return;
+
         setDesativando(true);
         setErroDesativacao(null);
 
@@ -183,7 +187,7 @@ export const PerfilPage: React.FC = () => {
             <Paper
                 elevation={0}
                 sx={{
-                    backgroundColor: '#0066B3',
+                    backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                     color: '#FFFFFF',
                     p: { xs: 3, md: 4 },
                     borderRadius: 4,
@@ -201,7 +205,7 @@ export const PerfilPage: React.FC = () => {
                         fontSize: { xs: '1.8rem', md: '2.2rem' },
                     }}
                 >
-                    Meu <Box component="span" sx={{ color: '#FF5722' }}>Perfil</Box>
+                    Meu <Box component="span" sx={{ color: 'var(--tutoria-destaque, #FF5722)' }}>Perfil</Box>
                 </Typography>
                 <Typography
                     variant="body1"
@@ -221,8 +225,8 @@ export const PerfilPage: React.FC = () => {
                         sx={{
                             p: 3,
                             borderRadius: 4,
-                            border: '1px solid #E0E0E0',
-                            backgroundColor: '#FFFFFF',
+                            border: '1px solid var(--tutoria-borda, #E0E0E0)',
+                            backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
@@ -239,18 +243,18 @@ export const PerfilPage: React.FC = () => {
                                 height: 100,
                                 mt: -6,
                                 mb: 2,
-                                bgcolor: '#C3DDF2',
-                                color: '#0066B3',
+                                bgcolor: 'var(--tutoria-fundo-info, #C3DDF2)',
+                                color: 'var(--tutoria-link, #0066B3)',
                                 fontSize: '2rem',
                                 fontWeight: 800,
-                                border: '4px solid #FFFFFF',
+                                border: '4px solid var(--tutoria-painel, #FFFFFF)',
                                 boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.1)',
                             }}
                         >
                             {iniciais}
                         </Avatar>
 
-                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#1B2A4A', mb: 0.5 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--tutoria-texto, #1B2A4A)', mb: 0.5 }}>
                             {usuario.nome}
                         </Typography>
 
@@ -263,7 +267,7 @@ export const PerfilPage: React.FC = () => {
                             icon={<CheckCircleOutlineIcon sx={{ fontSize: '16px !important', color: '#FFFFFF !important' }} />}
                             label={usuario.cargo}
                             sx={{
-                                backgroundColor: '#0066B3',
+                                backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                                 color: '#FFFFFF',
                                 fontWeight: 700,
                                 fontSize: '12px',
@@ -283,15 +287,15 @@ export const PerfilPage: React.FC = () => {
                                         sx={{
                                             p: 2,
                                             borderRadius: 3,
-                                            backgroundColor: '#F7FAFC',
-                                            border: '1px solid #EEF2F6',
+                                            backgroundColor: 'var(--tutoria-superficie-sutil, #F7FAFC)',
+                                            border: '1px solid var(--tutoria-borda, #EEF2F6)',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
                                         }}
                                     >
-                                        <GridViewIcon sx={{ color: '#0066B3', mb: 0.5, fontSize: '20px' }} />
-                                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#0066B3' }}>
+                                        <GridViewIcon sx={{ color: 'var(--tutoria-link, #0066B3)', mb: 0.5, fontSize: '20px' }} />
+                                        <Typography variant="h5" sx={{ fontWeight: 800, color: 'var(--tutoria-link, #0066B3)' }}>
                                             {usuario.turmasAtivas}
                                         </Typography>
                                         <Typography variant="caption" color="text.secondary" sx={{ fontSize: '11px', mt: 0.5 }}>
@@ -306,15 +310,15 @@ export const PerfilPage: React.FC = () => {
                                         sx={{
                                             p: 2,
                                             borderRadius: 3,
-                                            backgroundColor: '#F7FAFC',
-                                            border: '1px solid #EEF2F6',
+                                            backgroundColor: 'var(--tutoria-superficie-sutil, #F7FAFC)',
+                                            border: '1px solid var(--tutoria-borda, #EEF2F6)',
                                             display: 'flex',
                                             flexDirection: 'column',
                                             alignItems: 'center',
                                         }}
                                     >
-                                        <GroupOutlinedIcon sx={{ color: '#0066B3', mb: 0.5, fontSize: '20px' }} />
-                                        <Typography variant="h5" sx={{ fontWeight: 800, color: '#0066B3' }}>
+                                        <GroupOutlinedIcon sx={{ color: 'var(--tutoria-link, #0066B3)', mb: 0.5, fontSize: '20px' }} />
+                                        <Typography variant="h5" sx={{ fontWeight: 800, color: 'var(--tutoria-link, #0066B3)' }}>
                                             {usuario.alunosSobTutoria}
                                         </Typography>
                                         <Typography variant="caption" color="text.secondary" sx={{ fontSize: '11px', mt: 0.5 }}>
@@ -334,8 +338,8 @@ export const PerfilPage: React.FC = () => {
                         sx={{
                             p: { xs: 3, sm: 4 },
                             borderRadius: 4,
-                            border: '1px solid #E0E0E0',
-                            backgroundColor: '#FFFFFF',
+                            border: '1px solid var(--tutoria-borda, #E0E0E0)',
+                            backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
                             boxShadow: '0px 4px 20px rgba(0, 0, 0, 0.05)',
                         }}
                     >
@@ -353,7 +357,7 @@ export const PerfilPage: React.FC = () => {
                             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
                                 <Box
                                     sx={{
-                                        backgroundColor: '#E8F1F8',
+                                        backgroundColor: 'var(--tutoria-fundo-info, #E8F1F8)',
                                         p: 1,
                                         borderRadius: 2,
                                         display: 'flex',
@@ -361,10 +365,10 @@ export const PerfilPage: React.FC = () => {
                                         justifyContent: 'center',
                                     }}
                                 >
-                                    <PersonOutlineIcon sx={{ color: '#0066B3' }} />
+                                    <PersonOutlineIcon sx={{ color: 'var(--tutoria-link, #0066B3)' }} />
                                 </Box>
                                 <Box>
-                                    <Typography variant="h6" sx={{ fontWeight: 800, color: '#1B2A4A', fontSize: '16px' }}>
+                                    <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--tutoria-texto, #1B2A4A)', fontSize: '16px' }}>
                                         Dados da conta
                                     </Typography>
                                     <Typography variant="caption" color="text.secondary">
@@ -378,7 +382,8 @@ export const PerfilPage: React.FC = () => {
                                 startIcon={<EditIcon />}
                                 onClick={() => navigate('/editar')}
                                 sx={{
-                                    backgroundColor: '#0066B3',
+                                    backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
+                                    color: '#FFFFFF',
                                     textTransform: 'none',
                                     borderRadius: 2,
                                     px: 2.5,
@@ -387,7 +392,7 @@ export const PerfilPage: React.FC = () => {
                                     fontSize: '13px',
                                     boxShadow: 'none',
                                     '&:hover': {
-                                        backgroundColor: '#005290',
+                                        backgroundColor: 'var(--tutoria-botao-primario-hover, #005290)',
                                         boxShadow: 'none',
                                     },
                                 }}
@@ -402,7 +407,7 @@ export const PerfilPage: React.FC = () => {
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                                     Nome completo
                                 </Typography>
-                                <Typography variant="body1" sx={{ fontWeight: 800, color: '#1B2A4A' }}>
+                                <Typography variant="body1" sx={{ fontWeight: 800, color: 'var(--tutoria-texto, #1B2A4A)' }}>
                                     {usuario.nome}
                                 </Typography>
                             </Grid>
@@ -411,20 +416,20 @@ export const PerfilPage: React.FC = () => {
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                                     E-mail institucional
                                 </Typography>
-                                <Typography variant="body1" sx={{ fontWeight: 800, color: '#1B2A4A' }}>
+                                <Typography variant="body1" sx={{ fontWeight: 800, color: 'var(--tutoria-texto, #1B2A4A)' }}>
                                     {usuario.email}
                                 </Typography>
                             </Grid>
                         </Grid>
 
-                        <Divider sx={{ my: 2.5, borderColor: '#EEF2F6' }} />
+                        <Divider sx={{ my: 2.5, borderColor: 'var(--tutoria-borda, #EEF2F6)' }} />
 
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5 }}>
                             <Button
                                 variant="contained"
                                 onClick={() => navigate('/redefinir-senha')}
                                 sx={{
-                                    backgroundColor: '#0066B3',
+                                    backgroundColor: 'var(--tutoria-botao-primario, #0066B3)',
                                     color: '#FFFFFF',
                                     textTransform: 'none',
                                     borderRadius: 2,
@@ -434,7 +439,7 @@ export const PerfilPage: React.FC = () => {
                                     fontSize: '13px',
                                     boxShadow: 'none',
                                     '&:hover': {
-                                        backgroundColor: '#005290',
+                                        backgroundColor: 'var(--tutoria-botao-primario-hover, #005290)',
                                         boxShadow: 'none',
                                     },
                                 }}
@@ -448,12 +453,12 @@ export const PerfilPage: React.FC = () => {
                                     component="span"
                                     onClick={() => navigate('/recuperar-senha')}
                                     sx={{
-                                        color: '#0066B3',
+                                        color: 'var(--tutoria-link, #0066B3)',
                                         fontWeight: 700,
                                         cursor: 'pointer',
                                         textDecoration: 'underline',
                                         '&:hover': {
-                                            color: '#004070',
+                                            color: 'var(--tutoria-link, #004070)',
                                         },
                                     }}
                                 >
@@ -462,7 +467,7 @@ export const PerfilPage: React.FC = () => {
                             </Typography>
                         </Box>
 
-                        <Divider sx={{ my: 2.5, borderColor: '#EEF2F6' }} />
+                        <Divider sx={{ my: 2.5, borderColor: 'var(--tutoria-borda, #EEF2F6)' }} />
 
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
                             <Typography variant="subtitle1" sx={{ fontWeight: 700, color: 'error.main' }}>
@@ -476,6 +481,7 @@ export const PerfilPage: React.FC = () => {
                                 color="error"
                                 onClick={() => {
                                     setErroDesativacao(null);
+                                    setNomeParaConfirmar('');
                                     setDialogoDesativacaoAberto(true);
                                 }}
                             >
@@ -489,7 +495,10 @@ export const PerfilPage: React.FC = () => {
             <Dialog
                 open={dialogoDesativacaoAberto}
                 onClose={() => {
-                    if (!desativando) setDialogoDesativacaoAberto(false);
+                    if (!desativando) {
+                        setDialogoDesativacaoAberto(false);
+                        setNomeParaConfirmar('');
+                    }
                 }}
                 aria-labelledby="dialogo-desativacao-titulo"
             >
@@ -503,6 +512,35 @@ export const PerfilPage: React.FC = () => {
                             Termos de Uso
                         </MuiLink>.
                     </DialogContentText>
+                    <Typography sx={{ mt: 2 }}>
+                        Para confirmar, digite exatamente o nome associado à conta:
+                    </Typography>
+                    <Box
+                        sx={{
+                            mt: 1,
+                            px: 1.5,
+                            py: 1,
+                            border: '1px solid',
+                            borderColor: 'error.main',
+                            borderLeftWidth: 4,
+                            borderRadius: 1,
+                            bgcolor: 'action.hover',
+                            overflowWrap: 'anywhere',
+                        }}
+                    >
+                        <Typography variant="subtitle1" fontWeight="bold">
+                            {usuario.nome}
+                        </Typography>
+                    </Box>
+                    <TextField
+                        autoFocus
+                        fullWidth
+                        label="Nome da conta"
+                        helperText="Digite o nome destacado acima para habilitar a desativação."
+                        value={nomeParaConfirmar}
+                        onChange={event => setNomeParaConfirmar(event.target.value)}
+                        sx={{ mt: 2 }}
+                    />
                     {erroDesativacao && (
                         <Alert severity="error" sx={{ mt: 2 }}>
                             {erroDesativacao}
@@ -511,7 +549,10 @@ export const PerfilPage: React.FC = () => {
                 </DialogContent>
                 <DialogActions sx={{ px: 3, pb: 2 }}>
                     <Button
-                        onClick={() => setDialogoDesativacaoAberto(false)}
+                        onClick={() => {
+                            setDialogoDesativacaoAberto(false);
+                            setNomeParaConfirmar('');
+                        }}
                         disabled={desativando}
                     >
                         Cancelar
@@ -520,7 +561,7 @@ export const PerfilPage: React.FC = () => {
                         onClick={() => void confirmarDesativacao()}
                         color="error"
                         variant="contained"
-                        disabled={desativando}
+                        disabled={desativando || nomeParaConfirmar.trim() !== usuario.nome}
                     >
                         {desativando ? 'Desativando...' : 'Confirmar desativação'}
                     </Button>

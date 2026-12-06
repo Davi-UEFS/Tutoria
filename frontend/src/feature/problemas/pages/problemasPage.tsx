@@ -10,6 +10,7 @@ import { type Problema } from "../../../shared/services/problemasService";
 import CustomInput from "../../../shared/components/CustomInput";
 import { Delete } from "@mui/icons-material";
 import { useBuscarTodasSessoesDaTurma } from "../../../shared/hooks/query/useBuscarTodasSessoesDaTurma";
+import { useBuscarTurmaPorId } from "../../../shared/hooks/query/useBuscarTurmaPorId";
 import { useExcluirProblema } from "../../../shared/hooks/delete/useExcluirProblema";
 import { useCriarProblema } from "../../../shared/hooks/create/useCriarProblema";
 import { useAtualizarProblema } from "../../../shared/hooks/update/useAtualizarProblema";
@@ -26,8 +27,10 @@ export default function ProblemasPage() {
 
     const { data: sessoesData, isLoading: carregandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(currentTurmaId || '');
     const { data: problemas, isLoading: carregandoProblemas, error: erroProblemas } = useBuscarProblemasDaTurma(currentTurmaId || '');
-    const erro = erroProblemas || erroSessoes;
-    const carregando = carregandoProblemas || carregandoSessoes;
+    const { data: turma, isLoading: carregandoTurma, error: erroTurma } = useBuscarTurmaPorId(currentTurmaId || '');
+    const erro = erroProblemas || erroSessoes || erroTurma;
+    const carregando = carregandoProblemas || carregandoSessoes || carregandoTurma;
+    const acoesDesabilitadas = turma?.ativa !== true;
 
     const contagemSessoes = useMemo(() => {
         const mapa = new Map<string, { concluidas: number; totais: number }>();
@@ -86,7 +89,7 @@ export default function ProblemasPage() {
     }
 
     const handleConfirmDelete = async () => {
-        if (problemaExclusao) {
+        if (problemaExclusao && !acoesDesabilitadas) {
             try {
                 setExcluindo(true);
                 setErroExclusao(null);
@@ -104,12 +107,14 @@ export default function ProblemasPage() {
     }
 
     const handleDeleteProblem = (id: string) => {
+        if (acoesDesabilitadas) return;
         const problema = problemas?.find(p => p.id === id);
         if (problema) setProblemaExclusao(problema);
     }
 
     // Abre o modal de edição e preenche os dados
     const handleOpenEdit = (id: string) => {
+        if (acoesDesabilitadas) return;
         const problema = problemas?.find(p => p.id === id);
         if (problema) {
             setProblemaEdicao(problema);
@@ -122,7 +127,7 @@ export default function ProblemasPage() {
 
     // Salva as alterações feitas no modal de edição
     const handleAtualizarProblema = async () => {
-        if (!problemaEdicao) return;
+        if (!problemaEdicao || acoesDesabilitadas) return;
 
         if (!dataInicio || !dataFim || !titulo) {
             setErroEdicao("Por favor, preencha todos os campos.");
@@ -161,6 +166,7 @@ export default function ProblemasPage() {
     }
 
     const handleCriarProblema = async () => {
+        if (acoesDesabilitadas) return;
         if (!currentTurmaId) {
             setErroCriacao("ID da turma não encontrado. Impossível criar o problema.");
             return;
@@ -213,11 +219,11 @@ export default function ProblemasPage() {
         return (
             <div className="sala">
                 <div className="sala__conteudo">
-                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: '#7c8a9c' }}>
+                    <Box sx={{ margin: '48px 0', textAlign: 'center', color: 'var(--tutoria-texto-secundario, #7c8a9c)' }}>
                         <Typography sx={{ fontFamily: "'Poppins', sans-serif", mb: 2 }}>
                             Carregando dados da turma...
                         </Typography>
-                        <CircularProgress size={30} sx={{ color: '#7c8a9c' }} />
+                        <CircularProgress size={30} sx={{ color: 'var(--tutoria-texto-secundario, #7c8a9c)' }} />
                     </Box>
                 </div>
             </div>
@@ -245,6 +251,9 @@ export default function ProblemasPage() {
 
                 {/* Header EXATAMENTE igual ao de SalaGeralPage */}
                 <TurmaNavegacao turmaId={turmaId} />
+                {turma && !turma.ativa && (
+                    <Alert severity="info" sx={{ mt: 2 }}>Turma inativa: criação e edição de problemas estão desabilitadas.</Alert>
+                )}
 
                 {/* Container centralizado para a lista de problemas */}
                 <Stack
@@ -265,6 +274,7 @@ export default function ProblemasPage() {
                             variant="contained"
                             color="primary"
                             startIcon={<AddIcon />}
+                            disabled={acoesDesabilitadas}
                             onClick={() => setProblemaCriacao(true)}
                             sx={{
                                 borderRadius: "15px",
@@ -282,7 +292,7 @@ export default function ProblemasPage() {
 
                     <Stack direction="row" sx={{ justifyContent: "flex-start", alignItems: "center", mb: 2 }}>
                         <CalendarMonthIcon sx={{ mr: 1, color: "text.secondary" }} />
-                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "black" }}>
+                        <Typography sx={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 16, color: "var(--tutoria-texto, #000)" }}>
                             Todos os problemas
                         </Typography>
                     </Stack>
@@ -307,7 +317,7 @@ export default function ProblemasPage() {
                         </DialogContent>
                         <DialogActions>
                             <Button onClick={handleCloseDialog} disabled={excluindo}>Cancelar</Button>
-                            <Button onClick={handleConfirmDelete} variant="contained" disabled={excluindo} sx={{ backgroundColor: "secondary.dark" }}>
+                            <Button onClick={handleConfirmDelete} variant="contained" disabled={excluindo || acoesDesabilitadas} sx={{ backgroundColor: "secondary.dark" }}>
                                 {excluindo ? 'Excluindo...' : 'Excluir'}
                             </Button>
                         </DialogActions>
@@ -343,7 +353,7 @@ export default function ProblemasPage() {
                         </DialogContent>
                         <DialogActions>
                             <Button onClick={handleCloseDialog} disabled={criando}>Cancelar</Button>
-                            <Button onClick={handleCriarProblema} color="primary" variant="contained" disabled={criando}>
+                            <Button onClick={handleCriarProblema} color="primary" variant="contained" disabled={criando || acoesDesabilitadas}>
                                 {criando ? 'Salvando...' : 'Salvar'}
                             </Button>
                         </DialogActions>
@@ -369,7 +379,7 @@ export default function ProblemasPage() {
                         </DialogContent>
                         <DialogActions>
                             <Button onClick={handleCloseDialog} disabled={editando}>Cancelar</Button>
-                            <Button onClick={handleAtualizarProblema} color="primary" variant="contained" disabled={editando}>
+                            <Button onClick={handleAtualizarProblema} color="primary" variant="contained" disabled={editando || acoesDesabilitadas}>
                                 {editando ? 'Salvando...' : 'Salvar Alterações'}
                             </Button>
                         </DialogActions>
@@ -378,8 +388,8 @@ export default function ProblemasPage() {
                     {/* Renderiza a lista de problemas */}
                     <Stack spacing={2} sx={{ width: "100%", justifyContent: "center", alignItems: "center" }}>
                         {carregando ? (
-                            <Box sx={{ margin: "48px 0", textAlign: "center", color: "#7c8a9c", width: "100%" }}>
-                                <CircularProgress size={30} sx={{ color: "#7c8a9c" }} />
+                            <Box sx={{ margin: "48px 0", textAlign: "center", color: "var(--tutoria-texto-secundario, #7c8a9c)", width: "100%" }}>
+                                <CircularProgress size={30} sx={{ color: "var(--tutoria-texto-secundario, #7c8a9c)" }} />
                             </Box>
                         ) : (problemas?.length ?? 0) === 0 ? (
                             <Paper
@@ -401,6 +411,7 @@ export default function ProblemasPage() {
                                 <Button
                                     variant="contained"
                                     startIcon={<AddIcon />}
+                                    disabled={acoesDesabilitadas}
                                     onClick={() => setProblemaCriacao(true)}
                                 >
                                     Criar novo problema
@@ -426,6 +437,7 @@ export default function ProblemasPage() {
                                             onDelete={handleDeleteProblem}
                                             onDetails={handleViewDetails}
                                             onEdit={handleOpenEdit}
+                                            acoesDesabilitadas={acoesDesabilitadas}
                                         />
                                     );
                                 })}

@@ -81,9 +81,9 @@ function CartaoResumo({
             elevation={0}
             sx={{
                 height: "100%",
-                border: "1px solid #E2E8F0",
+                border: "1px solid var(--tutoria-borda, #E2E8F0)",
                 borderRadius: 3,
-                bgcolor: "#FFFFFF",
+                bgcolor: "var(--tutoria-painel, #FFFFFF)",
             }}
         >
             <CardContent
@@ -103,15 +103,15 @@ function CartaoResumo({
                                 height: 42,
                                 flexShrink: 0,
                                 borderRadius: 2,
-                                bgcolor: "#E8F1F8",
-                                color: "#056AB5",
+                                bgcolor: "var(--tutoria-fundo-info, #E8F1F8)",
+                                color: "var(--tutoria-link, #056AB5)",
                             }}
                         >
                             {icone}
                         </Box>
                         <Typography
                             component="h2"
-                            sx={{ color: "#1E293B", fontWeight: 700 }}
+                            sx={{ color: "var(--tutoria-texto, #1E293B)", fontWeight: 700 }}
                         >
                             {titulo}
                         </Typography>
@@ -130,13 +130,13 @@ function CartaoResumo({
                         </Alert>
                     ) : (
                         <Box sx={{ flexGrow: 1 }}>
-                            <Typography sx={{ color: "#334155", fontWeight: 600 }}>
+                            <Typography sx={{ color: "var(--tutoria-texto, #334155)", fontWeight: 600 }}>
                                 {descricao}
                             </Typography>
                             {detalhe && (
                                 <Typography
                                     variant="body2"
-                                    sx={{ mt: 0.75, color: "#64748B" }}
+                                    sx={{ mt: 0.75, color: "var(--tutoria-texto-secundario, #64748B)" }}
                                 >
                                     {detalhe}
                                 </Typography>
@@ -176,7 +176,7 @@ export default function SalaGeralAluno() {
         data: sessoes,
         isLoading: carregandoSessoes,
         error: erroSessoes,
-    } = useBuscarSessoesDaTurma(turmaId || "", 0, 1, undefined, Boolean(turmaId));
+    } = useBuscarSessoesDaTurma(turmaId || "", 0, 1, undefined, Boolean(turmaId), true);
 
     const problemaAtual = useMemo(() => {
         const hoje = dataLocalISO();
@@ -253,11 +253,11 @@ export default function SalaGeralAluno() {
                                 <Typography
                                     component="h2"
                                     variant="h5"
-                                    sx={{ color: "#0B1C30", fontWeight: 700 }}
+                                    sx={{ color: "var(--tutoria-texto, #0B1C30)", fontWeight: 700 }}
                                 >
                                     Visão geral
                                 </Typography>
-                                <Typography sx={{ mt: 0.5, color: "#64748B" }}>
+                                <Typography sx={{ mt: 0.5, color: "var(--tutoria-texto-secundario, #64748B)" }}>
                                     Acompanhe o que está acontecendo na sua turma.
                                 </Typography>
                             </Box>

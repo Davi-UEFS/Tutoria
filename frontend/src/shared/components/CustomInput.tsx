@@ -1,5 +1,5 @@
 import React from 'react';
-import { type TextFieldProps, TextField, InputAdornment, Typography } from '@mui/material';
+import { type TextFieldProps, TextField, InputAdornment, IconButton, Typography } from '@mui/material';
 import MailOutlineIcon from '@mui/icons-material/MailOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ViewIconOn from '@mui/icons-material/Visibility';
@@ -101,7 +101,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
                 fontWeight: 500,
                 fontSize: '16px',
                 lineHeight: '145%',
-                color: '#000000',
+                color: 'var(--tutoria-texto, #000000)',
                 margin: 0,
                 mb: 0.5,
                 ...questionSx,
@@ -124,20 +124,16 @@ export const CustomInput: React.FC<CustomInputProps> = ({
             ),
             endAdornment:
               variantType === 'password' || isHideable ? (
-                <InputAdornment position="end" sx={{ mr: 1.5, cursor: 'pointer' }}>
-                  {showPassword ? (
-                    <ViewIconOn
-                      onClick={handleTogglePasswordVisibility}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = '#000')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = '#7E7E7E')}
-                    />
-                  ) : (
-                    <ViewIconOff
-                      onClick={handleTogglePasswordVisibility}
-                      onMouseEnter={(e) => (e.currentTarget.style.color = '#000')}
-                      onMouseLeave={(e) => (e.currentTarget.style.color = '#7E7E7E')}
-                    />
-                  )}
+                <InputAdornment position="end" sx={{ mr: 1 }}>
+                  <IconButton
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    aria-pressed={showPassword}
+                    edge="end"
+                    onClick={handleTogglePasswordVisibility}
+                    size="small"
+                  >
+                    {showPassword ? <ViewIconOn /> : <ViewIconOff />}
+                  </IconButton>
                 </InputAdornment>
               ) : null,
             ...slotProps?.input,
@@ -148,25 +144,25 @@ export const CustomInput: React.FC<CustomInputProps> = ({
           width: '100%',
           '& .MuiOutlinedInput-root': {
             height: '56px',
-            backgroundColor: '#FFFFFF',
+            backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
             borderRadius: '15px',
             '& fieldset': {
-              borderColor: '#DFDFDF',
+              borderColor: 'var(--tutoria-borda, #DFDFDF)',
               borderWidth: '2px',
             },
             '&:hover fieldset': {
-              borderColor: '#DFDFDF',
+              borderColor: 'var(--tutoria-borda, #DFDFDF)',
             },
             '&.Mui-focused fieldset': {
-              borderColor: '#7E7E7E',
+              borderColor: 'var(--tutoria-borda-destaque, #7E7E7E)',
               borderWidth: '2px',
             },
             '& input': {
               fontFamily: "'Poppins', sans-serif",
               fontSize: '16px',
-              color: '#333333',
+              color: 'var(--tutoria-texto, #333333)',
               '&::placeholder': {
-                color: '#7E7E7E',
+                color: 'var(--tutoria-texto-secundario, #7E7E7E)',
                 opacity: 1,
               },
             },

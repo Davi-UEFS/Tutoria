@@ -1,8 +1,11 @@
 package com.Wonderwall.tutoria.controller;
 
 import com.Wonderwall.tutoria.dto.request.usuario.AlunoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.usuario.ConfirmacaoEmailDTO;
+import com.Wonderwall.tutoria.dto.request.auth.EmailDTO;
 import com.Wonderwall.tutoria.dto.response.usuario.AlunoResponseDTO;
 import com.Wonderwall.tutoria.service.AlunoService;
+import com.Wonderwall.tutoria.service.EmailConfirmacaoService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -21,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class AlunoController {
 
     private final AlunoService alunoService;
+    private final EmailConfirmacaoService emailConfirmacaoService;
 
     // GET /api/alunos (Com paginação)
     @GetMapping
@@ -45,6 +49,18 @@ public class AlunoController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(alunoCriado);
+    }
+
+    @PostMapping("/confirmar-email")
+    public ResponseEntity<Void> confirmarEmail(@Valid @RequestBody ConfirmacaoEmailDTO dados) {
+        emailConfirmacaoService.confirmar(dados);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/reenviar-codigo")
+    public ResponseEntity<Void> reenviarCodigo(@RequestBody EmailDTO dados) {
+        emailConfirmacaoService.reenviar(dados.email());
+        return ResponseEntity.noContent().build();
     }
 
 }

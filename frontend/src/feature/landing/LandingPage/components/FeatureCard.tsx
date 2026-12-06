@@ -28,8 +28,8 @@ const FeatureCard = ({
         height: '100%',
         p: { xs: 3, md: 3.5 },
         border: isHighlight ? 'none' : '1px solid',
-        borderColor: 'grey.200',
-        backgroundColor: isHighlight ? 'primary.main' : 'background.paper',
+        borderColor: 'var(--tutoria-borda, #EEEEEE)',
+        backgroundColor: isHighlight ? 'var(--tutoria-botao-primario, #056AB5)' : 'background.paper',
       }}
     >
       <Stack spacing={2}>

@@ -70,7 +70,7 @@ public class UsuarioService {
 
         //  Atualiza e valida a matrícula
         if (dados.matricula() != null && !dados.matricula().isBlank()) {
-            if (!usuario.getMatricula().equalsIgnoreCase(dados.matricula()) && userRepository.existsByMatricula(dados.matricula())) {
+            if (!dados.matricula().equalsIgnoreCase(usuario.getMatricula()) && userRepository.existsByMatricula(dados.matricula())) {
                 throw new RegraDeNegocioException("A matrícula informada já está em uso por outra conta");
             }
             usuario.setMatricula(dados.matricula());

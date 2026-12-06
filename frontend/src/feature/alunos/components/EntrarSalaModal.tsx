@@ -47,7 +47,7 @@ export default function EntrarSalaModal({
         sx: {
           borderRadius: 4,
           p: { xs: 2.5, sm: 3 },
-          backgroundColor: '#FFFFFF',
+          backgroundColor: 'var(--tutoria-painel, #FFFFFF)',
           boxShadow: '0 20px 45px rgba(0, 0, 0, 0.16)',
         },
       }}
@@ -61,7 +61,7 @@ export default function EntrarSalaModal({
               component="h2"
               sx={{
                 fontWeight: 800,
-                color: '#056AB5',
+                color: 'var(--tutoria-link, #056AB5)',
                 fontSize: '1.25rem',
                 fontFamily: 'Poppins, sans-serif',
                 lineHeight: 1.2,
@@ -73,7 +73,7 @@ export default function EntrarSalaModal({
             <Typography
               variant="body2"
               sx={{
-                color: '#64748B',
+                color: 'var(--tutoria-texto-secundario, #64748B)',
                 fontFamily: 'Poppins, sans-serif',
                 fontSize: '0.85rem',
               }}
@@ -90,7 +90,7 @@ export default function EntrarSalaModal({
                 fontWeight: 700,
                 fontSize: '0.75rem',
                 letterSpacing: '0.6px',
-                color: '#475569',
+                color: 'var(--tutoria-texto-secundario, #475569)',
                 textTransform: 'uppercase',
                 fontFamily: 'Poppins, sans-serif',
               }}
@@ -115,15 +115,15 @@ export default function EntrarSalaModal({
             sx={{
               borderRadius: '24px',
               py: 1,
-              borderColor: '#CBD5E1',
-              color: '#334155',
+              borderColor: 'var(--tutoria-borda, #CBD5E1)',
+              color: 'var(--tutoria-texto, #334155)',
               fontWeight: 600,
               fontSize: '0.9rem',
               textTransform: 'none',
               fontFamily: 'Poppins, sans-serif',
               '&:hover': {
-                borderColor: '#94A3B8',
-                backgroundColor: '#F8FAFC',
+                borderColor: 'var(--tutoria-borda-destaque, #94A3B8)',
+                backgroundColor: 'var(--tutoria-superficie-sutil, #F8FAFC)',
               },
             }}
           >

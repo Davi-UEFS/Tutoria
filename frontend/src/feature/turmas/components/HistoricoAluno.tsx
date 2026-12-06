@@ -35,10 +35,11 @@ interface Props {
   carregando: boolean;
   erro: string;
   onEditar: (sessaoId: string) => void;
+  somenteLeitura?: boolean;
 }
 const nota = (valor: number | null | undefined) => valor == null ? '—' : valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function HistoricoAluno({ aluno, frequencia, media, todasSessoes, grupos, criterios, carregando, erro, onEditar }: Props) {
+export default function HistoricoAluno({ aluno, frequencia, media, todasSessoes, grupos, criterios, carregando, erro, onEditar, somenteLeitura = false }: Props) {
   const [editando, setEditando] = useState(false);
   return (
     <section className="historico" aria-label="Histórico de desempenho do aluno">
@@ -50,12 +51,12 @@ export default function HistoricoAluno({ aluno, frequencia, media, todasSessoes,
         </div>
         <div className="historico__media"><strong><StarRoundedIcon />{carregando || erro ? '—' : nota(media)}</strong><span>Média Geral</span></div>
       </div>
-      <div className="historico__titulo"><h2><AssessmentOutlinedIcon /> Desempenho por problema</h2><Button disabled={carregando || !!erro || !grupos.length} onClick={() => setEditando(!editando)}>{editando ? 'Fechar edição' : 'Editar Notas'}</Button></div>
+      <div className="historico__titulo"><h2><AssessmentOutlinedIcon /> Desempenho por problema</h2><Button disabled={somenteLeitura || carregando || !!erro || !grupos.length} onClick={() => setEditando(!editando)}>{editando ? 'Fechar edição' : 'Editar Notas'}</Button></div>
       {carregando ? <div className="historico__estado"><CircularProgress size={26} aria-label="Carregando histórico" /></div> : erro ? <Alert severity="error">{erro}</Alert> : !grupos.length ? <Alert severity="info">Ainda não há sessões concluídas com participação registrada para este aluno.</Alert> : (
         <div id="historico-problemas" className="historico__problemas">
           {grupos.map(({ problemaId, nome, mediaFinal, sessoes }, indice) => {
             return <article className="historico__problema" key={problemaId}>
-              <header><h3><span className="historico__ponto" style={{ background: indice % 2 ? '#a44900' : '#006b99' }} />{nome}</h3><span className="historico__status">Sessões concluídas</span><strong className="historico__nota-problema">{nota(mediaFinal)}</strong></header>
+              <header><h3><span className="historico__ponto" style={{ background: indice % 2 ? '#a44900' : 'var(--tutoria-botao-primario, #006b99)' }} />{nome}</h3><span className="historico__status">Sessões concluídas</span><strong className="historico__nota-problema">{nota(mediaFinal)}</strong></header>
               {sessoes.map(({ sessao, participacao, notaConsolidada, avaliacao, carregandoAvaliacao, erroAvaliacao }) => {
                 const numeroSessao = obterNumeroSessaoNaTurma(todasSessoes, sessao.id);
                 const papel = participacao.presente ? participacao.papelNome ?? 'Membro' : participacao.faltaJustificada ? 'Ausente (Justificado)' : 'Ausente';
@@ -63,7 +64,7 @@ export default function HistoricoAluno({ aluno, frequencia, media, todasSessoes,
                 return <div className="historico__sessao" key={sessao.id}>
                   <div className="historico__linha"><span>Sessão {numeroSessao === null ? '—' : String(numeroSessao).padStart(2, '0')}</span><span className={`historico__papel${destaque ? ' historico__papel--destaque' : ''}`}>{papel}</span><time dateTime={sessao.dataPlanejada}>{sessao.dataPlanejada.slice(5, 10).split('-').reverse().join('/')}</time>{!participacao.presente && participacao.faltaJustificada ? <span className="historico__desconsiderada">Nota desconsiderada</span> : <strong className="historico__nota" title="Nota final da sessão">{nota(notaConsolidada.notaFinal)}</strong>}</div>
                   <details open={editando || undefined}>
-                    <summary>Detalhes e edição</summary>
+                    <summary>{somenteLeitura ? 'Detalhes' : 'Detalhes e edição'}</summary>
                     {participacao.observacaoIndividual && <p>{participacao.observacaoIndividual}</p>}
                     {participacao.presente && <p>Nota do tutor: {nota(notaConsolidada.notaTutorComPapel)} / 10</p>}
                     {carregandoAvaliacao && <p role="status">Carregando detalhes da avaliação...</p>}
@@ -91,7 +92,7 @@ export default function HistoricoAluno({ aluno, frequencia, media, todasSessoes,
                         <p>Nota do tutor com papel: {nota(avaliacao.notaComPapel)} / 10</p>
                       </div>
                     )}
-                    <Button size="small" disabled={!participacao.presente} onClick={() => onEditar(sessao.id)}>Editar notas desta sessão</Button>
+                    <Button size="small" disabled={somenteLeitura || !participacao.presente} onClick={() => onEditar(sessao.id)}>Editar notas desta sessão</Button>
                   </details>
                 </div>;
               })}

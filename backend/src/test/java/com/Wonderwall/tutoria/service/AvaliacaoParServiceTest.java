@@ -1,9 +1,11 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AutoavaliacaoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacaopar.LiberacaoAvaliacoesRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.RetificacaoAutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AutoavaliacoesSessaoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AvaliacaoParResponseDTO;
+import com.Wonderwall.tutoria.dto.response.avaliacaopar.ProgressoAvaliacaoSessaoResponseDTO;
 import com.Wonderwall.tutoria.entity.*;
 import com.Wonderwall.tutoria.exception.AutorizacaoInvalidaException;
 import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
@@ -104,6 +106,18 @@ class AvaliacaoParServiceTest {
 
         assertThat(resultado.nota()).isEqualByComparingTo("8.50");
         assertThat(resultado.autoavaliacao()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Não deve aceitar autoavaliação antes da liberação do tutor")
+    void deveBloquearAutoavaliacaoEnquantoNaoLiberada() {
+        sessao.setAutoavaliacaoAberta(false);
+        prepararSessao();
+
+        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(
+                sessao.getId(), aluno.getId(), new AutoavaliacaoRequestDTO(BigDecimal.ONE, null)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O tutor ainda não liberou a autoavaliação nesta sessão");
     }
 
     @Test
@@ -303,6 +317,39 @@ class AvaliacaoParServiceTest {
     }
 
     @Test
+    @DisplayName("Tutor libera avaliações e consulta o progresso dos alunos presentes")
+    void deveLiberarAvaliacoesEConsultarProgresso() {
+        prepararSessao();
+        ParticipacaoSessao participacaoAluno = criarParticipacao(aluno, true);
+        ParticipacaoSessao participacaoColega = criarParticipacao(colega1, true);
+        when(participacaoSessaoRepository.findBySessao_Id(sessao.getId()))
+                .thenReturn(List.of(participacaoAluno, participacaoColega));
+
+        AvaliacaoParRepository.AvaliacaoParIds auto = mock(AvaliacaoParRepository.AvaliacaoParIds.class);
+        when(auto.getAvaliadorId()).thenReturn(aluno.getId());
+        when(auto.getAvaliadoId()).thenReturn(aluno.getId());
+        AvaliacaoParRepository.AvaliacaoParIds avaliacaoDePar = mock(AvaliacaoParRepository.AvaliacaoParIds.class);
+        when(avaliacaoDePar.getAvaliadorId()).thenReturn(aluno.getId());
+        when(avaliacaoDePar.getAvaliadoId()).thenReturn(colega1.getId());
+        when(avaliacaoParRepository.findIdsBySessao_Id(sessao.getId()))
+                .thenReturn(List.of(auto, avaliacaoDePar));
+
+        ProgressoAvaliacaoSessaoResponseDTO resultado = avaliacaoParService.atualizarLiberacaoAvaliacoes(
+                sessao.getId(), tutor.getId(), new LiberacaoAvaliacoesRequestDTO(true, true));
+
+        assertThat(resultado.autoavaliacaoAberta()).isTrue();
+        assertThat(resultado.avaliacaoParesAberta()).isTrue();
+        assertThat(resultado.alunos()).hasSize(2);
+        assertThat(resultado.alunos())
+                .anySatisfy(item -> {
+                    assertThat(item.alunoId()).isEqualTo(aluno.getId());
+                    assertThat(item.autoavaliacaoEnviada()).isTrue();
+                    assertThat(item.avaliacoesParesEnviadas()).isEqualTo(1);
+                    assertThat(item.totalAvaliacoesPares()).isEqualTo(1);
+                });
+    }
+
+    @Test
     @DisplayName("Deve lançar exceção quando usuário que consulta autoavaliações não é o tutor da turma")
     void deveLancarExcecao_quandoConsultarAutoavaliacoesENaoETutor() {
         prepararSessao();
@@ -488,6 +535,8 @@ class AvaliacaoParServiceTest {
         s.setStatus(status);
         s.setHabilitaAutoavaliacao(true);
         s.setHabilitaAvaliacaoPares(true);
+        s.setAutoavaliacaoAberta(true);
+        s.setAvaliacaoParesAberta(true);
         return s;
     }
 

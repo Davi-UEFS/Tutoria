@@ -5,6 +5,7 @@ import {
   Avatar,
   Typography,
   Chip,
+  Button,
   Menu,
   MenuItem,
   Checkbox,
@@ -37,6 +38,7 @@ interface AlunoChamadaCardProps {
   cargosDisponiveis: CargoDisponivel[];
   papeisIndisponiveis: string[];
   onUpdateAluno: (alunoAtualizado: AlunoChamada) => void;
+  bloqueado?: boolean;
 }
 
 export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
@@ -44,11 +46,13 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
   cargosDisponiveis,
   papeisIndisponiveis,
   onUpdateAluno,
+  bloqueado = false,
 }) => {
   // Estado do Menu de Cargos
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const openMenu = Boolean(anchorEl);
-  const somenteLeitura = aluno.inscricaoAtiva === false;
+  const alunoSaiuDaTurma = aluno.inscricaoAtiva === false;
+  const somenteLeitura = bloqueado || alunoSaiuDaTurma;
   const podeAlterarCargo = aluno.presente && !somenteLeitura;
 
   const handleTogglePresenca = () => {
@@ -95,9 +99,9 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
       sx={{
         p: 2.5,
         borderRadius: 3,
-        border: aluno.presente ? '1px solid #E0E0E0' : '1px solid #E2E8F0',
+        border: aluno.presente ? '1px solid var(--tutoria-borda, #E0E0E0)' : '1px solid var(--tutoria-borda, #E2E8F0)',
         mb: 2,
-        backgroundColor: aluno.presente ? '#FFFFFF' : '#F8FAFC',
+        backgroundColor: aluno.presente ? 'var(--tutoria-painel, #FFFFFF)' : 'var(--tutoria-superficie-sutil, #F8FAFC)',
         opacity: aluno.presente || somenteLeitura ? 1 : 0.72,
         transition: 'all 0.2s ease-in-out',
       }}
@@ -120,7 +124,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
               variant="subtitle1"
               sx={{
                 fontWeight: 700,
-                color: aluno.presente ? '#1B2A4A' : '#64748B',
+                color: aluno.presente ? 'var(--tutoria-texto, #1B2A4A)' : 'var(--tutoria-texto-secundario, #64748B)',
               }}
             >
               {aluno.nome}
@@ -137,8 +141,10 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 }
               }}
               title={
-                somenteLeitura
+                alunoSaiuDaTurma
                   ? 'Não é possível editar o cargo porque este aluno já saiu da turma'
+                  : bloqueado
+                    ? 'Não é possível editar o cargo porque a turma está inativa'
                   : !aluno.presente
                     ? 'Não é possível atribuir cargo para um aluno ausente'
                     : 'Clique para alterar o cargo'
@@ -153,7 +159,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 Cargo: <strong>{aluno.cargo}</strong>
               </Typography>
               {podeAlterarCargo && (
-                <KeyboardArrowDownIcon fontSize="small" sx={{ color: '#888' }} />
+                <KeyboardArrowDownIcon fontSize="small" sx={{ color: 'var(--tutoria-texto-secundario, #888)' }} />
               )}
             </Box>
 
@@ -185,7 +191,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                 >
                   {cargoOption.nome}
                   {aluno.papelId === cargoOption.id && (
-                    <CheckIcon fontSize="small" sx={{ color: '#1B2A4A' }} />
+                    <CheckIcon fontSize="small" sx={{ color: 'var(--tutoria-texto, #1B2A4A)' }} />
                   )}
                 </MenuItem>
               ))}
@@ -194,31 +200,60 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
         </Box>
 
         {/* Badge / Toggle de Presença */}
-        <Chip
-          label={
+        <Button
+          type="button"
+          size="small"
+          variant="contained"
+          aria-pressed={aluno.presente}
+          disabled={somenteLeitura}
+          onClick={handleTogglePresenca}
+          sx={{
+            minWidth: 96,
+            minHeight: 36,
+            backgroundColor: aluno.presente ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
+            color: aluno.presente ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
+            fontWeight: 700,
+            fontSize: '12px',
+            borderRadius: '8px',
+            px: 1.5,
+            boxShadow: 'none',
+            '&:hover': {
+              backgroundColor: aluno.presente ? 'var(--tutoria-fundo-sucesso, #DCFCE7)' : 'var(--tutoria-fundo-erro, #FEE2E2)',
+              filter: 'brightness(0.96)',
+              boxShadow: 'none',
+            },
+            '&.Mui-disabled': bloqueado && !alunoSaiuDaTurma ? {
+              color: 'var(--tutoria-texto-secundario, #64748B)',
+              backgroundColor: 'var(--tutoria-superficie-sutil, #F1F5F9)',
+              opacity: 1,
+            } : {
+              color: aluno.presente ? 'var(--tutoria-texto-sucesso, #15803D)' : 'var(--tutoria-texto-erro, #B91C1C)',
+              opacity: 0.65,
+            },
+          }}
+        >
+          {
             aluno.presente
               ? 'Presente'
               : aluno.faltaJustificada
                 ? 'Ausente (justificada)'
                 : 'Ausente'
           }
-          onClick={somenteLeitura ? undefined : handleTogglePresenca}
-          sx={{
-            backgroundColor: aluno.presente ? '#DCFCE7' : '#FEE2E2',
-            color: aluno.presente ? '#15803D' : '#B91C1C',
-            fontWeight: 700,
-            fontSize: '12px',
-            borderRadius: '8px',
-            cursor: somenteLeitura ? 'default' : 'pointer',
-            px: 1,
-          }}
-        />
+        </Button>
       </Box>
-      {somenteLeitura && (
+      {alunoSaiuDaTurma && (
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, mt: 1.5, color: 'text.secondary' }}>
           <LockOutlinedIcon fontSize="small" />
           <Typography variant="body2">
             Este aluno já saiu da turma. Presença, justificativa de falta e cargo não podem ser editados.
+          </Typography>
+        </Box>
+      )}
+      {bloqueado && !alunoSaiuDaTurma && (
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, mt: 1.5, color: 'text.secondary' }}>
+          <LockOutlinedIcon fontSize="small" />
+          <Typography variant="body2">
+            A turma está inativa. Presença, justificativa de falta e cargo estão bloqueados.
           </Typography>
         </Box>
       )}
@@ -269,8 +304,8 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
                     : undefined
                 }
                 sx={{
-                  backgroundColor: '#E8F1F8',
-                  color: '#0066B3',
+                  backgroundColor: 'var(--tutoria-fundo-info, #E8F1F8)',
+                  color: 'var(--tutoria-link, #0066B3)',
                   fontSize: 12,
                   maxWidth: '100%',
                 }}
@@ -286,6 +321,7 @@ export const AlunoChamadaCard: React.FC<AlunoChamadaCardProps> = ({
         nome={aluno.nome}
         fotoUrl={aluno.fotoUrl}
         presente={aluno.presente}
+        disabled={somenteLeitura}
       />
     </Paper>
   );

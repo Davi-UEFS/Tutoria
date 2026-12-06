@@ -23,6 +23,7 @@ import { useBuscarAlunosDaTurma } from '../../../shared/hooks/query/useBuscarAlu
 import { useExpulsarAluno } from '../../../shared/hooks/delete/useExpulsarAluno';
 import { useBuscarConfiguracaoAvaliacao } from '../../../shared/hooks/query/useBuscarConfiguracaoAvaliacao';
 import { useBuscarTodasSessoesDaTurma } from '../../../shared/hooks/query/useBuscarTodasSessoesDaTurma';
+import { useBuscarTurmaPorId } from '../../../shared/hooks/query/useBuscarTurmaPorId';
 import { useBuscarHistoricoDesempenho } from '../hooks/useBuscarHistoricoDesempenho';
 
 import { type AlunoTurmaResponse } from '../../../shared/services/inscricaoService';
@@ -47,13 +48,15 @@ export default function TurmaAlunosPage() {
 
     const { data: alunosData, isLoading: carregandoAlunos, error: erroAlunos } = useBuscarAlunosDaTurma(turmaId || '', paginaAtual, tamanhoPagina, true);
     const { data: sessoes, isLoading: carregandoSessoes, isFetching: atualizandoSessoes, error: erroSessoes } = useBuscarTodasSessoesDaTurma(turmaId || '');
+    const { data: turma, isLoading: carregandoTurma, error: erroTurma } = useBuscarTurmaPorId(turmaId || '');
     const { data: criterios, error: erroCriterios } = useBuscarConfiguracaoAvaliacao(turmaId || '');
     const historico = useBuscarHistoricoDesempenho(turmaId || '', Boolean(alunoId));
 
     const expulsarMutation = useExpulsarAluno();
 
-    const carregando = carregandoAlunos || carregandoSessoes;
-    const erroObj = erroAlunos || erroSessoes;
+    const carregando = carregandoAlunos || carregandoSessoes || carregandoTurma;
+    const erroObj = erroAlunos || erroSessoes || erroTurma;
+    const acoesDesabilitadas = turma?.ativa !== true;
     const erro = erroObj instanceof Error ? erroObj.message : erroObj ? 'Ocorreu um erro ao carregar os dados da turma.' : null;
 
     const totalPaginas = alunosData?.totalPages ?? 0;
@@ -176,7 +179,7 @@ export default function TurmaAlunosPage() {
     };
 
     const confirmarRemocao = async () => {
-        if (!turmaId || !alunoParaRemover) return;
+        if (!turmaId || !alunoParaRemover || acoesDesabilitadas) return;
         try {
             await expulsarMutation.mutateAsync({ turmaId, alunoId: alunoParaRemover.id });
             await queryClient.invalidateQueries({ queryKey: ['alunos-turma', turmaId] });
@@ -245,6 +248,7 @@ export default function TurmaAlunosPage() {
                                         carregando={carregandoHistorico}
                                         erro={erroHistorico}
                                         onEditar={(sessaoId) => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(alunoId)}`)}
+                                        somenteLeitura={acoesDesabilitadas}
                                     />
                                 ) : carregandoHistorico ? (
                                     <CircularProgress aria-label="Carregando histórico" />
@@ -269,7 +273,7 @@ export default function TurmaAlunosPage() {
                                             px: 1.5,
                                             py: 0.75,
                                             borderRadius: 1,
-                                            bgcolor: '#E8F4FC',
+                                            bgcolor: 'var(--tutoria-fundo-info, #E8F4FC)',
                                             color: 'primary.main',
                                             fontWeight: 700,
                                         }}
@@ -313,6 +317,7 @@ export default function TurmaAlunosPage() {
                                                     taxaFrequencia={taxaFrequencia}
                                                     abrirDetalhes={abrirDetalhes}
                                                     removerAluno={(alunoTurma) => setAlunoParaRemover(alunoTurma)}
+                                                    acoesDesabilitadas={acoesDesabilitadas}
                                                     mostraMatricula={true}
                                                 />
                                             ))}
@@ -348,7 +353,7 @@ export default function TurmaAlunosPage() {
                             onClick={() => void confirmarRemocao()} 
                             color="error" 
                             variant="contained" 
-                            disabled={expulsarMutation.isPending}
+                            disabled={expulsarMutation.isPending || acoesDesabilitadas}
                         >
                             {expulsarMutation.isPending ? 'Removendo...' : 'Sim, remover aluno'}
                         </Button>

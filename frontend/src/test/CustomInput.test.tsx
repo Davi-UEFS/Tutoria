@@ -44,21 +44,12 @@ describe('CustomInput', () => {
         // Inicia mascarado como password
         expect(input).toHaveAttribute('type', 'password');
 
-        // O ícone de visibilidade (VisibilityOff) é renderizado como SVG
-        const toggleIcon = document.querySelector('svg[data-testid="VisibilityOffIcon"]');
-        expect(toggleIcon).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+        expect(input).toHaveAttribute('type', 'text');
 
-        if (toggleIcon) {
-            await user.click(toggleIcon);
-            expect(input).toHaveAttribute('type', 'text');
-
-            const visibleIcon = document.querySelector('svg[data-testid="VisibilityIcon"]');
-            expect(visibleIcon).toBeInTheDocument();
-
-            if (visibleIcon) {
-                await user.click(visibleIcon);
-                expect(input).toHaveAttribute('type', 'password');
-            }
-        }
+        const ocultarSenha = screen.getByRole('button', { name: 'Ocultar senha' });
+        expect(ocultarSenha).toHaveAttribute('aria-pressed', 'true');
+        await user.click(ocultarSenha);
+        expect(input).toHaveAttribute('type', 'password');
     });
 });
