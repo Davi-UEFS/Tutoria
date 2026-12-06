@@ -18,6 +18,20 @@
 
 Consultar ou avaliar uma sessão concluída não exige reabri-la automaticamente. A avaliação do tutor pode ser editada em sessão concluída, observadas as condições da seção de avaliações. Reabra quando esse for o pedido ou quando o fluxo solicitado exigir uma sessão em andamento.
 
+## Protocolo obrigatório antes de escrever
+
+Antes de usar qualquer ferramenta que crie, altere, arquive ou registre dados, siga estas etapas. Elas evitam que uma chamada tecnicamente aceita pelo backend contrarie o fluxo do Tutoria.
+
+1. Consulte os registros envolvidos e obtenha IDs reais; nunca deduza IDs por nome, matrícula ou posição visual.
+2. Verifique a turma, seu estado ativo e o vínculo do problema, sessão, aluno ou participação com essa turma.
+3. Para operações em sessão, consulte o problema e todas as sessões relevantes da turma antes da escrita. Verifique data, estado, conflito de data e sessão em andamento.
+4. Em atualizações, leia o registro completo e preserve todos os campos que o tutor não pediu para mudar. Não use uma atualização de estado como oportunidade para alterar data, problema, modalidade ou opções de avaliação.
+5. Execute apenas escolhas expressamente dadas pelo tutor. Não invente presença, falta, papel, nota, nível de rubrica, justificativa, feedback, data ou decisão de composição da nota.
+6. Quando uma pré-condição depender de "hoje", "amanhã" ou fuso horário e não houver referência confiável, peça a data exata ao tutor e não escreva até obtê-la.
+7. Depois de escrever, use o retorno ou uma nova consulta para confirmar o estado efetivamente salvo. Em fluxos com várias etapas, relate etapas concluídas e pendentes separadamente.
+
+As regras marcadas como orientação do agente neste manual são obrigatórias mesmo quando o backend ainda não as bloqueia. Não tente contorná-las porque uma ferramenta aceita os argumentos.
+
 ## Identificadores e campos opcionais
 
 | Identificador | Significado e origem |
@@ -94,6 +108,23 @@ Estas orientações devem ser aplicadas ao escolher os argumentos das ferramenta
 - Na criação normal, escolha uma data dentro do período do problema. Preserve as opções de autoavaliação e pares da sessão existente; ao criar, use os padrões da turma salvo escolha diferente do tutor.
 - `modeloAvaliacao` pode ser `RUBRICAS` ou `DIRETA`; se omitido na criação, o padrão é `RUBRICAS`. Essa modalidade é diferente do modelo estrutural de critérios da turma.
 - Validações atuais do backend: a turma deve estar ativa; não pode haver duas sessões não arquivadas da mesma turma na mesma data; não pode haver outra sessão em andamento do mesmo problema. O service ainda não verifica a data de hoje nem o período do problema, nem restringe a alteração da data a sessões planejadas; sua exclusividade de andamento é por problema. Siga as orientações de data deste manual ao preparar as chamadas, sem apresentá-las como bloqueios já garantidos pelo service.
+
+### Regras de interface que o agente deve manter
+
+As regras abaixo foram mapeadas no frontend e são parte do fluxo esperado, mesmo onde ainda não existe trava equivalente completa no backend:
+
+| Regra | Conduta obrigatória do agente |
+| --- | --- |
+| Sessão nova em data passada | Recuse criar. Para trabalhar o passado, localize e reabra a sessão histórica existente. |
+| Sessão fora do período do problema | Não crie, não reagende e não mova a sessão para uma data fora do intervalo inclusivo do problema. |
+| Sessão planejada para data futura | Mantenha `PLANEJADA`; não antecipe a abertura sem pedido explícito de reagendamento para hoje. |
+| Reagendamento | Só altere data de sessão `PLANEJADA`, por pedido explícito, para hoje ou futuro, dentro do período e sem conflito. |
+| Sessão em andamento | Não abra, reabra, crie, conclua ou arquive outra sessão para "liberar espaço". Informe ao tutor que já existe uma em andamento na turma. |
+| Sessão concluída no mesmo dia | Reutilize-a somente se o tutor pedir reabertura; não crie uma segunda sessão para o mesmo trabalho do dia. |
+| Reabertura histórica | Atualize a sessão existente para `EM_ANDAMENTO` e mantenha ID, problema, data, modalidade e opções originais, salvo mudança expressamente solicitada e permitida. |
+| Sessão arquivada | Não edite nem reabra. Explique que arquivamento é definitivo para o fluxo de sessões. |
+
+Não conclua, arquive, inative, reative ou altere outro registro automaticamente para satisfazer uma pré-condição. Mostre o impedimento e peça decisão do tutor.
 
 ### Reabertura do histórico
 
@@ -176,6 +207,8 @@ Estas orientações devem ser aplicadas ao escolher os argumentos das ferramenta
 - Em erros, informe o impedimento retornado pelo backend e consulte os registros relevantes antes de tentar novamente. Não repita uma escrita com os mesmos dados esperando um resultado diferente, nem altere outros registros para contornar a validação.
 - Um pedido que envolve várias ferramentas pode ter etapas já salvas quando uma etapa posterior falha. Relate o que foi concluído e o que ficou pendente; não apresente todo o fluxo como uma única transação.
 
-## Pontos para revisão do tutor responsável pelo manual
+## Limites conhecidos da proteção no backend
 
-Este texto descreve os serviços e os fluxos de interface atuais e orienta o agente sobre o uso de `dataPlanejada`. A abertura normal na data de hoje, o período do problema, as restrições de reagendamento e a exclusividade de andamento por turma ainda não têm validação equivalente completa no service. A reabertura histórica é uma exceção intencional à abertura normal de hoje. O fuso efetivo e a data atual ainda não são expostos por uma ferramenta. Alterar este manual orienta o agente, mas não modifica as validações ou os cálculos do backend.
+Este manual descreve serviços e fluxos de interface atuais. A abertura normal na data de hoje, o período do problema, as restrições de reagendamento e a exclusividade de andamento por turma ainda não têm validação equivalente completa no service. A reabertura histórica é uma exceção intencional à abertura normal de hoje. O fuso efetivo e a data atual ainda não são expostos por uma ferramenta.
+
+Por isso, para essas situações, a consulta prévia e as regras deste manual são a proteção operacional do MCP. Alterar este manual orienta o agente, mas não modifica validações, permissões ou cálculos do backend.
