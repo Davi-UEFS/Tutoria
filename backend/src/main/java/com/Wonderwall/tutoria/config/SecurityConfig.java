@@ -9,6 +9,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -17,6 +18,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -51,6 +54,18 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        AuthenticationEntryPoint naoAutenticado = (request, response, authException) -> {
+            if (request.getServletPath().startsWith("/mcp")) {
+                String baseUrl = publicBaseUrl.replaceAll("/$", "");
+                response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\""
+                        + baseUrl + "/.well-known/oauth-protected-resource/mcp\"");
+            }
+            response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "Usuário não autenticado"
+            );
+        };
+
         return http
                 // Habilita o suporte a CORS para o React
                 .cors(Customizer.withDefaults())
@@ -67,16 +82,16 @@ public class SecurityConfig {
 
                 // Tratamento para usuarios anonimos do spring
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            if (request.getServletPath().startsWith("/mcp")) {
-                                String baseUrl = publicBaseUrl.replaceAll("/$", "");
-                                response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\""
-                                        + baseUrl + "/.well-known/oauth-protected-resource/mcp\"");
+                        .authenticationEntryPoint(naoAutenticado)
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            var authentication = org.springframework.security.core.context.SecurityContextHolder
+                                    .getContext().getAuthentication();
+                            if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
+                                naoAutenticado.commence(request, response,
+                                        new InsufficientAuthenticationException("Usuário não autenticado", accessDeniedException));
+                                return;
                             }
-                            response.sendError(
-                                    HttpServletResponse.SC_UNAUTHORIZED,
-                                    "Usuário não autenticado"
-                            );
+                            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Acesso negado");
                         })
                 )
 
