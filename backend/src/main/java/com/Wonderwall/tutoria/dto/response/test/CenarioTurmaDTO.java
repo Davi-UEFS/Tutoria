@@ -7,6 +7,7 @@ public record CenarioTurmaDTO(
         UUID turmaId,
         String turmaNome,
         String codigoConvite,
+        UUID modeloId,
         List<UUID> problemaIds,
         List<UUID> sessaoIds
 ) {}

@@ -186,6 +186,7 @@
 									"pm.test(\"status [200, 201]\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
 									"const j=pm.response.json();",
 									"pm.collectionVariables.set(\"turmaId\", j.turmaId);",
+									"pm.collectionVariables.set(\"modeloId\", j.modeloId);",
 									"pm.collectionVariables.set(\"codigoConvite\", j.codigoConvite);",
 									"pm.collectionVariables.set(\"problemaAId\", j.problemaIds[0]);",
 									"pm.collectionVariables.set(\"problemaBId\", j.problemaIds[1]);",
@@ -325,7 +326,7 @@
 							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes?alunoIds={{alunoAId}}&alunoIds={{alunoBId}}",
+							"raw": "{{baseUrl}}/api/test-support/turma2problemas2sessoes?modeloId={{modeloId}}&alunoIds={{alunoAId}}&alunoIds={{alunoBId}}",
 							"host": [
 								"{{baseUrl}}"
 							],
@@ -333,6 +334,11 @@
 								"api",
 								"test-support",
 								"turma2problemas2sessoes"
+							],
+							"query": [
+								{"key": "modeloId", "value": "{{modeloId}}"},
+								{"key": "alunoIds", "value": "{{alunoAId}}"},
+								{"key": "alunoIds", "value": "{{alunoBId}}"}
 							]
 						}
 					},
