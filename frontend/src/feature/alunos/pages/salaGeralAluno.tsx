@@ -235,7 +235,7 @@ export default function SalaGeralAluno() {
                                             : "banner__status banner__status--inativa"
                                     }
                                 >
-                                    {turma.ativa ? "Ativa" : "Inativa"}
+                                    {turma.ativa ? "Ativa" : "Encerrada"}
                                 </span>
                             </div>
                         </section>

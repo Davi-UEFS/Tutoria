@@ -152,7 +152,7 @@ export default function HomeAlunoPage() {
         isLoading,
         isFetching,
         error: erroTurmas,
-    } = useMinhasTurmasAluno();
+    } = useMinhasTurmasAluno(true);
 
     const carregando = isLoading || (isFetching && !inscricoes);
 

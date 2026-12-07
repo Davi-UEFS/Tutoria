@@ -3,7 +3,7 @@ export interface Turma {
   nome: string;
   tutor: string;
   problemaAtual: string;
-  status: 'ativo' | 'finalizado';
+  status: 'ativo' | 'finalizado' | 'expulso' | 'saiu';
   codigo?: string;
 }
 

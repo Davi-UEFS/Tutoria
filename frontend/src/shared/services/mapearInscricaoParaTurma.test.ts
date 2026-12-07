@@ -24,7 +24,7 @@ describe('mapearInscricaoParaTurma', () => {
         });
     });
 
-    it('usa fallbacks de disciplina, problema alternativo e status finalizado quando inativa', () => {
+    it('usa fallbacks de disciplina, problema alternativo e identifica a saída da turma', () => {
         const inscricao: InscricaoResponse = {
             aluno_id: 'a1',
             turma_id: 't2',
@@ -41,7 +41,7 @@ describe('mapearInscricaoParaTurma', () => {
             nome: 'Engenharia de Software',
             tutor: 'Tutor não informado',
             problemaAtual: 'Problema Legado',
-            status: 'finalizado',
+            status: 'saiu',
         });
     });
 
