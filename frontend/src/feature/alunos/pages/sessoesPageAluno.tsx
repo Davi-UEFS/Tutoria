@@ -26,7 +26,7 @@ interface SessaoItemProps {
     problemaNome: string;
     nomeTutor: string;
     userId: string;
-    onEvaluate: (sessaoId: string) => void;
+    onEvaluate?: (sessaoId: string) => void;
     onSelectFeedback: (feedbackInfo: FeedbackSelecionado) => void;
 }
 
@@ -209,7 +209,7 @@ export default function SalaSessoesPageAluno() {
                                             problemaNome={problemaNome}
                                             nomeTutor={nomeTutor}
                                             userId={usuarioId}
-                                            onEvaluate={handleAvaliar}
+                                            onEvaluate={turma?.ativa ? handleAvaliar : undefined}
                                             onSelectFeedback={setFeedbackSelecionado}
                                         />
                                     );

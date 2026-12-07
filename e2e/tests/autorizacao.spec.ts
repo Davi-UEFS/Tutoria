@@ -60,13 +60,16 @@ for (const perfil of ['tutor', 'aluno'] as const) {
       const propria = await criarTurma(request, perfil === 'tutor' ? usuario : await criarTutor(request), modelo);
       if (perfil === 'aluno') await inscreverAluno(request, usuario, propria.codigoConvite);
       expect((await request.get(`${API_URL}/api/turmas/${propria.id}`, { headers: autorizacao(usuario) })).status()).toBe(200);
-      const resposta = esperarResposta(page, `/api/turmas/${alheia.id}`, 'GET');
-      await page.goto(`${perfil === 'tutor' ? '' : '/aluno'}/turmas/${alheia.id}`, { waitUntil: 'domcontentloaded' });
-      const negada = await resposta;
+      // O aluno pode ser barrado na navegação antes de consultar os detalhes.
+      // A autorização da API é conferida diretamente em ambos os perfis.
+      const negada = await request.get(`${API_URL}/api/turmas/${alheia.id}`, {
+        headers: autorizacao(usuario),
+      });
       expect(negada.status()).toBe(403);
       const corpo = await negada.text();
       expect(corpo).not.toContain(alheia.nome);
       expect(corpo).not.toContain(alheia.codigoConvite);
+      await page.goto(`${perfil === 'tutor' ? '' : '/aluno'}/turmas/${alheia.id}`, { waitUntil: 'domcontentloaded' });
       await expect(page.getByText('Turma não encontrada.', { exact: true }).first()).toBeVisible();
       await expect(page.locator('main')).not.toContainText(alheia.nome);
     });

@@ -20,6 +20,7 @@ describe('desempenhoService', () => {
                                   nomeDisciplina: 'EXA854',
                                   dataIngresso: '2026-03-01',
                                   ativa: true,
+                                  turmaAtiva: true,
                               },
                           ]
                         : [],
@@ -124,8 +125,8 @@ describe('desempenhoService', () => {
                 return HttpResponse.json({
                     content: ativa
                         ? [
-                              { aluno_id: 'a1', turma_id: 't-ok', tutorNome: 'T1', nomeTurma: 'Turma OK', nomeDisciplina: 'D1', dataIngresso: '2026-01-01', ativa: true },
-                              { aluno_id: 'a1', turma_id: 't-erro', tutorNome: 'T2', nomeTurma: 'Turma Erro', nomeDisciplina: 'D2', dataIngresso: '2026-01-01', ativa: true },
+                              { aluno_id: 'a1', turma_id: 't-ok', tutorNome: 'T1', nomeTurma: 'Turma OK', nomeDisciplina: 'D1', dataIngresso: '2026-01-01', ativa: true, turmaAtiva: true },
+                              { aluno_id: 'a1', turma_id: 't-erro', tutorNome: 'T2', nomeTurma: 'Turma Erro', nomeDisciplina: 'D2', dataIngresso: '2026-01-01', ativa: true, turmaAtiva: true },
                           ]
                         : [],
                     totalPages: 1,

@@ -5,8 +5,13 @@ import { API_BASE_URL } from './api';
 import { inscricaoService } from './inscricaoService';
 
 describe('inscricaoService', () => {
-    it('listarMinhasTurmas pagina ativas e inativas e deduplica por turma_id mantendo a ativa', async () => {
+    it('pagina e deduplica inscrições e consulta o estado da turma quando a API não o informa', async () => {
+        const consultasEstado: string[] = [];
         server.use(
+            http.get(`${API_BASE_URL}/api/turmas/:turmaId`, ({ params }) => {
+                consultasEstado.push(String(params.turmaId));
+                return HttpResponse.json({ id: params.turmaId, ativa: false });
+            }),
             http.get(`${API_BASE_URL}/api/me/turmas`, ({ request }) => {
                 const url = new URL(request.url);
                 const ativa = url.searchParams.get('ativa') === 'true';
@@ -15,7 +20,7 @@ describe('inscricaoService', () => {
                 if (ativa && page === 0) {
                     return HttpResponse.json({
                         content: [
-                            { aluno_id: 'a1', turma_id: 't1', tutorNome: 'T1', nomeTurma: 'Turma 1 Ativa', nomeDisciplina: 'D1', dataIngresso: '2026-01-01', ativa: true },
+                            { aluno_id: 'a1', turma_id: 't1', tutorNome: 'T1', nomeTurma: 'Turma 1 Ativa', nomeDisciplina: 'D1', dataIngresso: '2026-01-01', ativa: true, turmaAtiva: true },
                         ],
                         totalPages: 2,
                         totalElements: 2,
@@ -56,6 +61,9 @@ describe('inscricaoService', () => {
             { id: 't2', nome: 'Turma 2', ativa: true },
             { id: 't3', nome: 'Turma 3', ativa: false },
         ]);
+        expect(turmas[0].turmaAtiva).toBe(true);
+        expect(turmas[1].turmaAtiva).toBe(false);
+        expect(consultasEstado).toEqual(['t2']);
     });
 
     it('entrarEmTurma envia codigoConvite via POST', async () => {

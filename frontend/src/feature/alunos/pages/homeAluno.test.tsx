@@ -40,11 +40,11 @@ describe('HomeAlunoPage (integração)', () => {
     expect(await screen.findByRole('heading', { name: 'Turma A' })).toBeInTheDocument();
     expect(screen.getByText('Bianca Santana')).toBeInTheDocument();
     expect(screen.getByText('Problema 1')).toBeInTheDocument();
-    expect(screen.getByText('Ativo')).toBeInTheDocument();
+    expect(screen.getByText('Ativa')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Turma B' })).toBeInTheDocument();
     expect(screen.getByText('Paulo Freire')).toBeInTheDocument();
     expect(screen.getByText('Problema 3')).toBeInTheDocument();
-    expect(screen.getByText('Finalizado')).toBeInTheDocument();
+    expect(screen.getByText('Encerrada')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /adicionar turma/i })).toBeInTheDocument();
   });
 
@@ -93,6 +93,7 @@ describe('HomeAlunoPage (integração)', () => {
       nomeDisciplina: 'NOVA TURMA (ABC123)',
       dataIngresso: '2026-10-13',
       ativa: true,
+      turmaAtiva: true,
       problemaAtual: 'Problema 1',
     };
     const inscricoes: InscricaoResponse[] = [];

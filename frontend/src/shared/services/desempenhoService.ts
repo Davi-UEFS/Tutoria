@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { api } from './api';
 import {
     inscricaoService,
@@ -61,6 +62,7 @@ export interface ResultadoSessao {
     problema: string;
     feedback: MeuFeedbackResponse | null;
     erro: boolean;
+    semParticipacao: boolean;
     nota: NotaSessaoAluno | null;
     erroNota: boolean;
 }
@@ -225,12 +227,16 @@ async function carregarTurma(
                 const nota = resultadoNota.status === 'fulfilled'
                     ? resultadoNota.value
                     : null;
+                const semParticipacao = resultadoFeedback.status === 'rejected'
+                    && isAxiosError(resultadoFeedback.reason)
+                    && resultadoFeedback.reason.response?.status === 404;
 
                 if (feedback && typeof feedback.presente !== 'boolean') {
                     return {
                         ...resultadoBase,
                         feedback: null,
                         erro: true,
+                        semParticipacao: false,
                         nota,
                         erroNota: resultadoNota.status === 'rejected',
                     };
@@ -240,7 +246,8 @@ async function carregarTurma(
                 return {
                     ...resultadoBase,
                     feedback,
-                    erro: resultadoFeedback.status === 'rejected',
+                    erro: resultadoFeedback.status === 'rejected' && !semParticipacao,
+                    semParticipacao,
                     nota,
                     erroNota: resultadoNota.status === 'rejected',
                 };

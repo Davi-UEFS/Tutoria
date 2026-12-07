@@ -38,6 +38,7 @@ import SalaSessoesPageAluno from "../feature/alunos/pages/sessoesPageAluno.tsx"
 import ListarTurmaPageAluno from "../feature/alunos/pages/listarTurmaPage.tsx"
 import AutoavaliacaoPage from "../feature/alunos/pages/autoavaliacaoPage.tsx";
 import DesempenhoAlunoPage from '../feature/alunos/pages/DesempenhoAlunoPage';
+import AcessoTurmaAluno from '../feature/alunos/components/AcessoTurmaAluno';
 
 import TermosDeUsoPage from "../feature/termos/pages/TermosDeUsoPage";
 
@@ -80,15 +81,17 @@ export default function App() {
                 <Route element={<ProtectedRoute allowedRoles={['aluno']} />}>
                     <Route path="/home" element={<Navigate to="/aluno/turmas" replace />} />
                     <Route path="/aluno/turmas" element={<HomeAlunoPage />} />
-                    <Route path="/aluno/turmas/:turmaId" element={<SalaGeralAluno />} />
-                    <Route path="/aluno/turmas/:turmaId/problemas" element={< SalaProblemasAluno />} />
-                    <Route path="/aluno/turmas/:turmaId/problemas/:id" element={< SalaVerProblemaAluno />} />
-                    <Route path="/aluno/turmas/:turmaId/sessoes" element={< SalaSessoesPageAluno />} />
-                    <Route path="/aluno/turmas/:turmaId/integrantes" element={< ListarTurmaPageAluno />} />
+                    <Route element={<AcessoTurmaAluno />}>
+                        <Route path="/aluno/turmas/:turmaId" element={<SalaGeralAluno />} />
+                        <Route path="/aluno/turmas/:turmaId/problemas" element={< SalaProblemasAluno />} />
+                        <Route path="/aluno/turmas/:turmaId/problemas/:id" element={< SalaVerProblemaAluno />} />
+                        <Route path="/aluno/turmas/:turmaId/sessoes" element={< SalaSessoesPageAluno />} />
+                        <Route path="/aluno/turmas/:turmaId/integrantes" element={< ListarTurmaPageAluno />} />
+                        <Route path="/aluno/turmas/:turmaId/sessoes/:sessaoId/avaliar" element={<AutoavaliacaoPage />} />
+                    </Route>
                     <Route path="/aluno/desempenho" element={<DesempenhoAlunoPage />} />
                     <Route path="/aluno/notificacoes" element={<HomeAlunoPage />} />
                     <Route path="/entrar/:codigo" element={<HomeAlunoPage />} />
-                    <Route path="/aluno/turmas/:turmaId/sessoes/:sessaoId/avaliar" element={<AutoavaliacaoPage />} />
                 </Route>
 
                 {/*Páginas Relacionados com o Perfil do Usuário*/}
