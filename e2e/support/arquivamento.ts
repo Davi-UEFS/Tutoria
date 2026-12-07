@@ -23,7 +23,7 @@ export async function arquivarTurmaPelaInterface(
   });
 
   await configuracoes.getByRole('button', {
-    name: 'Excluir',
+    name: 'Arquivar',
     exact: true,
   }).click();
 

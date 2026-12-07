@@ -138,7 +138,7 @@ describe('SalaGeralPage (navegação)', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Configurações' }));
-    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+    await user.click(screen.getByRole('button', { name: 'Arquivar' }));
 
     const campoNome = screen.getByRole('textbox', { name: 'Nome da turma' });
     const botaoArquivar = screen.getByRole('button', { name: 'Arquivar turma' });

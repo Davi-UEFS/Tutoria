@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
-import DeleteIcon from '@mui/icons-material/Delete';
+import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
 import CodigoConvite from '../components/CodigoConvite';
 import SalaGeralIndicadores from '../components/SalaGeralIndicadores';
 import { IconGraduationCap, IconSettings } from '../components/icons';
@@ -127,14 +127,14 @@ export default function SalaGeralPage() {
                 <Card variant="outlined" sx={{ borderRadius: 2 }}>
                   <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
                     <Stack spacing={0.3} sx={{ flex: '1 1 180px', minWidth: 0 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Excluir turma</Typography>
-                      <Typography variant="caption" color="textSecondary">Arquivar a turma e impedir novos acessos.</Typography>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>Arquivar turma</Typography>
+                      <Typography variant="caption" color="textSecondary">Encerrar a turma e manter o histórico disponível para consulta.</Typography>
                     </Stack>
                     <Button
                       color="error"
                       variant="contained"
                       size="small"
-                      startIcon={<DeleteIcon />}
+                      startIcon={<ArchiveOutlinedIcon />}
                       disabled={!data.turma.ativa}
                       sx={{ width: 100, minWidth: 100, height: 36, flexShrink: 0, whiteSpace: 'nowrap', ml: 'auto' }}
                       onClick={() => {
@@ -143,7 +143,7 @@ export default function SalaGeralPage() {
                         setConfirmarArquivamento(true);
                       }}
                     >
-                      Excluir
+                      Arquivar
                     </Button>
                   </CardContent>
                 </Card>
