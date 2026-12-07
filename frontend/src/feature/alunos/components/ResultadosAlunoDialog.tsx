@@ -262,6 +262,10 @@ export default function ResultadosAlunoDialog({
                                                 <Typography variant="body2" color="error">
                                                     Não foi possível consultar o feedback.
                                                 </Typography>
+                                            ) : resultado.semParticipacao ? (
+                                                <Typography variant="body2" color="text.secondary">
+                                                    Você entrou na turma depois desta sessão, então não há presença nem feedback registrados para você.
+                                                </Typography>
                                             ) : texto?.trim() ? (
                                                 <Button
                                                     variant="outlined"
