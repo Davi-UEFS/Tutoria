@@ -54,6 +54,7 @@ export default function AvaliacaoPage() {
   const { turmaId, sessaoId } = useParams<{ turmaId: string; sessaoId: string }>();
   const [searchParams] = useSearchParams();
   const alunoIdFoco = searchParams.get('alunoId');
+  const veioDoAluno = searchParams.get('origem') === 'aluno';
   const contextoAluno = searchParams.toString();
 
   const chaveRascunho = sessaoId ? `@avaliacoes_rascunho_${sessaoId}` : '';
@@ -462,19 +463,25 @@ export default function AvaliacaoPage() {
       sx={{ py: 3, touchAction: { xs: 'pan-y', sm: 'auto' } }}
     >
       <AppScreenHeader
-        title={nomeTurma || 'Avaliação da sessão'}
-        onBack={() => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/chamada${contextoAluno ? `?${contextoAluno}` : ''}`)}
-        sx={{
-          py: 0,
-          ml: 0,
-          mb: 1.5,
-          bgcolor: 'transparent',
-          '& .MuiTypography-root': {
-            fontSize: { xs: 20, sm: 24 },
-            fontWeight: 700,
-            lineHeight: 1.2,
-          },
-        }}
+          title={nomeTurma || 'Avaliação da sessão'}
+          onBack={() => {
+            if (veioDoAluno && alunoIdFoco) {
+              navigate(`/turmas/${turmaId}/turma/alunos/${encodeURIComponent(alunoIdFoco)}`);
+              return;
+            }
+            navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/chamada${contextoAluno ? `?${contextoAluno}` : ''}`);
+          }}
+          sx={{
+            py: 0,
+            ml: 0,
+            mb: 1.5,
+            bgcolor: 'transparent',
+            '& .MuiTypography-root': {
+              fontSize: { xs: 20, sm: 24 },
+              fontWeight: 700,
+              lineHeight: 1.2,
+            },
+          }}
       />
 
       {turma && !turma.ativa && (

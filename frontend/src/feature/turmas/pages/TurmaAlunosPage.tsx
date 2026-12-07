@@ -247,7 +247,7 @@ export default function TurmaAlunosPage() {
                                         criterios={criterios ?? []}
                                         carregando={carregandoHistorico}
                                         erro={erroHistorico}
-                                        onEditar={(sessaoId) => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(alunoId)}`)}
+                                        onEditar={(sessaoId) => navigate(`/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao?alunoId=${encodeURIComponent(alunoId)}&origem=aluno`)}
                                         somenteLeitura={acoesDesabilitadas}
                                     />
                                 ) : carregandoHistorico ? (
