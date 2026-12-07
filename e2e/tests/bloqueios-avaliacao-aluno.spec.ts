@@ -31,6 +31,15 @@ async function conferirSemAutoavaliacoes(request: APIRequestContext, cenario: Ce
   expect((await resposta.json()).autoavaliacoes).toEqual([]);
 }
 
+async function prepararAutoavaliacaoAberta(request: APIRequestContext) {
+  const cenario = await criarCenario(request, 1, 'DIRETA');
+  await configurarComponentes(request, cenario, true, false, 'DIRETA');
+  await registrarChamada(request, cenario);
+  await avaliarTodosDireto(request, cenario);
+  await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, true, false);
+  return cenario;
+}
+
 test.describe('D03 - Bloqueios de avaliação do aluno', () => {
   test('impede o envio em sessão planejada', async ({ page, request }) => {
     const cenario = await criarCenario(request, 1);
@@ -94,32 +103,52 @@ test.describe('D03 - Bloqueios de avaliação do aluno', () => {
     const alunoExterno = await criarUsuario(request, 'aluno');
 
     await abrirAvaliacao(page, alunoExterno, cenario);
-    await expect(page.getByRole('alert')).toHaveText(/não pertence à esta turma|não possui inscrição ativa/);
+    await expect(page.getByRole('alert')).toHaveText('Turma não encontrada.');
+    await expect(botaoEnviar(page)).toHaveCount(0);
+    await conferirSemAutoavaliacoes(request, cenario);
+  });
+
+  test('atualiza o formulário aberto quando o tutor conclui a sessão', async ({ page, request }) => {
+    test.setTimeout(60_000);
+    const cenario = await prepararAutoavaliacaoAberta(request);
+    await abrirAvaliacao(page, cenario.alunos[0], cenario);
+
+    await page.getByRole('slider').press('End');
+    await expect(botaoEnviar(page)).toBeEnabled();
+    await concluirSessao(request, cenario);
+
+    await expect(page.getByText(/Esta sessão não está em andamento/)).toBeVisible({ timeout: 15_000 });
     await expect(botaoEnviar(page)).toHaveCount(0);
     await conferirSemAutoavaliacoes(request, cenario);
   });
 
   test('recusa o envio quando o tutor conclui a sessão com o formulário aberto', async ({ page, request, browser }) => {
     test.setTimeout(60_000);
-    const cenario = await criarCenario(request, 1, 'DIRETA');
-    await configurarComponentes(request, cenario, true, false, 'DIRETA');
-    await registrarChamada(request, cenario);
-    await avaliarTodosDireto(request, cenario);
-    await liberarAvaliacoes(request, cenario.tutor.token, cenario.sessaoId, true, false);
+    const cenario = await prepararAutoavaliacaoAberta(request);
     await abrirAvaliacao(page, cenario.alunos[0], cenario);
 
     await page.getByRole('slider').press('End');
     await expect(botaoEnviar(page)).toBeEnabled();
     const rotaMinhasAvaliacoes = `${API_URL}/api/sessoes/${cenario.sessaoId}/avaliacoes/minhas`;
-    const consultaAtiva = await request.get(rotaMinhasAvaliacoes, {
-      headers: { Authorization: `Bearer ${cenario.alunos[0].token}` },
-    });
+    const rotaSessao = `${API_URL}/api/sessoes/${cenario.sessaoId}`;
+    const autenticacaoAluno = { headers: { Authorization: `Bearer ${cenario.alunos[0].token}` } };
+    const [consultaAtiva, consultaSessaoAtiva] = await Promise.all([
+      request.get(rotaMinhasAvaliacoes, autenticacaoAluno),
+      request.get(rotaSessao, autenticacaoAluno),
+    ]);
     await expect(consultaAtiva).toBeOK();
+    await expect(consultaSessaoAtiva).toBeOK();
     const minhasAvaliacoesAtivas = await consultaAtiva.json();
+    const sessaoAtiva = await consultaSessaoAtiva.json();
+    expect(sessaoAtiva.status).toBe('EM_ANDAMENTO');
+
+    // Simula um formulário que ainda não recebeu as atualizações de leitura.
+    // O PUT de autoavaliação continua usando a API real após a conclusão.
     await page.route(
       `**/api/sessoes/${cenario.sessaoId}/avaliacoes/minhas`,
       route => route.fulfill({ json: minhasAvaliacoesAtivas }),
     );
+    await page.route(rotaSessao, route => route.fulfill({ json: sessaoAtiva }));
 
     const contextoTutor = await browser.newContext();
     try {
