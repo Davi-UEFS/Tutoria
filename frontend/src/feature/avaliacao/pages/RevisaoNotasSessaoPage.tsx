@@ -20,6 +20,7 @@ export default function RevisaoNotasSessaoPage() {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const alunoIdFoco = searchParams.get('alunoId');
+    const veioDoAluno = searchParams.get('origem') === 'aluno';
     const contextoAluno = searchParams.toString();
     const queryClient = useQueryClient();
     const chamada = useBuscarChamada(sessaoId || '', Boolean(sessaoId));
@@ -282,7 +283,18 @@ export default function RevisaoNotasSessaoPage() {
                 nota.nivelAvaliacaoPapel == null);
     });
     return <Container maxWidth="md" sx={{ py: 3 }}>
-        <AppScreenHeader title="Revisão de notas" onBack={() => navigate(`${sessao.data?.modeloAvaliacao === 'DIRETA' ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada` : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`}${contextoAluno ? `?${contextoAluno}` : ''}`)} />
+        <AppScreenHeader
+            title="Revisão de notas"
+            onBack={() => {
+                if (sessao.data?.modeloAvaliacao === 'DIRETA' && veioDoAluno && alunoIdFoco) {
+                    navigate(`/turmas/${turmaId}/turma/alunos/${encodeURIComponent(alunoIdFoco)}`);
+                    return;
+                }
+                navigate(`${sessao.data?.modeloAvaliacao === 'DIRETA'
+                    ? `/turmas/${turmaId}/sessoes/${sessaoId}/chamada`
+                    : `/turmas/${turmaId}/sessoes/${sessaoId}/avaliacao`}${contextoAluno ? `?${contextoAluno}` : ''}`);
+            }}
+        />
         {turma.error instanceof Error && (
             <Alert severity="error" sx={{ mb: 2 }}>
                 Não foi possível verificar se a turma está ativa. As alterações estão bloqueadas. {turma.error.message}
