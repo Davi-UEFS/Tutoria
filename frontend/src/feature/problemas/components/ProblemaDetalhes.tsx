@@ -15,6 +15,7 @@ import { useRegistrarFeedbackColetivo } from '../../../shared/hooks/create/useRe
 
 import { detalhesProblemaService, type IndicadoresProblema } from '../../../shared/services/detalhesProblemaService';
 import { SessaoCard } from '../../../shared/components/SessaoCard';
+import { TextoFeedbackColetivo } from '../../../shared/components/TextoFeedbackColetivo';
 import { obterNumeroSessaoNaTurma } from '../../../shared/utils/numeroSessao';
 import PaginationComponent from '../../../shared/components/PaginationComponent';
 import '../../turmas/pages/SalaGeralPage.css';
@@ -171,7 +172,7 @@ export default function ProblemaDetalhes() {
                 {carregandoFeedback ? (
                   <Stack alignItems="center" sx={{ py: 1 }}><CircularProgress size={22} /></Stack>
                 ) : feedback?.texto ? (
-                  <p className="problema-detalhes__texto-feedback">{feedback.texto}</p>
+                  <TextoFeedbackColetivo className="problema-detalhes__texto-feedback" texto={feedback.texto} />
                 ) : feedback?.todasSessoesConcluidas ? (
                   <>
                     <p>Sem feedback coletivo disponível.</p>

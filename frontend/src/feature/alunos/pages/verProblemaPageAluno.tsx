@@ -5,6 +5,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
 import { SessaoCard } from '../../../shared/components/SessaoCard';
+import { TextoFeedbackColetivo } from '../../../shared/components/TextoFeedbackColetivo';
 import { useBuscarProblemaPorId } from "../../../shared/hooks/query/useBuscarProblemaPorId";
 import { useBuscarSessoesDoProblema } from "../../../shared/hooks/query/useBuscarSessoesDoProblema";
 import { useBuscarTodasSessoesDaTurma } from "../../../shared/hooks/query/useBuscarTodasSessoesDaTurma";
@@ -168,19 +169,9 @@ export const SalaVerProblemaAluno: React.FC = () => {
                             </Typography>
                         </Stack>
 
-                        {feedback?.texto ? (
-                            <Box sx={{ width: "100%", display: "flex", justifyContent: "center" }}>
-                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "var(--tutoria-texto, #000000)", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
-                                    {feedback.texto}
-                                </Typography>
-                            </Box>
-                        ) : (
-                            <Box sx={{ width: "100%", display: "flex", justifyContent: "center" }}>
-                                <Typography sx={{ fontStyle: "italic", fontWeight: 500, fontSize: "11px", color: "var(--tutoria-texto, #000000)", lineHeight: "15px", maxWidth: "290px", textAlign: "center" }}>
-                                    Feedback coletivo ainda não disponível.
-                                </Typography>
-                            </Box>
-                        )}
+                        <TextoFeedbackColetivo
+                            texto={feedback?.texto || 'Feedback coletivo ainda não disponível.'}
+                        />
                     </Stack>
 
                     <Typography sx={{ width: "100%", fontWeight: 700, fontSize: "15px", color: "var(--tutoria-texto, #000000)", mb: 2, textAlign: "center" }}>
