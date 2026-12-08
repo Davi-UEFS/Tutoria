@@ -4,6 +4,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
+import org.jspecify.annotations.Nullable;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -17,7 +18,7 @@ public record ConfigurarCriterioTurmaDTO(
         @DecimalMax(value = "100.00", message = "O peso não pode ser maior que 100%")
         BigDecimal peso,
 
-        Boolean ehBonus,
+        @Nullable Boolean ehBonus,
 
-        List<@Valid ConfigurarRubricaTurmaDTO> rubricas
+        @Nullable List<@Valid ConfigurarRubricaTurmaDTO> rubricas
 ) {} 

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.Valid;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -33,12 +34,12 @@ public record CriarTurmaDTO(
         // Como a turma será criada pelo professor, não é necessário validar se o professorId existe no banco de dados,
         // pois ele será obtido a partir do usuário autenticado.
         // Admin pode criar turmas para qualquer professor, então nesse caso, o professorId será validado no serviço.
-        UUID professorId,
+        @Nullable UUID professorId,
 
         // NOVO CAMPO: Opcional, enviado caso o professor selecione um modelo no frontend
-        UUID modeloEstruturalId,
+        @Nullable UUID modeloEstruturalId,
 
-        List<@Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados,
+        @Nullable List<@Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados,
 
         @NotNull(message = "O peso da nota do tutor é obrigatório")
         @Min(value = 0, message = "O peso não pode ser negativo")
@@ -54,7 +55,7 @@ public record CriarTurmaDTO(
 
         @DecimalMin(value = "0.00", message = "O bônus máximo por papel não pode ser negativo")
         @DecimalMax(value = "2.00", message = "O bônus máximo por papel não pode ser maior que 2")
-        BigDecimal bonusPapelMaximo,
+        @Nullable BigDecimal bonusPapelMaximo,
 
         @NotNull(message = "É obrigatório informar se a autoavaliação padrão está ativa")
         Boolean autoavaliacao,

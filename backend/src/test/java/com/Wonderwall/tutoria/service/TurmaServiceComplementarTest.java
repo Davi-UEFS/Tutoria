@@ -10,7 +10,6 @@ import com.Wonderwall.tutoria.exception.RegraDeNegocioException;
 import com.Wonderwall.tutoria.repository.*;
 import com.Wonderwall.tutoria.util.LinkAcessoBuilder;
 import jakarta.persistence.EntityNotFoundException;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,8 +20,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -51,12 +48,6 @@ class TurmaServiceComplementarTest {
     @BeforeEach
     void configurar() {
         tutor = usuario(Role.TUTOR);
-        autenticar(tutor);
-    }
-
-    @AfterEach
-    void limparContexto() {
-        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -66,7 +57,7 @@ class TurmaServiceComplementarTest {
         when(turmaRepository.save(any())).thenAnswer(i -> { Turma t = i.getArgument(0); t.setId(UUID.randomUUID()); return t; });
         when(linkAcessoBuilder.montar(any())).thenReturn("http://localhost/entrar/codigo");
 
-        var resposta = turmaService.criar(criarDTO(null, null, null));
+        var resposta = turmaService.criar(criarDTO(null, null, null), tutor.getId());
 
         ArgumentCaptor<Turma> captor = ArgumentCaptor.forClass(Turma.class);
         verify(turmaRepository).save(captor.capture());
@@ -80,11 +71,10 @@ class TurmaServiceComplementarTest {
     @Test
     void adminDeveInformarProfessorAoCriarTurma() {
         Usuario admin = usuario(Role.ADMIN);
-        autenticar(admin);
         when(usuarioRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
 
         var erro = assertThrows(RegraDeNegocioException.class,
-                () -> turmaService.criar(criarDTO(null, null, null)));
+                () -> turmaService.criar(criarDTO(null, null, null), admin.getId()));
 
         assertEquals("Administradores devem informar o ID do professor.", erro.getMessage());
         verify(turmaRepository, never()).save(any());
@@ -94,12 +84,11 @@ class TurmaServiceComplementarTest {
     void adminNaoDeveAtribuirTurmaAAluno() {
         Usuario admin = usuario(Role.ADMIN);
         Usuario aluno = usuario(Role.ALUNO);
-        autenticar(admin);
         when(usuarioRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
         when(usuarioRepository.findById(aluno.getId())).thenReturn(Optional.of(aluno));
 
         var erro = assertThrows(RegraDeNegocioException.class,
-                () -> turmaService.criar(criarDTO(null, null, aluno.getId())));
+                () -> turmaService.criar(criarDTO(null, null, aluno.getId()), admin.getId()));
 
         assertEquals("O usuário informado não possui o perfil de professor.", erro.getMessage());
     }
@@ -107,10 +96,9 @@ class TurmaServiceComplementarTest {
     @Test
     void alunoNaoDeveCriarTurma() {
         Usuario aluno = usuario(Role.ALUNO);
-        autenticar(aluno);
         when(usuarioRepository.findById(aluno.getId())).thenReturn(Optional.of(aluno));
 
-        assertThrows(AccessDeniedException.class, () -> turmaService.criar(criarDTO(null, null, null)));
+        assertThrows(AccessDeniedException.class, () -> turmaService.criar(criarDTO(null, null, null), aluno.getId()));
     }
 
     @Test
@@ -120,7 +108,7 @@ class TurmaServiceComplementarTest {
                 LocalDate.of(2026, 1, 1), 60, null, null, null, 100d, 0d, 0d,
                 BigDecimal.ONE, true, true);
 
-        assertThrows(RegraDeNegocioException.class, () -> turmaService.criar(dto));
+        assertThrows(RegraDeNegocioException.class, () -> turmaService.criar(dto, tutor.getId()));
         verify(turmaRepository, never()).save(any());
     }
 
@@ -134,7 +122,7 @@ class TurmaServiceComplementarTest {
         when(modeloEstruturalRepository.findById(modelo.getId())).thenReturn(Optional.of(modelo));
 
         assertThrows(RegraDeNegocioException.class,
-                () -> turmaService.criar(criarDTO(modelo, duplicados, null)));
+                () -> turmaService.criar(criarDTO(modelo, duplicados, null), tutor.getId()));
     }
 
     @Test
@@ -145,7 +133,7 @@ class TurmaServiceComplementarTest {
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
         when(modeloEstruturalRepository.findById(modelo.getId())).thenReturn(Optional.of(modelo));
 
-        turmaService.aplicarModeloEstruturalEmTurma(turma.getId(), modelo.getId());
+        turmaService.aplicarModeloEstruturalEmTurma(turma.getId(), modelo.getId(), tutor.getId());
 
         verify(turmaCriterioConfigRepository).deleteByTurmaId(turma.getId());
         ArgumentCaptor<TurmaCriterioConfig> captor = ArgumentCaptor.forClass(TurmaCriterioConfig.class);
@@ -163,7 +151,7 @@ class TurmaServiceComplementarTest {
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
 
         assertThrows(RegraDeNegocioException.class,
-                () -> turmaService.aplicarModeloEstruturalEmTurma(turma.getId(), UUID.randomUUID()));
+                () -> turmaService.aplicarModeloEstruturalEmTurma(turma.getId(), UUID.randomUUID(), tutor.getId()));
         verify(turmaCriterioConfigRepository, never()).deleteByTurmaId(any());
     }
 
@@ -174,7 +162,7 @@ class TurmaServiceComplementarTest {
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
 
         assertThrows(AutorizacaoInvalidaException.class,
-                () -> turmaService.aplicarModeloEstruturalEmTurma(turma.getId(), UUID.randomUUID()));
+                () -> turmaService.aplicarModeloEstruturalEmTurma(turma.getId(), UUID.randomUUID(), tutor.getId()));
     }
 
     @Test
@@ -189,7 +177,7 @@ class TurmaServiceComplementarTest {
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
         when(turmaCriterioConfigRepository.findByTurmaId(turma.getId())).thenReturn(List.of(c2, c1));
 
-        var resposta = turmaService.buscarConfiguracaoAvaliacao(turma.getId());
+        var resposta = turmaService.buscarConfiguracaoAvaliacao(turma.getId(), tutor.getId());
 
         assertEquals(List.of(primeiro.getId(), segundo.getId()),
                 resposta.stream().map(r -> r.criterioModeloId()).toList());
@@ -205,7 +193,7 @@ class TurmaServiceComplementarTest {
         when(turmaRepository.findActiveByProfessorForList(eq(tutor.getId()), any()))
                 .thenReturn(new PageImpl<>(List.of(projecao)));
 
-        var pagina = turmaService.listarMinhasTurmas(false, PageRequest.of(0, 10));
+        var pagina = turmaService.listarMinhasTurmas(tutor.getId(), false, PageRequest.of(0, 10));
 
         assertEquals(1, pagina.getTotalElements());
         verify(turmaRepository, never()).findByProfessorForList(any(), any());
@@ -217,7 +205,7 @@ class TurmaServiceComplementarTest {
         when(usuarioRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
 
-        assertEquals(turma.getId(), turmaService.buscarPorId(turma.getId()).id());
+        assertEquals(turma.getId(), turmaService.buscarPorId(turma.getId(), tutor.getId()).id());
     }
 
     @Test
@@ -226,30 +214,28 @@ class TurmaServiceComplementarTest {
         when(usuarioRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
 
-        assertThrows(AutorizacaoInvalidaException.class, () -> turmaService.buscarPorId(turma.getId()));
+        assertThrows(AutorizacaoInvalidaException.class, () -> turmaService.buscarPorId(turma.getId(), tutor.getId()));
     }
 
     @Test
     void alunoInscritoDeveBuscarTurma() {
         Usuario aluno = usuario(Role.ALUNO);
         Turma turma = turma(tutor);
-        autenticar(aluno);
         when(usuarioRepository.findById(aluno.getId())).thenReturn(Optional.of(aluno));
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
         when(inscricaoRepository.existsByAluno_IdAndTurma_IdAndAtivaTrue(aluno.getId(), turma.getId())).thenReturn(true);
 
-        assertEquals(turma.getId(), turmaService.buscarPorId(turma.getId()).id());
+        assertEquals(turma.getId(), turmaService.buscarPorId(turma.getId(), aluno.getId()).id());
     }
 
     @Test
     void alunoNaoInscritoNaoDeveBuscarTurma() {
         Usuario aluno = usuario(Role.ALUNO);
         Turma turma = turma(tutor);
-        autenticar(aluno);
         when(usuarioRepository.findById(aluno.getId())).thenReturn(Optional.of(aluno));
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
 
-        assertThrows(AutorizacaoInvalidaException.class, () -> turmaService.buscarPorId(turma.getId()));
+        assertThrows(AutorizacaoInvalidaException.class, () -> turmaService.buscarPorId(turma.getId(), aluno.getId()));
     }
 
     @Test
@@ -259,7 +245,7 @@ class TurmaServiceComplementarTest {
         when(usuarioRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
         when(turmaRepository.save(turma)).thenReturn(turma);
 
-        var resposta = turmaService.atualizar(turma.getId(), atualizarDTO(null, null));
+        var resposta = turmaService.atualizar(turma.getId(), atualizarDTO(null, null), tutor.getId());
 
         assertEquals("Turma atualizada", turma.getNome());
         assertEquals(new BigDecimal("1.50"), turma.getBonusPapelMaximo());
@@ -279,7 +265,7 @@ class TurmaServiceComplementarTest {
 
         assertThrows(RegraDeNegocioException.class,
                 () -> turmaService.atualizar(turma.getId(), atualizarDTO(List.of(
-                        criterioDTO(novo.getCriterios().getFirst().getId(), "100", null)), novo.getId())));
+                        criterioDTO(novo.getCriterios().getFirst().getId(), "100", null)), novo.getId()), tutor.getId()));
     }
 
     @Test
@@ -288,7 +274,7 @@ class TurmaServiceComplementarTest {
         when(usuarioRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
 
-        turmaService.inativar(turma.getId());
+        turmaService.inativar(turma.getId(), tutor.getId());
 
         assertFalse(turma.getAtiva());
         verify(turmaRepository).save(turma);
@@ -301,7 +287,7 @@ class TurmaServiceComplementarTest {
         when(usuarioRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
         when(turmaRepository.findById(turma.getId())).thenReturn(Optional.of(turma));
 
-        assertThrows(RegraDeNegocioException.class, () -> turmaService.inativar(turma.getId()));
+        assertThrows(RegraDeNegocioException.class, () -> turmaService.inativar(turma.getId(), tutor.getId()));
     }
 
     @Test
@@ -332,11 +318,6 @@ class TurmaServiceComplementarTest {
         usuario.setTipo(role);
         usuario.setNome(role.name());
         return usuario;
-    }
-
-    private void autenticar(Usuario usuario) {
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities()));
     }
 
     private Turma turma(Usuario professor) {

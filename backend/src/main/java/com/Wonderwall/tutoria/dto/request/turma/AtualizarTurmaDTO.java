@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -40,7 +41,7 @@ public record AtualizarTurmaDTO(
 
         @DecimalMin(value = "0.00", message = "O bônus máximo por papel não pode ser negativo")
         @DecimalMax(value = "2.00", message = "O bônus máximo por papel não pode ser maior que 2")
-        BigDecimal bonusPapelMaximo,
+        @Nullable BigDecimal bonusPapelMaximo,
 
         @NotNull(message = "É obrigatório informar se a autoavaliação padrão está ativa")
         Boolean autoavaliacao,
@@ -51,8 +52,8 @@ public record AtualizarTurmaDTO(
         @NotNull(message = "É obrigatório informar se a turma está ativa")
         Boolean ativa,
 
-        List<@jakarta.validation.Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados,
+        @Nullable List<@jakarta.validation.Valid ConfigurarCriterioTurmaDTO> criteriosConfigurados,
 
-        UUID modeloId
+        @Nullable UUID modeloId
 ) {
 }

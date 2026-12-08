@@ -17,6 +17,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -40,6 +41,9 @@ public class SecurityConfig {
     @Value("${cors.allowed-origins}")
     private String[] allowedOrigins;
 
+    @Value("${app.public-base-url}")
+    private String publicBaseUrl;
+
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -48,6 +52,18 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        AuthenticationEntryPoint naoAutenticado = (request, response, authException) -> {
+            if (request.getServletPath().startsWith("/mcp")) {
+                String baseUrl = publicBaseUrl.replaceAll("/$", "");
+                response.setHeader("WWW-Authenticate", "Bearer resource_metadata=\""
+                        + baseUrl + "/.well-known/oauth-protected-resource/mcp\"");
+            }
+            response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "Usuário não autenticado"
+            );
+        };
+
         return http
                 // Habilita o suporte a CORS para o React
                 .cors(Customizer.withDefaults())
@@ -55,22 +71,27 @@ public class SecurityConfig {
                 // Desabilita o CSRF
                 .csrf(AbstractHttpConfigurer::disable)
 
-                //API Stateless (sem guardar sessão)
+                // APIs REST e MCP permanecem sem sessão.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
                 // Tratamento para usuarios anonimos do spring
                 .exceptionHandling(exception -> exception
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.sendError(
-                                    HttpServletResponse.SC_UNAUTHORIZED,
-                                    "Usuário não autenticado"
-                            );
-                        })
+                        .authenticationEntryPoint(naoAutenticado)
                 )
 
                 .authorizeHttpRequests(authorize -> authorize
                         // Pré-flight do CORS
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // MCP aceita somente access tokens OAuth com escopo próprio.
+                        .requestMatchers("/mcp", "/mcp/**").hasRole("TUTOR")
+
+                        // Descoberta OAuth do conector MCP (RFC 9728 e RFC 8414).
+                        .requestMatchers("/.well-known/oauth-protected-resource/**",
+                                "/.well-known/oauth-authorization-server").permitAll()
+
+                        // Tela de login usada no Authorization Code com PKCE.
+                        .requestMatchers("/login").permitAll()
 
                         // Rotas de Autenticação da MAIN
                         .requestMatchers("/api/auth/login").permitAll()

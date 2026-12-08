@@ -8,10 +8,15 @@ import com.auth0.jwt.exceptions.JWTVerificationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.TimeZone;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -31,19 +36,21 @@ class TokenServiceTest {
         return usuario;
     }
 
-    @Test
-    void deveGerarTokenAssinadoComEmailEmissorEDuasHorasDeValidade() {
-        Instant antes = Instant.now().plus(2, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
-        // Verifica a duracao mesmo em servidores configurados em UTC.
-        var fusoOriginal = java.util.TimeZone.getDefault();
+    @ParameterizedTest
+    @ValueSource(strings = {"UTC", "America/Bahia", "Asia/Tokyo"})
+    void deveGerarTokenAssinadoComEmailEmissorEDuasHorasDeValidadeEmQualquerFuso(String fuso) {
+        var fusoOriginal = TimeZone.getDefault();
         String token;
+        Instant antes;
+        Instant depois;
         try {
-            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"));
+            TimeZone.setDefault(TimeZone.getTimeZone(fuso));
+            antes = Instant.now().plus(2, ChronoUnit.HOURS).truncatedTo(ChronoUnit.SECONDS);
             token = service.gerarToken(usuario());
+            depois = Instant.now().plus(2, ChronoUnit.HOURS);
         } finally {
-            java.util.TimeZone.setDefault(fusoOriginal);
+            TimeZone.setDefault(fusoOriginal);
         }
-        Instant depois = Instant.now().plus(2, ChronoUnit.HOURS);
         var jwt = JWT.require(Algorithm.HMAC256(SEGREDO)).withIssuer("tutoria-api").build().verify(token);
         assertEquals("lucas@example.com", jwt.getSubject());
         assertEquals("tutoria-api", jwt.getIssuer());

@@ -5,15 +5,21 @@ import com.Wonderwall.tutoria.dto.request.turma.CriarTurmaDTO;
 import com.Wonderwall.tutoria.dto.response.turma.CriterioTurmaConfiguradoResponseDTO;
 import com.Wonderwall.tutoria.dto.response.turma.RubricaTurmaConfiguradaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
+import com.Wonderwall.tutoria.entity.Role;
+import com.Wonderwall.tutoria.entity.Usuario;
 import com.Wonderwall.tutoria.repository.UserRepository;
 import com.Wonderwall.tutoria.service.TokenService;
 import com.Wonderwall.tutoria.service.TurmaService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -39,6 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TurmaControllerTest {
 
     private static final String URL = "/api/turmas";
+    private static final UUID TUTOR_ID = UUID.fromString("77777777-7777-7777-7777-777777777777");
     private static final UUID TURMA_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID MODELO_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UUID CRITERIO_1_ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
@@ -53,9 +60,23 @@ class TurmaControllerTest {
     @MockitoBean TokenService tokenService;
     @MockitoBean UserRepository userRepository;
 
+    @BeforeEach
+    void autenticarTutor() {
+        Usuario tutor = new Usuario();
+        tutor.setId(TUTOR_ID);
+        tutor.setTipo(Role.TUTOR);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(tutor, null, tutor.getAuthorities()));
+    }
+
+    @AfterEach
+    void limparAutenticacao() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void deveCriarTurmaComPesosDosCriteriosConfigurados() throws Exception {
-        when(turmaService.criar(any(CriarTurmaDTO.class))).thenReturn(turmaResponse());
+        when(turmaService.criar(any(CriarTurmaDTO.class), eq(TUTOR_ID))).thenReturn(turmaResponse());
 
         mockMvc.perform(post(URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -64,7 +85,7 @@ class TurmaControllerTest {
                 .andExpect(jsonPath("$.id").value(TURMA_ID.toString()));
 
         ArgumentCaptor<CriarTurmaDTO> captor = ArgumentCaptor.forClass(CriarTurmaDTO.class);
-        verify(turmaService).criar(captor.capture());
+        verify(turmaService).criar(captor.capture(), eq(TUTOR_ID));
         assertThat(captor.getValue().modeloEstruturalId()).isEqualTo(MODELO_ID);
         assertThat(captor.getValue().criteriosConfigurados())
                 .extracting(criterio -> criterio.peso())
@@ -83,7 +104,7 @@ class TurmaControllerTest {
 
     @Test
     void deveAtualizarPesosETextosDasRubricasDaTurma() throws Exception {
-        when(turmaService.atualizar(eq(TURMA_ID), any(AtualizarTurmaDTO.class))).thenReturn(turmaResponse());
+        when(turmaService.atualizar(eq(TURMA_ID), any(AtualizarTurmaDTO.class), eq(TUTOR_ID))).thenReturn(turmaResponse());
 
         mockMvc.perform(put(URL + "/{id}", TURMA_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -92,7 +113,7 @@ class TurmaControllerTest {
                 .andExpect(jsonPath("$.nome").value("Turma PBL 2026.2"));
 
         ArgumentCaptor<AtualizarTurmaDTO> captor = ArgumentCaptor.forClass(AtualizarTurmaDTO.class);
-        verify(turmaService).atualizar(eq(TURMA_ID), captor.capture());
+        verify(turmaService).atualizar(eq(TURMA_ID), captor.capture(), eq(TUTOR_ID));
         assertThat(captor.getValue().criteriosConfigurados()).hasSize(2);
         assertThat(captor.getValue().criteriosConfigurados().getFirst().rubricas().getFirst().descricaoCustomizada())
                 .isEqualTo("Ainda não demonstra a competência.");
@@ -110,7 +131,7 @@ class TurmaControllerTest {
 
     @Test
     void deveRetornarConfiguracaoDaTurmaComRubricasPersonalizadas() throws Exception {
-        when(turmaService.buscarConfiguracaoAvaliacao(TURMA_ID)).thenReturn(List.of(
+        when(turmaService.buscarConfiguracaoAvaliacao(TURMA_ID, TUTOR_ID)).thenReturn(List.of(
                 new CriterioTurmaConfiguradoResponseDTO(
                         CRITERIO_1_ID, "Resolução de problemas", "Descrição", new BigDecimal("40"), List.of(
                         new RubricaTurmaConfiguradaResponseDTO(RUBRICA_1_ID, 1,
@@ -122,12 +143,12 @@ class TurmaControllerTest {
                 .andExpect(jsonPath("$[0].peso").value(40))
                 .andExpect(jsonPath("$[0].rubricas[0].descricaoCustomizada").value("Texto personalizado"));
 
-        verify(turmaService).buscarConfiguracaoAvaliacao(TURMA_ID);
+        verify(turmaService).buscarConfiguracaoAvaliacao(TURMA_ID, TUTOR_ID);
     }
 
     @Test
     void deveAtualizarTurmaRecebendoNovoModeloEstruturalParaSubstituicao() throws Exception {
-        when(turmaService.atualizar(eq(TURMA_ID), any(AtualizarTurmaDTO.class))).thenReturn(turmaResponse());
+        when(turmaService.atualizar(eq(TURMA_ID), any(AtualizarTurmaDTO.class), eq(TUTOR_ID))).thenReturn(turmaResponse());
 
         mockMvc.perform(put(URL + "/{id}", TURMA_ID)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -135,7 +156,7 @@ class TurmaControllerTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<AtualizarTurmaDTO> captor = ArgumentCaptor.forClass(AtualizarTurmaDTO.class);
-        verify(turmaService).atualizar(eq(TURMA_ID), captor.capture());
+        verify(turmaService).atualizar(eq(TURMA_ID), captor.capture(), eq(TUTOR_ID));
 
         // Verifica se o controller capturou o UUID opcional e passou para o DTO
         assertThat(captor.getValue().modeloId()).isEqualTo(NOVO_MODELO_ID);
