@@ -85,7 +85,10 @@ public class OAuthAuthorizationServerConfig {
                 .scope(MCP_SCOPE)
                 .clientSettings(ClientSettings.builder()
                         .requireProofKey(true)
-                        .requireAuthorizationConsent(true)
+                        // O MCP possui um único cliente público previamente cadastrado.
+                        // Sem uma tela de consentimento implementada, exigir confirmação
+                        // redireciona o usuário autenticado para uma autorização inexistente.
+                        .requireAuthorizationConsent(false)
                         .build())
                 .build();
         return new InMemoryRegisteredClientRepository(mcpClient);
@@ -122,6 +125,11 @@ public class OAuthAuthorizationServerConfig {
         return context -> {
             if ("access_token".equals(context.getTokenType().getValue())) {
                 context.getClaims().audience(List.of(recursoMcp));
+                // Alguns clientes MCP não enviam o parâmetro opcional "scope"
+                // na autorização inicial. Este servidor possui apenas o cliente
+                // MCP pré-cadastrado; portanto o token emitido para ele recebe o
+                // escopo exclusivo que o endpoint /mcp exige.
+                context.getClaims().claim("scope", MCP_SCOPE);
             }
         };
     }
