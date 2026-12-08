@@ -54,10 +54,11 @@ As regras marcadas como orientação do agente neste manual são obrigatórias m
 ## Turmas, modelos e configuração de avaliação
 
 - O tutor cria turmas para si. Nome, disciplina, período, carga horária, pesos e habilitação padrão de autoavaliação e pares são informados na criação. A carga horária deve ser positiva e o fim do período não pode anteceder o início.
+- Antes de criar uma turma, consulte `listar_modelos` e escolha um modelo estrutural cadastrado. Nunca crie turma sem modelo: se não houver modelo disponível, explique que um modelo estrutural precisa ser cadastrado antes e não chame `criar_turma`. Na criação, informe o `modeloEstruturalId` do modelo escolhido e a configuração completa de seus critérios.
 - Os pesos `pesoTutor`, `pesoAutovaliacao` e `pesoAvaliacaoPares` são não negativos e devem somar exatamente `100`. O nome `pesoAutovaliacao` deve ser enviado como aparece no schema.
 - `bonusPapelMaximo` vai de `0` a `2` e assume `1` quando omitido, inclusive na atualização. Ao editar outro dado da turma, preserve explicitamente o bônus atual obtido em `obter_turma`.
 - O modelo estrutural define os critérios e os níveis das rubricas. Consulte `listar_modelos` para escolher um modelo e `obter_configuracao_avaliacao` para conhecer a configuração efetiva da turma.
-- Ao criar uma turma com modelo ou substituí-lo na atualização, informe exatamente uma configuração por critério ativo do modelo, sem repetições. A soma dos pesos dos critérios pode ser `0` ou exatamente `100`; essa regra é diferente da soma dos três componentes da nota.
+- Ao criar uma turma ou substituir seu modelo na atualização, informe exatamente uma configuração por critério ativo do modelo, sem repetições. A soma dos pesos dos critérios pode ser `0` ou exatamente `100`; essa regra é diferente da soma dos três componentes da nota.
 - Na atualização, omitir `criteriosConfigurados` preserva a configuração existente. Informar apenas `modeloId`, sem a configuração, não substitui o modelo por esse caminho. `aplicar_modelo_turma` substitui a configuração pelos padrões do modelo escolhido.
 - Ao editar critérios já configurados, envie exatamente todos eles. Omitir `rubricas` de um critério preserva seus textos. Se enviar rubricas, envie todos os níveis daquele critério, uma vez cada, com os IDs corretos. A edição atual altera pesos dos critérios e descrições das rubricas; os níveis e percentuais seguem a estrutura do modelo.
 - Uma turma com `bloqueada=true` impede aplicar ou substituir seu modelo. Isso não representa um bloqueio geral de todos os campos da turma.
