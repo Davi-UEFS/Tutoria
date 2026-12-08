@@ -69,7 +69,7 @@ public class OAuthAuthorizationServerConfig {
                 .securityMatcher("/login")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
-                .formLogin(Customizer.withDefaults())
+                .formLogin(login -> login.loginPage("/login").permitAll())
                 .build();
     }
 
