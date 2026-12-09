@@ -182,13 +182,14 @@ class TurmaServiceTest {
         Turma turma = prepararTurma(tutor);
         when(usuarioRepository.findById(tutor.getId())).thenReturn(Optional.of(tutor));
         when(turmaRepository.save(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
-        var dados = new AtualizarTurmaDTO("Turma atualizada", LocalDate.of(2027, 3, 1),
+        var dados = new AtualizarTurmaDTO("Turma atualizada", "Disciplina atualizada", LocalDate.of(2027, 3, 1),
                 LocalDate.of(2027, 6, 30), 60, 100.0, 0.0, 0.0, BigDecimal.ONE,
                 false, false, true, null, null);
 
         var resposta = turmaService.atualizar(turma.getId(), dados, tutor.getId());
 
         assertEquals("Turma atualizada", resposta.nome());
+        assertEquals("Disciplina atualizada", resposta.nomeDisciplina());
         assertEquals(tutor.getId(), resposta.professorId());
         assertEquals("ABC123", resposta.codigoConvite());
     }

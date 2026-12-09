@@ -17,6 +17,9 @@ public record AtualizarTurmaDTO(
         @NotBlank(message = "O nome da turma não pode ser vazio")
         String nome,
 
+        @NotBlank(message = "O nome da disciplina não pode ser vazio")
+        String nomeDisciplina,
+
         @NotNull(message = "A data de início do período letivo não pode ser nula")
         LocalDate dataInicioPeriodo,
 

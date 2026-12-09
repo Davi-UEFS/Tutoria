@@ -118,13 +118,17 @@ class TutoriaMcpInicializacaoIT {
             assertThat(consultada.path("codigoConvite").asText()).isEqualTo(criada.path("codigoConvite").asText());
 
             Map<String, Object> dadosAtualizacao = new HashMap<>(dados);
-            dadosAtualizacao.remove("nomeDisciplina");
             dadosAtualizacao.put("nome", "Teste MCP atualizado");
+            dadosAtualizacao.put("nomeDisciplina", "Engenharia de Software atualizada");
             dadosAtualizacao.put("ativa", true);
             var atualizada = dadosDaTool(chamarTool(cliente, token, 4, "atualizar_turma",
                     Map.of("turmaId", turmaId.toString(), "dados", dadosAtualizacao)));
             assertThat(atualizada.path("nome").asText()).isEqualTo("Teste MCP atualizado");
+            assertThat(atualizada.path("nomeDisciplina").asText())
+                    .isEqualTo("Engenharia de Software atualizada");
             assertThat(turmas.findById(turmaId).orElseThrow().getNome()).isEqualTo("Teste MCP atualizado");
+            assertThat(turmas.findById(turmaId).orElseThrow().getNomeDisciplina())
+                    .isEqualTo("Engenharia de Software atualizada");
 
             dados.put("nome", "Turma inválida");
             dados.put("pesoTutor", 50);

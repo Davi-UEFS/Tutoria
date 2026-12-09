@@ -99,6 +99,7 @@ class McpToolsTest {
         var edicao = (Map<?, ?>) ((Map<?, ?>) ferramentas.get("atualizar_turma").tool()
                 .inputSchema().get("properties")).get("dados");
         var obrigatoriosEdicao = (List<?>) edicao.get("required");
+        assertTrue(obrigatoriosEdicao.contains("nomeDisciplina"));
         for (String campo : List.of("modeloId", "criteriosConfigurados", "bonusPapelMaximo")) {
             assertFalse(obrigatoriosEdicao.contains(campo), campo);
         }
