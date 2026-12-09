@@ -114,6 +114,7 @@ class TurmaControllerTest {
 
         ArgumentCaptor<AtualizarTurmaDTO> captor = ArgumentCaptor.forClass(AtualizarTurmaDTO.class);
         verify(turmaService).atualizar(eq(TURMA_ID), captor.capture(), eq(TUTOR_ID));
+        assertThat(captor.getValue().nomeDisciplina()).isEqualTo("PBL");
         assertThat(captor.getValue().criteriosConfigurados()).hasSize(2);
         assertThat(captor.getValue().criteriosConfigurados().getFirst().rubricas().getFirst().descricaoCustomizada())
                 .isEqualTo("Ainda não demonstra a competência.");
@@ -187,7 +188,7 @@ class TurmaControllerTest {
 
     private String requisicaoEdicaoComRubricas() {
         return """
-                {"nome":"Turma PBL 2026.2","dataInicioPeriodo":"2026-08-01","dataFimPeriodo":"2026-12-15",
+                {"nome":"Turma PBL 2026.2","nomeDisciplina":"PBL","dataInicioPeriodo":"2026-08-01","dataFimPeriodo":"2026-12-15",
                  "cargaHoraria":60,"pesoTutor":60,"pesoAutovaliacao":20,"pesoAvaliacaoPares":20,
                  "autoavaliacao":true,"avaliacaoPares":true,"ativa":true,
                  "criteriosConfigurados":[
@@ -204,7 +205,7 @@ class TurmaControllerTest {
 
     private String requisicaoEdicaoTrocandoModelo() {
         return """
-                {"nome":"Turma PBL 2026.2","dataInicioPeriodo":"2026-08-01","dataFimPeriodo":"2026-12-15",
+                {"nome":"Turma PBL 2026.2","nomeDisciplina":"PBL","dataInicioPeriodo":"2026-08-01","dataFimPeriodo":"2026-12-15",
                  "cargaHoraria":60,"pesoTutor":60,"pesoAutovaliacao":20,"pesoAvaliacaoPares":20,
                  "autoavaliacao":true,"avaliacaoPares":true,"ativa":true,
                  "modeloId":"%s",
