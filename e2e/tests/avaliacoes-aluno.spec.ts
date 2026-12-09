@@ -80,14 +80,22 @@ test.describe('D02 - Avaliações do aluno', () => {
     await expect(nota).toBeVisible();
     await expect(page.getByRole('slider', { name: `Nota de ${aluno.nome}`, exact: true })).toHaveCount(0);
     await expect(page.getByRole('slider')).toHaveCount(1);
-    await enviarEditarEConferir(
-      page,
-      cenario.turmaId,
-      nota,
-      'O colega trouxe uma referência para o grupo.',
-      'Enviar avaliação por pares',
-      'Editar avaliação por pares',
-      'Avaliação por pares enviada.',
-    );
+    const justificativa = page.getByRole('textbox', { name: 'Justificativa (opcional)' });
+    await expect(justificativa).toHaveCount(0);
+    await nota.press('End');
+    await enviarAvaliacao(page, 'Enviar avaliação por pares', 'Avaliação por pares enviada.');
+
+    await reabrirAvaliacao(page, cenario.turmaId);
+    await expect(nota).toHaveValue('10');
+    await expect(justificativa).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Editar avaliação por pares', exact: true }).click();
+    await expect(justificativa).toHaveCount(0);
+    await nota.press('ArrowLeft');
+    await enviarAvaliacao(page, 'Salvar alterações', 'Avaliação por pares enviada.');
+
+    await reabrirAvaliacao(page, cenario.turmaId);
+    await expect(nota).toHaveValue('9.9');
+    await expect(justificativa).toHaveCount(0);
   });
 });

@@ -155,10 +155,11 @@ public class AvaliacaoParService {
 
         exigirPresente(participacao);
 
-        boolean autoavaliacaoLiberada = sessao.isHabilitaAutoavaliacao()
+        boolean turmaAtiva = Boolean.TRUE.equals(sessao.getProblema().getTurma().getAtiva());
+        boolean autoavaliacaoLiberada = turmaAtiva && sessao.isHabilitaAutoavaliacao()
                 && sessao.isAutoavaliacaoAberta()
                 && sessao.getStatus() == StatusSessao.EM_ANDAMENTO;
-        boolean paresLiberada = sessao.isHabilitaAvaliacaoPares()
+        boolean paresLiberada = turmaAtiva && sessao.isHabilitaAvaliacaoPares()
                 && sessao.isAvaliacaoParesAberta()
                 && sessao.getStatus() == StatusSessao.EM_ANDAMENTO;
 
@@ -413,6 +414,9 @@ public class AvaliacaoParService {
     private void exigirEmAndamento(Sessao sessao) {
         if (sessao.getStatus() != StatusSessao.EM_ANDAMENTO) {
             throw new RegraDeNegocioException("A sessão não está em andamento");
+        }
+        if (!Boolean.TRUE.equals(sessao.getProblema().getTurma().getAtiva())) {
+            throw new RegraDeNegocioException("A turma está desativada.");
         }
     }
 

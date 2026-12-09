@@ -123,7 +123,7 @@ public class TestSupportService {
                 25.0, 25.0,
                 BigDecimal.ONE,
                 Boolean.TRUE, Boolean.TRUE                 // modeloEstruturalId, criteriosConfigurados
-        ));
+        ), professorId);
 
         ProblemaResponseDTO problema1 = problemaService.cadastrarProblema(
                 turma.id(),

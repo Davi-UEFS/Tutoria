@@ -72,6 +72,11 @@ public class NotificacaoService {
         }
     }
 
+    @Transactional
+    public void marcarTodasComoVisualizadas(UUID alunoId) {
+        notificacaoRepository.marcarNaoVisualizadasComoVisualizadas(alunoId, LocalDateTime.now());
+    }
+
     private NotificacaoResponseDTO toResponse(Notificacao notificacao) {
         Sessao sessao = notificacao.getSessao();
         UUID turmaId = sessao.getProblema().getTurma().getId();

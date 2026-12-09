@@ -104,7 +104,7 @@ export const ChamadaPage: React.FC = () => {
 
   // Queries TanStack Query
   const { data: papeis = [], isLoading: carregandoPapeis } = useBuscarPapeis();
-  const { data: turma } = useBuscarTurmaPorId(currentTurmaId);
+  const { data: turma, error: erroTurma } = useBuscarTurmaPorId(currentTurmaId);
   const { data: problemas = [] } = useBuscarProblemasDaTurma(currentTurmaId);
   const {
     data: sessoesTurma = [],
@@ -149,6 +149,7 @@ export const ChamadaPage: React.FC = () => {
 
   const autoavaliacaoTurma = turma?.autoavaliacao ?? false;
   const avaliacaoParesTurma = turma?.avaliacaoPares ?? false;
+  const acoesDesabilitadas = turma?.ativa !== true;
 
   // Sincroniza dados da chamada quando `dadosChamada` muda
   useEffect(() => {
@@ -208,6 +209,7 @@ export const ChamadaPage: React.FC = () => {
   ], [papeis]);
 
   const handleUpdateAluno = (alunoAtualizado: AlunoChamada) => {
+    if (acoesDesabilitadas) return;
     temAlteracaoPendenteRef.current = true;
     setStatusSalvamento('salvando');
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
@@ -218,7 +220,7 @@ export const ChamadaPage: React.FC = () => {
     aberta: boolean,
   ) => {
     const progresso = progressoAvaliacoesQuery.data;
-    if (!sessaoAtivaId || !progresso) return;
+    if (!sessaoAtivaId || !progresso || acoesDesabilitadas) return;
 
     try {
       await atualizarLiberacaoAvaliacoes.mutateAsync({
@@ -244,7 +246,7 @@ export const ChamadaPage: React.FC = () => {
 
   useEffect(() => {
     const idSessaoAtiva = sessaoAtivaId;
-    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva) {
+    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada || acoesDesabilitadas) {
       return;
     }
 
@@ -284,10 +286,11 @@ export const ChamadaPage: React.FC = () => {
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [alunos, sessaoAtivaId, chamadaRealizada, salvarChamadaMutation]);
+  }, [alunos, sessaoAtivaId, chamadaRealizada, salvarChamadaMutation, acoesDesabilitadas]);
 
   const handleSalvarChamada = async (): Promise<boolean> => {
     const idSessaoAtiva = sessaoAtivaId;
+    if (acoesDesabilitadas) return false;
     if (!idSessaoAtiva) {
       setSnackbar({ open: true, message: 'Nenhuma sessão informada ou em andamento.', severity: 'info' });
       return false;
@@ -333,7 +336,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const onClickCriarOuAbrir = async () => {
-    if (!currentTurmaId) return;
+    if (!currentTurmaId || acoesDesabilitadas) return;
 
     if (sessaoEmAndamento) {
       setSnackbar({ open: true, message: 'Já existe uma sessão em andamento nesta turma.', severity: 'info' });
@@ -385,6 +388,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleCriarSessao = async () => {
+    if (acoesDesabilitadas) return;
     if (!problemaId || !dataPlanejada) {
       setErroFormulario('Selecione o problema e a data planejada.');
       return;
@@ -428,6 +432,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleFinalizarSessao = async () => {
+    if (acoesDesabilitadas) return;
     const idSessaoAtiva = sessaoAtivaId;
 
     // Obtemos o objeto da sessão diretamente da listagem geral de sessões da turma (`sessoesTurma`), onde o problemaId está presente
@@ -464,6 +469,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleIniciarAvaliacao = async () => {
+    if (acoesDesabilitadas) return;
     const idSessaoAtiva = sessaoAtivaId;
     if (!idSessaoAtiva) {
       setSnackbar({ open: true, message: 'Inicie a avaliação a partir de uma sessão ativa.', severity: 'info' });
@@ -482,6 +488,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleIrParaRevisao = async () => {
+    if (acoesDesabilitadas) return;
     const idSessaoAtiva = sessaoAtivaId;
     if (!idSessaoAtiva) return;
 
@@ -495,7 +502,7 @@ export const ChamadaPage: React.FC = () => {
   };
 
   const handleReabrirSessao = async (sessaoIdSelecionada: string) => {
-    if (!currentTurmaId || reabrindoId) return;
+    if (!currentTurmaId || reabrindoId || acoesDesabilitadas) return;
     setReabrindoId(sessaoIdSelecionada);
 
     try {
@@ -540,6 +547,14 @@ export const ChamadaPage: React.FC = () => {
     <div className="sala">
       <div className="sala__conteudo">
         <TurmaNavegacao turmaId={currentTurmaId} />
+        {erroTurma instanceof Error && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Não foi possível verificar se a turma está ativa. As alterações estão bloqueadas. {erroTurma.message}
+          </Alert>
+        )}
+        {turma && !turma.ativa && (
+          <Alert severity="info" sx={{ mt: 2 }}>Turma inativa: chamada, avaliação e alterações na sessão estão desabilitadas.</Alert>
+        )}
 
         <Box sx={{ mt: 3 }}>
           {carregandoGlobal ? (
@@ -588,7 +603,7 @@ export const ChamadaPage: React.FC = () => {
                       {statusSalvamento === 'erro' && (
                         <Button
                           size="small"
-                          disabled={salvarChamadaMutation.isPending}
+                          disabled={salvarChamadaMutation.isPending || acoesDesabilitadas}
                           onClick={() => void handleSalvarChamada()}
                           sx={{ minWidth: 0, textTransform: 'none' }}
                         >
@@ -604,7 +619,7 @@ export const ChamadaPage: React.FC = () => {
                     variant="outlined"
                     startIcon={salvarChamadaMutation.isPending ? <CircularProgress size={18} /> : <SaveIcon />}
                     onClick={handleSalvarChamada}
-                    disabled={salvarChamadaMutation.isPending}
+                    disabled={salvarChamadaMutation.isPending || acoesDesabilitadas}
                     sx={{
                       borderColor: 'var(--tutoria-link, #0066B3)',
                       color: 'var(--tutoria-link, #0066B3)',
@@ -625,7 +640,7 @@ export const ChamadaPage: React.FC = () => {
                     variant="contained"
                     startIcon={<AssignmentTurnedInIcon />}
                     onClick={handleIniciarAvaliacao}
-                    disabled={salvarChamadaMutation.isPending}
+                    disabled={salvarChamadaMutation.isPending || acoesDesabilitadas}
                     sx={{
                       backgroundColor: 'var(--tutoria-botao-secundario, #FF5722)',
                       color: '#FFFFFF',
@@ -664,6 +679,7 @@ export const ChamadaPage: React.FC = () => {
                             checked={progressoAvaliacoesQuery.data.autoavaliacaoAberta}
                             onChange={(_, checked) => void handleAtualizarLiberacao('autoavaliacao', checked)}
                             disabled={
+                              acoesDesabilitadas ||
                               sessaoSelecionada?.status !== 'EM_ANDAMENTO' ||
                               atualizarLiberacaoAvaliacoes.isPending
                             }
@@ -682,6 +698,7 @@ export const ChamadaPage: React.FC = () => {
                             checked={progressoAvaliacoesQuery.data.avaliacaoParesAberta}
                             onChange={(_, checked) => void handleAtualizarLiberacao('pares', checked)}
                             disabled={
+                              acoesDesabilitadas ||
                               sessaoSelecionada?.status !== 'EM_ANDAMENTO' ||
                               atualizarLiberacaoAvaliacoes.isPending
                             }
@@ -728,6 +745,7 @@ export const ChamadaPage: React.FC = () => {
                         .map((outroAluno) => outroAluno.papelId)
                         .filter((papelId): papelId is string => papelId !== null)}
                       onUpdateAluno={handleUpdateAluno}
+                      bloqueado={acoesDesabilitadas}
                     />
                     {aluno.presente && progressoAvaliacoesQuery.data && (
                       <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: -1, mb: 2 }}>
@@ -773,7 +791,7 @@ export const ChamadaPage: React.FC = () => {
                   fullWidth
                   variant="contained"
                   onClick={handleIrParaRevisao}
-                  disabled={salvarChamadaMutation.isPending || atualizarSessaoMutation.isPending}
+                  disabled={salvarChamadaMutation.isPending || atualizarSessaoMutation.isPending || acoesDesabilitadas}
                   sx={{
                     mt: 3,
                     backgroundColor: '#D32F2F',
@@ -807,6 +825,7 @@ export const ChamadaPage: React.FC = () => {
                 color="primary"
                 startIcon={<AddIcon />}
                 onClick={onClickCriarOuAbrir}
+                disabled={acoesDesabilitadas}
                 sx={{
                   borderRadius: '15px',
                   height: '42px',
@@ -828,6 +847,7 @@ export const ChamadaPage: React.FC = () => {
                 variant="outlined"
                 color="primary"
                 onClick={() => setHistoricoAberto(true)}
+                disabled={acoesDesabilitadas}
                 sx={{
                   borderRadius: '15px',
                   height: '42px',
@@ -874,7 +894,7 @@ export const ChamadaPage: React.FC = () => {
             <Button onClick={() => setSessaoCriacao(false)} disabled={criarSessaoMutation.isPending}>
               Cancelar
             </Button>
-            <Button onClick={handleCriarSessao} variant="contained" disabled={criarSessaoMutation.isPending}>
+            <Button onClick={handleCriarSessao} variant="contained" disabled={criarSessaoMutation.isPending || acoesDesabilitadas}>
               {criarSessaoMutation.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
           </DialogActions>
@@ -900,7 +920,7 @@ export const ChamadaPage: React.FC = () => {
             <Button
               onClick={handleFinalizarSessao}
               variant="contained"
-              disabled={atualizarSessaoMutation.isPending || salvarChamadaMutation.isPending}
+              disabled={atualizarSessaoMutation.isPending || salvarChamadaMutation.isPending || acoesDesabilitadas}
               sx={{
                 backgroundColor: '#D32F2F',
                 color: '#FFFFFF',
@@ -945,7 +965,7 @@ export const ChamadaPage: React.FC = () => {
                       <ListItemButton
                         key={item.id}
                         onClick={() => handleReabrirSessao(item.id)}
-                        disabled={reabrindoId !== null}
+                        disabled={reabrindoId !== null || acoesDesabilitadas}
                         divider={index !== historicoPaginado.content.length - 1}
                         sx={{ borderRadius: 1.5, py: 1.5 }}
                       >

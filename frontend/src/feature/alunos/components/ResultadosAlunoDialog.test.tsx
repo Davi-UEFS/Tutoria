@@ -77,6 +77,7 @@ const dadosBase: DadosDesempenho = {
                 tutorFotoPerfilUrl: null,
             },
             erro: false,
+            semParticipacao: false,
             nota: {
                 sessaoId: 's1',
                 problemaId: 'p1',

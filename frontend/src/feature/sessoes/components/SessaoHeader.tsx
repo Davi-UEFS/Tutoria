@@ -72,6 +72,11 @@ export const SessaoHeader: React.FC<SessaoHeaderProps> = ({
                         backgroundColor: 'var(--tutoria-botao-secundario-hover, #E0471C)',
                         boxShadow: 'none',
                     },
+                    '&.Mui-disabled': {
+                        backgroundColor: 'action.disabledBackground',
+                        color: 'text.disabled',
+                        boxShadow: 'none',
+                    },
                 }}
             >
                 <Typography
@@ -80,7 +85,7 @@ export const SessaoHeader: React.FC<SessaoHeaderProps> = ({
                         fontWeight: 600,
                         fontSize: '12px',
                         lineHeight: '13px',
-                        color: '#FFFFFF',
+                        color: 'inherit',
                     }}
                 >
                     Iniciar avaliação

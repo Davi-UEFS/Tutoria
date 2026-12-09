@@ -80,6 +80,57 @@ async function enviarConvite(page: Page, turma: Turma) {
 test.describe('D06 - Saída, expulsão e reingresso', () => {
   test.setTimeout(90_000);
 
+  for (const formatoAntigo of [false, true]) {
+    test(`turma encerrada preserva o histórico e atualiza o aluno${formatoAntigo ? ' com formato antigo da API' : ''}`, async ({ page, request }) => {
+      if (formatoAntigo) {
+        await page.route('**/api/me/turmas?*', async route => {
+          const resposta = await route.fetch();
+          const dados = await resposta.json();
+          dados.content = dados.content.map((inscricao: Record<string, unknown>) => {
+            const anterior = { ...inscricao };
+            delete anterior.turmaAtiva;
+            delete anterior.dataRemocao;
+            delete anterior.dataExpulsao;
+            return anterior;
+          });
+          await route.fulfill({ response: resposta, json: dados });
+        });
+      }
+
+      const turma = await prepararTurma(request);
+      await login(page, turma.aluno);
+      await page.getByRole('button', { name: 'Sair do tutorial', exact: true }).click();
+      await expect(page.getByText('Ativa', { exact: true })).toBeVisible();
+
+      const arquivamento = await request.delete(
+        `${API_URL}/api/turmas/${turma.turmaId}`, autenticado(turma.tutor),
+      );
+      expect(arquivamento.status()).toBe(204);
+      await expect(page.getByText('Encerrada', { exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText('Expulso', { exact: true })).toHaveCount(0);
+
+      const inscricoes = await request.get(`${API_URL}/api/me/turmas?ativa=false`, autenticado(turma.aluno));
+      expect((await inscricoes.json()).content).toEqual(expect.arrayContaining([
+        expect.objectContaining({ turma_id: turma.turmaId, ativa: true, turmaAtiva: false, dataExpulsao: null }),
+      ]));
+
+      await page.getByRole('button', { name: 'Ver sala', exact: true }).click();
+      await expect(page.getByText('Esta turma foi encerrada pelo tutor. Os dados estão disponíveis apenas para consulta.', { exact: true })).toBeVisible();
+      await page.goto(turma.salaAluno);
+      await expect(page.getByText('Presente', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Fazer avaliações' })).toHaveCount(0);
+
+      const nota = await request.get(turma.notaUrl, autenticado(turma.aluno));
+      expect(nota.status()).toBe(200);
+      expect(await nota.json()).toMatchObject({ notaFinal: 8.25 });
+
+      await page.goto(`/aluno/turmas/${turma.turmaId}/sessoes/${turma.sessaoId}/avaliar`);
+      await expect(page.getByRole('alert')).toHaveText('Esta turma foi encerrada pelo tutor. Não é possível enviar ou alterar avaliações.');
+      await page.getByRole('link', { name: 'Voltar para Sessões' }).click();
+      await expect(page).toHaveURL(turma.salaAluno);
+    });
+  }
+
   test('aluno expulso perde acesso e não reingressa, com histórico preservado', async ({ page, request, browser }) => {
     const turma = await prepararTurma(request);
     const tutor = await browser.newPage();
@@ -101,8 +152,13 @@ test.describe('D06 - Saída, expulsão e reingresso', () => {
 
     await login(page, turma.aluno);
     await expect(page).toHaveURL('/aluno/turmas');
+    await expect(page.getByText('Expulso', { exact: true })).toBeVisible();
     await page.goto(turma.salaAluno);
-    await expect(page.getByRole('alert')).toHaveText('Turma não encontrada.');
+    await expect(page.getByRole('alert')).toHaveText('Você foi expulso desta turma. Não é possível visualizá-la.');
+    await page.goto(`/aluno/turmas/${turma.turmaId}/problemas/${turma.problemaId}`);
+    await expect(page.getByRole('alert')).toHaveText('Você foi expulso desta turma. Não é possível visualizá-la.');
+    await page.getByRole('link', { name: 'Voltar para Minhas Turmas' }).click();
+    await expect(page).toHaveURL('/aluno/turmas');
     expect((await request.get(turma.notaUrl, autenticado(turma.aluno))).status()).toBe(409);
     expect(await enviarConvite(page, turma)).toBe(409);
     await expect(page.getByText('Aluno foi expulso desta turma', { exact: true })).toBeVisible();
@@ -120,7 +176,7 @@ test.describe('D06 - Saída, expulsão e reingresso', () => {
     await login(page, turma.aluno);
     await expect(page).toHaveURL('/aluno/turmas');
     await page.goto(turma.salaAluno);
-    await expect(page.getByRole('alert')).toHaveText('Turma não encontrada.');
+    await expect(page.getByRole('alert')).toHaveText('Você saiu desta turma. Não é possível visualizá-la.');
 
     const matricula = await conferirHistorico(request, turma, false);
     await conferirMatriculaEmVermelho(request, turma, matricula);

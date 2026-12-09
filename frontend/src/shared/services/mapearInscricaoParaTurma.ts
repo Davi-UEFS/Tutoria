@@ -9,6 +9,12 @@ export function mapearInscricaoParaTurma(
         nome: inscricao.nomeTurma || inscricao.nomeDisciplina || 'Turma sem nome',
         tutor: inscricao.tutorNome || 'Tutor não informado',
         problemaAtual: inscricao.problemaAtual || inscricao.problema || 'Não disponível',
-        status: inscricao.ativa ? 'ativo' : 'finalizado',
+        status: inscricao.dataExpulsao
+            ? 'expulso'
+            : !inscricao.ativa
+                ? 'saiu'
+                : inscricao.turmaAtiva === false
+                    ? 'finalizado'
+                    : 'ativo',
     };
 }

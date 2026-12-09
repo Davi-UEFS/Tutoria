@@ -15,7 +15,10 @@ public record InscricaoResponseDTO(
         String problemaAtual,
 
         LocalDate dataIngresso,
-        boolean ativa
+        boolean ativa,
+        boolean turmaAtiva,
+        LocalDate dataRemocao,
+        LocalDate dataExpulsao
 ){
 
     public static InscricaoResponseDTO toDTO(Inscricao inscricao, String problemaAtual){
@@ -28,6 +31,9 @@ public record InscricaoResponseDTO(
                 inscricao.getTurma().getNomeDisciplina(),
                 problemaAtual,
                 inscricao.getDataIngresso(),
-                inscricao.getAtiva());
+                Boolean.TRUE.equals(inscricao.getAtiva()),
+                Boolean.TRUE.equals(inscricao.getTurma().getAtiva()),
+                inscricao.getDataRemocao(),
+                inscricao.getDataExpulsao());
     }
 }

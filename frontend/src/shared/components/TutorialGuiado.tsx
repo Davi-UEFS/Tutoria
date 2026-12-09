@@ -26,12 +26,38 @@ interface Retangulo {
   left: number;
   width: number;
   height: number;
+  borderRadius: string;
 }
 
 interface TutorialGuiadoProps {
   aberto: boolean;
   papel: PapelTutorial;
   onFechar: () => void;
+}
+
+function criarCaminhoMascara(
+  largura: number,
+  altura: number,
+  esquerda: number,
+  topo: number,
+  direita: number,
+  base: number,
+  raio: number,
+): string {
+  const raioLimitado = Math.max(0, Math.min(raio, (direita - esquerda) / 2, (base - topo) / 2));
+  return [
+    `M 0 0 H ${largura} V ${altura} H 0 Z`,
+    `M ${esquerda + raioLimitado} ${topo}`,
+    `H ${direita - raioLimitado}`,
+    `Q ${direita} ${topo} ${direita} ${topo + raioLimitado}`,
+    `V ${base - raioLimitado}`,
+    `Q ${direita} ${base} ${direita - raioLimitado} ${base}`,
+    `H ${esquerda + raioLimitado}`,
+    `Q ${esquerda} ${base} ${esquerda} ${base - raioLimitado}`,
+    `V ${topo + raioLimitado}`,
+    `Q ${esquerda} ${topo} ${esquerda + raioLimitado} ${topo}`,
+    'Z',
+  ].join(' ');
 }
 
 const etapasPorPapel: Record<PapelTutorial, EtapaTutorial[]> = {
@@ -138,6 +164,7 @@ export default function TutorialGuiado({
       }
 
       const retangulo = elemento.getBoundingClientRect();
+      const borderRadius = window.getComputedStyle(elemento).borderRadius;
       setRetanguloAlvo((anterior) => {
         const proximo = {
           top: retangulo.top,
@@ -146,6 +173,7 @@ export default function TutorialGuiado({
           left: retangulo.left,
           width: retangulo.width,
           height: retangulo.height,
+          borderRadius: borderRadius === '0px' ? '16px' : borderRadius,
         };
         if (
           anterior &&
@@ -154,7 +182,8 @@ export default function TutorialGuiado({
           Math.abs(proximo.bottom - anterior.bottom) < 1 &&
           Math.abs(proximo.left - anterior.left) < 1 &&
           Math.abs(proximo.width - anterior.width) < 1 &&
-          Math.abs(proximo.height - anterior.height) < 1
+          Math.abs(proximo.height - anterior.height) < 1 &&
+          proximo.borderRadius === anterior.borderRadius
         ) {
           return anterior;
         }
@@ -209,7 +238,12 @@ export default function TutorialGuiado({
   const baseAlvo = retanguloAlvo
     ? Math.min(window.innerHeight, retanguloAlvo.bottom + espacamento)
     : 0;
-  const alturaAlvo = baseAlvo - topoAlvo;
+  const raioBorda = retanguloAlvo
+    ? Number.parseFloat(retanguloAlvo.borderRadius) || 0
+    : 0;
+  const raioMascara = retanguloAlvo?.borderRadius.endsWith('%')
+    ? Math.min(retanguloAlvo.width, retanguloAlvo.height) * raioBorda / 100 + espacamento
+    : raioBorda + espacamento;
   const larguraCartao = Math.min(420, window.innerWidth - 32);
   const alturaCartaoVisivel = Math.min(270, window.innerHeight - 32);
   const espacamentoCartao = 16;
@@ -296,49 +330,32 @@ export default function TutorialGuiado({
         {retanguloAlvo ? (
           <>
             <Box
+              component="svg"
+              aria-hidden="true"
+              viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`}
+              preserveAspectRatio="none"
               sx={{
                 position: 'fixed',
-                top: 0,
-                left: 0,
+                inset: 0,
                 width: '100vw',
-                height: topoAlvo,
-                bgcolor: 'rgba(15, 23, 42, 0.68)',
+                height: '100vh',
                 pointerEvents: 'auto',
               }}
-            />
-            <Box
-              sx={{
-                position: 'fixed',
-                top: baseAlvo,
-                left: 0,
-                width: '100vw',
-                height: Math.max(0, window.innerHeight - baseAlvo),
-                bgcolor: 'rgba(15, 23, 42, 0.68)',
-                pointerEvents: 'auto',
-              }}
-            />
-            <Box
-              sx={{
-                position: 'fixed',
-                top: topoAlvo,
-                left: 0,
-                width: esquerdaAlvo,
-                height: alturaAlvo,
-                bgcolor: 'rgba(15, 23, 42, 0.68)',
-                pointerEvents: 'auto',
-              }}
-            />
-            <Box
-              sx={{
-                position: 'fixed',
-                top: topoAlvo,
-                left: direitaAlvo,
-                width: Math.max(0, window.innerWidth - direitaAlvo),
-                height: alturaAlvo,
-                bgcolor: 'rgba(15, 23, 42, 0.68)',
-                pointerEvents: 'auto',
-              }}
-            />
+            >
+              <path
+                d={criarCaminhoMascara(
+                  window.innerWidth,
+                  window.innerHeight,
+                  esquerdaAlvo,
+                  topoAlvo,
+                  direitaAlvo,
+                  baseAlvo,
+                  raioMascara,
+                )}
+                fill="rgba(15, 23, 42, 0.68)"
+                fillRule="evenodd"
+              />
+            </Box>
             <Box
               aria-hidden="true"
               sx={{
@@ -347,8 +364,9 @@ export default function TutorialGuiado({
                 left: esquerdaAlvo,
                 width: direitaAlvo - esquerdaAlvo,
                 height: baseAlvo - topoAlvo,
+                boxSizing: 'border-box',
                 border: '3px solid #FF6B35',
-                borderRadius: 2,
+                borderRadius: `${raioMascara}px`,
                 boxShadow: '0 0 0 3px #FFFFFF',
                 pointerEvents: 'auto',
               }}

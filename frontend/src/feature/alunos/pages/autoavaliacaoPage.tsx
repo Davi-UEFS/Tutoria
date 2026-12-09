@@ -43,7 +43,6 @@ interface AlunoTurma {
 interface AvaliacaoColega {
     aluno: AlunoTurma;
     nota: number | null;
-    justificativa: string;
 }
 
 function formatarData(data?: string): string {
@@ -144,7 +143,6 @@ export default function AutoavaliacaoPage() {
                 return {
                     aluno,
                     nota: notaDaAvaliacao(avaliacao),
-                    justificativa: justificativaDaAvaliacao(avaliacao),
                 };
             });
 
@@ -184,12 +182,6 @@ export default function AutoavaliacaoPage() {
     const handleNotaColegaChange = (alunoId: string, nota: number) => {
         setAvaliacoesColegas((atuais) => atuais.map((item) =>
             item.aluno.id === alunoId ? { ...item, nota } : item,
-        ));
-    };
-
-    const handleJustificativaColegaChange = (alunoId: string, justificativa: string) => {
-        setAvaliacoesColegas((atuais) => atuais.map((item) =>
-            item.aluno.id === alunoId ? { ...item, justificativa } : item,
         ));
     };
 
@@ -260,7 +252,6 @@ export default function AutoavaliacaoPage() {
                     avaliacoes: avaliacoesColegas.map((item) => ({
                         avaliadoId: item.aluno.id,
                         nota: item.nota as number,
-                        justificativa: item.justificativa.trim() || undefined,
                     })),
                 },
             });
@@ -268,7 +259,7 @@ export default function AutoavaliacaoPage() {
             setAvaliacoesColegas((atuais) => atuais.map((item) => {
                 const salva = porAluno.get(item.aluno.id);
                 return salva
-                    ? { ...item, nota: notaDaAvaliacao(salva), justificativa: justificativaDaAvaliacao(salva) }
+                    ? { ...item, nota: notaDaAvaliacao(salva) }
                     : item;
             }));
             setEditandoPares(false);
@@ -528,12 +519,10 @@ export default function AutoavaliacaoPage() {
                                     usuario={{
                                         ...item.aluno,
                                         nota: item.nota,
-                                        justificativa: item.justificativa,
                                     }}
                                     onNotaChange={(_event, value) => {
                                         if (typeof value === 'number') handleNotaColegaChange(item.aluno.id, value);
                                     }}
-                                    onJustificativaChange={(value) => handleJustificativaColegaChange(item.aluno.id, value)}
                                     readOnly={!sessaoEmAndamento || !paresEditavel || !editandoPares}
                                 />
                             )) : (

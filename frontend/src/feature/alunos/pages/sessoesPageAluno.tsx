@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { isAxiosError } from "axios";
 import {
     Alert, Box, Typography, Stack, CircularProgress, Select, MenuItem
 } from "@mui/material";
@@ -25,7 +26,7 @@ interface SessaoItemProps {
     problemaNome: string;
     nomeTutor: string;
     userId: string;
-    onEvaluate: (sessaoId: string) => void;
+    onEvaluate?: (sessaoId: string) => void;
     onSelectFeedback: (feedbackInfo: FeedbackSelecionado) => void;
 }
 
@@ -37,6 +38,7 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
         error: erroFeedback,
     } = useBuscarMeuFeedback(sessao.id, userId, concluida);
 
+    const semParticipacao = isAxiosError(erroFeedback) && erroFeedback.response?.status === 404;
     const temFeedback = Boolean(presenca?.feedbackIndividual?.trim());
     const podeAbrir = concluida && presenca?.presente && temFeedback;
 
@@ -54,12 +56,18 @@ function SessaoItem({ sessao, numero, problemaNome, nomeTutor, userId, onEvaluat
                     : 'Ausente'
             }
             onEvaluate={onEvaluate} 
-        />
+        >
+            {semParticipacao && (
+                <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                    Você entrou na turma depois desta sessão, então não há presença nem feedback registrados para você.
+                </Typography>
+            )}
+        </SessaoCard>
     );
 
     return (
         <Box sx={{ width: '100%' }}>
-            {erroFeedback && (
+            {erroFeedback && !semParticipacao && (
                 <Typography variant="caption" color="error">Erro ao carregar feedback</Typography>
             )}
             {podeAbrir ? (
@@ -201,7 +209,7 @@ export default function SalaSessoesPageAluno() {
                                             problemaNome={problemaNome}
                                             nomeTutor={nomeTutor}
                                             userId={usuarioId}
-                                            onEvaluate={handleAvaliar}
+                                            onEvaluate={turma?.ativa ? handleAvaliar : undefined}
                                             onSelectFeedback={setFeedbackSelecionado}
                                         />
                                     );

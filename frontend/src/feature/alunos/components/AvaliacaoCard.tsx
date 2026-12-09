@@ -14,13 +14,13 @@ export interface AvaliacaoCardUsuario {
     funcao?: string;
     isSelf?: boolean;
     nota: number | null;
-    justificativa: string;
+    justificativa?: string;
 }
 
 interface AvaliacaoCardProps {
     usuario: AvaliacaoCardUsuario;
     onNotaChange: NonNullable<SliderProps['onChange']>;
-    onJustificativaChange: (value: string) => void;
+    onJustificativaChange?: (value: string) => void;
     readOnly?: boolean;
 }
 
@@ -147,19 +147,21 @@ export function AvaliacaoCard({
                 )}
             </Box>
 
-            <TextField
-                label="Justificativa (opcional)"
-                value={usuario.justificativa}
-                onChange={(event) => onJustificativaChange(event.target.value)}
-                multiline
-                minRows={2}
-                maxRows={4}
-                fullWidth
-                inputProps={{ maxLength: 2000 }}
-                helperText={`${usuario.justificativa.length}/2000 caracteres`}
-                size="small"
-                disabled={readOnly}
-            />
+            {onJustificativaChange && (
+                <TextField
+                    label="Justificativa (opcional)"
+                    value={usuario.justificativa ?? ''}
+                    onChange={(event) => onJustificativaChange(event.target.value)}
+                    multiline
+                    minRows={2}
+                    maxRows={4}
+                    fullWidth
+                    inputProps={{ maxLength: 2000 }}
+                    helperText={`${usuario.justificativa?.length ?? 0}/2000 caracteres`}
+                    size="small"
+                    disabled={readOnly}
+                />
+            )}
         </Box>
     );
 }

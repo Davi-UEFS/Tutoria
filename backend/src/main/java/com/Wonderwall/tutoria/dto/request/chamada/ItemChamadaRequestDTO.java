@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.dto.request.chamada;
 
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -14,9 +15,9 @@ public record ItemChamadaRequestDTO(
         boolean faltaJustificada,
 
         // É nulo se o aluno não exercer nenhum papel especial                                                                                             
-        UUID papelId,
+        @Nullable UUID papelId,
 
         // Observação opcional sobre o aluno (pode ser nulo)                                                                                               
-        String observacaoIndividual
+        @Nullable String observacaoIndividual
 
 ) {}

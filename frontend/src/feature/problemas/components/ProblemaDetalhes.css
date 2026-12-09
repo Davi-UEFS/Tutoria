@@ -22,8 +22,8 @@
 .problema-detalhes__legenda { font-size: 10px; line-height: 1.5; color: var(--tutoria-texto-secundario, #617080); margin: 12px 0 0; }
 .problema-detalhes__feedback h3 { display: flex; align-items: center; gap: 12px; margin-top: 0; }
 .problema-detalhes__feedback h3 svg { font-size: 27px; }
-.problema-detalhes__feedback p { margin: 20px 0; font-style: italic; font-size: 14px; }
-.problema-detalhes__feedback .problema-detalhes__texto-feedback { background: var(--tutoria-superficie-sutil, #f7f9fb); border: 1px solid var(--tutoria-borda, #edf2f7); border-radius: 12px; color: var(--tutoria-texto, #293746); font-style: normal; line-height: 1.45; padding: 12px; white-space: pre-wrap; }
+.problema-detalhes__feedback > p:not(.problema-detalhes__texto-feedback) { margin: 20px 0; font-style: italic; font-size: 14px; }
+.problema-detalhes__feedback .problema-detalhes__texto-feedback { background: var(--tutoria-superficie-sutil, #f7f9fb); border: 1px solid var(--tutoria-borda, #edf2f7); border-radius: 12px; margin: 20px 0; padding: 12px; }
 .problema-detalhes__feedback .problema-detalhes__feedback-bloqueado { color: var(--tutoria-texto, #28323d); font-weight: 600; text-align: center; }
 .problema-detalhes__titulo-sessoes { margin: 26px 0 22px; font-size: 20px; }
 .problema-detalhes__sessoes { display: grid; gap: 14px; }

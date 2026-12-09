@@ -28,6 +28,7 @@ import { modeloService } from '../../../shared/services/modeloService';
 import AppScreenHeader from '../../../shared/components/AppScreenHeader';
 import RubricaDialog from '../../modelos/components/RubricaDialog';
 import type { Rubrica } from '../../../shared/services/modeloService';
+import { normalizarPesosTurmaParaPercentual } from '../utils/pesosTurma';
 
 const SectionHeader: React.FC<{ number: string; title: string }> = ({ number, title }) => (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -122,9 +123,7 @@ export const CriarTurmaPage: React.FC = () => {
             turmaData.pesoAutovaliacao,
             turmaData.pesoAvaliacaoPares,
         ];
-        const pesosEmPercentual = pesosRecebidos.every((peso) => peso <= 1)
-            && Math.abs(pesosRecebidos.reduce((soma, peso) => soma + peso, 0) - 1) < 0.01;
-        const converterPeso = (peso: number) => pesosEmPercentual ? peso * 100 : peso;
+        const pesosEmPercentual = normalizarPesosTurmaParaPercentual(pesosRecebidos);
 
         const autoAtiva = turmaData.autoavaliacao;
         const paresAtiva = turmaData.avaliacaoPares;
@@ -135,9 +134,9 @@ export const CriarTurmaPage: React.FC = () => {
         setBonusPapelMaximo(String(turmaData.bonusPapelMaximo ?? 1));
 
         setPesosAvaliacao({
-            tutor: converterPeso(turmaData.pesoTutor),
-            autoavaliacao: autoAtiva ? converterPeso(turmaData.pesoAutovaliacao) : 0,
-            pares: paresAtiva ? converterPeso(turmaData.pesoAvaliacaoPares) : 0,
+            tutor: pesosEmPercentual[0],
+            autoavaliacao: autoAtiva ? pesosEmPercentual[1] : 0,
+            pares: paresAtiva ? pesosEmPercentual[2] : 0,
         });
     }, [turmaData]);
 

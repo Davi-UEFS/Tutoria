@@ -6,6 +6,7 @@ import com.Wonderwall.tutoria.dto.request.turma.VincularModeloEstruturalDTO;
 import com.Wonderwall.tutoria.dto.response.turma.TurmaResponseDTO;
 import com.Wonderwall.tutoria.dto.response.turma.CriterioTurmaConfiguradoResponseDTO;
 import com.Wonderwall.tutoria.service.TurmaService;
+import com.Wonderwall.tutoria.util.SecurityUtil;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -34,7 +35,7 @@ public class TurmaController {
     @PreAuthorize("hasAnyRole('ADMIN', 'TUTOR')") // So tutores e Admins podem criar turmas
     @PostMapping
     public ResponseEntity<TurmaResponseDTO> criar(@Valid @RequestBody CriarTurmaDTO dto) {
-        TurmaResponseDTO resposta = turmaService.criar(dto);
+        TurmaResponseDTO resposta = turmaService.criar(dto, SecurityUtil.getIdUsuarioAutenticado());
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
@@ -47,7 +48,7 @@ public class TurmaController {
             @RequestParam(name = "incluirInativas", defaultValue = "false") boolean incluirInativas,
             @PageableDefault(page = 0, size = 10, sort = "criacao", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        Page<TurmaResponseDTO> pagina = turmaService.listarTodas(incluirInativas, pageable);
+        Page<TurmaResponseDTO> pagina = turmaService.listarTodas(SecurityUtil.getIdUsuarioAutenticado(), incluirInativas, pageable);
         return ResponseEntity.ok(pagina);
     }
 
@@ -58,7 +59,7 @@ public class TurmaController {
             @PathVariable UUID id,
             @Valid @RequestBody VincularModeloEstruturalDTO dto
     ) {
-        turmaService.aplicarModeloEstruturalEmTurma(id, dto.modeloEstruturalId());
+        turmaService.aplicarModeloEstruturalEmTurma(id, dto.modeloEstruturalId(), SecurityUtil.getIdUsuarioAutenticado());
         return ResponseEntity.ok().build();
     }
 
@@ -69,7 +70,7 @@ public class TurmaController {
             @RequestParam(name = "incluirInativas", defaultValue = "false") boolean incluirInativas,
             @PageableDefault(page = 0, size = 10, sort = "criacao", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        Page<TurmaResponseDTO> pagina = turmaService.listarMinhasTurmas(incluirInativas, pageable);
+        Page<TurmaResponseDTO> pagina = turmaService.listarMinhasTurmas(SecurityUtil.getIdUsuarioAutenticado(), incluirInativas, pageable);
         return ResponseEntity.ok(pagina);
     }
 
@@ -78,7 +79,7 @@ public class TurmaController {
     @PreAuthorize("hasAnyRole('ADMIN', 'TUTOR', 'ALUNO')") // todo mundo pode ver detalhes da turma caso esteja com o id
     @GetMapping("/{id}")
     public ResponseEntity<TurmaResponseDTO> buscarPorId(@PathVariable UUID id) {
-        return ResponseEntity.ok(turmaService.buscarPorId(id));
+        return ResponseEntity.ok(turmaService.buscarPorId(id, SecurityUtil.getIdUsuarioAutenticado()));
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'TUTOR')")
@@ -86,7 +87,7 @@ public class TurmaController {
     public ResponseEntity<List<CriterioTurmaConfiguradoResponseDTO>> buscarConfiguracaoAvaliacao(
             @PathVariable UUID id
     ) {
-        return ResponseEntity.ok(turmaService.buscarConfiguracaoAvaliacao(id));
+        return ResponseEntity.ok(turmaService.buscarConfiguracaoAvaliacao(id, SecurityUtil.getIdUsuarioAutenticado()));
     }
 
 
@@ -98,7 +99,7 @@ public class TurmaController {
             @PathVariable UUID id,
             @Valid @RequestBody AtualizarTurmaDTO dto
     ) {
-        return ResponseEntity.ok(turmaService.atualizar(id, dto));
+        return ResponseEntity.ok(turmaService.atualizar(id, dto, SecurityUtil.getIdUsuarioAutenticado()));
     }
 
 
@@ -107,7 +108,7 @@ public class TurmaController {
     @PreAuthorize("hasAnyRole('ADMIN', 'TUTOR')") // So tutores e Admins podem inativar turmas
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> inativar(@PathVariable UUID id) {
-        turmaService.inativar(id);
+        turmaService.inativar(id, SecurityUtil.getIdUsuarioAutenticado());
         return ResponseEntity.noContent().build();
     }
 

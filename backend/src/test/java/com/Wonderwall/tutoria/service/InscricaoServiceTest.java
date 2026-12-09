@@ -360,6 +360,45 @@ class InscricaoServiceTest {
     }
 
     @Test
+    void deveDistinguirTurmaEncerradaDeInscricaoInativa() {
+        turma.setAtiva(false);
+        Inscricao inscricao = criaInscricao(aluno, turma, true);
+        when(userRepository.findById(alunoId)).thenReturn(Optional.of(aluno));
+        when(inscricaoRepository.findByAluno_IdAndAtiva(alunoId, true, Pageable.unpaged()))
+                .thenReturn(new PageImpl<>(List.of(inscricao)));
+
+        InscricaoResponseDTO response = inscricaoService
+                .listarTurmas(alunoId, true, Pageable.unpaged()).getContent().getFirst();
+
+        assertTrue(response.ativa());
+        assertFalse(response.turmaAtiva());
+        assertNull(response.dataExpulsao());
+        assertNull(response.dataRemocao());
+    }
+
+    @Test
+    void deveIdentificarExpulsaoESaidaVoluntariaNaListagemDoAluno() {
+        LocalDate hoje = LocalDate.now();
+        Inscricao expulsa = criaInscricao(aluno, turma, false);
+        expulsa.setDataExpulsao(hoje);
+        Inscricao removida = criaInscricao(aluno, turma, false);
+        removida.setDataRemocao(hoje);
+        when(userRepository.findById(alunoId)).thenReturn(Optional.of(aluno));
+        when(inscricaoRepository.findByAluno_Id(alunoId, Pageable.unpaged()))
+                .thenReturn(new PageImpl<>(List.of(expulsa, removida)));
+
+        List<InscricaoResponseDTO> response = inscricaoService
+                .listarTurmas(alunoId, false, Pageable.unpaged()).getContent();
+
+        assertMapeamento(expulsa, response.get(0));
+        assertEquals(hoje, response.get(0).dataExpulsao());
+        assertNull(response.get(0).dataRemocao());
+        assertMapeamento(removida, response.get(1));
+        assertEquals(hoje, response.get(1).dataRemocao());
+        assertNull(response.get(1).dataExpulsao());
+    }
+
+    @Test
     void deveFalharAoListarTurmasQuandoUsuarioNaoExiste() {
         when(userRepository.findById(alunoId))
                 .thenReturn(Optional.empty());
@@ -545,6 +584,9 @@ class InscricaoServiceTest {
         assertNull(dto.problemaAtual());
         assertEquals(origem.getDataIngresso(), dto.dataIngresso());
         assertEquals(origem.getAtiva(), dto.ativa());
+        assertEquals(origem.getTurma().getAtiva(), dto.turmaAtiva());
+        assertEquals(origem.getDataRemocao(), dto.dataRemocao());
+        assertEquals(origem.getDataExpulsao(), dto.dataExpulsao());
     }
 
     private Inscricao criaInscricao(Usuario aluno, Turma turma, boolean ativa) {

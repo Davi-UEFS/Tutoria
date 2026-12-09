@@ -38,6 +38,7 @@ interface TagsAlunoProps {
     nome: string;
     fotoUrl?: string;
     presente: boolean;
+    disabled?: boolean;
 }
 
 const normalizar = (nome: string) =>
@@ -59,6 +60,7 @@ export function TagsAluno({
     nome,
     fotoUrl,
     presente,
+    disabled = false,
 }: TagsAlunoProps) {
     const tituloId = useId();
     const [aberto, setAberto] = useState(false);
@@ -95,7 +97,7 @@ export function TagsAluno({
     const removerTagMutation = useRemoverTagDaParticipacao();
     const salvarTagsMutation = useSalvarTagsDaParticipacao();
 
-    const podeAlterar = Boolean(participacaoId) && presente;
+    const podeAlterar = Boolean(participacaoId) && presente && !disabled;
 
     const fechar = () => {
         if (!salvarTagsMutation.isPending && !criarTagMutation.isPending) {
@@ -227,7 +229,7 @@ export function TagsAluno({
                 <Button
                     size="small"
                     startIcon={<AddIcon />}
-                    disabled={!presente}
+                    disabled={!presente || disabled}
                     onClick={abrirModal}
                     sx={{
                         border: '1px dashed var(--tutoria-borda-destaque, #8BBCE0)',

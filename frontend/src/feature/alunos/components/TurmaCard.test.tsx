@@ -22,15 +22,15 @@ describe('TurmaCard', () => {
         expect(screen.getByRole('heading', { name: 'Engenharia de Software' })).toBeInTheDocument();
         expect(screen.getByText('Prof. Davi')).toBeInTheDocument();
         expect(screen.getByText('Problema 1')).toBeInTheDocument();
-        expect(screen.getByText('Ativo')).toBeInTheDocument();
+        expect(screen.getByText('Ativa')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Ver sala' }));
         expect(onVerSala).toHaveBeenCalledWith(turmaAtiva);
     });
 
-    it('exibe selo "Finalizado" quando o status da turma é finalizado', () => {
+    it('exibe selo "Encerrada" quando o status da turma é finalizado', () => {
         render(<TurmaCard turma={{ ...turmaAtiva, status: 'finalizado' }} />);
 
-        expect(screen.getByText('Finalizado')).toBeInTheDocument();
+        expect(screen.getByText('Encerrada')).toBeInTheDocument();
     });
 });

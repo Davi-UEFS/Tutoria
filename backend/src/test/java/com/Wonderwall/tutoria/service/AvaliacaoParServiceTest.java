@@ -1,6 +1,7 @@
 package com.Wonderwall.tutoria.service;
 
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.AutoavaliacaoRequestDTO;
+import com.Wonderwall.tutoria.dto.request.avaliacaopar.AvaliacaoParesLoteRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.LiberacaoAvaliacoesRequestDTO;
 import com.Wonderwall.tutoria.dto.request.avaliacaopar.RetificacaoAutoavaliacaoRequestDTO;
 import com.Wonderwall.tutoria.dto.response.avaliacaopar.AutoavaliacoesSessaoResponseDTO;
@@ -73,6 +74,38 @@ class AvaliacaoParServiceTest {
     // =====================================================================
     // submeterAutoavaliacao
     // =====================================================================
+
+    @Test
+    void deveBloquearEnviosDeAvaliacoesQuandoTurmaEstaEncerrada() {
+        sessao.getProblema().getTurma().setAtiva(false);
+        prepararSessao();
+
+        assertThatThrownBy(() -> avaliacaoParService.submeterAutoavaliacao(
+                sessao.getId(), aluno.getId(), new AutoavaliacaoRequestDTO(BigDecimal.ONE, null)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A turma está desativada.");
+        assertThatThrownBy(() -> avaliacaoParService.submeterAvaliacoesPares(
+                sessao.getId(), aluno.getId(), new AvaliacaoParesLoteRequestDTO(List.of())))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("A turma está desativada.");
+        verifyNoInteractions(avaliacaoParRepository, participacaoSessaoRepository, calculoNotaService);
+    }
+
+    @Test
+    void deveConsultarAvaliacoesSemPermitirEdicaoQuandoTurmaEstaEncerrada() {
+        sessao.getProblema().getTurma().setAtiva(false);
+        prepararSessao();
+        when(participacaoSessaoRepository.findBySessao_IdAndAluno_Id(sessao.getId(), aluno.getId()))
+                .thenReturn(Optional.of(criarParticipacao(aluno, true)));
+
+        var resultado = avaliacaoParService.consultarMinhasAvaliacoes(sessao.getId(), aluno.getId());
+
+        assertThat(resultado.autoavaliacaoEditavel()).isFalse();
+        assertThat(resultado.paresEditavel()).isFalse();
+        assertThat(resultado.autoavaliacaoLiberada()).isFalse();
+        assertThat(resultado.avaliacaoParesLiberada()).isFalse();
+        verify(avaliacaoParRepository, never()).findColegasPendentes(any(), any());
+    }
 
     @Test
     @DisplayName("Deve registrar autoavaliação com sucesso quando ainda não existe")
@@ -522,6 +555,7 @@ class AvaliacaoParServiceTest {
 
     private Sessao criarSessao(StatusSessao status) {
         Turma turma = new Turma();
+        turma.setAtiva(true);
         turma.setId(UUID.randomUUID());
         turma.setProfessor(tutor);
 

@@ -17,6 +17,12 @@ export interface TurmaCardProps {
  */
 export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
   const isAtivo = turma.status === 'ativo';
+  const rotulos = {
+    ativo: 'Ativa',
+    finalizado: 'Encerrada',
+    expulso: 'Expulso',
+    saiu: 'Você saiu',
+  };
 
   return (
     <Card
@@ -71,7 +77,7 @@ export default function TurmaCard({ turma, onVerSala }: TurmaCardProps) {
 
             <StatusBadge
               status={isAtivo ? 'ativo' : 'finalizado'}
-              label={isAtivo ? 'Ativo' : 'Finalizado'}
+              label={rotulos[turma.status]}
             />
           </Box>
 

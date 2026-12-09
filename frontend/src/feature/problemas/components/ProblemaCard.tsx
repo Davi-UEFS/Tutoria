@@ -12,6 +12,7 @@ export interface ProblemaCardProps {
     onDelete?: (id: string) => void;
     onDetails?: (id: string) => void;
     onEdit?: (id: string) => void;
+    acoesDesabilitadas?: boolean;
 }
 
 const FONTE = "'Poppins', sans-serif";
@@ -24,6 +25,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
     onDelete,
     onDetails,
     onEdit,
+    acoesDesabilitadas = false,
 }) => {
     const dataInicio = problema.dataInicio.slice(0, 10);
     const mesInicio = Number(dataInicio.slice(5, 7)) - 1;
@@ -52,6 +54,7 @@ export const ProblemaCard: React.FC<ProblemaCardProps> = ({
                         onDelete={onDelete ? () => onDelete(problema.id) : undefined}
                         editLabel="Editar problema"
                         deleteLabel="Excluir problema"
+                        disabled={acoesDesabilitadas}
                     />
                 </Box>
             )}

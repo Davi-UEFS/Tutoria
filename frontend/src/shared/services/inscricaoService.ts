@@ -1,5 +1,6 @@
 
 import { api } from './api';
+import { turmaService } from './turmaService';
 
 export interface InscricaoResponse {
     aluno_id: string;
@@ -9,6 +10,9 @@ export interface InscricaoResponse {
     nomeDisciplina: string;
     dataIngresso: string;
     ativa: boolean;
+    turmaAtiva?: boolean;
+    dataRemocao?: string | null;
+    dataExpulsao?: string | null;
     problema?: string;
     problemaAtual?: string;
 }
@@ -71,7 +75,28 @@ export const inscricaoService = {
             }
         }
 
-        return Array.from(porTurma.values());
+        const inscricoes = Array.from(porTurma.values());
+        const resultado: InscricaoResponse[] = [];
+
+        // APIs anteriores não enviam o estado da turma junto da inscrição.
+        // Uma inscrição ativa também pode pertencer a uma turma encerrada.
+        for (let inicio = 0; inicio < inscricoes.length; inicio += 4) {
+            const lote = inscricoes.slice(inicio, inicio + 4);
+            resultado.push(...await Promise.all(lote.map(async inscricao => {
+                if (!inscricao.ativa || typeof inscricao.turmaAtiva === 'boolean') {
+                    return inscricao;
+                }
+
+                const turma = await turmaService.buscarPorId(inscricao.turma_id);
+                if (typeof turma.ativa !== 'boolean') {
+                    throw new Error('Não foi possível identificar o estado da turma.');
+                }
+
+                return { ...inscricao, turmaAtiva: turma.ativa };
+            })));
+        }
+
+        return resultado;
     },
 
     async entrarEmTurma(codigoConvite: string): Promise<InscricaoResponse> {
