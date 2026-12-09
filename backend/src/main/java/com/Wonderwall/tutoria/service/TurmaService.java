@@ -241,6 +241,7 @@ public class TurmaService {
 
         // atualiza campos
         turma.setNome(dto.nome());
+        turma.setNomeDisciplina(dto.nomeDisciplina());
         turma.setDataInicioPeriodo(dto.dataInicioPeriodo());
         turma.setDataFimPeriodo(dto.dataFimPeriodo());
         turma.setCargaHoraria(dto.cargaHoraria());

@@ -348,7 +348,7 @@ class TurmaServiceComplementarTest {
     }
 
     private AtualizarTurmaDTO atualizarDTO(List<ConfigurarCriterioTurmaDTO> criterios, UUID modeloId) {
-        return new AtualizarTurmaDTO("Turma atualizada", LocalDate.of(2026, 1, 1),
+        return new AtualizarTurmaDTO("Turma atualizada", "Disciplina atualizada", LocalDate.of(2026, 1, 1),
                 LocalDate.of(2026, 7, 1), 80, 80d, 10d, 10d, new BigDecimal("1.50"),
                 true, false, true, criterios, modeloId);
     }
