@@ -211,7 +211,7 @@ export const ChamadaPage: React.FC = () => {
   const handleUpdateAluno = (alunoAtualizado: AlunoChamada) => {
     if (acoesDesabilitadas) return;
     temAlteracaoPendenteRef.current = true;
-    setStatusSalvamento('pendente');
+    setStatusSalvamento('salvando');
     setAlunos((prev) => prev.map((a) => (a.id === alunoAtualizado.id ? alunoAtualizado : a)));
   };
 
@@ -246,7 +246,7 @@ export const ChamadaPage: React.FC = () => {
 
   useEffect(() => {
     const idSessaoAtiva = sessaoAtivaId;
-    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada || acoesDesabilitadas) {
+    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || acoesDesabilitadas) {
       return;
     }
 
@@ -267,6 +267,9 @@ export const ChamadaPage: React.FC = () => {
             observacaoIndividual: aluno.tags.length > 0 ? aluno.tags.join(', ') : null,
           })),
         });
+
+        setChamadaRealizada(true);
+
         if (!temAlteracaoPendenteRef.current) {
           setStatusSalvamento('salvo');
         }
@@ -283,7 +286,7 @@ export const ChamadaPage: React.FC = () => {
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [alunos, sessaoAtivaId, chamadaRealizada, salvarChamadaMutation, acoesDesabilitadas]);
+  }, [alunos, sessaoAtivaId, salvarChamadaMutation, acoesDesabilitadas]);
 
   const handleSalvarChamada = async (): Promise<boolean> => {
     const idSessaoAtiva = sessaoAtivaId;

@@ -388,39 +388,83 @@ export function TagsAluno({
                                             gap: '8px',
                                             maxHeight: '100px',
                                             overflowY: 'auto',
+                                            overflowX: 'hidden',
+                                            width: '100%',
                                         }}
                                     >
                                         {catalogo.map((tag) => {
                                             const marcada = selecionadas.some((item) => item.id === tag.id);
                                             const selecaoPendente = marcada && !tagsAluno.some((item) => item.id === tag.id);
 
+
                                             return (
-                                                <Box key={tag.id} sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+                                                <Box
+                                                    key={tag.id}
+                                                    sx={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 0.5,
+                                                        minWidth: 0,
+                                                        width: '100%',
+                                                    }}
+                                                >
                                                     <Chip
                                                         label={tag.nome}
                                                         size="small"
                                                         disabled={!podeAlterar}
                                                         onClick={() => selecionar(tag)}
-                                                        icon={marcada ? <CheckIcon fontSize="small" /> : <AddIcon fontSize="small" />}
+                                                        icon={
+                                                            marcada
+                                                                ? <CheckIcon fontSize="small" />
+                                                                : <AddIcon fontSize="small" />
+                                                        }
                                                         sx={{
                                                             flex: 1,
-                                                            height: 28,
-                                                            flexDirection: 'row-reverse',
-                                                            justifyContent: 'space-between',
-                                                            bgcolor: marcada ? 'var(--tutoria-fundo-info, #E8F1F8)' : 'var(--tutoria-superficie-sutil, #F0F0F0)',
-                                                            color: marcada ? 'var(--tutoria-link, #0066B3)' : 'var(--tutoria-texto-secundario, #626262)',
+                                                            minWidth: 0,
+                                                            height: 32,
+                                                            justifyContent: 'flex-start',
+
+                                                            bgcolor: marcada
+                                                                ? 'var(--tutoria-fundo-info, #E8F1F8)'
+                                                                : 'var(--tutoria-superficie-sutil, #F0F0F0)',
+
+                                                            color: marcada
+                                                                ? 'var(--tutoria-link, #0066B3)'
+                                                                : 'var(--tutoria-texto-secundario, #626262)',
+
+                                                            '& .MuiChip-label': {
+                                                                overflow: 'hidden',
+                                                                textOverflow: 'ellipsis',
+                                                                whiteSpace: 'nowrap',
+                                                                minWidth: 0,
+                                                                px: 1,
+                                                            },
+
+                                                            '& .MuiChip-icon': {
+                                                                flexShrink: 0,
+                                                                marginLeft: '8px',
+                                                                marginRight: '-4px',
+                                                            },
                                                         }}
                                                     />
+
                                                     <IconButton
                                                         size="small"
+                                                        aria-label={`Excluir tag ${tag.nome}`}
                                                         disabled={salvarTagsMutation.isPending || selecaoPendente}
                                                         onClick={() => setTagParaExcluir(tag)}
-                                                        sx={{ width: 28, height: 28, color: 'var(--tutoria-texto-secundario, #64748B)' }}
+                                                        sx={{
+                                                            width: 30,
+                                                            height: 30,
+                                                            flexShrink: 0,
+                                                            color: 'var(--tutoria-texto-secundario, #64748B)',
+                                                        }}
                                                     >
                                                         <DeleteOutlineIcon sx={{ fontSize: 18 }} />
                                                     </IconButton>
                                                 </Box>
                                             );
+
                                         })}
                                     </Box>
 
