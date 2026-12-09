@@ -246,7 +246,7 @@ export const ChamadaPage: React.FC = () => {
 
   useEffect(() => {
     const idSessaoAtiva = sessaoAtivaId;
-    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || !chamadaRealizada || acoesDesabilitadas) {
+    if (!temAlteracaoPendenteRef.current || !idSessaoAtiva || acoesDesabilitadas) {
       return;
     }
 
@@ -286,7 +286,7 @@ export const ChamadaPage: React.FC = () => {
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [alunos, sessaoAtivaId, chamadaRealizada, salvarChamadaMutation, acoesDesabilitadas]);
+  }, [alunos, sessaoAtivaId, salvarChamadaMutation, acoesDesabilitadas]);
 
   const handleSalvarChamada = async (): Promise<boolean> => {
     const idSessaoAtiva = sessaoAtivaId;
